@@ -73,6 +73,10 @@ CALL_SITES = {
     "permit_check_b": (0x8C7872, 0x8C7560),
     "permit_complete": (0x8C3902, 0x8C7560),
     "permit_decide": (0x8C391B, 0x8C7950),
+    # Close season (group close_season, close_season.c): the season test 0x669bd0 of the fitness update 0x62c680 and of
+    # the training injury test 0x62ce30.
+    "fitness_season": (0x62C976, 0x669BD0),
+    "close_season_injury": (0x62CF14, 0x669BD0),
 }
 
 SITES = {addr: (name, target) for name, (addr, target) in CALL_SITES.items()}

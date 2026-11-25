@@ -174,6 +174,47 @@ static uint32_t next_competitive(uint32_t club)
     return 0;
 }
 
+static int year_days(int year)
+{
+    return (year % 4 == 0 && (year % 100 != 0 || year % 400 == 0)) ? 366 : 365;
+}
+
+/* The first of the days days from (day, year) on with a first-team fixture of the club that is not a friendly, played
+ * or not, as a count of days from (day, year), or -1 (group close_season, close_season.c). It reads the store as
+ * next_competitive does, calls none of the searches that allocate, and puts back the scratch bytes of fixture_kind.
+ * day may be below 0 or past the end of the year. */
+int foreign_first_competitive_day(uint32_t club, int day, int year, int days)
+{
+    if (!rd32(g_mem, RULES) || !club) return -1;
+    while (day < 0) day += year_days(--year);
+    while (day >= year_days(year)) day -= year_days(year++);
+    uint8_t saved[SCRATCH_SIZE], cats[8];
+    memcpy(saved, g_mem + SCRATCH, SCRATCH_SIZE);
+    int count = categories(club, cats), found = -1;
+    uint32_t id = rd32(g_mem, club), block = year_block(year);
+    for (int n = 0; n < days && found < 0; n++) {
+        for (uint32_t slot = 0; block && slot < 3 && found < 0; slot++) {
+            uint32_t lists = rd32(g_mem, block + ((uint32_t)day * 3 + slot) * 4);
+            for (int c = 0; lists && c < count && found < 0; c++) {
+                uint32_t list = rd32(g_mem, lists + 4u * cats[c]);
+                uint32_t node = list ? rd32(g_mem, list + 2) : 0;
+                for (int k = 0; node && k < 2000 && found < 0; node = rd32(g_mem, node + 6), k++) {
+                    uint32_t f = rd32(g_mem, node);
+                    int first_team = f && ((rd32(g_mem, f + 0xc) == id && rd8(g_mem, f + 0x40) == 1) ||
+                                           (rd32(g_mem, f + 0x10) == id && rd8(g_mem, f + 0x41) == 1));
+                    if (first_team && fixture_kind(f) != 0xff) found = n;
+                }
+            }
+        }
+        if (++day >= year_days(year)) {
+            day = 0;
+            block = year_block(++year);
+        }
+    }
+    memcpy(g_mem + SCRATCH, saved, SCRATCH_SIZE);
+    return found;
+}
+
 enum { RULE_NONE, RULE_NON_EU, RULE_FOREIGN };
 
 /* The rule of a club's next competitive fixture, kept per club for the day until the next screen build:

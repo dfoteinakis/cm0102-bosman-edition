@@ -2,7 +2,8 @@
 src/recomp_rt/win/original_faults.c). The fixes act in every game, the base game too. The test switch
 RECOMP_ORIGINAL_FAULTS=keep turns them all off. "keep:managers", "keep:money", "keep:age", "keep:olympics",
 "keep:ire_super", "keep:nsl", "keep:holiday", "keep:callups", "keep:wc_pots", "keep:confed", "keep:club_regulars",
-"keep:match_numbers", "keep:squad_moves", "keep:squad_loans", "keep:club_keys" or "keep:callup_counts" (or a list:
+"keep:match_numbers", "keep:squad_moves", "keep:squad_loans", "keep:club_keys", "keep:callup_counts" or
+"keep:close_season" (or a list:
 "keep:money,age") turns off one group or more.
 
 National managers (fault 26, Q23). `club_can_be_managed` 0x544820 takes a senior national team (club id from club
@@ -271,6 +272,15 @@ find_new_fixture_date 0x5ab510 moved its AFC Champions League first leg of 30 Au
 12 September, with 5 of its players in Japan's squad. Here the end of the loop (0x777426) goes back once to the write
 of a run (0x7772f7) with the club of the open run, and the write leaves at 0x777401, where the slot counter at
 esp + 0x13 is 50 only on that pass. Test: tests/seasons/callup_counts_run.py.
+
+The close season of a club with matches left (group close_season, src/recomp_rt/win/close_season.c).
+key_nation_club_in_season 0x669bd0 answers from the season table entry of the club's nation alone (0xb63d60), not from
+the club's fixtures. Injury::update_player_fitness 0x62c680 (call 0x62c976) then rests the players of a club whose
+league has ended at 55 fitness a day (0x62ccea) while the club still plays a European final, and
+injury_player_in_close_season 0x62ce30 (call 0x62cf14) gives them no training injury. At those two calls only, a club
+stays in season while it has a competitive first-team fixture in the 21 days up to today and another in the 21 days
+after, up to 42 days after its nation's end. Panathinaikos (October 2026 database) ended its league on 18 May 2028 and
+played the Champions League final on 27 May: its players fell from 10000 to 9505 fitness before the fix.
 """
 
 # address: (the instruction in the original, C code)

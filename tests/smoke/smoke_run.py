@@ -218,7 +218,7 @@ def differing_share(a, b, box=None, tol=0):
 # callup_counts (open item 300) acts only in a season game, so the base game keeps the original with it on.
 ORIGINAL_FAULT_GROUPS = ["managers", "money", "age", "olympics", "ire_super", "nsl", "holiday", "callups", "wc_pots",
                          "confed", "club_regulars", "match_numbers", "squad_moves",
-                         "squad_loans", "callup_counts"]
+                         "squad_loans", "callup_counts", "close_season"]
 # Group confed moves the dates of the Confederations Cup 2003 that a new game of 2001/02 builds (its stage builder
 # 0x58bdb0 runs at the creation), in the base game and with changing rules on alike.
 ACTING_GROUPS = ("callups", "confed", "club_regulars", "match_numbers", "squad_moves", "squad_loans")

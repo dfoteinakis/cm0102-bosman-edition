@@ -141,6 +141,10 @@ void win_game_work(void);              /* user32.c: game work ran in this pass, 
 extern uint32_t (*win_random_hook)(uint32_t esp, uint32_t edi, uint32_t result);
 /* Item 155 (match_numbers.c): 1 unless RECOMP_ORIGINAL_FAULTS keeps the group match_numbers (original_faults.c). */
 int win_match_numbers_fix_on(void);
+/* Group close_season (close_season.c): 1 unless RECOMP_ORIGINAL_FAULTS keeps it (original_faults.c). */
+int win_close_season_fix_on(void);
+/* foreign.c: the first of days days from (day, year) with a competitive first-team fixture of the club, or -1. */
+int foreign_first_competitive_day(uint32_t club, int day, int year, int days);
 uint32_t win_back_buffer(void);        /* flat address of the RGB565 back buffer, or 0 */
 void win_dump_screen(const char *path);
 extern uint32_t win_wndproc;
