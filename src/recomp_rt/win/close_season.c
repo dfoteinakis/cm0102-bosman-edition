@@ -14,11 +14,12 @@
  *
  * Here, at those two calls only, a club that the original puts out of season stays in season while its season goes
  * on: it has a first-team fixture that is not a friendly in the GAP days up to the nation's end, and from there a run
- * of such fixtures, each at most GAP days after the one before, reaches a day after today; today is at most AFTER_END
- * days after the nation's end. A pause of more than GAP days ends the club's season. So a club in the Intertoto Cup
- * or the qualifiers of June and July, weeks after its league, keeps the original's close season: a new game of
- * 2001/02 has no fixture of the season before, and in a game in progress the pause after the league is longer. The other callers of 0x669bd0 (contracts, transfers,
- * discipline, club_is_in_season 0x547770) keep the original's answer.
+ * of such fixtures, each at most GAP days after the one before, reaches today or a later day; today is at most
+ * AFTER_END days after the nation's end. On the day of its last match the club is still in season, so its players
+ * start that match rested. A pause of more than GAP days ends the club's season. So a club in the Intertoto Cup or the
+ * qualifiers of June and July, weeks after its league, keeps the original's close season: a new game of 2001/02 has
+ * no fixture of the season before, and in a game in progress the pause after the league is longer. The other callers
+ * of 0x669bd0 (contracts, transfers, discipline, club_is_in_season 0x547770) keep the original's answer.
  *
  * The fixture search reads the store and allocates nothing (foreign_first_competitive_day, foreign.c). When the
  * group is on and the answer stays, the game is the original's. RECOMP_ORIGINAL_FAULTS=keep:close_season turns the
@@ -44,7 +45,7 @@ static int ordinal(int year, int day)
 typedef struct { uint32_t club; int today, end, answer, logged_end; } Entry;
 static Entry cache[CACHE];
 
-/* 1 when the club still plays: a run of competitive fixtures from the GAP days up to the end to a day after today,
+/* 1 when the club still plays: a run of competitive fixtures from the GAP days up to the end to today or later,
  * with no pause of more than GAP days. Both calls of a day (each player of the club) take the answer of the first. */
 static int still_plays(uint32_t club, int day, int year, int today, int end, int end_day, int end_year)
 {
@@ -58,11 +59,11 @@ static int still_plays(uint32_t club, int day, int year, int today, int end, int
     /* days relative to today: the run starts at the first fixture of the GAP days up to the end */
     int at = foreign_first_competitive_day(club, day + (end - today) - GAP, year, GAP + 1);
     int last = at < 0 ? 0 : (end - today) - GAP + at;
-    while (at >= 0 && last <= 0) {
+    while (at >= 0 && last < 0) {
         at = foreign_first_competitive_day(club, day + last + 1, year, GAP);
         last += 1 + at;
     }
-    e->answer = at >= 0 && last > 0;
+    e->answer = at >= 0 && last >= 0;
     if (e->answer && e->logged_end != end) {
         e->logged_end = end;
         fprintf(stderr, "recomp: close season: club %u plays on after its nation's end (day %d/%d) from day %d/%d\n",
