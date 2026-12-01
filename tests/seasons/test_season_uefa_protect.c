@@ -50,7 +50,7 @@ static void club(SeasonProtectSide *x, int key, uint32_t nation)
 static void pending(SeasonProtectSide *x, uint32_t a, uint32_t b)
 {
     memset(x, 0, sizeof *x);
-    x->key = -2, x->nations = 2, x->nation[0] = a, x->nation[1] = b;
+    x->key = -1, x->nations = 2, x->nation[0] = a, x->nation[1] = b;
 }
 
 /* Fills ties with no clash. seeded: home side key 1, away side key 2 (else key 0); pend: the share of away sides in
