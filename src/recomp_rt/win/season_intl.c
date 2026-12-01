@@ -2006,31 +2006,23 @@ static void repair_confed_row(void)
  * hold teams of earlier campaigns as well (the World Cup of the 0.6.1 fixture held 3 in January 2099, before its
  * campaign of 2100 played), and the two cannot be told apart. The finals' fill gives those places by reputation. */
 
-/* 1 for a save of 0.6.0 or 0.6.1: its ended Confederations Cup waits at 2200 (0.6.1 rt_intl_next_year). In 0.6.2 it
- * waits at NEVER_YEAR, and with changing rules off it plays odd years only (2005 + 2k from the start edition), so
- * no 0.6.2 game holds it at 2200. A game without the Confederations Cup gives 0 (nothing to repair is known). */
-static int old_build_save(uint32_t table, int slots)
-{
-    for (int i = 0; i < slots; i++) {
-        uint32_t obj = rd32(g_mem, table + 4u * (uint32_t)i), vt = readable(obj) ? rd32(g_mem, obj) : 0;
-        if (readable(vt) && rd32(g_mem, vt + 8u) == 0x0058bff0u)
-            return (int16_t)rd16(g_mem, obj + 0x40u) == OLD_IDLE_YEAR;
-    }
-    return 0;
-}
-
 static void repair_idle(void)
 {
     int today_year = (int16_t)rd16(g_mem, GAME_DATE + 2u);
     uint32_t table = rd32(g_mem, COMP_TABLE);
     int slots = (int)rd32(g_mem, COMP_SLOTS);
     if (!readable(table) || slots <= 0 || slots > 100000 || today_year >= OLD_IDLE_YEAR) return;
-    /* A class at the idle year moves only in a save of an old build. With changing rules off 2200 can be a real
-     * edition of the original's step (the Euro 2004 + 4k): there only a load before 2196 moves it (its 2200
-     * edition is not made yet). A class stuck in an edition more than a year past moves in any save: a class
-     * starts its next edition at the season pass of 15 August after its finals (start_new_season of a complete
-     * competition), so no class of 0.6.2 holds a past edition for more than about a year. */
-    int idle_ok = old_build_save(table, slots) && (season_changing_rules() || today_year < OLD_IDLE_YEAR - 4);
+    /* A class at the idle year moves when its next edition from the save's date (target below) comes before 2200.
+     * Since 0.6.2 a class holds 2200 only as a real edition of its cycle (with changing rules on the Euro, Copa
+     * America, OFC Nations Cup and Olympics 2028 + 4k; with changing rules off the original's step, the Euro 2004 +
+     * 4k), and then it is its next edition. So a class at 2200 with an earlier next edition comes from a build of
+     * 0.6.1 or older. Up to 0.7.3 the repair took a save as old only when its Confederations Cup waited at 2200
+     * too, so a save whose Confederations Cup had stalled in an earlier edition kept its finals at 2200 for good
+     * (issue 207: the World Cup draw on 27 December 2199, and only friendlies; the forum save of January 2041
+     * held the Confederations Cup at 2017 and the World Cup, the Euro and the Olympics at 2200). A class stuck in
+     * an edition more than a year past moves in any save: a class starts its next edition at the season pass of
+     * 15 August after its finals (start_new_season of a complete competition), so no class of 0.6.2 holds a past
+     * edition for more than about a year. */
     for (int i = 0; i < slots && !rt_unwinding; i++) {
         uint32_t obj = rd32(g_mem, table + 4u * (uint32_t)i), vt = readable(obj) ? rd32(g_mem, obj) : 0;
         /* A class at the idle year, or one stuck in an edition more than a year past: up to 0.6.1 a final could
@@ -2038,7 +2030,8 @@ static void repair_idle(void)
          * class kept that edition for good (the forum save of August 2142: the ACN since 2012, the Asian Cup and
          * the Copa America since 2015). The repair moves both to the next edition. */
         int held_year = readable(vt) ? (int16_t)rd16(g_mem, obj + 0x40u) : 0;
-        if (!readable(vt) || (held_year == OLD_IDLE_YEAR ? !idle_ok : held_year >= today_year - 1)) continue;
+        int idle = held_year == OLD_IDLE_YEAR;
+        if (!readable(vt) || (!idle && held_year >= today_year - 1)) continue;
         int k = -1;
         for (int c = 0; c < (int)(sizeof repair_classes / sizeof repair_classes[0]); c++)
             if (rd32(g_mem, vt + 8u) == repair_classes[c].new_season) k = c;
@@ -2067,21 +2060,25 @@ static void repair_idle(void)
             }
             int campaign = n_quals ? (int16_t)rd16(g_mem, quals[n_quals - 1] + 0x40u) : 0;
             int today = (int16_t)rd16(g_mem, GAME_DATE);
+            int running = 0;
             if (campaign && (campaign + 2 > today_year || (campaign + 2 == today_year && today < FINALS_DAY)))
-                target = repair_target(k, campaign + 2) == campaign + 2 ? campaign + 2 : 0;
+                running = repair_target(k, campaign + 2) == campaign + 2 ? campaign + 2 : 0;
+            target = running ? running : repair_target(k, today_year + 2);
+            if (!target || (idle && target >= OLD_IDLE_YEAR)) continue;
             /* The running campaign was made by the old build: for an edition after the table it has the
              * original's shape (open item 58). The Euro qualifying's rules bytes, which the load's constructor
              * set for the new shape (0x57d03b), go back to the original's. */
-            if (target && !season_intl_table_edition(file, target))
+            if (running && !season_intl_table_edition(file, running))
                 for (int q = 0; q < n_quals; q++) {
                     season_intl_mark_old(quals[q]);
                     if (cls == INTL_EURO) rt_euroq_rules(quals[q]);
                 }
-            if (!target) target = repair_target(k, today_year + 2);
         } else {
             target = cls == INTL_CONFED ? NEVER_YEAR : repair_target(k, today_year);
         }
-        if (!target) continue;
+        /* The Confederations Cup never holds 2200 since 0.6.2 (NEVER_YEAR with changing rules on, odd years with
+         * them off), so at 2200 it always moves to NEVER_YEAR. */
+        if (!target || (idle && target >= OLD_IDLE_YEAR && cls != INTL_CONFED)) continue;
         int before = season_changing_rules() && cls != INTL_CONFED ? target - 1 : target - step;
         wr16(g_mem, obj + 0x40u, (uint16_t)before);
         for (int q = 0; q < n_quals; q++) season_change_hold(quals[q], 1);
