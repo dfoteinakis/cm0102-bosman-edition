@@ -26,6 +26,13 @@ static int rnd(Repair *p, int n)
     return r < n ? r : n - 1;
 }
 
+int season_protect_key(int seeded, int slot, int tier)
+{
+    if (slot < 0) return -1;
+    if (!seeded) return 0;
+    return tier >= 0 && tier <= 255 ? tier : -3;
+}
+
 int season_protect_clash(const SeasonProtectSide *a, const SeasonProtectSide *b)
 {
     for (int i = 0; i < a->nations && i < SEASON_PROTECT_MAX_NATIONS; i++)

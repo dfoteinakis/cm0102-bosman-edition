@@ -31,6 +31,10 @@ typedef struct {
 /* A number from 0 to n - 1 (the game's random number function in the game); a negative value stops the repair. */
 typedef int (*SeasonProtectRandom)(int n, void *ctx);
 
+/* The key of a side: -1 for a winner to come (slot < 0), else the tier byte tier (0 to 255) in a seeded round and 0
+ * in another round; -3 for a club whose tier is not known (tier < 0) in a seeded round. */
+int season_protect_key(int seeded, int slot, int tier);
+
 /* 1 when the two sides share a nation (nation 0 is no nation). */
 int season_protect_clash(const SeasonProtectSide *a, const SeasonProtectSide *b);
 

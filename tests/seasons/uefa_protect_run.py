@@ -8,8 +8,9 @@ Usage:
 Each run starts a game with England and plays to a save RECOMP_SAVE_AFTER_DAYS days after the start (the end of
 August: every qualifying and play-off round of the season is drawn), with RECOMP_UEFA_TIES=1, so that
 src/recomp_rt/win/season_uefa_protect_game.c logs every tie of each qualifying and play-off round of the Champions
-League, the UEFA Cup or Europa League and the Conference League after its draw (the Intertoto Cup keeps its draws).
-A side that is the winner of a tie still to play counts as each club of that tie. The runs (start season, database, changing rules):
+League, the UEFA Cup or Europa League and the Conference League after its draw (the Intertoto Cup keeps its
+draws). A side that is the winner of a tie still to play counts as each club of that tie. The runs (start season,
+database, changing rules):
     2001on   2001/02, the base data, changing rules on (a season game of the original's formats: the UEFA Cup
              qualifying round, three Champions League qualifying rounds)
     2005     September 2005 (the UEFA Cup qualifying rounds of 2004/05 to 2008/09)

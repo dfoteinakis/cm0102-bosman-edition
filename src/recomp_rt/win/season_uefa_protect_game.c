@@ -26,13 +26,15 @@
  *     tier at +4): its nation, club +0x53;
  *   - the winner of a tie still to play (slot -1, source tie +0xa or +0xc of round +0xe or +0x10): the nations of
  *     both sides of the source tie, and so on down to SOURCE_DEPTH rounds.
- * The key of a side, which the repair keeps at each place. In a seeded round (0x400): a winner of a round below
- * (to come, or known: source round >= 0) -1, a new club its tier byte +4 (0x51d456: the sort key of the seeded
- * draw), so each tie keeps its pots. In another round: a winner to come -2 (the nation draw leaves it in its tie,
- * 0x51dec8), a known club 0. The group of a tie: its Champions League path (season_uefa_cl_path_ties), else 0. A
- * side that moves takes its slot and its source tie and round, and the source tie's winner links +6 (tie), +8 (1
- * home, 0 away) and +0x12 (round) are written again, as the seeded draw writes them (0x51d7c9..0x51d830,
- * 0x51d8da..0x51d941). The random numbers come from utils_random 0x90cfc0, only for a round with a clash.
+ * The key of a side, which the repair keeps at each place (season_protect_key): a winner to come -1 (both draws
+ * leave a side of -1 in its tie: the seeded draw gives it 0xff and skips it, 0x51d484 and 0x51d573; the nation draw
+ * 0x51dec8); a known club, also a known winner of a round below, its tier byte +4 in a seeded round (0x400: the
+ * sort key of the seeded draw for every side with a club, 0x51d456 and 0x51d4e2), so each tie keeps its pots, and
+ * 0 in another round (the nation draw places every known club at random). The group of a tie: its Champions League
+ * path (season_uefa_cl_path_ties), else 0. A side that moves takes its slot and its source tie and round, and the
+ * source tie's winner links +6 (tie), +8 (1 home, 0 away) and +0x12 (round) are written again, as the seeded draw
+ * writes them (0x51d7c9..0x51d830, 0x51d8da..0x51d941). The random numbers come from utils_random 0x90cfc0, only
+ * for a round with a clash.
  *
  * RECOMP_UEFA_PROTECT=off turns the repair off (the control run of the test). RECOMP_UEFA_TIES=1 logs every tie of
  * each round that the wrap sees, after the repair, for tests/seasons/uefa_protect_run.py. */
@@ -189,12 +191,8 @@ static void protect_round(uint32_t cup, int r, int repair)
             src_t[i] = (int16_t)rd16(g_mem, tie + 0xau + 2u * (uint32_t)h);
             src_r[i] = (int16_t)rd16(g_mem, tie + 0xeu + 2u * (uint32_t)h);
             side_nations(&c, r, t, h, SOURCE_DEPTH, s);
-            if (seeded) {
-                s->key = src_r[i] >= 0 || slot[i] < 0 ? -1
-                       : slot[i] < c.slots ? g_mem[c.entries + ENTRY * (uint32_t)slot[i] + 4] : -3;
-            } else if (slot[i] < 0) {
-                s->key = -2;
-            }
+            int tier = slot[i] >= 0 && slot[i] < c.slots ? g_mem[c.entries + ENTRY * (uint32_t)slot[i] + 4] : -1;
+            s->key = season_protect_key(seeded, slot[i], tier);
         }
     }
     const char *name = cup_name(cup, kind);
@@ -219,9 +217,9 @@ static void protect_round(uint32_t cup, int r, int repair)
                 wr16(g_mem, up + 0x12, (uint16_t)r);
             }
         }
-        fprintf(stderr, "recomp: uefa: country protection: %s %d/%02d round code %d: %d of %d ties with two clubs of "
-                        "one nation, %d sides moved, %d left\n", name, year, (year + 1) % 100, code, before, ties, moved,
-                left);
+        fprintf(stderr,
+                "recomp: uefa: country protection: %s %d/%02d round code %d: %d of %d ties with two clubs of one "
+                "nation, %d sides moved, %d left\n", name, year, (year + 1) % 100, code, before, ties, moved, left);
     }
     if (getenv("RECOMP_UEFA_TIES")) log_ties(&c, name, code, r, ties);
 }

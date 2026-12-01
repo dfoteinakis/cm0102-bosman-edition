@@ -177,6 +177,15 @@ int main(void)
     CHECK(left == -1 && moved == 0 && from[0] == 0 && from[1] == 1 && from[2] == 2 && from[3] == 3,
           "stop: %d left, %d moved", left, moved);
 
+    /* The keys of protect_round: a winner to come keeps its tie in both draws; in a seeded round a known club, also a
+     * known winner, keeps its tier, so a known winner of a high tier never takes the place of a winner to come. */
+    CHECK(season_protect_key(1, -1, -1) == -1 && season_protect_key(0, -1, -1) == -1, "key of a winner to come");
+    CHECK(season_protect_key(1, 5, 3) == 3 && season_protect_key(1, 6, 0) == 0, "key of a club in a seeded round");
+    CHECK(season_protect_key(1, 5, 3) != season_protect_key(1, -1, -1), "a club and a winner to come share a key");
+    CHECK(season_protect_key(1, 5, 255) != season_protect_key(1, -1, -1), "tier 0xff and a winner to come share a key");
+    CHECK(season_protect_key(0, 5, 3) == 0 && season_protect_key(0, 6, 7) == 0, "key of a club in an open round");
+    CHECK(season_protect_key(1, 5, -1) == -3, "key of a club of no known tier");
+
     printf("season_uefa_protect: %d rounds (%d with clashes repaired, %d sides moved; %d with none untouched), %d "
            "fails\n", rounds, repaired, sides_moved, untouched, fails);
     return fails ? 1 : 0;
