@@ -123,6 +123,7 @@ import make_rules  # noqa: E402
 import make_names  # noqa: E402
 import make_clubs  # noqa: E402
 import encode_leagues  # noqa: E402   slice 19: the play-off places of each league row
+import make_format_table  # noqa: E402   0.7.4 slice 1: the format table of the format-row check
 
 COLS = ["season", "phase", "slot", "record", "file", "class", "kind", "vtable", "year", "clubs", "rounds",
         "subs_used", "bench", "matches", "up", "playoff_up", "playoff_down", "down", "flags", "above", "below",
@@ -153,12 +154,14 @@ ENV_EXTRA = {"spain", "portugal", "sweden"}                 # slice 20: set by R
 
 
 UEFA_LINES = []          # the uefa lines of the last report that read_report read (slice 22)
+FORMAT_LINES = []        # the format lines of the last report that read_report read (0.7.4 slice 1)
 
 
 def read_report(path, clubs=None):
     """(season lines, comp lines); club lines go into clubs when a list is given (slice 15)."""
     seasons, comps = [], []
     UEFA_LINES.clear()
+    FORMAT_LINES.clear()
     with open(path, encoding="latin-1") as f:
         lines = f.read().split("\n")
     if not lines or not lines[0].startswith("#bosman-rules-report\t2"):
@@ -179,6 +182,9 @@ def read_report(path, clubs=None):
                                "current": int(cells[5]), "groups": int(cells[6]), "groups2": int(cells[7]),
                                "ko_clubs": int(cells[8]), "ko_rounds": int(cells[9]),
                                "winner": cells[10] if len(cells) > 10 else "-"})
+        elif cells[0] == "format" and len(cells) == 7:   # 0.7.4 slice 1: the shape key that the game built
+            FORMAT_LINES.append({"season": int(cells[1]), "phase": cells[2], "slot": cells[3], "file": cells[4],
+                                 "year": int(cells[5]), "key": cells[6]})
         elif cells[0] == "comp":
             if len(cells) != len(COLS) + 1:
                 raise SystemExit(f"{path}: a comp line with {len(cells)} cells")
@@ -793,6 +799,221 @@ NEWS_KIND = {("2004/05", "Conference Cup"): "again", ("2009/10", "Superfinalen")
              ("2004/05", "Setanta Cup"): "for the first time", ("2009/10", "Setanta Sports Cup"): "again"}
 
 
+# ---- The format-row check (0.7.4 slice 1; spec Testing, L4 to L6; docs/research/2026-12-01-format-shapes.md) ----
+
+FORMAT_SKIP = {"not_held", "not_played", "new"}     # presence is the rules report's check (no_row, not_held, idle)
+OPTIONAL_PIECES = {"tiebreak"}                      # a match only when clubs are level: the game may not need it
+
+
+def nation_in(nation, nations):
+    """A row's nation is one of the run's nations ("Northern Ireland and Republic of Ireland" for both). No list:
+    every nation and the continental and international rows."""
+    return not nations or nation in nations or any(n in nations for n in nation.split(" and "))
+
+
+def format_check(seasons, comps, rows=None, nations=None, edits=None):
+    """The format-row check of a report: (failure texts, result lines). Each object of the report gets its row as
+    differences() picks it (the row of its file and season, the k-th object the k-th row), and the format line of the
+    phase whose edition plays that row (a calendar row: the line whose year is the real season). The game's key and
+    the row's shape (tools/seasons/make_format_table.py) must be the same (make_format_table.same). A file with two
+    or more objects that hold the season's edition plays "groups" (one object per group): their "table" counts as
+    groups. A row that differs fails, unless its status is open (listed) or accepted under L5. nations: the rows of
+    these nations only (the nation filter of a slice). edits: {row id: shape} for the test of a wrong row."""
+    rows = make_rules.read_rows() if rows is None else rows
+    table = {t["row"]: t for t in make_format_table.format_rows(rows) if t["kind"] != "new"}
+    for rid, shape in (edits or {}).items():
+        table[rid] = dict(table[rid], shape=shape, status="check")
+    held_seasons = {s["season"] for s in seasons}
+    keys = {(f["season"], f["phase"], f["slot"]): f for f in FORMAT_LINES}
+    by_season_file = collections.defaultdict(list)
+    for r in rows:
+        for f in row_files(r):
+            by_season_file[(r["season"], f)].append(r)
+    objects = collections.OrderedDict()
+    for c in comps:
+        objects.setdefault((c["season"], c["slot"]), {})[c["phase"]] = c
+    live = collections.Counter()
+    for (season, _), phases in objects.items():
+        both = [x for x in (phases.get("start"), phases.get("end")) if x]
+        if any(season - 1 <= x["year"] <= season + 1 for x in both):
+            live[(season, both[0]["file"])] += 1
+    seen = {}                                          # row id: (status, game key, table shape)
+    nth = collections.Counter()
+    for (season, slot), phases in objects.items():
+        c = phases.get("start") or phases["end"]
+        both = [x for x in (phases.get("start"), phases.get("end")) if x]
+        file = c["file"]
+        found = by_season_file.get((season, file), [])
+        if not found and file.startswith("new_"):
+            found = [r for r in by_season_file.get((season, "new"), []) if new_matches(c["name"], r)]
+        k = nth[(season, file)]
+        nth[(season, file)] += 1
+        if not found:
+            continue
+        own = [x for x in found if file in row_files(x)]
+        if k >= len(own) and own and not any(season - 1 <= x["year"] <= season + 1 for x in both):
+            continue
+        r = pick_row(found, file, k)
+        t = table.get(r["id"])
+        if not t or t["shape"] in FORMAT_SKIP or not nation_in(r["nation"], nations):
+            continue
+        if not any(season - 1 <= x["year"] <= season + 1 for x in both):
+            continue                                   # waits for a later edition: the rules report's idle
+        real = str(r.get("real_season", ""))
+        pick = next((x for x in both if real.isdigit() and x["year"] == int(real)), None)
+        if file in CALENDAR_START_FILES:
+            pick = next((x for x in both if x["year"] == r["season"]), pick)
+        pick = pick or phases.get("end") or phases["start"]
+        line = keys.get((season, pick["phase"], slot))
+        game = line["key"] if line else "(no format line)"
+        words = game.split()
+        if words and words[0] == "table" and live[(season, file)] >= 2:
+            game = " ".join(["groups"] + words[1:])
+        want = t["shape"].split()
+        want = " ".join(w for w in want if w.split(":")[0] not in OPTIONAL_PIECES or w.split(":")[0] in game)
+        ok = line is not None and make_format_table.same(want, game)
+        if t["status"] == "open":
+            status = "open"
+        elif ok:
+            status = "ok"
+        elif t["status"].startswith("accepted"):
+            status = "accepted"
+        else:
+            status = "FAIL"
+        before = seen.get(r["id"])
+        if not before or (before[0] in ("ok", "open") and not ok):
+            seen[r["id"]] = (status, game, t["shape"], ok, season, file)
+    failed, lines = [], []
+    for rid, (status, game, shape, ok, season, file) in sorted(seen.items(), key=lambda x: (x[1][4], x[1][5], x[0])):
+        if status == "FAIL":
+            failed.append(f"{season}/{(season + 1) % 100:02d} {file} row {rid}: the game built {game!r}, "
+                          f"the table gives {shape!r}")
+        elif status == "accepted":
+            lines.append(f"  ACCEPTED {season}/{(season + 1) % 100:02d} {file} row {rid} ({table[rid]['status']}): "
+                         f"game {game!r}, table {shape!r}")
+    # The open rows of the run's seasons and nations, by item.
+    open_rows = [t for t in table.values() if t["status"] == "open" and t["season"] in held_seasons
+                 and nation_in(t["nation"], nations)]
+    by_item = collections.defaultdict(list)
+    for t in open_rows:
+        by_item[(t["item"], t["slice"])].append(t)
+    for (item, slices), ts in sorted(by_item.items()):
+        compared = [seen[t["row"]] for t in ts if t["row"] in seen]
+        differ = sum(1 for x in compared if not x[3])
+        lines.append(f"  OPEN {item:11} slice {slices:6} {len(ts):4} rows, {len(compared):4} compared, "
+                     f"{differ:4} differ")
+    counts = collections.Counter(x[0] for x in seen.values())
+    lines.insert(0, f"format rows compared: {len(seen)} (ok {counts['ok']}, open {counts['open']}, accepted "
+                    f"{counts['accepted']}, failed {counts['FAIL']}); open rows of the run: {len(open_rows)} in "
+                    f"{len(by_item)} items")
+    return failed, lines
+
+
+def format_main(report, last=None, nations=None, edits=None):
+    """The format-row check of one report: the report holds every season to last, every class is known, and
+    format_check passes. Prints the result lines; returns the failure texts."""
+    seasons, comps = read_report(report)
+    failed = []
+    if not seasons:
+        return ["the report holds no season"]
+    got = [(s["season"], s["phase"]) for s in seasons]
+    if last is not None:
+        want = [(y, p) for y in range(seasons[0]["season"], last + 1) for p in ("start", "end")]
+        if got != want:
+            failed.append(f"the report holds {got[:2]}...{got[-2:]} ({len(got)} parts), not the start and end of "
+                          f"{seasons[0]['season']} to {last}")
+    unknown = sorted({c["vtable"] for c in comps if c["file"] == "?"})
+    if unknown:
+        failed.append(f"competitions with an unknown class: {', '.join(unknown)}")
+    if not FORMAT_LINES:
+        failed.append("the report holds no format line (a build before 0.7.4 slice 1)")
+    fails, lines = format_check(seasons, comps, nations=nations, edits=edits)
+    for line in lines:
+        print(line)
+    return failed + fails
+
+
+def format_self_test():
+    """The check on a report made here (ctest season_format_check): a row played as the table gives it passes, the
+    same row edited to a wrong shape fails, and an open row that differs is listed and does not fail."""
+    rows = make_rules.read_rows()
+
+    def row(file, season):
+        return next(r for r in rows if r["comp_file"] == file and r["season"] == season)
+
+    def report(file, season, key):
+        FORMAT_LINES.clear()
+        FORMAT_LINES.append({"season": season, "phase": "end", "slot": "t1", "file": file, "year": season,
+                             "key": key})
+        comps = [{"season": season, "phase": p, "slot": "t1", "file": file, "year": season, "name": "x"}
+                 for p in ("start", "end")]
+        return [{"season": season, "phase": p} for p in ("start", "end")], comps
+
+    bad = []
+    prm = row("eng_prm", 2010)
+    s, c = report("eng_prm", 2010, "table")
+    if format_check(s, c, rows)[0]:
+        bad.append("eng_prm 2010 played as one table fails")
+    if not format_check(s, c, rows, edits={prm["id"]: "table ladder:4"})[0]:
+        bad.append("eng_prm 2010 edited to 'table ladder:4' passes")
+    s, c = report("eng_first", 2026, "table ladder:4")
+    failed, lines = format_check(s, c, rows)
+    if failed or not any("OPEN P01" in x for x in lines):
+        bad.append(f"the open row P01 (eng_first 2026) fails or is not listed: {failed} {lines}")
+    for want, game, ok in (("table ladder:4", "table ladder:4", True), ("table ladder", "table ladder:6", True),
+                           ("table ladder:4", "table ladder:6", False), ("gap ladder", "split:6+6 ladder:2", True),
+                           ("table", "table title:8", False), ("split:6+6", "table", False)):
+        if make_format_table.same(want, game) != ok:
+            bad.append(f"same({want!r}, {game!r}) is not {ok}")
+    for text in bad:
+        print("FAIL  " + text)
+    print("PASS" if not bad else f"FAILED: {len(bad)}")
+    return 1 if bad else 0
+
+
+FORMAT_STARTS = "2001,2010,2016,2025"
+FORMAT_EXTRA = "conference,regional,c2,spain,portugal,sweden"
+
+
+def format_starts(argv):
+    """--run <program> <game> --starts Y,Y,... [the other options]: one run of this check per start year, at most 4
+    at once, each with --year Y and --keep <keep>/<Y> (default keep: a new folder in the temp folder), its output in
+    <keep>/<Y>.log. Exit code 1 when any run fails."""
+    starts = [int(x) for x in arg(argv, "--starts").split(",") if x]
+    keep = os.path.abspath(arg(argv, "--keep") or tempfile.mkdtemp(prefix="cm0102-formats-"))
+    base, skip = [], False
+    for i, a in enumerate(argv[1:], start=1):
+        if skip:
+            skip = False
+            continue
+        if a in ("--starts", "--keep", "--year"):
+            skip = True
+            continue
+        base.append(a)
+    codes = {}
+    for batch in range(0, len(starts), 4):
+        procs = []
+        for y in starts[batch:batch + 4]:
+            out = os.path.join(keep, str(y))
+            os.makedirs(out, exist_ok=True)
+            log = open(os.path.join(keep, f"{y}.log"), "w")
+            cmd = [sys.executable, os.path.abspath(__file__)] + base + ["--year", str(y), "--keep", out]
+            procs.append((y, subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT), log))
+        for y, p, log in procs:
+            codes[y] = p.wait()
+            log.close()
+    for y in starts:
+        path = os.path.join(keep, f"{y}.log")
+        with open(path, encoding="utf-8", errors="replace") as f:
+            text = f.read().splitlines()
+        summary = next((x for x in text if x.startswith("format rows compared")), "no format summary")
+        print(f"start {y}: {'PASS' if codes[y] == 0 else 'FAILED'}: {summary} ({path})")
+        for x in text:
+            if x.startswith("FAIL"):
+                print(f"  {y} {x}")
+    return 1 if any(codes.values()) else 0
+
+
 def check(report, game=None, last=None, expected=None, update=False, data_dir=None, start_only=False,
           names=True):
     """Prints the checks and the differences. Returns the failure texts."""
@@ -1082,7 +1303,18 @@ def main(argv):
             print(f"FAIL  {line}")
         print("PASS" if not stalls else f"FAILED: {len(stalls)}")
         return 1 if stalls else 0
-    if argv[1] != "--run":
+    formats = "--formats" in argv                                   # 0.7.4 slice 1: the format-row check
+    edits = dict([arg(argv, "--edit-shape").split("=", 1)]) if "--edit-shape" in argv else None
+    format_nations = [x.strip() for x in arg(argv, "--format-nations").split(",")] if "--format-nations" in argv \
+        else None
+    if argv[1] == "--formats-self-test":
+        return format_self_test()
+    if argv[1] == "--run" and "--starts" in argv:
+        return format_starts(argv)
+    if argv[1] != "--run" and formats:
+        last = int(arg(argv, "--last")) if "--last" in argv else None
+        failed = format_main(argv[1], last, format_nations, edits)
+    elif argv[1] != "--run":
         failed = check(argv[1], expected=arg(argv, "--expected"), update=update, data_dir=arg(argv, "--data"),
                        start_only="--start-only" in argv)
     else:
@@ -1094,16 +1326,18 @@ def main(argv):
         # A nation below the first view (Turkey) is a word too: the clicks take NATION_ROWS_BELOW.
         names = [next(n for n in NATION_ROWS + NATION_ROWS_BELOW if n.lower() == w.lstrip("-"))
                  for w in words if w != "all"]
+        if format_nations is None and words[0] != "all":
+            format_nations = names                                  # the nation filter: the nations given
         nations = (["all"] + names) if words[0] == "all" else names
         if nations[0] != "all" and "England" not in nations:
             nations = ["England"] + nations                      # Arsenal: England stays selected
         extra = [x for x in arg(argv, "--extra", "").split(",") if x]
         keep = os.path.abspath(arg(argv, "--keep")) if "--keep" in argv else None
-        timeout = int(arg(argv, "--timeout", 7200))
+        timeout = int(arg(argv, "--timeout", 30000 if formats else 7200))   # a 2001 start to 2027 takes hours
         start_only = "--start-only" in argv
         if start_only:
             last = year or 2001
-        rules = arg(argv, "--changing-rules", "off")                    # slices 18 and 22
+        rules = arg(argv, "--changing-rules", "on" if formats else "off")   # slices 18 and 22; on for --formats
         if rules not in ("on", "off"):
             print("--changing-rules takes on or off")
             return 2
@@ -1122,7 +1356,9 @@ def main(argv):
             if os.path.exists(log):
                 with open(log, encoding="latin-1") as f:
                     failed += first_and_again(f.read())
-            if os.path.exists(report):
+            if os.path.exists(report) and formats:
+                failed += format_main(report, last, format_nations, edits)
+            elif os.path.exists(report):
                 failed += check(report, game if not database else None, last, name, update,
                                 data_dir=database or os.path.join(game, "Data"), start_only=start_only,
                                 names=rules == "off")

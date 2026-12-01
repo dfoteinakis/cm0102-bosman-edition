@@ -329,6 +329,11 @@ if(NOT WIN32)
     target_include_directories(season_calendar_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_calendar COMMAND season_calendar_test)
     add_test(NAME season_rules_readers COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/rules_readers_check.py")
+    # 0.7.4 slice 1: the format table reads every format row and item, and the format-row check passes a row played
+    # as the table gives it, fails a row edited to a wrong shape and lists an open row.
+    add_test(NAME season_format_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_format_table.py" --check)
+    add_test(NAME season_format_check COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/rules_report_check.py"
+        --formats-self-test)
     # The Italian rules of the league sizes (0.7.2 gap rows 30 and 32).
     add_executable(season_ita_rules_test tests/seasons/test_season_ita_rules.c src/recomp_rt/win/season_ita_rules.c)
     target_include_directories(season_ita_rules_test PRIVATE src/recomp_rt/win)

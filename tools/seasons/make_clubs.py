@@ -204,12 +204,12 @@ def target_of(part, season, label, rows, rule_rows):
 def build():
     """(rows of the output, lists report, missing clubs)."""
     rule_rows = collections.defaultdict(list)
-    for path in make_rules.parts():
-        part = os.path.basename(path)[:-4]
-        with open(path, newline="", encoding="utf-8") as f:
-            for r in csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE):
-                rule_rows[(part, season_of(r["season"]))].append(
-                    {"name": r["name"], "comp": r["comp"], "comp_file": make_rules.comp_file(r["comp_file"])})
+    # The part of a club list (<part>-clubs.tsv) is the group of the rules rows (make_rules.text_groups, 0.7.4 L18).
+    for part, items in make_rules.text_groups():
+        for _, _, cells in items:
+            r = dict(zip(make_rules.COLUMNS, cells))
+            rule_rows[(part, season_of(r["season"]))].append(
+                {"name": r["name"], "comp": r["comp"], "comp_file": make_rules.comp_file(r["comp_file"])})
     out, report, missing = [], [], []
     placed = {}                                    # (season, club id) -> (part, label)
     for part, season, label, rows in read_lists():

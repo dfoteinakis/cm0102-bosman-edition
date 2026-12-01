@@ -37,7 +37,8 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-PART = os.path.join(ROOT, "docs", "research", "rules-0.6.0", "uefa.tsv")
+sys.path.insert(0, HERE)
+import make_rules  # noqa: E402
 ACCESS = os.path.join(ROOT, "docs", "research", "rules-0.6.0", "uefa-access.tsv")
 ACCESS_FIRST = 2009                 # Q369: the original's place brackets to 2008/09, the access list from 2009/10
 PLACE_TOKENS = {"G", "PO", "PO-CP", "PO-LP", "Q3", "Q3-CP", "Q3-LP", "Q2", "Q2-CP", "Q2-LP", "Q1", "PR"}
@@ -213,8 +214,7 @@ def ko_po(row):
 
 
 def read_rows():
-    with open(PART, newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f, delimiter="\t"))
+    rows = make_rules.group_rows("uefa")      # the uefa rows of continental.tsv (0.7.4, L18)
     out = []
     for season in range(FIRST, LAST + 1):
         key = f"{season}/{(season + 1) % 100:02d}"

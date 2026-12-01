@@ -254,6 +254,16 @@ _Avoid_: fact sheet
 
 **Rules report**:
 A test file that lists the competitions a game holds at the start of each season (file, year, club count, rounds, substitutes), for a comparison with the rules table.
+
+**Shape key**:
+The words that say how a competition plays one season: its table structure (one table, a split, halves, zones, groups) and its play-offs, such as `split:6+6 playout:1`. The format table gives the key of the real form, and the game logs the key that it built (0.7.4).
+
+**Format table**:
+The rules table rows of every league, play-off, split, stage, cup and continental competition, each with its shape key and its status: checked, open with the slice that brings it, or accepted under L5 (0.7.4).
+_Avoid_: format list
+
+**Format-row check**:
+The check that compares the shape key that the game built with the format table for every format row, over season jumps from four starts (0.7.4).
 _Avoid_: dump, season log
 
 **Season jump**:

@@ -1,0 +1,60 @@
+/* The shape interface of the format-row check (0.7.4 slice 1, L4 and L17; docs/research/2026-12-01-format-shapes.md).
+ *
+ * A shape key says how a competition plays one season: its table structure and its play-offs. The rules table gives
+ * the key of each format row (tools/seasons/make_format_table.py); the game gives the key that it built, and the
+ * format-row check (tests/seasons/rules_report_check.py --formats) compares the two. A key is one structure word,
+ * then pieces, each word or "word:N":
+ *
+ *   structure   table          one table (a league), cup (a cup), comp (another competition)
+ *               split:A+B[+C]  a split of the table into sections of A, B (and C) clubs
+ *               halves         two halves of one season (Apertura and Clausura), each a table
+ *               stages         a season of two or more stages that are not halves
+ *               zones          zones of one division
+ *               groups         groups of one division
+ *   pieces      ladder:N       a promotion play-off of N clubs of the division (slice 2)
+ *               playout:N      a relegation play-off or play-out of N clubs of the division (slice 2)
+ *               europe:N       a play-off of N clubs for a continental place (slice 3)
+ *               group:N        a play-off group of N clubs, a mini-league after the season (slice 4)
+ *               final:N        a final or play-off of N stage or zone winners (slice 4)
+ *               title:N        a title play-off or finals series of N clubs (slice 4)
+ *               tiebreak       a match between clubs level on points
+ *               transition     a season of another length when the calendar moves (slice 6)
+ *               rounds:N       a cup of N rounds by season (slice 5)
+ *               cupgroups:N    a cup with a group stage of N groups (slice 5)
+ *
+ * The game's key. At each start and end of the rules report (season_report.c) the report writes one "format" line
+ * per competition object. Without a note the game reads the key from the object: a league gives "table", or
+ * "split:A+B" while season_split_of plays a split; its promotion play-off places (+0xbf) give "ladder:N" and its
+ * relegation play-off places (+0xc0) "playout:N". A cup gives "cup", any other competition "comp".
+ *
+ * The calls below are the notes. The code that sets up a shape calls one when it sets up a competition's edition
+ * (set_up_rules, a kind's rules step), with the start year of the rules row that it plays (for a league
+ * season_sizes_row_season). A structure note replaces the structure that the game reads; a ladder or playout note
+ * replaces the places piece of its word; every other note adds a piece. A note is kept for the run only (not in the
+ * save) and costs nothing outside a run with RECOMP_RULES_REPORT. */
+#ifndef RECOMP_SEASON_SHAPE_H
+#define RECOMP_SEASON_SHAPE_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+void season_shape_structure(uint32_t comp, int season, const char *word);   /* halves, stages, zones, groups, split:A+B */
+void season_shape_ladder(uint32_t comp, int season, int clubs);
+void season_shape_playout(uint32_t comp, int season, int clubs);
+void season_shape_europe(uint32_t comp, int season, int clubs);
+void season_shape_group(uint32_t comp, int season, int clubs);
+void season_shape_final(uint32_t comp, int season, int clubs);
+void season_shape_title(uint32_t comp, int season, int clubs);
+void season_shape_tiebreak(uint32_t comp, int season);
+void season_shape_transition(uint32_t comp, int season);
+void season_shape_cup(uint32_t comp, int season, int rounds, int groups);   /* groups 0: no group stage */
+
+/* 1 while the rules report runs (RECOMP_RULES_REPORT): the notes are kept only then. */
+int season_shape_on(void);
+void season_shape_set_on(int on);
+
+/* The key that the game built for a competition object in a season (season_report.c). kind is that of
+ * SeasonCompKind (season_rules.h). */
+void season_shape_key(uint32_t comp, const char *file, int kind, int season, char *out, size_t n);
+
+#endif
