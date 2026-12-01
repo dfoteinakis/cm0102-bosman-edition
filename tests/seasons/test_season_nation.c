@@ -70,10 +70,26 @@ int main(void)
     season_nation_state("Turkey", 2013, &s);
     CHECK(s.squad_foreign == 6 && s.sign_foreign == 10, "Turkey 2013: %d %d", s.squad_foreign, s.sign_foreign);
     /* Gap row 6: 2027/28 is not announced, so the last known rule (14 foreigners signed, 2026/27) stays. */
+    /* Issue 200: 2026/27 is 10+4, at most 14 foreigners in the A list and no matchday limit (TFF, 21 May 2026); the
+     * non-EU cap follows the foreign cap, as TURKEY_RULES gives both one number. */
     season_nation_state("Turkey", 2026, &s);
-    CHECK(s.sign_foreign == 14, "Turkey 2026: %d", s.sign_foreign);
+    CHECK(s.sign_foreign == 14 && s.sign_non_eu == 14 && s.squad_foreign == SEASON_NATION_NONE,
+          "Turkey 2026: %d %d %d", s.sign_foreign, s.sign_non_eu, s.squad_foreign);
     season_nation_state("Turkey", 2027, &s);
-    CHECK(s.sign_foreign == 14, "Turkey 2027: %d", s.sign_foreign);
+    CHECK(s.sign_foreign == 14 && s.squad_foreign == SEASON_NATION_NONE, "Turkey 2027: %d %d", s.sign_foreign,
+          s.squad_foreign);
+    season_nation_state("Turkey", 2015, &s);
+    CHECK(s.squad_foreign == 11 && s.sign_foreign == 14, "Turkey 2015: %d %d", s.squad_foreign, s.sign_foreign);
+    season_nation_state("Turkey", 2024, &s);
+    CHECK(s.squad_foreign == 12 && s.sign_foreign == 14, "Turkey 2024: %d %d", s.squad_foreign, s.sign_foreign);
+    /* Issue 205: no limit of either kind in the Ekstraklasa lifts the signing caps (5 and 5 of POLAND_RULES). */
+    season_nation_state("Poland", 2026, &s);
+    CHECK(s.sign_foreign == SEASON_NATION_NONE && s.sign_non_eu == SEASON_NATION_NONE, "Poland 2026: %d %d",
+          s.sign_foreign, s.sign_non_eu);
+    season_nation_state("Poland", 2016, &s);
+    CHECK(s.sign_foreign == SEASON_NATION_NONE, "Poland 2016 keeps no limit: %d", s.sign_foreign);
+    season_nation_state("Poland", 2006, &s);
+    CHECK(s.sign_foreign == SEASON_NATION_KEEP, "Poland 2006 keeps the game's caps: %d", s.sign_foreign);
     season_nation_state("Brazil", 2023, &s);
     CHECK(s.squad_foreign == 9, "Brazil 2023: %d", s.squad_foreign);
 
