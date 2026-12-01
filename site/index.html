@@ -585,52 +585,27 @@ a { color: inherit; }
 
 <section class="screen" id="next" aria-labelledby="next-title">
   <div class="inner">
-    <h2 class="bar" id="next-title">The road to <em>1.0</em></h2>
-    <p class="lead" data-in>Next is 0.7.4, with the play-offs, splits and cups that 0.7.3 does not play yet. Then 0.8.0 brings the features players asked for most, with a Rules tab of options. Android follows in 0.9.0, and 1.0.0 is the finished game.</p>
+    <h2 class="bar" id="next-title">What comes <em>next</em></h2>
+    <p class="lead" data-in>Next is 0.7.4, with the play-offs, splits and cups that 0.7.3 does not play yet. Then 0.8.0 brings the features players asked for most, with a Rules tab of options. 0.8.0 is the last planned feature release. Android, iPhone and new leagues are not planned.</p>
     <div class="plans" data-plans>
       <div class="panel" data-in>
         <h3 class="sub">Version 0.7.4</h3>
-        <p class="plan-note">The real league, play-off and cup formats that 0.7.3 does not play yet, and real cups that the game does not hold.</p>
+        <p class="plan-note">The real league, play-off and cup formats that 0.7.3 does not play yet, real cups that the game does not hold, and fixes for reported bugs.</p>
       </div>
       <div class="panel" data-in>
         <h3 class="sub">Version 0.8.0</h3>
         <p class="plan-note">The features players asked for most, and a Rules tab with options that change the game's rules.</p>
         <ul>
-          <li>Speed: a quick sim of a match day, a commentary speed between Very Fast and Fastest, and faster processing</li>
+          <li>Speed: a quick result on match day, a commentary speed between Very Fast and Fastest, and faster processing</li>
           <li>Attribute colour schemes of your choice</li>
           <li>A star on your three best players in the squad list</li>
           <li>Money that grows with the years: wages, fees and club income</li>
+          <li>Real players come through in their real year, at their real first club</li>
           <li>An option to show hidden attributes</li>
-          <li>Rules tab: unprotected contracts off, no foreign player limits, hidden private bids, easier jobs abroad, a manager's potential that grows, jobs at any club, regen fixes, every player loaded, and fixes to faults of the original match engine</li>
+          <li>Rules tab: unprotected contracts off, no foreign player limits, no work permits, hidden private bids, easier jobs abroad, a manager's potential that grows, jobs at any club, every player loaded, regen fixes, and options for transfers, loans, retirements and the match engine</li>
+          <li>More amounts in the bid list, the finances of any club, all open jobs in one list, and a pause on a minor injury</li>
           <li>Season ticket money in the first season</li>
           <li>A check of the known crash points of the original game</li>
-        </ul>
-      </div>
-      <div class="panel" data-in>
-        <h3 class="sub">Version 0.9.0</h3>
-        <p class="plan-note">Android, and a look at the best way to play on an iPhone.</p>
-        <ul>
-          <li>Android version</li>
-          <li>A way to play on iPhone</li>
-        </ul>
-      </div>
-      <div class="panel" data-in>
-        <h3 class="sub">Version 1.0.0</h3>
-        <p class="plan-note">The finished game: no known game-breaking bugs on Mac, Windows or Linux, and a full test of every season before it goes out.</p>
-        <ul>
-          <li>Pick the starting XI and subs on the tactics screen</li>
-          <li>Saved teams: store an XI and subs, load them with one click</li>
-          <li>A polygon chart of each player's attributes</li>
-        </ul>
-      </div>
-      <div class="panel" data-in>
-        <h3 class="sub">After 1.0</h3>
-        <p class="plan-note">Options that change the game's rules, and bigger data work. We look at these once 1.0.0 is out.</p>
-        <ul>
-          <li>Rule options: work permits, attribute caps and regens</li>
-          <li>More leagues</li>
-          <li>Install databases of seasons before 2001</li>
-          <li>Attributes shown during a match</li>
         </ul>
       </div>
     </div>
@@ -746,7 +721,7 @@ document.documentElement.classList.add('js');
     io.observe(el);
   });
 
-  // "The road to 1.0": the open milestones with their descriptions and feature issues, read live
+  // "What comes next": the open milestones with their descriptions and feature issues, read live
   // from GitHub, so the site follows the build without edits. The list in the HTML stays when the request fails.
   var api = 'https://api.github.com/repos/maxevans60/cm0102-bosman-edition/';
   var esc = function (t) { var d = document.createElement('div'); d.textContent = t; return d.innerHTML; };
