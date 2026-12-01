@@ -37,12 +37,17 @@ import rules_report_check as rrc  # noqa: E402
 import uefa_formats_run as ufr  # noqa: E402
 
 DB = "/Users/max/Projects/cm0102/test-fixtures/databases"
-# name: (start year, database, changing rules, {nation: (foreign cap, non-EU cap or None for any)})
+# name: (start year, database, changing rules, {nation: (foreign cap, non-EU cap)})
 RUNS = {
     "on2026": (2026, os.path.join(DB, "October 2026"), "on", {"Poland": (50, 255), "Turkey": (14, 14)}),
     "off2026": (2026, os.path.join(DB, "October 2026"), "off", {"Poland": (50, 255), "Turkey": (14, 14)}),
     "on2012": (2012, os.path.join(DB, "September 2012"), "on", {"Poland": (50, 255), "Turkey": (50, 255)}),
 }
+# The least that the club with the most foreign players must hold, so that the run meets the cap of the
+# original (Poland 5, POLAND_RULES 0x7cd830; Turkey 2011/12 to 2012/13 the 0xff read as -1 at 0x8e89ab, any club with
+# one) and, in 2026, the Turkish cap of 14 refuses (code 0x14).
+want_most = {("on2026", "Poland"): 5, ("off2026", "Poland"): 5, ("on2012", "Poland"): 5,
+             ("on2026", "Turkey"): 14, ("off2026", "Turkey"): 14, ("on2012", "Turkey"): 1}
 TEST = re.compile(r"season nation: sign test (\w+) (\d+) (fewest|most): (.+) holds (\d+) foreign \(first division clubs "
                   r"(\d+), fewest \d+, most \d+\), caps foreign (\d+) non-EU (\d+); a foreign player \(.*, EU (\d)\): can_sign_player "
                   r"0x([0-9a-f]+) answers (\d) code 0x([0-9a-f]+), can_make_offer 0x([0-9a-f]+) answers (\d) code "
@@ -78,8 +83,14 @@ def check_run(name, program, game, keep, reuse):
                 fails.append(f"{name}: {nation} test in season {season}, expected {year}")
             if tops < 10:
                 fails.append(f"{name}: {nation} has {tops} first division clubs")
-            if cf != cap_f or (cap_n is not None and cn != cap_n):
-                fails.append(f"{name}: {nation} caps foreign {cf} non-EU {cn}, expected {cap_f} {cap_n or 'any'}")
+            if cf != cap_f or cn != cap_n:
+                fails.append(f"{name}: {nation} caps foreign {cf} non-EU {cn}, expected {cap_f} {cap_n}")
+            fs, fo = int(m.group(10), 16), int(m.group(13), 16)
+            if (fs, fo) != (0x8e8560, 0x8e8800):
+                fails.append(f"{name}: {nation} checks 0x{fs:x} and 0x{fo:x}, expected the base 0x8e8560 and 0x8e8800")
+            if pick == "most" and held < want_most.get((name, nation), 0):
+                fails.append(f"{name}: {nation}: the club with the most foreign players holds {held}, fewer than "
+                             f"{want_most[(name, nation)]}: the run does not reach the old cap")
             # Both checks refuse when the club already holds the cap (0x8e8662 count == cap, 0x8e89ab count > cap).
             ok = (rs, ro) == (1, 1) if held < cf else (rs, cs, ro, co) == (0, 0x14, 0, 0x14)
             if not ok:

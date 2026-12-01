@@ -241,7 +241,9 @@ static int apply_windows(const SeasonNation *n, uint32_t rules, const SeasonNati
  * 0xff (0x8e8614), but can_make_offer 0x8e8800 has no such test and compares the count with the cap as signed bytes
  * (0x8e89ab jg), so 0xff reads as -1 and refuses every offer for a foreign player with code 0x14, also at a club with
  * no foreign player (Turkey 2011/12 and 2012/13; the nations whose offers end in 0x8e8800: Japan by 0x666f90,
- * South Korea and Russia by their vtables 0x96cfec and 0x96f340). The non-EU cap +0x14 is read only by
+ * South Korea and Russia by their vtables 0x96cfec and 0x96f340; Germany's offers go through 0x424eb0 to its own
+ * signing check, vtable +0x10 at 0x424f32, so 50 changes there only a squad of 50 foreign players, which
+ * 0x8e8662 now refuses). The non-EU cap +0x14 is read only by
  * can_sign_player, which skips it at 0xff (0x8e8704), so "none" stays 0xff there. */
 #define CAP_FOREIGN_NONE 0x32u
 
@@ -779,7 +781,10 @@ static void sign_test_one(const char *name, int pick_most)
     }
     for (int i = 0; club && i < RULES_COUNT; i++) {
         uint32_t r = rd32(g_mem, m + RULES_AT + 4u * (uint32_t)i);
-        if (readable(r) && rd32(g_mem, r + R_NATION) == nat) rules = r;
+        if (readable(r) && rd32(g_mem, r + R_NATION) == nat) {
+            rules = r;              /* the first, as 0x8ced58 and 0x8cffe1 take it */
+            break;
+        }
     }
     if (rt_unwinding || !club || !player || !rules) {
         fprintf(stderr, "recomp: season nation: sign test %s: club 0x%x player 0x%x rules 0x%x\n", name, club, player, rules);
@@ -787,6 +792,7 @@ static void sign_test_one(const char *name, int pick_most)
     }
     uint32_t e[2] = {player, 0};
     uint32_t eu = rt_callback(IS_EU, 2, e);
+    if (rt_unwinding) return;
     uint32_t esp = cpu.esp;
     cpu.esp -= 0x100u;
     uint32_t date = cpu.esp + 0x20u, out = cpu.esp + 0x30u, offer = cpu.esp + 0x40u;

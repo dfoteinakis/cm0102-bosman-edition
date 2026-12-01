@@ -235,7 +235,9 @@ def parse_foreign(nation, season, text):
         # +0x13 and +0x14 to 5, and TRANSFER_RULES::can_sign_player 0x8e8560 (0x8e8662, code 0x14) and
         # can_make_offer 0x8e8800 (0x8e89ab, code 0x14) count every non-Polish player of the squad, of the EU too,
         # against the cap of 5. Every Ekstraklasa club of the 2026 database holds 8 or more, so no club could sign a
-        # foreign player, while the squad screen marks none as foreign (no match squad limit, record +0..+2 unset).
+        # foreign player. The squad screen marks a player "Fgn" only when the match squad record has a foreign
+        # limit (player status 0x4849f0, docs/research/2026-10-16-foreign-and-tactics-positions.md), and these rows
+        # have none, so the screen shows no foreign player.
         return "ok", f("none", "none", "none", "none"), "", permit
     if nation == "Poland" and re.search(r"max \d non-eu players on the pitch", low):
         return "gap", f(), "pitch", permit
@@ -401,7 +403,6 @@ def parse_turkey(season, low, permit):
     return "gap", f(), "form", permit
 
 
-
 # The match squad limit of the Süper Lig where the research text gives no matchday number (issue 200). The values
 # are from the TFF statements; each source is given. The 2027/28 rule was not announced: the 2026/27 one stays.
 TURKEY_MATCHDAY = {
@@ -430,6 +431,9 @@ def turkey_matchday(season, low, vals):
     m = re.search(r"(\d+) of them may be in the matchday list", low)
     if m:                                  # 2024/25: 12 of the 14 in the matchday list
         squad = int(m.group(1))
+    m = re.search(r"at most (\d+) on the pitch", low)
+    if m and squad == "keep":              # 2021/22, 2022/23: 8 on the pitch. The game's record has no pitch slot;
+        squad = int(m.group(1))            # the match squad slot holds it, so no more than 8 can play
     if season in TURKEY_MATCHDAY:
         squad = TURKEY_MATCHDAY[season][0]
     return (vals[0], squad if squad != "keep" else vals[1], vals[2], vals[3])

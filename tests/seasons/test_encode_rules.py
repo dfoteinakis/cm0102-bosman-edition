@@ -76,7 +76,7 @@ check(foreign("Turkey", 2001, "Süper Lig: 5+1+2 (5 on the pitch, 1 on the bench
 check(foreign("Turkey", 2013, "Süper Lig: 6+0+4: at most 10 foreigners signed, at most 6 on the match sheet")[:2]
       == ("ok", ("keep", 6, 10, 10)), "Turkey 6+0+4")
 check(foreign("Turkey", 2022, "Süper Lig: 14 foreigners registered, at most 8 on the pitch (planned 12+7 cancelled)")[:2]
-      == ("ok", ("keep", "keep", 14, 14)), "Turkey 14 registered")
+      == ("ok", ("keep", 8, 14, 14)), "Turkey 14 registered, 8 on the pitch")
 # Issue 200: the match squad of 2015/16 on, and one cap for every foreign player (the non-EU cap follows).
 check(foreign("Turkey", 2015, "Süper Lig: 14 foreigners in the 28-man squad (14 Turkish required); at least 7 Turkish in "
                               "the 18-man matchday list; no pitch limit")[:2] == ("ok", ("keep", 11, 14, 14)),
