@@ -475,6 +475,11 @@ if(NOT WIN32)
         src/recomp_rt/win/season_uefa_league_draw.c)
     target_include_directories(season_uefa_league_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_uefa_league COMMAND season_uefa_league_test)
+    # Country protection in the UEFA qualifying and play-off rounds (0.7.4 slice 33, issue 68).
+    add_executable(season_uefa_protect_test tests/seasons/test_season_uefa_protect.c
+        src/recomp_rt/win/season_uefa_protect.c)
+    target_include_directories(season_uefa_protect_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_uefa_protect COMMAND season_uefa_protect_test)
     # The real round names (Q370): the committed table matches round-names.tsv, and its lookup.
     add_test(NAME season_round_names_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_round_names.py" --check)
     add_executable(season_round_names_test tests/seasons/test_season_round_names.c

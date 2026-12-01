@@ -812,6 +812,19 @@ RT_WRAP(0051d9f0, cup_nation_draw)
                     "inside each\n", CL_LEVELS[L.level[r]].round_code, cp, ties - cp);
 }
 
+/* Slice 33 (season_uefa_protect_game.c): the Champions Path ties of round r of a Champions League whose round r
+ * has two paths (cp_ties_of: the Champions Path ties first), else 0. */
+int season_uefa_cl_path_ties(uint32_t cl, int r)
+{
+    const SeasonUefa *row = !path_draw_off() && readable(cl) && rd32(g_mem, cl) == CL_VTABLE ? access_row_of(cl) : NULL;
+    Layout L;
+    if (!row || !make_layout(row, 'c', &L, cl) || r < 0 || r >= L.rounds || r >= MAX_ROUNDS || !L.two[r] ||
+        (int16_t)rd16(g_mem, cl + 0x3c) != L.rounds)
+        return 0;
+    int cp = cp_ties_of(&L, r);
+    return cp > 0 && cp < L.clubs_in[r] / 2 ? cp : 0;
+}
+
 /* ---- Europa League ---- */
 
 /* The entry table and list of the Europa League or (slice 24) the Conference League, comp 'e' or 'k' (from

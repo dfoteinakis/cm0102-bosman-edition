@@ -204,6 +204,9 @@ uint32_t season_uefa_uc_qual_table(uint32_t uc, uint32_t rec, int *rounds);
 int season_uefa_uc_direct_first(uint32_t uc);
 void season_uefa_uc_fill_drops(uint32_t uc);
 int season_uefa_report_clubs(uint32_t obj);
+/* Slice 33 (issue 68): the Champions Path ties of round r of the Champions League cl when round r has two paths,
+ * else 0. */
+int season_uefa_cl_path_ties(uint32_t cl, int r);
 
 /* Slice 24, part b: the kind of a Uefa_Cup object (vtable 0x970790): 'e' the Europa League (its record id is
  * the key id [0x9cf6f0]), 'k' the Conference League (the record of the def new_conference_league of
