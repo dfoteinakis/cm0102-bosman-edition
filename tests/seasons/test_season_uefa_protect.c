@@ -108,11 +108,13 @@ int main(void)
     for (unsigned seed = 1; seed <= 3000; seed++) {
         unsigned s = seed * 2654435761u;
         int ties = SIZES[seed % (sizeof SIZES / sizeof SIZES[0])];
-        int seeded = seed % 2, pend = (int)(seed % 3) * 25, paths = seed % 5 == 0 && ties >= 4, big = 20 + (int)(seed % 4) * 10;
+        int seeded = seed % 2, pend = (int)(seed % 3) * 25, paths = seed % 5 == 0 && ties >= 4;
+        int big = 20 + (int)(seed % 4) * 10;
         if (!make_round(&s, side, group, ties, seeded, pend, paths, big)) continue;
         scramble(&s, side, group, ties);
         char what[96];
-        snprintf(what, sizeof what, "seed %u (%d ties, seeded %d, pending %d%%, paths %d)", seed, ties, seeded, pend, paths);
+        snprintf(what, sizeof what, "seed %u (%d ties, seeded %d, pending %d%%, paths %d)", seed, ties, seeded, pend,
+                 paths);
         int ident[SIDES];
         for (int i = 0; i < 2 * ties; i++) ident[i] = i;
         int before = season_protect_clashes(side, ident, ties), moved = -1;
@@ -144,7 +146,8 @@ int main(void)
     int moved = 0;
     int left = season_protect_round(side, group, 2, lcg, &r, from, &moved);
     CHECK(left == 0, "issue 68: %d clashes left", left);
-    CHECK(!season_protect_clash(&side[from[0]], &side[from[1]]) && !season_protect_clash(&side[from[2]], &side[from[3]]),
+    CHECK(!season_protect_clash(&side[from[0]], &side[from[1]]) &&
+              !season_protect_clash(&side[from[2]], &side[from[3]]),
           "issue 68: Celtic meets the winner of Rangers v Levadia");
     check_result(side, group, 2, from, "issue 68");
 

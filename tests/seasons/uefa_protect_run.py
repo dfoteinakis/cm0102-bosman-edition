@@ -7,12 +7,12 @@ Usage:
 
 Each run starts a game with England and plays to a save RECOMP_SAVE_AFTER_DAYS days after the start (the end of
 August: every qualifying and play-off round of the season is drawn), with RECOMP_UEFA_TIES=1, so that
-src/recomp_rt/win/season_uefa_protect_game.c logs every tie of each qualifying round of the Champions League, the
-Europa League, the Conference League and the Intertoto Cup after its draw. A side that is the winner of a tie still
-to play counts as each club of that tie. The runs (start season, database, changing rules):
-    2001on   2001/02, the base data, changing rules on (a season game of the original's formats: the
-             Intertoto Cup, the UEFA Cup qualifying round, three Champions League qualifying rounds)
-    2005     September 2005 (the Intertoto Cup and the UEFA Cup of 2004/05 to 2008/09)
+src/recomp_rt/win/season_uefa_protect_game.c logs every tie of each qualifying and play-off round of the Champions
+League, the UEFA Cup or Europa League and the Conference League after its draw (the Intertoto Cup keeps its draws).
+A side that is the winner of a tie still to play counts as each club of that tie. The runs (start season, database, changing rules):
+    2001on   2001/02, the base data, changing rules on (a season game of the original's formats: the UEFA Cup
+             qualifying round, three Champions League qualifying rounds)
+    2005     September 2005 (the UEFA Cup qualifying rounds of 2004/05 to 2008/09)
     2010     September 2010 ODB (the access list: Champions League paths, the Europa League play-off round)
     2018     October 2018 (the preliminary rounds)
     2022     October 2022 (the Conference League)
@@ -21,7 +21,7 @@ to play counts as each club of that tie. The runs (start season, database, chang
              only logs them, and its clashes are reported, not failed
 The checks: each season run ends with code 0 and no message box, logs at least one qualifying round, and no tie
 holds two clubs of one nation. --control plays the season runs with RECOMP_UEFA_PROTECT=off (the original's draws)
-and reports their clashes: the proof that the check finds them.
+and fails when they show no clash: the proof that the check finds them.
 """
 import concurrent.futures
 import os
@@ -114,7 +114,8 @@ def main():
     total = sum(results[n][1] for n in only if n != "base")
     if control:
         print(f"control: {total} ties with two clubs of one nation in the original's draws of the season runs")
-        return 0
+        print("uefa_protect_run control:", "PASS" if total else "FAIL (no clash found: the check proves nothing)")
+        return 0 if total else 1
     for f in fails:
         print("FAIL", f)
     print("uefa_protect_run:", "FAIL" if fails else "PASS")

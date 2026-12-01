@@ -8,29 +8,30 @@
  * nation apart only when +0xb & 4 (0x51d3d8, the club +0x53 compare at 0x51d60d and 0x51d6a5), and only against a
  * known club: a side that is the winner of a tie still to play (-1) stays in its tie and passes the test
  * (0x51d5e1, 0x51d661). When no tie passes, it places the club with no test (0x51d756..0x51d762). The nation draw
- * 0x51d9f0 does the same: a side of -1 has no club (0x51dec8, 0x51dee3), so it passes the compare (0x51df0c..0x51df2c),
- * and with no tie found it tries again with no test (0x51df98..0x51dfb1). The original's rounds: Champions League Q1 code 250 +0xb 4 (nation
- * draw), Q2 260 and Q3 270 +0xb 4 with 0x400 (seeded draw; EuropeanCup::create_round_table 0x583d13..0x583e3e);
- * UEFA Cup qualifying round 220 +0xb 4 (nation draw; UefaCup::create_round_table 0x902754..0x902764); Intertoto Cup
- * rounds +0xb 0 (the open draw, no nation rule; IntertotoCup::create_round_table 0x6333ed..0x6333f1). So the
- * original 3.9.68 draws Celtic against the winner of Rangers v Levadia, as the report of issue 68 shows (a 0.5.1
- * game: these draws are the original's), and the Intertoto Cup has no country protection at all.
+ * 0x51d9f0 does the same: a side of -1 has no club (0x51dec8, 0x51dee3), so it passes the compare
+ * (0x51df0c..0x51df2c), and with no tie found it tries again with no test (0x51df98..0x51dfb1). The original's
+ * rounds: Champions League Q1 code 250 +0xb 4 (nation draw), Q2 260 and Q3 270 +0xb 4 with 0x400 (seeded draw;
+ * EuropeanCup::create_round_table 0x583d13..0x583e3e); UEFA Cup qualifying round 220 +0xb 4 (nation draw;
+ * UefaCup::create_round_table 0x902754..0x902764). So the original 3.9.68 draws Celtic against the winner of Rangers
+ * v Levadia, as the report of issue 68 shows (a 0.5.1 game: these draws are the original's).
  *
  * Here (L3: a fault of the original, so season games only, season_comps_on). The wrap of 0x51e870 with tie -1,
  * the call from draw_round once the draw is made and before the home sides, the second legs (0x522610) and the
- * fixtures, repairs a round of the Champions League (vtable 0x96a1d0), the Europa League or Conference League
- * (Uefa_Cup, vtable 0x970790) with a round code of the qualifying and play-off rounds (220 play-off, 230 and 240
- * preliminary round, 250, 260 and 270 the qualifying rounds), and every round of the Intertoto Cup (vtable
- * 0x96bb8c). The sides of the round:
+ * fixtures, repairs a round of the Champions League (vtable 0x96a1d0), the Europa League, UEFA Cup or Conference
+ * League (Uefa_Cup, vtable 0x970790) with a round code of the qualifying and play-off rounds (220 play-off and the
+ * UEFA Cup's qualifying round, 230 and 240 preliminary round, 250, 260 and 270 the qualifying rounds). The
+ * Intertoto Cup keeps its draws (no nation rule in the original, IntertotoCup::create_round_table
+ * 0x6333ed..0x6333f1): no source was found for a nation rule in its real draws. The sides of the round:
  *   - a known club (entry slot >= 0 of the tie +0 or +2; the club in the entry table +0xa7, 6 bytes, club at +0,
  *     tier at +4): its nation, club +0x53;
  *   - the winner of a tie still to play (slot -1, source tie +0xa or +0xc of round +0xe or +0x10): the nations of
  *     both sides of the source tie, and so on down to SOURCE_DEPTH rounds.
- * The key of a side, which the repair keeps at each place: a winner to come -2; in a seeded round (0x400) a known
- * club's tier byte +4 (0x51d456: the sort key of the seeded draw), or -1 for a known winner of a round below (source
- * round >= 0); in another round 0. The group of a tie: its Champions League path (season_uefa_cl_path_ties), else
- * 0. A side that moves takes its slot and its source tie and round, and the source tie's winner links +6 (tie),
- * +8 (1 home, 0 away) and +0x12 (round) are written again, as the seeded draw writes them (0x51d7c9..0x51d830,
+ * The key of a side, which the repair keeps at each place. In a seeded round (0x400): a winner of a round below
+ * (to come, or known: source round >= 0) -1, a new club its tier byte +4 (0x51d456: the sort key of the seeded
+ * draw), so each tie keeps its pots. In another round: a winner to come -2 (the nation draw leaves it in its tie,
+ * 0x51dec8), a known club 0. The group of a tie: its Champions League path (season_uefa_cl_path_ties), else 0. A
+ * side that moves takes its slot and its source tie and round, and the source tie's winner links +6 (tie), +8 (1
+ * home, 0 away) and +0x12 (round) are written again, as the seeded draw writes them (0x51d7c9..0x51d830,
  * 0x51d8da..0x51d941). The random numbers come from utils_random 0x90cfc0, only for a round with a clash.
  *
  * RECOMP_UEFA_PROTECT=off turns the repair off (the control run of the test). RECOMP_UEFA_TIES=1 logs every tie of
@@ -46,7 +47,6 @@
 
 #define CL_VTABLE 0x0096a1d0u
 #define UC_VTABLE 0x00970790u
-#define ITC_VTABLE 0x0096bb8cu
 #define F_RANDOM 0x0090cfc0u
 #define ROUND_SIZE 0x68u
 #define TIE_SIZE 0x35u
@@ -111,7 +111,8 @@ static void side_nations(const Cup *c, int r, int t, int h, int depth, SeasonPro
         if (club) add_nation(s, rd32(g_mem, club + 0x53));
         return;
     }
-    int16_t src_t = (int16_t)rd16(g_mem, tie + 0xau + 2u * (uint32_t)h), src_r = (int16_t)rd16(g_mem, tie + 0xeu + 2u * (uint32_t)h);
+    int16_t src_t = (int16_t)rd16(g_mem, tie + 0xau + 2u * (uint32_t)h);
+    int16_t src_r = (int16_t)rd16(g_mem, tie + 0xeu + 2u * (uint32_t)h);
     if (depth <= 0 || src_r < 0 || src_r >= r || src_t < 0) return;
     side_nations(c, src_r, src_t, 0, depth - 1, s);
     side_nations(c, src_r, src_t, 1, depth - 1, s);
@@ -120,8 +121,8 @@ static void side_nations(const Cup *c, int r, int t, int h, int depth, SeasonPro
 static const char *cup_name(uint32_t cup, char kind)
 {
     if (kind == 'c') return "Champions League";
-    if (kind == 'i') return "Intertoto Cup";
-    return season_uefa_cup_kind(cup) == 'k' ? "Conference League" : "Europa League";
+    if (season_uefa_cup_kind(cup) == 'k') return "Conference League";
+    return (int16_t)rd16(g_mem, cup + 0x40) >= 2009 ? "Europa League" : "UEFA Cup";
 }
 
 static int qualifying_code(int code)
@@ -162,14 +163,14 @@ static void log_ties(const Cup *c, const char *name, int code, int r, int ties)
 static void protect_round(uint32_t cup, int r, int repair)
 {
     uint32_t vt = rd32(g_mem, cup);
-    char kind = vt == CL_VTABLE ? 'c' : vt == UC_VTABLE ? 'e' : vt == ITC_VTABLE ? 'i' : 0;
+    char kind = vt == CL_VTABLE ? 'c' : vt == UC_VTABLE ? 'e' : 0;
     if (!kind) return;
     Cup c = {cup, rd32(g_mem, cup + 0xa3), rd32(g_mem, cup + 0xad), rd32(g_mem, cup + 0xa7),
              (int16_t)rd16(g_mem, cup + 0x3c), (int16_t)rd16(g_mem, cup + 0x3e)};
     if (!readable(c.recs) || !readable(c.arr) || !readable(c.entries) || r < 0 || r >= c.rounds) return;
     uint32_t rec = c.recs + ROUND_SIZE * (uint32_t)r;
     int code = (int16_t)rd16(g_mem, rec + 7), ties = (int16_t)rd16(g_mem, rec + 0x1a);
-    if (kind != 'i' && !qualifying_code(code)) return;
+    if (!qualifying_code(code)) return;
     if (ties < 1 || ties > SEASON_PROTECT_MAX_TIES || !tie_at(&c, r, ties - 1)) return;
     int seeded = (rd16(g_mem, rec + 0xd) & 0x400) != 0;
     int cp = kind == 'c' ? season_uefa_cl_path_ties(cup, r) : 0;
@@ -188,10 +189,11 @@ static void protect_round(uint32_t cup, int r, int repair)
             src_t[i] = (int16_t)rd16(g_mem, tie + 0xau + 2u * (uint32_t)h);
             src_r[i] = (int16_t)rd16(g_mem, tie + 0xeu + 2u * (uint32_t)h);
             side_nations(&c, r, t, h, SOURCE_DEPTH, s);
-            if (slot[i] < 0) {
+            if (seeded) {
+                s->key = src_r[i] >= 0 || slot[i] < 0 ? -1
+                       : slot[i] < c.slots ? g_mem[c.entries + ENTRY * (uint32_t)slot[i] + 4] : -3;
+            } else if (slot[i] < 0) {
                 s->key = -2;
-            } else if (seeded) {
-                s->key = src_r[i] >= 0 ? -1 : g_mem[c.entries + ENTRY * (uint32_t)slot[i] + 4];
             }
         }
     }
@@ -217,8 +219,9 @@ static void protect_round(uint32_t cup, int r, int repair)
                 wr16(g_mem, up + 0x12, (uint16_t)r);
             }
         }
-        fprintf(stderr, "recomp: uefa: country protection: %s %d/%02d round code %d: %d of %d ties with two clubs of one "
-                        "nation, %d sides moved, %d left\n", name, year, (year + 1) % 100, code, before, ties, moved, left);
+        fprintf(stderr, "recomp: uefa: country protection: %s %d/%02d round code %d: %d of %d ties with two clubs of "
+                        "one nation, %d sides moved, %d left\n", name, year, (year + 1) % 100, code, before, ties, moved,
+                left);
     }
     if (getenv("RECOMP_UEFA_TIES")) log_ties(&c, name, code, r, ties);
 }
@@ -230,7 +233,7 @@ void o_0051e870(void);
 RT_WRAP(0051e870, cup_home_sides)
 {
     uint32_t cup = cpu.ecx;
-    int r = (int16_t)rt_arg(0), tie = (int32_t)rt_arg(1);
+    int r = (int16_t)rt_arg(0), tie = (int16_t)rt_arg(1);       /* the low word, as cmp ax, 0xffff at 0x51e877 */
     /* The base game only logs (RECOMP_UEFA_TIES, a test switch): the log reads memory and draws no number. */
     int repair = !env_is("RECOMP_UEFA_PROTECT", "off") && season_comps_on();
     if (tie == -1 && readable(cup) && (repair || getenv("RECOMP_UEFA_TIES"))) {

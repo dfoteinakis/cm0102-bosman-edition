@@ -19,7 +19,7 @@
 #include <stdint.h>
 
 #define SEASON_PROTECT_MAX_TIES 64
-#define SEASON_PROTECT_MAX_NATIONS 8
+#define SEASON_PROTECT_MAX_NATIONS 16  /* a winner to come of SOURCE_DEPTH 4 rounds: at most 16 clubs */
 #define SEASON_PROTECT_TRIES 400
 
 typedef struct {
