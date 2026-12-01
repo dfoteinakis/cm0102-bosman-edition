@@ -1,0 +1,64 @@
+/* Tie rules, bench and substitutes of the cups and continental competitions by season (0.7.4 slice 7, issues 223
+ * and 224; spec docs/specs/2026-12-01-release-0.7.4-spec.md, decision L11). Research and the addresses of the
+ * original: docs/research/2026-12-01-tie-rules.md.
+ *
+ * The rows are in tools/seasons/tie_rules.tsv, a table of its own beside the rules table (one row per competition
+ * file and first season of new values). tools/seasons/make_tie_rules.py makes season_tie_table.c from it. This file
+ * holds the part that does not touch the game's memory, so a test on the host can run it. season_ties.c is the game
+ * part (the round records before their fixtures are made), and season_subs_rule.c reads the counts. */
+#ifndef RECOMP_SEASON_TIE_RULES_H
+#define RECOMP_SEASON_TIE_RULES_H
+
+#include <stdint.h>
+
+#define SEASON_TIE_KEEP (-1)       /* the row does not set this value */
+#define SEASON_TIE_UNKNOWN (-2)    /* not known in this season: for a count, the latest earlier count stays (as
+                                    * "unknown" in the rules table, item 274); for golden and away goals, as KEEP */
+
+/* golden */
+#define SEASON_TIE_NONE 0          /* full extra time, no sudden death */
+#define SEASON_TIE_GOLDEN 1        /* golden goal in extra time (the original's bit stays) */
+#define SEASON_TIE_SILVER 2        /* silver goal: the match engine has none, so full extra time (lead decision) */
+/* away_goals */
+#define SEASON_TIE_AWAY_NO 0
+#define SEASON_TIE_AWAY_YES 1
+
+typedef struct {
+    const char *file;        /* the class file (bel_fa_cup), or "*" for every competition */
+    int season;              /* the competition's year as the game holds it (+0x40): the start year of a split
+                              * season, the year of the edition of a calendar-year competition */
+    int8_t golden;           /* SEASON_TIE_NONE, _GOLDEN, _SILVER or SEASON_TIE_KEEP */
+    int8_t away;             /* SEASON_TIE_AWAY_NO, _YES or SEASON_TIE_KEEP */
+    int8_t used, bench;      /* a count, SEASON_TIE_KEEP or SEASON_TIE_UNKNOWN */
+} SeasonTieRow;
+
+extern const SeasonTieRow season_tie_rows[];     /* season_tie_table.c, sorted by file and season */
+extern const int season_tie_row_count;
+
+/* The golden goal rule of the file in the season: the latest row of the file or of "*" that is not later than the
+ * season and sets it (a row of the file wins over a "*" row of the same season). SEASON_TIE_KEEP when none. */
+int season_tie_golden(const char *file, int season);
+
+/* The away goals rule: the latest row of the file that sets it, or SEASON_TIE_KEEP. */
+int season_tie_away(const char *file, int season);
+
+/* The bits 1 (substitutes used) and 2 (bench) of the counts that the table gives for the file in the season: the
+ * latest row not later than the season that gives the count as a number (rows with keep or unknown are passed
+ * over). *used and *bench, and the seasons of the rows that gave them, *used_from and *bench_from (any may be
+ * NULL), are written only for the counts found. The counts are not clamped here. */
+int season_tie_counts(const char *file, int season, int *used, int *bench, int *used_from, int *bench_from);
+
+/* Round flag bits (docs/research/2026-10-17-cup-round-record.md, section 2). */
+#define SEASON_TIE_FLAG_NO_AWAY 0x0004u
+#define SEASON_TIE_FLAG_GOLDEN 0x0080u
+#define SEASON_TIE_FLAG_AWAY_AFTER_ET 0x4000u
+
+/* The three flag words of a round record (+0x0d the first match or both legs, +0x0f the deciding match, +0x11 a
+ * second replay or the play-off after two legs) after the rules golden and away (SEASON_TIE_KEEP leaves a rule as
+ * it is). golden NONE or SILVER clears the golden goal bit in all three. away NO on a round of two legs sets the no
+ * away goals bit in the deciding word and clears the League Cup bit 0x4000 in both; away YES on a round of two legs
+ * clears the no away goals bit in both. A round of one match keeps its away goals bits. Returns 1 when a word
+ * changed. */
+int season_tie_round(int golden, int away, int legs, uint16_t *first, uint16_t *deciding, uint16_t *second);
+
+#endif

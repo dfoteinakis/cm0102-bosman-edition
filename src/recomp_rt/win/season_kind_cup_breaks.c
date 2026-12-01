@@ -360,11 +360,13 @@ RT_WRAP(005aa680, cup_breaks_add_fixture)
  * outer cup and round. */
 void season_fifa_tie_begin(uint32_t cup, int round, uint32_t *saved_cup, int *saved_round);
 void season_fifa_tie_end(uint32_t cup, int round);
+void season_ties_round(uint32_t cup, int round);   /* 0.7.4 slice 7: the tie rules of the round (season_ties.c) */
 void o_0051cb90(void);
 RT_WRAP(0051cb90, cup_create_tie_fixtures)
 {
     uint32_t outer_cup;
     int outer_round;
+    season_ties_round(cpu.ecx, (int16_t)rt_arg(0));
     season_fifa_tie_begin(cpu.ecx, (int16_t)rt_arg(0), &outer_cup, &outer_round);
     o_0051cb90();
     season_fifa_tie_end(outer_cup, outer_round);
