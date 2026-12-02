@@ -4,6 +4,7 @@
  * GROWN, season_sizes.c). */
 #include "win.h"
 #include "../rt_host.h"
+#include "season_names.h"
 #include "season_sizes.h"
 #include "season_sizes_rus.h"
 
@@ -25,4 +26,10 @@ int season_sizes_rus_zone(uint32_t record)
     for (uint32_t k = 0; k < ZONES; k++)
         if (rd32(g_mem, record) == rd32(g_mem, KEY_ZONE1 + 4u * k)) return 1;
     return 0;
+}
+
+/* `push 0x79e` at 0x7ead88: the original's 30 match days in the base game (Q152, L3), else the 31 that it writes. */
+uint32_t rt_rus_prm_days_bytes(void)
+{
+    return season_rus_prm_days_bytes(season_game_changes());
 }
