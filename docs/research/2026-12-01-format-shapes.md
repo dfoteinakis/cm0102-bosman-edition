@@ -41,7 +41,7 @@ The table side has three more structure words. `gap` is a split text that the en
 - A cup row (tier cup or super cup) is `cup`. Any other row is `comp`.
 - A row that is not held is `not_held`. A row whose notes say "not played in the game" (Q336) is `not_played`.
 
-The table's pieces of po_other have no count. A table piece with no count matches the game's piece of that word with any count.
+The table's pieces of po_other have no count, except `group:N`, which takes the count of the ladder places it replaces (slice 4, below). A table piece with no count matches the game's piece of that word with any count.
 
 ## The game's key
 
@@ -84,6 +84,27 @@ Rules for the slices:
 - A shape slice (2 to 6) owns its words. It calls its function where its code sets up the shape, and it sets its proof items to done.
 - A nation or cup slice calls a shape. It does not change one (build brief). When a shape needs a change, it tells the lead.
 - A shape that the table cannot give yet (`rounds:N` of a cup needs the round table of slice 5) is added to the table side by the slice that brings it, in `make_format_table.py`, with the rows that it covers.
+
+## The shapes of slice 4: group, final and title
+
+Slice 4 owns `group:N`, `final:N` and `title:N`. Its proofs are P49 (the Greek promotion play-off group, 2009/10 to 2012/13) and S02 (the K League's two stages and championship, 2004 to 2006). The builders are in `src/recomp_rt/win/season_po_shapes.h`, the pure plans in `season_po_plan.h` (ctest `season_po_plan`).
+
+The table side:
+
+- `group:N`. A promotion play-off text with the words "promotion play-off group" (`encode_leagues.py` GROUP_PLAYOFF, `season_po_group_text`) gives po_other `group`, and `make_format_table.py` turns the row's `ladder:N` into `group:N`. Write a new row's text with those words. A relegation play-out group stays `playout:N` (a play-out of N clubs, whatever its form): the Greek play-out group of 2009/10 (P52, slice 14) is `table group:4 playout:4`.
+- `title`. A championship, finals series or title play-off (po_other `title`) has no count on the table side, so the game's `title:N` of any N matches it.
+- `final`. No row gives it yet. A slice that brings a final of stage or zone winners where the table says `title` keeps `title` (call `season_shape_title`). If a row must say `final`, the slice adds the words to `encode_leagues.py` and tells the lead.
+
+The game side, for a nation slice:
+
+| What the league plays | What to call |
+|---|---|
+| A promotion play-off group of the 4 places below the direct places, in a plain league (advance_stage 0x5a8f60, result 0x686940) | Nothing but the row's text: `season_playoffs.c` plays a row whose text has "promotion play-off group" as a group (two meetings, weekly from the table's end), notes `group:4`, and sends the winner up. Start points by season: a line in `divisors` of `season_po_plan.c`. |
+| Any other group after the season (other places, other counts, a play-out group) | `season_po_group_make(league, index, clubs, n, start, &days)` in the league's advance_stage step, `season_po_order(stage, ...)` when it is complete, then the note: `season_shape_group` for a promotion group, `season_shape_playout` for a play-out group. |
+| Stages with a table each, fed by the league's own matches | `season_po_table_make(league, index, name, matches)` at the first result of the stage, `season_po_table_add(league, match, index)` for each result. |
+| A final or a knockout of 2 or 4 clubs after the stages | `season_po_knockout_make(league, index, clubs, n, semi_legs, final_legs, name)`, `season_po_knockout_winners(stage, ...)`; the honours and the continental places with `season_po_rows_swap` and `season_po_final_places`. Note `season_shape_structure(..., "stages")` and `season_shape_title(league, season, n)`. |
+
+`season_kor_stages.c` is the worked example of the last three rows (S02): the stage count +0x2c, the stage tables, the championship in the last slot, the result codes, the honours and the AFC places. Every builder puts its stage in the stage array before +0x30 counts it, so the save holds it.
 
 ## The items and the statuses
 

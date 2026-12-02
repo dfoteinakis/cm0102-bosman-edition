@@ -1,6 +1,8 @@
 /* The Argentine Primera at its real size (season_sizes_arg.h). */
 #include "win.h"
 #include "season_sizes_arg.h"
+#include "season_kor_stages.h"
+#include "season_po_shapes.h"
 #include "season_shape.h"
 #include "season_sizes_arg_second.h"
 #include "season_sizes.h"
@@ -722,6 +724,14 @@ RT_WRAP(00684640, league_record_honours)
     }
     /* A half with a title knockout: its winner and finalist are the champion and the runner-up. */
     uint32_t rows[SEASON_ARG_HONOURS_ROWS];
+    /* 0.7.4 slice 4: the K League's championship of 2004 to 2006 gives its champion and runner-up the same way. */
+    int kor = season_kor_stages_honours(self, rows, SEASON_ARG_HONOURS_ROWS);
+    if (rt_unwinding) return;
+    if (kor) {
+        o_00684640();
+        season_po_rows_restore(self, rows, kor);    /* also when the call unwinds */
+        return;
+    }
     if (prm && season_arg_honours_swap(self, rows)) {
         o_00684640();
         season_arg_honours_restore(self, rows);     /* also when the call unwinds */
