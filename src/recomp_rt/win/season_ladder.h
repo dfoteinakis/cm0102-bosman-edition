@@ -51,6 +51,9 @@ typedef struct {
                                  * club then goes down. -1: always held */
     int reseed;                 /* 1: each round pairs its clubs by their table places (the highest left v the lowest
                                  * left); 0: a fixed bracket (a preliminary winner takes the seed of its tie) */
+    int final_gap;              /* > 0: the days between the legs of a two-leg final; 0: the gap of EngFirst's
+                                 * semi-finals (+0x22, 4 days, 0x572b20), as every two-leg round of the ladder. Rows give
+                                 * it with a designated initializer (.final_gap) */
 } SeasonLadder;
 
 extern const SeasonLadder season_ladder_rows[];
@@ -70,6 +73,11 @@ typedef struct {
     int order[SEASON_LADDER_MAX];
 } SeasonLadderPlan;
 int season_ladder_plan(int n, SeasonLadderPlan *p);
+
+/* The days between the legs of a round of type `type` of the ladder (LADDER_ROUND_PRE: 0, one match): the row's
+ * final_gap for a two-leg final that has one, else eng_gap (the gap of EngFirst's semi-finals); 0 for a round of one
+ * match. */
+int season_ladder_leg_gap(const SeasonLadder *l, int type, int eng_gap);
 
 /* The seeds of a round's ties: the 2k sides in seed order (new clubs by place, then the winners by the index of the
  * tie they won). Tie i is seed i v seed 2k - 1 - i, so that the highest seed meets the lowest. */

@@ -121,6 +121,39 @@ static void flags_test(void)
     }
 }
 
+/* P18 (0.7.4 slice 11): the Segunda División's play-off of the 3rd to the 6th from 2010/11. The level rule of each
+ * season (2010/11 extra time and penalties; from 2011/12 extra time, then the higher place; away goals come from
+ * tools/seasons/tie_rules.tsv) and the days between the legs of the final (3 to 2019/20, then 7, 8, 6, 7, 6 and 6 from
+ * 2020/21). The semi-finals and the other rows keep the gap of EngFirst's semi-finals (4 days, 0x572b20). */
+static void spain_test(void)
+{
+    static const struct { int season, level, final_gap; } want[] = {
+        {2010, LADDER_PENALTIES, 3}, {2011, LADDER_ET_HIGHER, 3}, {2015, LADDER_ET_HIGHER, 3},
+        {2019, LADDER_ET_HIGHER, 3}, {2020, LADDER_ET_HIGHER, 7}, {2021, LADDER_ET_HIGHER, 8},
+        {2022, LADDER_ET_HIGHER, 6}, {2023, LADDER_ET_HIGHER, 7}, {2024, LADDER_ET_HIGHER, 6},
+        {2025, LADDER_ET_HIGHER, 6}, {2027, LADDER_ET_HIGHER, 6},
+    };
+    for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
+        const SeasonLadder *l = season_ladder_find("spa_second", want[i].season);
+        CHECK(l && l->clubs == 4 && l->first_place == 3 && l->semi_legs == 2 && l->final_at == LADDER_TWO_LEGS,
+              "P18: spa_second %d: no ladder of the 3rd to the 6th", want[i].season);
+        if (!l) continue;
+        CHECK(l->level_semi == want[i].level && l->level_final == want[i].level, "P18: spa_second %d: level rule %d",
+              want[i].season, l->level_final);
+        CHECK(season_ladder_leg_gap(l, LADDER_ROUND_FINAL, 4) == want[i].final_gap,
+              "P18: spa_second %d: final legs %d days apart, want %d", want[i].season,
+              season_ladder_leg_gap(l, LADDER_ROUND_FINAL, 4), want[i].final_gap);
+        CHECK(season_ladder_leg_gap(l, LADDER_ROUND_SEMI, 4) == 4, "P18: spa_second %d: semi-final legs",
+              want[i].season);
+    }
+    CHECK(!season_ladder_find("spa_second", 2009), "spa_second 2009: no play-off");
+    const SeasonLadder *eng = season_ladder_find("eng_first", 2026), *ita = season_ladder_find("ita_ser_b", 2008);
+    CHECK(eng && season_ladder_leg_gap(eng, LADDER_ROUND_FINAL, 4) == 0 &&
+          season_ladder_leg_gap(eng, LADDER_ROUND_SEMI, 4) == 4, "eng_first: a one-match final, the default gap");
+    CHECK(ita && season_ladder_leg_gap(ita, LADDER_ROUND_FINAL, 4) == 4 &&
+          season_ladder_leg_gap(ita, LADDER_ROUND_PRE, 4) == 0, "ita_ser_b: the default gap, none for one match");
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2 || season_rules_load(argv[1]) <= 0) {
@@ -161,6 +194,7 @@ int main(int argc, char **argv)
     CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
     flags_test();
+    spain_test();
 
     if (failures) {
         fprintf(stderr, "season_ladder_test: %d failures\n", failures);
