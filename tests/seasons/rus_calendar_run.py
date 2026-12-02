@@ -66,6 +66,21 @@ def old_faults(keep):
     return out
 
 
+def wait_for_room():
+    """The rule of the 0.7.4 build brief: a test game starts while fewer than 16 games run on the Mac and the 1-minute
+    load is under 24."""
+    import subprocess
+    import time
+    while True:
+        games = subprocess.run(["pgrep", "-x", "cm0102_recomp"], capture_output=True, text=True).stdout.split()
+        if os.getloadavg()[0] < 24 and len(games) < 16:
+            return
+        time.sleep(30)
+
+
+ire_calendar_run.wait_for_room = wait_for_room
+
+
 def faults(keep, start=2010):
     legs = ire_calendar_run.logs(keep)
     text = "\n".join(t for _n, t in legs)
