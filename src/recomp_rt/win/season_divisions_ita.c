@@ -741,6 +741,18 @@ static void choose_promoted(uint32_t b, const uint32_t *g, int no_c)
         }
     }
     if (rt_unwinding) return;
+    /* 0.7.4 slice 10: in a season of the play-off of the three groups (season_ita_c_playoff.c) only its winners have
+     * status 0, and all of them go up with the group winners: two in 2018/19, when Serie B went from 19 to 20 clubs
+     * (rows ita-292, ita-309; it.wikipedia "Serie C 2018-2019": Pisa and Trapani). The pairs with Serie B then differ
+     * and each club moves on its own (the wrap of 0x689c80 in season_sizes.c). */
+    if (g[0] && season_ita_c_all_up(g[0])) {
+        int need = 0;
+        for (int i = 0; i < n; i++) need += c[i].rank < 2;
+        if (need > want) {
+            fprintf(stderr, "recomp: serie c: %d winners and play-off winners go up, %d down from Serie B\n", need, want);
+            want = need;
+        }
+    }
     /* By rank (winner, play-off winner, other), then points, then place, then group order. */
     for (int i = 1; i < n; i++)
         for (int j = i; j > 0; j--) {

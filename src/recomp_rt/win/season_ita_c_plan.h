@@ -32,11 +32,12 @@
  *   ground, the semi-finals and the final one match at the better rank's ground (the form played after the 2020 stop);
  *   from 2020/21 two legs (it.wikipedia "Serie C 2017-2018" to "Serie C 2022-2023").
  *
- * The cup's club (NAT16, NAT): the Coppa Italia Serie C winner when it ended the season 4th or lower and above the
- * play-out places (it then leaves its group's phase, and the next place joins it), else the runner-up the same way,
+ * The cup's club (NAT16, NAT): the Coppa Italia Serie C winner when it ended the season 4th or lower (2016/17: 3rd
+ * or lower, the source names only the 1st, the last and the play-out places as excluded) and above the play-out
+ * places (it then leaves its group's phase, and the next place joins it), else the runner-up the same way,
  * else (NAT) the 4th of the winner's group, whose 11th joins the group phase, or (NAT16) the best 3rd by points, whose
  * group phase takes the 4th to the 11th. With no cup result: the best 4th (NAT) or 3rd (NAT16) by points. A winner of
- * the 2nd or 3rd place in 2016/17 counts as excluded, as in the later rules (lead decision of slice 10). */
+ * the 2nd place in 2016/17 counts as excluded, as in the later rules (lead decision of slice 10). */
 #ifndef RECOMP_SEASON_ITA_C_PLAN_H
 #define RECOMP_SEASON_ITA_C_PLAN_H
 

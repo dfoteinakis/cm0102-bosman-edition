@@ -201,6 +201,21 @@ int main(void)
         check(a->group * 10 + a->place, 25, "2016 v C 5th");
     }
 
+    /* 2016/17: a cup winner in 3rd place enters round 2 itself; its group phase takes the 4th to the 11th. */
+    {
+        ItaCGroup g[3] = {table(20, 80, 16), table(20, 79, 16), table(20, 78, 16)};
+        ItaCCupClub cw = {1, 3}, ru = {0, 5};
+        ItaCPlan p;
+        check(ita_c_plan(2016, T2016, g, 3, cw, ru, &p), 1, "2016 cup 3rd held");
+        int cup = -1, b11 = 0, b3 = 0;
+        for (int i = 0; i < p.n; i++) {
+            if (p.e[i].kind == ITA_C_KIND_CUP) cup = i;
+            if (p.e[i].kind == ITA_C_KIND_GROUP && p.e[i].group == 1) b11 |= p.e[i].place == 11, b3 |= p.e[i].place == 3;
+        }
+        check(cup >= 0 ? p.e[cup].group * 10 + p.e[cup].place : -1, 13, "2016 cup club B 3rd");
+        check(b11 * 10 + b3, 10, "2016 group B phase 4th to 11th");
+    }
+
     if (!fails) printf("PASS season_ita_c_plan\n");
     return fails ? 1 : 0;
 }

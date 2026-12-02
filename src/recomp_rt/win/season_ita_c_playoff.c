@@ -621,9 +621,14 @@ int season_ita_c_build(uint32_t obj)
         if (rt_unwinding) return 1;
         if (s) stages[k++] = s;
     }
-    uint32_t arr = stage_array(obj, k > 0 ? k : 1);
+    /* Group C of 2018/19 keeps one more slot for the play-out between groups (season_ita_c_advance). */
+    int extra = form == ITA_C_NAT && g == 2 && year == 2018 && k > 0;
+    uint32_t arr = stage_array(obj, k + extra > 0 ? k + extra : 1);
     if (!arr || rt_unwinding) return 1;
-    for (int i = 0; i < k; i++) wr32(g_mem, arr + 4u * (uint32_t)i, stages[i]);
+    /* The slots past the stages hold 0: start_new_season deletes stages 0 to +0x30 and leaves their pointers
+     * (0x64b866..0x64b87c), and the class's play-out of an earlier season was slot 1 (0x64bcd7, 0x6540cc). */
+    uint32_t cap = rt_is_block(arr) ? rt_block_size(arr) / 4u : (uint32_t)(k + extra);
+    for (uint32_t i = 0; i < cap; i++) wr32(g_mem, arr + 4u * i, i < (uint32_t)k ? stages[i] : 0);
     /* Only now: the save reads stages 0 to +0x30 (0x689918). */
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)k);
     wr32(g_mem, obj + COMP_STAGE_NOW, (uint32_t)(k - 1));
@@ -634,8 +639,7 @@ int season_ita_c_build(uint32_t obj)
     if (rt_unwinding) return 1;
     /* Group C of 2018/19: the play-out between groups follows its own play-out (season_ita_c_advance), or comes now. */
     if (form == ITA_C_NAT && g == 2 && year == 2018) {
-        if (k > 0) {
-            stage_array(obj, k + 1);
+        if (extra) {
             wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)(k + 1));
         } else if (make_intergroup(obj, 0, y) < 0 && !rt_unwinding) {
             wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);
@@ -654,8 +658,11 @@ RT_WRAP(00653e00, ita_c_advance)
     int year = 0, form = form_of(obj, &year);
     int now = (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW), count = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT);
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
+    /* Only the state that season_ita_c_build leaves for it: a stage count one past the stages built. A load reads the
+     * stages 0 to +0x30 into an array of +0x2c slots that it does not clear (0x688e44..0x688e5b, 0x688ea1), so the
+     * slot itself is not read. */
     if (form == ITA_C_NAT && year == 2018 && season_ita_group(obj) == 2 && now >= 0 && now + 1 < count &&
-        readable(arr) && !rd32(g_mem, arr + 4u * (uint32_t)(now + 1))) {
+        readable(arr)) {
         int r = make_intergroup(obj, now + 1, (uint32_t)(int16_t)rd16(g_mem, obj + COMP_YEAR));
         if (rt_unwinding) return;
         if (r == 0) wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)(now + 1));    /* none: the season closes */
@@ -779,10 +786,18 @@ int season_ita_c_draw_round(uint32_t cup, int round)
 
 /* ---- The season change ---- */
 
+int season_ita_c_all_up(uint32_t obj)
+{
+    int form = form_of(obj, NULL);
+    return form == ITA_C_CROSS8 || form == ITA_C_NAT16 || form == ITA_C_NAT;
+}
+
 int season_ita_c_pending(uint32_t obj)
 {
     if (!readable(obj) || form_of(obj, NULL) == ITA_C_NONE || !table_final(obj)) return 0;
-    if ((int32_t)rd32(g_mem, obj + COMP_STAGE_NOW) < 0) return (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) >= 1;
+    int now = (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW), count = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT);
+    if (now < 0) return count >= 1;
+    if (now + 1 < count) return 1;          /* the play-out between groups to come */
     uint32_t vt = rd32(g_mem, obj), args[2] = {1, 1};
     return !(call_this(rd32(g_mem, vt + 0x10), obj, 2, args) & 0xff);     /* check_complete(1, 1) */
 }

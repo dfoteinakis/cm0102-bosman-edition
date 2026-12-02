@@ -61,10 +61,10 @@ static int finish(ItaCPlan *p)
     return from == p->n && winners == p->up;
 }
 
-/* A place that the cup's club may take: 4th or lower, above the play-out and relegation rows. */
-static int cup_ok(const ItaCGroup *g, int groups, ItaCCupClub c)
+/* A place that the cup's club may take: `lowest` (3rd in 2016/17, else 4th) or lower, above the play-out and relegation rows. */
+static int cup_ok(const ItaCGroup *g, int groups, ItaCCupClub c, int lowest)
 {
-    return c.group >= 0 && c.group < groups && c.place >= 4 && c.place < g[c.group].first_down &&
+    return c.group >= 0 && c.group < groups && c.place >= lowest && c.place < g[c.group].first_down &&
            c.place <= g[c.group].clubs;
 }
 
@@ -130,8 +130,8 @@ int ita_c_plan(int year, const char *text, const ItaCGroup *g, int groups, ItaCC
     for (int i = 0; i < groups; i++)
         if (g[i].clubs < high + 1 || g[i].first_down <= high + 1) return 0;
     ItaCCupClub cup = {-1, 0};
-    if (cup_ok(g, groups, winner)) cup = winner;
-    else if (cup_ok(g, groups, runner_up)) cup = runner_up;
+    if (cup_ok(g, groups, winner, low)) cup = winner;
+    else if (cup_ok(g, groups, runner_up, low)) cup = runner_up;
     else if (nat16) cup.group = best_of_place(g, groups, 3), cup.place = 3;
     else cup.group = winner.group >= 0 && winner.group < groups ? winner.group : best_of_place(g, groups, 4),
          cup.place = 4;

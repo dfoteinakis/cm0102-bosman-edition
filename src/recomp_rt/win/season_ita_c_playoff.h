@@ -18,4 +18,8 @@ int season_ita_c_draw_round(uint32_t cup, int round);
  * stages. */
 int season_ita_c_pending(uint32_t obj);
 
+/* At the season change (season_divisions_ita.c choose_promoted): 1 when the season that group A played had a play-off
+ * of the three groups, whose winners (status 0) all go up, two in 2018/19 when Serie B grew from 19 to 20. */
+int season_ita_c_all_up(uint32_t group_a);
+
 #endif
