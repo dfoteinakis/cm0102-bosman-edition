@@ -854,12 +854,13 @@ const SeasonGrown season_grown[] = {
     {"nor_prm", 14, 16, SEASON_TEMPLATE_SHUFFLED},
     {"por_second", 18, 24, SEASON_TEMPLATE_SHUFFLED},
     {"rus_first", 18, 22, SEASON_TEMPLATE_SHUFFLED},
+    {"rus_prm", 16, 16, SEASON_TEMPLATE_SEQUENTIAL},
     {"swe_prm", 14, 16, SEASON_TEMPLATE_SHUFFLED},
     {"tur_first", 21, 21, SEASON_TEMPLATE_SHUFFLED},
     {"tur_second", 20, 20, SEASON_TEMPLATE_SHUFFLED},
     {"wel_first", 18, 18, SEASON_TEMPLATE_SHUFFLED},
 };
-const int season_grown_count = 35;
+const int season_grown_count = 36;
 
 /* Each wrap: the original, then season_sizes_schedule(this, stage, &count). */
 
@@ -1173,6 +1174,17 @@ RT_WRAP(007ea220, schedule_7ea220)
     uint32_t self = cpu.ecx, count_at = rt_arg(1);
     int stage = (int8_t)(rt_arg(0) & 0xff);
     o_007ea220();
+    if (rt_unwinding) return;
+    season_sizes_schedule(self, stage, count_at);
+}
+
+/* RusPrm::create_schedule */
+void o_007ead50(void);
+RT_WRAP(007ead50, schedule_7ead50)
+{
+    uint32_t self = cpu.ecx, count_at = rt_arg(1);
+    int stage = (int8_t)(rt_arg(0) & 0xff);
+    o_007ead50();
     if (rt_unwinding) return;
     season_sizes_schedule(self, stage, count_at);
 }

@@ -1382,7 +1382,7 @@ def main(argv):
         # The format-row check of every nation takes every extra division unless --extra says otherwise.
         extra = [x for x in arg(argv, "--extra", FORMAT_EXTRA if formats and words[0] == "all" else "").split(",") if x]
         keep = os.path.abspath(arg(argv, "--keep")) if "--keep" in argv else None
-        timeout = int(arg(argv, "--timeout", 30000 if formats else 7200))   # a 2001 start to 2027 takes hours
+        timeout = int(arg(argv, "--timeout", 200000 if formats else 7200))   # a 2001 start to 2027 took over 8 hours
         start_only = "--start-only" in argv
         if start_only:
             last = year or 2001
