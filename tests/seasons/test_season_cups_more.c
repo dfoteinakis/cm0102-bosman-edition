@@ -466,10 +466,12 @@ int main(int argc, char **argv)
     CHECK(g && g->pens && g->regions && g->bye_seeds && g->plain_order && !g->guests, "Scottish League Cup 2021");
     g = season_cup_groups("sco_lge_cup", 2022);
     CHECK(g && g->pens && !g->regions && g->days[0][0] == 9, "Scottish League Cup 2022: no regions");
-    g = season_cup_groups("eng_auto_cup", 2024);
-    CHECK(g && g->pens && g->guests == 1 && g->regions && g->ko_regions == 2, "EFL Trophy 2024");
-    g = season_cup_groups("eng_auto_cup", 2025);
-    CHECK(g && g->ko_regions == 3, "EFL Trophy 2025: regional quarter-finals");
+    g = season_cup_groups("eng_auto_cup", 2016);
+    CHECK(g && g->pens && g->guests == 1 && g->regions && g->ko_regions == 1, "EFL Trophy 2016");
+    g = season_cup_groups("eng_auto_cup", 2022);
+    CHECK(g && g->ko_regions == 2, "EFL Trophy 2022: a regional last 16");
+    g = season_cup_groups("eng_auto_cup", 2023);
+    CHECK(g && g->ko_regions == 3, "EFL Trophy 2023: regional quarter-finals");
     CHECK(!season_cup_groups("new_conf_cup", 2008), "Conference League Cup 2008: a knockout");
     g = season_cup_groups("new_conf_cup", 2024);
     CHECK(g && g->groups == 4 && g->guests == 2 && g->ko_clubs == 8 && g->draw[0] == 19, "National League Cup 2024");

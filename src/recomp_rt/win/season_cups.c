@@ -347,13 +347,17 @@ int season_cup_engine_groups_row(const SeasonCupRow *row)
     return season_cup_engine_row(row) && row->types && strchr(row->types, 'G') != NULL;
 }
 
+int season_cup_spec_north(const SeasonCupGroupSpec *g, int clubs)
+{
+    int rest = clubs - g->north;
+    return g->north && g->north % 6 == 0 && rest % 6 == 0 && season_cup_league_can(g->north, g->league) &&
+           season_cup_league_can(rest, g->league) ? g->north : 0;
+}
+
 int season_cup_spec_sizes(const SeasonCupGroupSpec *g, int clubs, int *sizes)
 {
     if (g->league) {
         if (g->groups != 1 || g->meetings != 1 || g->next || !season_cup_league_can(clubs, g->league)) return 0;
-        if (g->north && (!season_cup_league_can(g->north, g->league) || !season_cup_league_can(clubs - g->north, g->league) ||
-                         g->north % 6 || (clubs - g->north) % 6))
-            return 0;
         sizes[0] = clubs;
         return 1;
     }

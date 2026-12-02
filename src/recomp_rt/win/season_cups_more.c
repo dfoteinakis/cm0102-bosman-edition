@@ -403,12 +403,17 @@ static const SeasonCupGroups group_formats[] = {
     {"sco_lge_cup", 2022, 8, 0, 1, 1, 1, 16, {{9, 6, 0}, {12, 6, 0}, {16, 6, 0}, {19, 6, 0}, {23, 6, 0}},
      {{1, ET_PENS, 26, 10, 0, 0}, {1, ET_PENS, 22, 9, 0, 0}, {1, ET_PENS, 20, 8, 0, 0}, {1, ET_PENS, 9, 7, 0, 0}},
      0, {0, 0, 0}, 1, 0, 0, 0, 1, 1},
+    /* The regional knockout rounds, by the sections of the season pages: the last 32 in 2016/17, the last 16 too from
+     * 2017/18, the quarter-finals too from 2023/24. */
     {"eng_auto_cup", 2016, 16, 0, 1, 2, 0, 32, {{30, 7, 0}, {4, 9, 0}, {8, 10, 0}},
      {{1, ET_PENS, 2, 3, 1, 0}, {1, CUP_PENALTIES, 20, 1, 1, 0}, {1, CUP_PENALTIES, 23, 0, 1, 0},
       {1, CUP_PENALTIES, 9, 0, 1, 0}, {1, CUP_PENALTIES, 3, 11, 0, 0}},
+     0, {0, 0, 0}, 1, 1, 1, 1, 1, 0},
+    {"eng_auto_cup", 2017, 16, 0, 1, 2, 0, 32, {{30, 7, 0}, {4, 9, 0}, {8, 10, 0}},
+     {{1, ET_PENS, 2, 3, 1, 0}, {1, CUP_PENALTIES, 20, 1, 1, 0}, {1, CUP_PENALTIES, 23, 0, 1, 0},
+      {1, CUP_PENALTIES, 9, 0, 1, 0}, {1, CUP_PENALTIES, 3, 11, 0, 0}},
      0, {0, 0, 0}, 1, 1, 1, 2, 1, 0},
-    /* 2025/26 on: the quarter-finals are regional too (EFL Trophy rules 2025/26). */
-    {"eng_auto_cup", 2025, 16, 0, 1, 2, 0, 32, {{30, 7, 0}, {4, 9, 0}, {8, 10, 0}},
+    {"eng_auto_cup", 2023, 16, 0, 1, 2, 0, 32, {{30, 7, 0}, {4, 9, 0}, {8, 10, 0}},
      {{1, ET_PENS, 2, 3, 1, 0}, {1, CUP_PENALTIES, 20, 1, 1, 0}, {1, CUP_PENALTIES, 23, 0, 1, 0},
       {1, CUP_PENALTIES, 9, 0, 1, 0}, {1, CUP_PENALTIES, 3, 11, 0, 0}},
      0, {0, 0, 0}, 1, 1, 1, 3, 1, 0},

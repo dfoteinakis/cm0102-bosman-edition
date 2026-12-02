@@ -468,7 +468,7 @@ static int build_groups(uint32_t obj, const Layout *L, const Plan *P, int i)
         return 0;
     }
     season_cup_engine_sort(clubs, n, 1);
-    if (g->north) season_cup_north_first(clubs, n, g->north);       /* each section keeps its order, the strongest first */
+    if (season_cup_spec_north(g, n)) season_cup_north_first(clubs, n, g->north);       /* each section keeps its order, the strongest first */
     /* Pots of `groups` clubs, the strongest first: one club of each pot a group, the group by chance. The upper groups
      * (up) by themselves with the strongest uc clubs, then the others. */
     uint32_t members[SEASON_CUP_GROUPS_MAX][SEASON_CUP_LEAGUE_CLUBS];
@@ -522,7 +522,7 @@ static int build_groups(uint32_t obj, const Layout *L, const Plan *P, int i)
             /* A league phase: the matches of a club as the twentieth argument (+0xa7, League::check_complete 0x689ad0)
              * and the fixed match list of season_uefa_league.c, which create_fixtures 0x6835c0 plays. */
             a[19] = (uint32_t)days;
-            fixed = league_list(members[x], filled[x], days, year, g->north);
+            fixed = league_list(members[x], filled[x], days, year, season_cup_spec_north(g, filled[x]));
             if (rt_unwinding) return 0;
             if (!fixed) {
                 season_cup_engine_log(obj, "a league phase: no match list");

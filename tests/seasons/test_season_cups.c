@@ -270,7 +270,9 @@ static void phase_checks(void)
     CHECK(q && season_cup_spec_sizes(&q->groups[0], 22, sz) && sz[0] == 6 && sz[1] == 6 && sz[2] == 5 && sz[3] == 5,
           "Finnish Cup 2019: groups of 6, 6, 5 and 5");
     q = season_cups_row("sco_chal_cup", 2025);
-    CHECK(q && q->groups[0].north == 12 && season_cup_spec_sizes(&q->groups[0], 30, sz), "Challenge Cup 2025: 12 and 18");
+    CHECK(q && q->groups[0].north == 12 && season_cup_spec_sizes(&q->groups[0], 30, sz) && season_cup_spec_north(&q->groups[0], 30) == 12 &&
+              season_cup_spec_sizes(&q->groups[0], 28, sz) && !season_cup_spec_north(&q->groups[0], 28),
+          "Challenge Cup 2025: 12 and 18, one draw with 28");
     q = season_cups_row("wel_lge_cup", 2021);
     CHECK(q && q->regions == 4, "Welsh League Cup 2021: four regional rounds");
     SeasonCupRow bad = *season_cups_row("kor_league_cup", 2006);

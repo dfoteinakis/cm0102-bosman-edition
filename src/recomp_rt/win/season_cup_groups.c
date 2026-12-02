@@ -873,7 +873,7 @@ static void draw_knockout(uint32_t cup, const SeasonCupGroups *g)
     int half = ko / 2, pair[64];
     /* Within the regions (the two halves of the groups): a seed meets a club of its own half. */
 #define REGION_OF(k) (group_of[k] < 0 ? -1 : group_of[k] >= g->groups / 2)
-    for (int relax = g->ko_regions ? -1 : 0; relax < 2; relax++) {
+    for (int relax = g->ko_regions ? -1 : 0, tries = 0; relax < 2;) {
         int ok = 1, used[64] = {0};
         for (int i = 0; i < half && ok; i++) {
             int cand[64], c = 0;
@@ -890,7 +890,9 @@ static void draw_knockout(uint32_t cup, const SeasonCupGroups *g)
             used[pair[i]] = 1;
         }
         if (ok) break;
-        if (relax > 0) {
+        if (relax <= 0 && ++tries < 200) continue;      /* a dead end of the chance draw: again with the same rules */
+        tries = 0;
+        if (relax++ > 0) {
             ko_failed(cup, g, "no pairing");
             return;
         }
@@ -954,6 +956,12 @@ int season_cup_groups_regional(uint32_t parent, uint32_t stage, int round)
     const SeasonCupGroups *g = layout(parent);
     return g && (int32_t)rd32(g_mem, parent + CUP_STAGE_NOW) == g->groups && stage_at(parent, g->groups) == stage &&
            round > 0 && round < g->ko_regions;
+}
+
+int season_cup_groups_guests_away(uint32_t parent, uint32_t stage)
+{
+    const SeasonCupGroups *g = layout(parent);
+    return g && g->guests == 2 && (int32_t)rd32(g_mem, parent + CUP_STAGE_NOW) == g->groups && stage_at(parent, g->groups) == stage;
 }
 
 /* Item 145: 1 before the day of the group draw of a format that gives one (draw[0] > 0): the cup waits, and

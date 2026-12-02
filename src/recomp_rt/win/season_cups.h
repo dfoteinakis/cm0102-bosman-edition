@@ -181,7 +181,9 @@ typedef struct {
  * knockout row gives one phase. */
 int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out);
 /* The sizes of the groups of a spec for `clubs` clubs (a league phase and a title table: one size; up: the upper groups
- * first). Returns 0 when the clubs do not make the groups. */
+ * first). Returns 0 when the clubs do not make the groups. spec_north: the clubs of the first section of a league phase, 0
+ * (one draw) when the clubs do not make two sections. */
+int season_cup_spec_north(const SeasonCupGroupSpec *g, int clubs);
 int season_cup_spec_sizes(const SeasonCupGroupSpec *g, int clubs, int *sizes);
 /* 1 for an engine row with a group stage. */
 int season_cup_engine_groups_row(const SeasonCupRow *row);
@@ -256,6 +258,8 @@ void season_cup_engine_order(uint32_t cup);
 void season_cup_engine_drawn(uint32_t cup, int round);
 /* The knockout rounds of a cup of season_cup_groups.c that are regional; 0 for a round that is not. */
 int season_cup_groups_regional(uint32_t parent, uint32_t stage, int round);
+/* 1 for the knockout of a cup whose guests have no home match (the National League Cup). */
+int season_cup_groups_guests_away(uint32_t parent, uint32_t stage);
 /* The stage name of the engine's single table, or NULL (season_round_names_game.c). */
 const char *season_cup_phases_name(int id);
 /* After create_schedule of ItaCup or HolCup (season_kind_cups.c; the table in cpu.eax): in the engine's knockout
