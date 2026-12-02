@@ -104,13 +104,15 @@ int ita_serie_a_tiebreak_form(int year, int title, ItaTiebreakForm *f);
  * the head-to-head table decides (FIGC C.U. 244/A, 27 May 2026, point iv; rows ita-427 and ita-444). */
 #define ITA_SERIE_A_UEFA_FINAL_FIRST 2026
 
-/* The tie-break zone of a Serie A row in the season of `year` (the rules row's start year). The row is in a block of
- * adjacent rows level on its points: `zone` its own zone (ita_serie_a_zone), `first_zone` the zone of the block's first
- * row, `mixed` 1 when the block's rows have more than one zone (a tie-break line runs through it), `finalist` 1 when a
- * club of the block is a UEFA club competition finalist this season. From 2026/27 every row of a mixed block with a
- * finalist takes first_zone: the block then has one zone, so the original pairs none of its rows (it pairs two
- * adjacent level rows of different zones, ItaSerA::update_for_date 0x6429d9..0x6429ed, create_tiebreak_playoffs
- * 0x641bba..0x641bbe) and the table's head-to-head order stands, for two finalists too. Else `zone`. */
-int ita_serie_a_final_zone(int year, int zone, int first_zone, int mixed, int finalist);
+/* The tie-break zone of row k of a block of m adjacent Serie A rows level on points, in the season of `year` (the rules
+ * row's start year): zone[] the rows' zones (ita_serie_a_zone), finalist[] 1 for a club that is a UEFA club
+ * competition finalist this season. The original pairs two adjacent level rows of different zones (ItaSerA::
+ * update_for_date 0x6429d9..0x6429ed, create_tiebreak_playoffs 0x641bba..0x641bbe). From 2026/27, when a finalist's
+ * row has a zone other than that of an adjacent row of the block (it would play a tie-break), every row of the block
+ * takes the zone of its first row: no pair of the block then differs, so no tie-break is held and the table's
+ * head-to-head order stands, for two finalists too. Waiving only the finalist's pair could pair its neighbour with the
+ * next row (the 1st, the 2nd a finalist, the 3rd level: the 2nd v the 3rd). A finalist with no line next to it waives
+ * nothing (the 3rd a finalist level with a title pair of the 1st and the 2nd). Else zone[k]. */
+int ita_serie_a_final_zone(int year, int m, const int *zone, const int *finalist, int k);
 
 #endif

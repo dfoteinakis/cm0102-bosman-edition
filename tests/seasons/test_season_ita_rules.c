@@ -189,13 +189,22 @@ int main(void)
     /* From 2026/27 no tie-break when a club in it is a UEFA club competition finalist (FIGC C.U. 244/A of 27 May
      * 2026, point iv): every row of a level block with a finalist takes the zone of the block's first row, so no pair
      * of the block has two zones. */
-    check(ita_serie_a_final_zone(2025, 0, 1, 1, 1), 0, "2025/26: the title tie-break of a finalist stays");
-    check(ita_serie_a_final_zone(2026, 0, 1, 1, 0), 0, "2026/27: no finalist in the block, the zone stays");
-    check(ita_serie_a_final_zone(2026, 0, 1, 1, 1), 1, "2026/27: 1st and 2nd level, a finalist: the 2nd takes 1");
-    check(ita_serie_a_final_zone(2026, 1, 1, 1, 1), 1, "2026/27: the 1st keeps 1");
-    check(ita_serie_a_final_zone(2026, 5, 0, 1, 1), 0, "2026/27: 16th to 18th level, a finalist: the 18th takes 0");
-    check(ita_serie_a_final_zone(2027, 0, 0, 1, 1), 0, "2027/28: the 16th and the 17th keep 0");
-    check(ita_serie_a_final_zone(2026, 5, 5, 0, 1), 5, "2026/27: a block of one zone keeps it");
+    {
+        const int title[2] = {1, 0}, fin1[2] = {1, 0}, fin0[2] = {0, 0}, both[2] = {1, 1};
+        check(ita_serie_a_final_zone(2025, 2, title, fin1, 1), 0, "2025/26: the title tie-break of a finalist stays");
+        check(ita_serie_a_final_zone(2026, 2, title, fin0, 1), 0, "2026/27: no finalist, the zone stays");
+        check(ita_serie_a_final_zone(2026, 2, title, fin1, 1), 1, "2026/27: the 1st a finalist, the 2nd takes 1");
+        check(ita_serie_a_final_zone(2026, 2, title, both, 0) * 10 + ita_serie_a_final_zone(2026, 2, title, both, 1),
+              11, "2026/27: two finalists at the top, one zone");
+        const int top3[3] = {1, 0, 0}, third[3] = {0, 0, 1}, second[3] = {0, 1, 0};
+        check(ita_serie_a_final_zone(2026, 3, top3, third, 1), 0, "2026/27: the 3rd a finalist, the title pair stays");
+        check(ita_serie_a_final_zone(2026, 3, top3, second, 1) * 10 + ita_serie_a_final_zone(2026, 3, top3, second, 2),
+              11, "2026/27: the 2nd a finalist, no pair of the 1st to the 3rd");
+        const int low3[3] = {0, 0, 5}, f16[3] = {1, 0, 0}, f17[3] = {0, 1, 0};
+        check(ita_serie_a_final_zone(2026, 3, low3, f16, 2), 5, "2026/27: the 16th a finalist, the 17th v 18th stays");
+        check(ita_serie_a_final_zone(2027, 3, low3, f17, 2), 0, "2027/28: the 17th a finalist, no relegation pair");
+        check(ita_serie_a_final_zone(2026, 3, low3, f17, 5), 0, "a row outside the block");
+    }
 
     if (!fails) printf("PASS season_ita_rules\n");
     return fails ? 1 : 0;

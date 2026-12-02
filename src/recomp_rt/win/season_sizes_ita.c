@@ -72,6 +72,7 @@
 #define YEAR 0x40u                      /* s16: the season of the edition */
 #define TABLE 0xb1u                     /* the table, ROW_SIZE bytes a row: +0 the club */
 #define ROW_POINTS 0x19u                /* s16 */
+#define ITA_BLOCK_MAX 30                /* rows of a level block that the UEFA final waiver reads */
 #define F_PROGRESS 0x004a4850u          /* thiscall (club) on [league + 8]: the club's progress record (0x64bd89) */
 
 #define SERIE_A_CLASS 18
@@ -108,16 +109,15 @@ uint32_t rt_ita_zone(uint32_t obj, uint32_t serie_b, uint32_t row, uint32_t at)
         int pts = (int16_t)rd16(g_mem, rows + (uint32_t)i * ROW_SIZE + ROW_POINTS), a = i, b = i;
         while (a > 0 && (int16_t)rd16(g_mem, rows + (uint32_t)(a - 1) * ROW_SIZE + ROW_POINTS) == pts) a--;
         while (b + 1 < n && (int16_t)rd16(g_mem, rows + (uint32_t)(b + 1) * ROW_SIZE + ROW_POINTS) == pts) b++;
-        if (a == b) return (uint32_t)zone;
-        int first = 0, mixed = 0, finalist = 0;
+        if (a == b || b - a >= ITA_BLOCK_MAX) return (uint32_t)zone;
+        int zones[ITA_BLOCK_MAX], fin[ITA_BLOCK_MAX], mixed = 0;
         for (int j = a; j <= b; j++) {
-            int zj = ita_serie_a_zone(year, n, down, j, j < SERIE_A_CLASS ? g_mem[at + (uint32_t)(j - i)] : 0);
-            if (j == a) first = zj;
-            else if (zj != first) mixed = 1;
+            zones[j - a] = ita_serie_a_zone(year, n, down, j, j < SERIE_A_CLASS ? g_mem[at + (uint32_t)(j - i)] : 0);
+            mixed |= zones[j - a] != zones[0];
         }
-        for (int j = a; mixed && j <= b && !finalist; j++)
-            finalist = season_ita_uefa_finalist(rd32(g_mem, rows + (uint32_t)j * ROW_SIZE));
-        int z = ita_serie_a_final_zone(year, zone, first, mixed, finalist);
+        if (!mixed) return (uint32_t)zone;
+        for (int j = a; j <= b; j++) fin[j - a] = season_ita_uefa_finalist(rd32(g_mem, rows + (uint32_t)j * ROW_SIZE));
+        int z = ita_serie_a_final_zone(year, b - a + 1, zones, fin, i - a);
         if (z != zone)
             fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: places %d to %d level, a club plays a UEFA club "
                             "final: no tie-break (head-to-head)\n", year, a + 1, b + 1);

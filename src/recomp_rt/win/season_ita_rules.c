@@ -103,7 +103,12 @@ int ita_serie_a_tiebreak_form(int year, int title, ItaTiebreakForm *f)
     return 1;
 }
 
-int ita_serie_a_final_zone(int year, int zone, int first_zone, int mixed, int finalist)
+int ita_serie_a_final_zone(int year, int m, const int *zone, const int *finalist, int k)
 {
-    return year >= ITA_SERIE_A_UEFA_FINAL_FIRST && mixed && finalist ? first_zone : zone;
+    if (k < 0 || k >= m) return 0;
+    if (year < ITA_SERIE_A_UEFA_FINAL_FIRST) return zone[k];
+    for (int j = 0; j < m; j++)
+        if (finalist[j] && ((j > 0 && zone[j - 1] != zone[j]) || (j + 1 < m && zone[j + 1] != zone[j])))
+            return zone[0];
+    return zone[k];
 }

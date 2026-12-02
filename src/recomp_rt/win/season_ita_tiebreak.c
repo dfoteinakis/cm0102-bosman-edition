@@ -25,8 +25,8 @@
  * From 2026/27 (slice 9b) the tie-break is not held when a club in it is a UEFA club competition finalist, and the
  * head-to-head table decides (FIGC C.U. 244/A of 27 May 2026, point iv; rows ita-427, ita-444). The game knows the
  * finalists in time: each final is drawn on the day after its semi-finals end (5 to 7 May in 2027, the UEFA dates
- * table), before the last Serie A round. rt_ita_zone gives every row of a level block that holds a finalist the zone
- * of the block's first row (ita_serie_a_final_zone), so the original pairs none of them (0x6429d9..0x6429ed,
+ * table), before the last Serie A round. When a finalist would play, rt_ita_zone gives every row of its level block
+ * the zone of the block's first row (ita_serie_a_final_zone), so the original pairs none of them (0x6429d9..0x6429ed,
  * 0x641bba..0x641bbe), and season_ita_uefa_finalist below reads the final's two clubs. */
 #include "win.h"
 #include "season.h"
