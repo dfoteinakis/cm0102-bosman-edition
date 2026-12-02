@@ -59,6 +59,11 @@ static int source(const char **p, ChainStep *s, int phase)
     if (x->kind == 'f') return 1;
     if (is(x->kind, "HXQA")) {
         x->count = (int16_t)number(p);
+        if (x->kind == 'A' && **p == '/') {                 /* the West's, then the East's */
+            (*p)++;
+            x->place = (int8_t)(x->count + 1);              /* the West's count + 1: a mark that it is given */
+            x->count = (int16_t)(x->count + number(p));
+        }
         return x->count > 0;
     }
     if (!is(x->kind, "wlgbt")) return 0;
@@ -112,11 +117,17 @@ static int read_step(const char **p, ChainStep *s, int phase)
                 s->sizes[s->size_count++] = (int8_t)number(&q);
                 if (*q == ',') q++;
             }
+        } else if (!strncmp(q, "mix", 3)) {
+            s->mix = 1, q += 3;
+        } else if (!strncmp(q, "res", 3)) {
+            s->res = 1, q += 3;
+        } else if (!strncmp(q, "own", 3)) {
+            s->own = 1, q += 3;
         } else if (*q == 'm') {
             q++, s->meetings = (int8_t)number(&q);
-        } else if (*q == 'h') {
+        } else if (*q == 'h' || *q == 'T') {
             s->rule = *q++, s->record = (int8_t)number(&q);
-        } else if (is(*q, "bBdNnsxtSDPURcYZF")) {
+        } else if (is(*q, "bBdNnsxtSDPURcYZFVve")) {
             s->rule = *q++;
         } else {
             return 0;
@@ -159,7 +170,7 @@ static int source_count(const SeasonChain *c, const ChainSrc *x, int zone)
 
 static int new_clubs(const SeasonChain *c, ChainStep *s)
 {
-    int named = 0, given = 0, given_w = 0, given_e = 0, open = 0, loose = 0;
+    int named = 0, given = 0, given_w = 0, given_e = 0, open = 0, loose_w = 0, loose_e = 0;
     for (int i = 0; i < s->srcs; i++) {
         const ChainSrc *x = &s->src[i];
         if (x->kind == 'n') named += x->count;
@@ -167,7 +178,10 @@ static int new_clubs(const SeasonChain *c, ChainStep *s)
         else {
             given += source_count(c, x, 0);
             given_w += source_count(c, x, 'W'), given_e += source_count(c, x, 'E');
-            if (is(x->kind, "HXQA")) loose += x->count;     /* a club of either zone */
+            if (is(x->kind, "HXQA")) {                      /* a club of either zone: half of the places in each */
+                int west = x->place ? x->place - 1 : x->count / 2;
+                loose_w += west, loose_e += x->count - west;
+            }
         }
     }
     if (!s->zone) {
@@ -177,10 +191,13 @@ static int new_clubs(const SeasonChain *c, ChainStep *s)
     int w = season_chain_step_clubs(s, 'W') - given_w, e = season_chain_step_clubs(s, 'E') - given_e;
     if (s->zone == 'W') e = 0;
     if (s->zone == 'E') w = 0;
-    /* The clubs of another competition take half of their places in each zone. */
-    w -= loose / 2, e -= loose - loose / 2;
+    if (s->zone != 'W' && s->zone != 'E') w -= loose_w, e -= loose_e;
     s->fresh_w = (int16_t)w, s->fresh_e = (int16_t)e, s->fresh = (int16_t)(w + e);
-    return w >= 0 && e >= 0;
+    if (!named) return w >= 0 && e >= 0;
+    int sum = 0, met = w == 0;                      /* slice i1: the nations of the West fill its places, then the East's */
+    for (int i = 0; i < s->srcs; i++)
+        if (s->src[i].kind == 'n') sum += s->src[i].count, met |= sum == w;
+    return met && sum == w + e && w >= 0 && e >= 0;
 }
 
 int season_chain_parse(const char *form, SeasonChain *c)
@@ -275,9 +292,12 @@ void season_chain_form(const SeasonChain *c, char *out, size_t n)
             else ADD("x%dm%d", s->size, s->kind == 'L' ? 1 : s->meetings);
             for (int i = 0; i < s->size_count; i++) ADD("%c%d", i ? ',' : 'z', s->sizes[i]);
             if (s->rule) ADD("%c", s->rule);
-            if (s->rule == 'h') ADD("%d", s->record);
+            if (s->rule == 'h' || s->rule == 'T') ADD("%d", s->record);
+            ADD("%s%s%s", s->mix ? "^" : "", s->res ? "#" : "", s->own ? "=" : "");
             for (int i = 0; i < s->srcs; i++)
-                if (is(s->src[i].kind, "HXQA")) ADD("%c%d", s->src[i].kind, s->src[i].count);
+                if (s->src[i].kind == 'A' && s->src[i].place)
+                    ADD("A%d/%d", s->src[i].place - 1, s->src[i].count - s->src[i].place + 1);
+                else if (is(s->src[i].kind, "HXQA")) ADD("%c%d", s->src[i].kind, s->src[i].count);
                 else if (s->src[i].kind == 'l' && s->src[i].tie >= 0) ADD("l%d.%d", s->src[i].phase, s->src[i].tie);
                 else if (s->src[i].kind == 'l') ADD("l");
                 else if (is(s->src[i].kind, "gt")) ADD("%c%d", s->src[i].kind, s->src[i].place);
@@ -298,6 +318,17 @@ int season_chain_step_level(const SeasonChain *c, int phase, const ChainStep *s)
     if (s->pens) level &= ~2;
     if (s->no_away && s->days == 2) level |= 4;
     return level;
+}
+
+int season_chain_mark_free(uint32_t mark, uint32_t own, uint32_t lib, uint32_t sud, uint32_t qual)
+{
+    return mark == own || (mark != lib && mark != sud && mark != qual);
+}
+
+int season_chain_empty_places(const char *file)
+{
+    return file && (!strcmp(file, "asia_club_champ") || !strcmp(file, "new_acl_two") ||
+                    !strcmp(file, "new_sudamericana") || !strcmp(file, "new_liber_qual"));
 }
 
 int season_chain_seat(int tie)
@@ -365,6 +396,32 @@ int season_chain_league(int columns, ChainRandom rnd, void *ctx, int8_t home[8][
     return 2 * columns;
 }
 
+int season_chain_circle(int n, ChainRandom rnd, void *ctx, int8_t home[8][8], int8_t away[8][8], int *days, int *most)
+{
+    int order[16], m = n + n % 2, rounds = m - 1 < 8 ? m - 1 : 8, a_day = n / 2;
+    if (n < 2 || n > 15) return 0;
+    for (int i = 0; i < 16; i++) order[i] = i < n ? i : -1;         /* -1 the free place of an odd count */
+    for (int i = n - 1; i > 0; i--) {
+        int j = rnd(i + 1, ctx);
+        if (j < 0) return 0;
+        int t = order[i];
+        order[i] = order[j], order[j] = t;
+    }
+    for (int d = 0; d < rounds; d++) {
+        int at = 0;
+        for (int i = 0; i < m / 2; i++) {               /* the circle: place m - 1 stays, the others turn */
+            int x = i == 0 ? m - 1 : (d + i) % (m - 1), y = i == 0 ? d : (d + m - 1 - i) % (m - 1);
+            int a = order[x], b = order[y];
+            if (a < 0 || b < 0) continue;
+            int first = i == 0 ? d % 2 : i % 2;
+            home[d][at] = (int8_t)(first ? a : b), away[d][at++] = (int8_t)(first ? b : a);
+        }
+    }
+    *days = rounds;
+    *most = n % 2 ? rounds - 1 : rounds;                /* an odd count: a free day for a club on each match day */
+    return a_day;
+}
+
 /* ---- The pairing ---- */
 
 typedef struct {
@@ -419,6 +476,30 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
 {
     int partner[CHAIN_CLUBS], k = 0;
     if (n < 2 || n > CHAIN_CLUBS || n % 2) return 0;
+    if (rule == 'T') {                              /* a fixed bracket: the winners of tie 1 and the last tie meet */
+        for (int i = 0; i < n / 2; i++) out[2 * i] = i, out[2 * i + 1] = n - 1 - i;
+        return 1;
+    }
+    if (rule == 'V' || rule == 'v' || rule == 'e') {        /* the bracket of seeds: seed i + 1 against seed n - i */
+        int o[CHAIN_CLUBS];
+        for (int i = 0; i < n; i++) o[i] = i;
+        for (int part = 0; part < (rule == 'e' ? 1 : 2); part++) {
+            int lo = part * (n / 2), hi = rule == 'e' ? n : lo + n / 2;
+            for (int i = hi - 1; i > lo; i--) {
+                int j = rnd(i - lo + 1, ctx);
+                if (j < 0) return 0;
+                int t = o[i];
+                o[i] = o[lo + j], o[lo + j] = t;
+            }
+        }
+        for (int i = 0; i < n / 2; i++) {
+            int a = o[i], b = o[n / 2 + i], first = i % 2;      /* V: the first half has the even seeds, tie 2 seed 2 */
+            if (rule == 'v' && (first = rnd(2, ctx)) < 0) return 0;
+            int high = first ? a : b, low = first ? b : a;
+            out[2 * i] = legs == 2 ? low : high, out[2 * i + 1] = legs == 2 ? high : low;
+        }
+        return 1;
+    }
     if (rule == 'b' || rule == 'B' || rule == 'h' || rule == 'c') {
         for (int i = 0; i < n; i++) out[i] = rule == 'B' ? i ^ 1 : i;
         return 1;

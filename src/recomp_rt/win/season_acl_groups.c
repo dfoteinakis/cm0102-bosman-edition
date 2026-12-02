@@ -18,10 +18,8 @@
  *     staff records 0x40c5b0 (slot 17), the fate text 0x40b460 (slot 18) and rank_teams 0x40c720 (slot 23).
  *
  * In a season with a chain (season_club_chain.h, file asia_club_champ) the wraps below give:
- *   - build_team_table: the chain's club list. The clubs of the AFC places of Japan, South Korea and Australia
- *     (season_club_cups.c, A1) first, then the Asian clubs of the highest reputation, at most 4 of a nation, West and
- *     East as the chain asks (season_chain_fill_zones). The holder has its own place in the
- *     editions of 2004 to 2008 (source H), so the list leaves it out.
+ *   - build_team_table: the chain's club list, by the places of each nation (season_chain_fill_afc, slice i1). The
+ *     holder has its own place in the editions of 2004 to 2008 (source H), so the list leaves it out.
  *   - create_round_table (stage -1, the cup's own +0x3c): one round that the cup never plays, then the chain's stages
  *     (season_chain_set_up) and the note of the format-row check.
  *   - create_second_zone_cup_stage and rank_teams: not run. advance_stage: the chain. The honours: slot 12 of the
@@ -50,15 +48,7 @@
 #define TEAMS 0x3eu
 #define TEAM_LIST 0xa7u
 #define ROUND_COUNT 0x3cu
-#define ENTRANTS 0xb2u                  /* Club *[32] (select_qualified_clubs 0x40b950) */
 #define ROUND_SIZE 0x68u
-#define CLUB_NATION 0x53u
-#define CONT_ASIA 0x9cfa0cu
-#define KEY_JAPAN 0x9cf36cu
-#define KEY_KOREA 0x9cf484u
-#define KEY_AUSTRALIA 0x9cf224u
-#define NATIONS_TABLE 0xae23a8u
-#define NATION_SIZE 0x122u
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
 
@@ -104,20 +94,6 @@ static const SeasonChain *chain(uint32_t obj) { return is_acl(obj) ? season_chai
 
 static const SeasonChain *playing(uint32_t obj) { return is_acl(obj) ? season_chain_playing(obj, FILE_NAME) : NULL; }
 
-static uint32_t nation_of_key(uint32_t key)
-{
-    int32_t id = (int32_t)rd32(g_mem, key);
-    uint32_t base = rd32(g_mem, NATIONS_TABLE);
-    return id >= 0 && base ? base + (uint32_t)id * NATION_SIZE : 0;
-}
-
-static int listed(const uint32_t *c, int n, uint32_t club)
-{
-    for (int i = 0; i < n; i++)
-        if (c[i] == club) return 1;
-    return 0;
-}
-
 static int has_holder(const SeasonChain *c)
 {
     for (int ph = 0; ph < c->phases; ph++)
@@ -126,31 +102,15 @@ static int has_holder(const SeasonChain *c)
     return 0;
 }
 
-/* The club list of a chain from the 32 entrants, into list (made when 0). Returns the count, 0 on failure. */
+/* The club list of a chain (season_chain_fill_afc), into list (made when 0). Returns the count, 0 on failure. */
 static int team_list(uint32_t obj, const SeasonChain *c, uint32_t list)
 {
-    uint32_t entrants = rd32(g_mem, obj + ENTRANTS), best[32], out[CHAIN_CLUBS], holder = 0;
-    int n = 0, y = season_chain_year(obj), want = season_chain_list(c);
-    if (!readable(entrants) || want < 2) return 0;
+    uint32_t out[CHAIN_CLUBS], holder = 0;
+    int y = season_chain_year(obj), want = season_chain_list(c);
+    if (want < 2) return 0;
     if (has_holder(c)) season_chain_outside(obj, 'H', &holder, 1);
-    uint32_t nations[3] = {nation_of_key(KEY_JAPAN), nation_of_key(KEY_KOREA), nation_of_key(KEY_AUSTRALIA)};
-    for (int i = 0; i < 32; i++) {                          /* the places of the three nations */
-        uint32_t club = rd32(g_mem, entrants + 4u * (uint32_t)i);
-        if (!readable(club) || club == holder || listed(best, n, club)) continue;
-        uint32_t nat = rd32(g_mem, club + CLUB_NATION);
-        if (nat && (nat == nations[0] || nat == nations[1] || nat == nations[2])) best[n++] = club;
-    }
-    int filled = season_chain_fill_zones(c, y, best, n, holder, out, want);
-    for (int i = 0; i < want; i++) {                        /* a zone with too few clubs in the database */
-        if (out[i]) continue;
-        uint32_t skip[CHAIN_CLUBS + 1];
-        int s = 0;
-        if (holder) skip[s++] = holder;
-        for (int j = 0; j < want; j++)
-            if (out[j]) skip[s++] = out[j];
-        out[i] = season_comps_top_club(CONT_ASIA, skip, s);
-        if (rt_unwinding || !out[i]) return 0;
-    }
+    int filled = season_chain_fill_afc(obj, c, y, holder, out, want);
+    if (rt_unwinding || !filled) return 0;
     uint32_t to = list ? list : game_malloc(6u * (uint32_t)want);
     if (!to) return 0;
     for (int i = 0; i < want; i++) wr32(g_mem, to + 6u * (uint32_t)i, out[i]);   /* +4 and +5 stay 0 (0x40b620) */
@@ -158,8 +118,8 @@ static int team_list(uint32_t obj, const SeasonChain *c, uint32_t list)
      * one without a free, as the original does. */
     wr32(g_mem, obj + TEAM_LIST, to);
     wr16(g_mem, obj + TEAMS, (uint16_t)want);
-    fprintf(stderr, "recomp: asian champions %d: %d clubs for the chain, %d of their zone\n",
-            (int16_t)rd16(g_mem, obj + YEAR_AT), want, filled);
+    fprintf(stderr, "recomp: asian champions %d: %d places for the chain, %d empty\n",
+            (int16_t)rd16(g_mem, obj + YEAR_AT), want, want - filled);
     return want;
 }
 
@@ -173,14 +133,7 @@ void season_acl_update(uint32_t obj)
     if (rt_unwinding || !c || c != playing(obj) || (int32_t)rd32(g_mem, obj + STAGE_NOW) != -1) return;
     int year = (int16_t)rd16(g_mem, obj + YEAR_AT);
     if (season_chain_today() != season_chain_first_day(FILE_NAME, year) - 12) return;
-    uint32_t entrants = rd32(g_mem, obj + ENTRANTS);
-    if (readable(entrants)) return;                         /* a pick that is not freed yet */
-    uint32_t r = call_this(0x40b950u, obj, 0, NULL);        /* select_qualified_clubs */
-    if (rt_unwinding || !r) return;
     if ((int16_t)rd16(g_mem, obj + TEAMS) == season_chain_list(c)) team_list(obj, c, rd32(g_mem, obj + TEAM_LIST));
-    if (rt_unwinding) return;
-    game_free(rd32(g_mem, obj + ENTRANTS));
-    if (!rt_unwinding) wr32(g_mem, obj + ENTRANTS, 0);
 }
 
 void o_0040b620(void);

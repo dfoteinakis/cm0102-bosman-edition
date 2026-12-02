@@ -25,11 +25,18 @@
  *   Z as d, the clubs in the order of reputation first;
  *   F (slice 29c, groups) the real groups: of the edition's table (season_nat_qual_seat), else the sources in order;
  *   pen: penalties with no extra time; nag: no away goals (slice 28);
+ *   slice i1: T2 the first source against the last, the second against the last but one, and the club with the higher
+ *   seed of phase 2 is at home in the second leg or in the one match (a fixed bracket); V v e the bracket of 16 seeds
+ *   (tie i: seed i + 1 against seed 16 - i, the higher seed at home in the second leg): V the first half of the sources
+ *   has the even seeds and meets the rest, v the first half meets the rest, e any club meets any; mix the places of the
+ *   ties are drawn; res the groups (and the winners of a phase) come in the order of their results; own two clubs of
+ *   one nation in the semi-finals meet;
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the
  *   phase before, <w1 of phase 1, <w1.3 of its tie 3 (<l0.2 the loser of tie 2 of phase 0), <g1.2 the second places of phase 1, <l the losers of the phase before, <b1.2x3 the best 3 second
  *   places of each zone, <t1.8 the first 8 of each table, <X8 the third places of the Copa Libertadores groups, <Q4
- *   the losers of its last qualifying stage, <A3 the qualifying losers of the AFC Champions League. A step with zones
- *   takes new clubs for the places that its sources leave open. */
+ *   the losers of its last qualifying stage, <A2/1 the qualifying losers of the AFC Champions League, 2 in the West and
+ *   1 in the East. A step with zones takes new clubs for the places that its sources leave open; its nations are those
+ *   of the West, then those of the East, and fill them all. */
 #ifndef RECOMP_SEASON_CLUB_CHAIN_H
 #define RECOMP_SEASON_CLUB_CHAIN_H
 
@@ -38,10 +45,10 @@
 
 #define CHAIN_PHASES 12
 #define CHAIN_STEPS 3
-#define CHAIN_SRC 18
+#define CHAIN_SRC 28
 #define CHAIN_DAYS 10
 #define CHAIN_STAGES 40
-#define CHAIN_FORM_MAX 400
+#define CHAIN_FORM_MAX 400              /* the form piece of the format-row check holds two */
 #define CHAIN_ROWS 200                  /* at least season_chain_row_count (ctest season_club_chain) */
 #define CHAIN_SIZES 16                  /* the groups of one step */
 #define CHAIN_CLUBS 96                  /* the clubs of one step, and of a club list */
@@ -58,8 +65,9 @@ typedef struct {
 typedef struct {
     char kind;                          /* K G L */
     char zone;                          /* 0 none, 'z' both with their own counts, 'W', 'E' */
-    char rule;                          /* 0 b d N n s x t S D P U B h R c Y Z F */
+    char rule;                          /* 0 b d N n s x t S D P U B h R c Y Z F T V v e */
     int8_t neutral, meetings, pens, no_away, record;
+    int8_t mix, res, own;
     int16_t west, east, all;            /* ties or groups (L: the columns of a zone in each) */
     int8_t size;                        /* clubs a group or column */
     int8_t sizes[CHAIN_SIZES], size_count;
@@ -124,7 +132,20 @@ int season_chain_record_cmp(const ChainRecord *a, const ChainRecord *b);
 /* Days since 1970 of a chain day in year y. */
 long season_chain_abs(const ChainDay *d, int y);
 
+/* Slice i1 (S11): 1 when a club with this mark (club +0x1db) may take a place of cup `own`: it plays in none of the three
+ * South American cups. A mark of any other value is no place of them. */
+int season_chain_mark_free(uint32_t mark, uint32_t own, uint32_t lib, uint32_t sud, uint32_t qual);
+
+/* 1 when a place of the chain of a file with no club of its own stays empty, so that no club of another nation takes it
+ * (L28): every chain but the one of the Oceania League object and the CONCACAF cups, which have their own rule. */
+int season_chain_empty_places(const char *file);
+
 typedef int (*ChainRandom)(int n, void *ctx);           /* 0 to n - 1, or -1 to stop */
+
+/* Slice i1: the match list of a league stage that has fewer clubs than the form (L28), 2 to 15: a round robin in at most
+ * 8 match days, home and away in turn. Returns the matches a day, *days the match days, *most the matches that every
+ * club has at least (League::check_complete 0x689ad0 wants them of each). */
+int season_chain_circle(int clubs, ChainRandom rnd, void *ctx, int8_t home[8][8], int8_t away[8][8], int *days, int *most);
 
 /* The match list of a league stage of `columns` columns of 4 (3 or 4): 8 match days, club numbers column * 4 + row.
  * Returns the matches a day. */

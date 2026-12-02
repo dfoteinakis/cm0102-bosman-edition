@@ -41,9 +41,10 @@ What the sources settle:
 
 - Dates. A page that gives two or three days for a round gives its first day here. The quarter-finals and semi-finals of the ACL Elite of 2026/27 lie in the window that the page gives (23 to 30 April). The editions of 2020 play on their original days (Q277).
 - 2021 and 2022 AFC Champions League qualifying: the ties that were cancelled because clubs withdrew are played (the regulation form).
-- Entrants. The AFC places of Japan, South Korea and Australia come from the rows; the other Asian clubs are those of the highest reputation of their zone. A nation with too few clubs in the database leaves places that other clubs take (L5); the log names each.
+- Entrants of the AFC cups: section 8.
 - The season 2001/02 of C26 and C24: a game that starts in 2001 plays the original's editions of that season (the rules of the start season stay the original's, L2), and no other start plays January to July 2002.
-- The edition of 2017 to 2022 and later: from the quarter-finals of the Sudamericana the club at home in the second leg comes by chance, not by the seed. The bracket after the draw is drawn round by round.
+- Copa Sudamericana of 2002 to 2008: the bracket after the draw is drawn round by round and the home side comes by chance (open). The editions from 2009: section 9.
+- AFC qualifying ties: the pairs and the home side of a single match are drawn. The pages of 2009 to 2023-24 give brackets by the association ranking, with the higher-ranked association at home (open).
 - Zones: the two nation lists of AsiaClubChamp::select_qualified_clubs 0x40b950 (0x40b96e..0x40bb68). Bangladesh, India, the Maldives, Nepal, Pakistan and Sri Lanka are in the East until 2016 and in the West from 2017 (the qualifying pages: India in the East in 2015 and 2016, in the West in 2017).
 - ACL Two in the first season of a game: its object is made on 28 August (entry 6), so the preliminary stage of the edition of the start season plays in the days after it (17 days late in a 2025 start).
 - An edition that is under way on the day a game starts is not played (the Copa Sudamericana of 2025 in a game that starts in July 2025, the AFC Champions League of 2010 in a game that starts in July 2010).
@@ -70,5 +71,55 @@ The qualifying is a new competition ("Copa Libertadores Qualifying", one new rec
 ## 7. The Recopa (C28)
 
 The rows of 2005/06 to 2013/14 give "points, then goal difference, then penalties, no extra time" over two legs. Over two legs that rule gives the same winner as the aggregate score with no away goals and no extra time: level points come from a win each (the goal difference is the aggregate) or two draws (a level aggregate). The Recopa's two-leg round already has these flags: +0x0d = 4 (no away goals), +0x0f = 1 (penalties, no extra time), so the second leg plays 5 (`season_club_cups.c` round_table, as the Libertadores 0x4c343e..0x4c346a; flag bits: `2026-10-17-cup-round-record.md` section 2). No code change.
+
+## 8. The clubs of the AFC cups (slice i1)
+
+Sources: the section on the teams of each edition's page (2002-03 to 2026-27, ACL Two 2024-25 to 2026-27), the qualifying pages of 2002-03, 2009, 2021 and 2022, and the allocation table of the 2027-28 page, all read on 2 December 2026. The form of each edition holds the places of every nation in every entry round, so the key of the format-row check holds them on both sides. The clubs are in `season_afc_clubs.c`. ctest `season_club_chain` compares the two.
+
+- Japan, South Korea and Australia, when the nation's league plays in the game and the game has played the season that gives the places: the clubs in the order of the league (level of the division +0x69, position +0x5f). The winner of the Emperor's Cup or the Korean FA Cup has the second place, from 2026/27 (Japan) and 2025/26 (South Korea) the place of ACL Two. The order puts the first places into the group or league stage and the last ones into the qualifying.
+- Every other nation, and these three in the first edition of a game: the clubs of the real edition by name. After the table, the clubs of the nation's last rows.
+- A club that holds a place already (the holder of 2004 to 2008) gives it to the nation's next club of the league.
+- From 2023/24 the winner of the Champions League has a place of its nation (2023-24: the play-off place, Urawa in place of the third club of Japan; from 2024-25 the last league-stage place: the notes of the pages of 2024-25 and 2025-26). From 2026/27 the winner of ACL Two has the last qualifying place of its nation (2026-27: Gamba Osaka; the 2027-28 page). Both only for editions that the game has played.
+- 2011: Al-Ain (United Arab Emirates) played the East final of the qualifying. 2012 and 2013: Bunyodkor (Uzbekistan) was in an East group.
+- 2012: the West had one tie in the first round of the play-off and two in the second (Esteghlal v Zob Ahan, then two ties). The form had two and one.
+- 2024-25: three qualifying losers of the Elite joined ACL Two (two West, one East). The form had two.
+- 2027-28: the nations' places, the first and the last day are the page's. The form is that of 2026-27 and the other days are those of 2026-27 a day earlier (inference). ACL Two of 2027-28 keeps the form of 2026-27: the page has no count of the qualifying losers that it can settle.
+- 2009: the draw of the quarter-finals had no restriction (the knockout page). 2010 to 2013: two nations. The pages of 2004 and 2008 also bar two clubs of one group: the winners of different groups and the holder, who is in no group, meet that rule in every draw.
+
+L28: a place whose club is not in the database stays empty, and the log names it. Check: the names of the first two seasons of editions of each start against the `club.dat` of all 49 databases of the starts (2 December 2026, the texts of `season_afc_match`). The empty places are below. Every other start has none. Later editions of an early start lack more (3.9.68: 3 to 19 places of an edition from 2007/08 on), clubs that were founded later or that the early databases do not hold.
+
+| Start database (start year) | Editions, real clubs, game clubs | Clubs that it lacks |
+|---|---|---|
+| 3.9.60, 3.9.65 (2001) | 2002/03: 53, 50 | Al-Aqsa (PLE), DPMM (BRU), Air Force (SRI) |
+| 3.9.68 (2001) | 2002/03: 53, 52 | Al-Aqsa |
+| September 2005 (2005) | 2005/06: 24, 22. 2006/07: 27, 26 | Saba (IRN), Mash'al (UZB). Bangkok University (THA) |
+| November 2007, February 2008 (2007) | 2007/08: 28, 27. 2008/09: 35, 33 | Bunyodkor (UZB). Bunyodkor, PEA (THA) |
+| September 2008, December 2008, March 2009 (2008) | 2008/09: 35, 34. 2009/10: 37, 36 | PEA. Muangthong (THA) |
+| September 2009 (2009) | 2009/10: 37, 36. 2010/11: 36, 35 | Muangthong. Muangthong |
+| June 2010, September 2010, February 2011 ODB (2010) | 2011/12: 37, 36 | Buriram (THA) |
+| September 2011 ODB (2011) | 2012/13: 35, 34 | El Jaish (QAT) |
+| March 2012 SIM (2011) | 2012/13: 35, 34 | Lokomotiv (UZB) |
+| September 2012, March 2013 (2012) | 2013/14: 47, 46 | Al-Hidd (BHR) |
+| Autumn 2013 (2013) | 2014/15: 49, 48 | Al-Nahda (OMA) |
+| October 2015 (2015) | 2016/17: 47, 46 | Sukhothai (THA) |
+| April 2017 (2016) | 2016/17: 47, 46 | Hanoi (VIE) |
+
+The stages with empty places: a tie with one has no match and the other club is through. A group has a club fewer. A league stage with fewer clubs than its grid plays a round robin in at most 8 days (`season_chain_circle`); the stage ends when every club has played `most` matches (League::check_complete 0x689ad0 compares row +0x11 with +0xa7). A step with no tie, and a group of one club, is a table of one club with no match. Read in the code: a null club in the list +0xa7 saves as -1 and loads as null (0x521468..0x521476, 0x520a70..0x520a8f); rank_teams 0x5223a0 takes null clubs (the copy 0x4c09ae, the test 0x5225b2). Not proved: no game run.
+
+## 9. The bracket of the Copa Sudamericana (slice i1)
+
+Sources: the pages of the final stages of 2009 to 2027 and of the second stage of 2017 to 2020, read on 2 December 2026 (2027 has no rounds yet: the form of 2026).
+
+| Editions | Round of 16 | Home side |
+|---|---|---|
+| 2009 to 2011 | the holder and the winners of Argentina and Brazil against the rest, places drawn (the brackets of the pages) | the higher seed in the second leg, by chance |
+| 2012, 2013 | the same, with the even seeds for the holder, Argentina and Brazil | seed |
+| 2014 | the same, with the odd seeds for them | seed |
+| 2015, 2016 | all 16 by draw | seed |
+| 2017 to 2020 | second stage: Pot 1 (10 from the Libertadores and the six best winners of the first stage by points, goal difference, goals, away goals) against Pot 2, Pot 1 at home in the second leg, ties O1 to O16 drawn; then O1 v O16, O2 v O15 and so on | seed = the number of the tie |
+| 2021, 2022 | group winners (seeds 1 to 8 by results) against third places of the Libertadores (9 to 16), places drawn | group winner |
+| 2023 on | group winners against the winners of the play-offs (seeds 9 to 24 kept), places drawn | group winner |
+
+From the quarter-finals: A v H, B v G, C v F, D v E, then S1 v S4 and S2 v S3, with the higher seed at home in the second leg (the one-match final: the home side by name only). 2010 to 2015: two semi-finalists of one association meet (the pages of 2010 to 2015; 2016 ended the rule). The seed of a club is read again from the stages (`seed_of`), so a save needs no new field.
 
 Audit J, S1: the Japanese places of the AFC Champions League Elite 2026/27 were the first three of J1 2025 and the winner of the transition season (page of the edition, note JPN); the J1 page gives the two finalists places. The game takes the nation by the last final places, which are those of the transition season, so the J1 2025 order is gone. Open: no code keeps it.

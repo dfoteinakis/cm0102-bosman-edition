@@ -1,4 +1,5 @@
 /* The chains of the Asian and South American club cups (0.7.4 slice 27, season_club_chain.h). */
+#include "season_afc_clubs.h"
 #include "season_club_chain.h"
 
 #include <stdio.h>
@@ -85,20 +86,20 @@ static void forms(void)
 {
     CHECK(season_chain_row_count <= CHAIN_ROWS, "%d rows", season_chain_row_count);
     static const struct { const char *file; int y, list; const char *form; } want[] = {
-        {"asia_club_champ", 2006, 27, "G4/3x4m2z4,3,4,4,4,4,4|K4x2eang1H1|K2x2ea|K1x2ea"},
-        {"asia_club_champ", 2005, 24, "G4/3x4m2z4,4,4,4,4,2,2|K4x2eang1H1|K2x2ea|K1x2ea"},
-        {"asia_club_champ", 2014, 49, "K0/2x1e|K3/4x1e|K4/4x1e|G4/4x4m2|K4/4x2easg1g2|K2/2x2ea|K1/1x2ea|K1x2eax"},
+        {"asia_club_champ", 2006, 27, "G4/3x4m2z4,3,4,4,4,4,4IRN1IRQ2KUW2QAT2KSA2SYR2UAE2UZB2AUS2CHN2IDN2JPN2KOR2THA1VIE1|K4x2eang1H1|K2x2ea|K1x2ea"},
+        {"asia_club_champ", 2005, 24, "G4/3x4m2z4,4,4,4,4,2,2IRN2IRQ2KUW2QAT2KSA2SYR2UAE2UZB2CHN2JPN2KOR2VIE2|K4x2eang1H1|K2x2ea|K1x2ea"},
+        {"asia_club_champ", 2014, 49, "K0/2x1eMYA1MAS1IND1SIN1|K3/4x1ew0QAT2KUW1JOR1OMA1BHR1CHN1THA2VIE1IDN1HKG1|K4/4x1ew1KSA1IRN1UZB1UAE2KOR1JPN1AUS1CHN1|G4/4x4m2w2KSA3IRN3UZB3UAE2QAT1KOR3JPN3AUS2CHN2THA1VIE1|K4/4x2easg1g2|K2/2x2ea|K1/1x2ea|K1x2eax"},
         {"asia_club_champ", 2016, 47, NULL}, {"asia_club_champ", 2017, 46, NULL}, {"asia_club_champ", 2018, 51, NULL},
         {"asia_club_champ", 2013, 47, NULL}, {"asia_club_champ", 2015, 45, NULL}, {"asia_club_champ", 2012, 35, NULL},
         {"asia_club_champ", 2011, 37, NULL},
-        {"asia_club_champ", 2024, 27, "KW1x1e|K1/1x1ew0f|L3x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
-        {"asia_club_champ", 2026, 36, "K2/2x1e|L4x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
-        {"new_acl_two", 2024, 32, "KW2x1e|G4/4x4m2w0A2|K4/4x2esg1g2|K2/2x2e|K1/1x2e|K1x1ecx"},
+        {"asia_club_champ", 2024, 27, "KW1x1eIRN1UAE1|K1/1x1ew0QAT1CHN1THA1|L3x4m1w1UAE2KSA3QAT2IRN2UZB1IRQ1JPN3KOR3CHN2THA1AUS1MAS1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
+        {"asia_club_champ", 2026, 36, "K2/2x1eKSA1UAE1UZB1JOR1JPN1KOR1AUS1VIE1|L4x4m1w0KSA4UAE3QAT3IRN2UZB1IRQ1JPN4KOR3THA3CHN2AUS1MAS1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
+        {"new_acl_two", 2024, 31, "KW2x1eIND1BHR1KUW1TKM1|G4/4x4m2w0A2/1KSA1QAT1IRN1UAE1UZB1IRQ1JOR2TJK2IND1BHR1JPN1KOR1CHN1THA2AUS1MAS1VIE1HKG2PHI2SIN2IDN1|K4/4x2esg1g2|K2/2x2e|K1/1x2e|K1x1ecx"},
         {"new_sudamericana", 2002, 21, NULL}, {"new_sudamericana", 2003, 35, NULL}, {"new_sudamericana", 2004, 35, NULL},
         {"new_sudamericana", 2005, 33, NULL}, {"new_sudamericana", 2006, 33, NULL}, {"new_sudamericana", 2007, 34, NULL},
         {"new_sudamericana", 2008, 33, NULL}, {"new_sudamericana", 2009, 30, NULL}, {"new_sudamericana", 2010, 38, NULL},
         {"new_sudamericana", 2012, 46, NULL}, {"new_sudamericana", 2017, 44, NULL}, {"new_sudamericana", 2021, 44, NULL},
-        {"new_sudamericana", 2023, 44, "K16x1NBOL4CHI4COL4ECU4PAR4PER4URU4VEN4|G8x4m2w0ARG6BRA6Q4|K8x2dg2X8|K8x2sg1w2|K4x2|K2x2|K1x1ec"},
+        {"new_sudamericana", 2023, 44, "K16x1NBOL4CHI4COL4ECU4PAR4PER4URU4VEN4|G8x4m2w0ARG6BRA6Q4|K8x2dg2X8|K8x2s^#g1w2|K4x2T3|K2x2T3|K1x1ecT3"},
         {"new_liber_qual", 2005, 12, "K6x2anf"}, {"new_liber_qual", 2017, 19, "K3x2anBOL1ECU1PAR1PER1URU1VEN1|K8x2anw0f|K4x2a"},
         /* Slice 28c: the qualifying of the Gold Cup and the OFC Nations Cup. */
         {"new_goldcup_qual", 2003, 3, "G1x3m1Pf"}, {"new_goldcup_qual", 2015, 2, "K1x2eabf"},
@@ -233,6 +234,175 @@ static void pairs(void)
     }
 }
 
+/* Slice i1: the places of the pages by nation and entry round, and the clubs of the table for each place. */
+static int places(const SeasonChain *c, const char *code)
+{
+    int n = 0;
+    for (int ph = 0; ph < c->phases; ph++)
+        for (int k = 0; k < c->steps[ph]; k++)
+            for (int i = 0; i < c->step[ph][k].srcs; i++)
+                if (c->step[ph][k].src[i].kind == 'n' && !strcmp(c->step[ph][k].src[i].nation, code)) n += c->step[ph][k].src[i].count;
+    return n;
+}
+
+static int step_places(const char *file, int y, int ph, const char *code)
+{
+    const SeasonChain *c = season_chain(file, y);
+    int n = 0;
+    for (int k = 0; c && k < c->steps[ph]; k++)
+        for (int i = 0; i < c->step[ph][k].srcs; i++)
+            if (c->step[ph][k].src[i].kind == 'n' && !strcmp(c->step[ph][k].src[i].nation, code)) n += c->step[ph][k].src[i].count;
+    return n;
+}
+
+static void afc(void)
+{
+    for (int f = 0; f < 2; f++)
+        for (int y = f ? 2024 : 2002; y <= 2026; y++) {
+            const char *file = f ? "new_acl_two" : "asia_club_champ";
+            char cup = f ? 'B' : 'A';
+            const SeasonChain *c = season_chain(file, y);
+            if (y == 2022) continue;
+            CHECK(c, "%s %d", file, y);
+            if (!c) continue;
+            int named = 0;
+            for (int ph = 0; ph < c->phases; ph++)
+                for (int k = 0; k < c->steps[ph]; k++) {
+                    const ChainStep *s = &c->step[ph][k];
+                    int sum = 0;
+                    for (int i = 0; i < s->srcs; i++) {
+                        CHECK(s->src[i].kind != 'f', "%s %d phase %d: a place of any nation", file, y, ph);
+                        if (s->src[i].kind != 'n') continue;
+                        sum += s->src[i].count;
+                        int n = places(c, s->src[i].nation);
+                        CHECK(season_afc_club(cup, s->src[i].nation, y, n - 1), "%s %d %s: no club for place %d", file, y,
+                              s->src[i].nation, n - 1);
+                        CHECK(!season_afc_club(cup, s->src[i].nation, y, n), "%s %d %s: more than %d clubs", file, y,
+                              s->src[i].nation, n);
+                    }
+                    CHECK(sum == s->fresh, "%s %d phase %d: %d places of nations, %d new clubs", file, y, ph, sum, s->fresh);
+                    named += sum;
+                }
+            CHECK(named == season_afc_clubs(cup, y), "%s %d: %d places, %d clubs in the table", file, y, named,
+                  season_afc_clubs(cup, y));
+        }
+    /* 2014 (the page's allocation table): IRN 4, KSA 4, UAE 3 + 1, QAT 2 + 2, UZB 1 + 2 and round 1 of five nations. */
+    CHECK(step_places("asia_club_champ", 2013, 3, "IRN") == 4 && step_places("asia_club_champ", 2013, 3, "UAE") == 3 &&
+          step_places("asia_club_champ", 2013, 1, "QAT") == 2 && step_places("asia_club_champ", 2013, 0, "KUW") == 2, "2014 West");
+    /* 2018: JPN 3 + 1, KOR 3 + 1, AUS 2 + 1 (round 2), CHN 2 + 2. */
+    CHECK(step_places("asia_club_champ", 2017, 3, "JPN") == 3 && step_places("asia_club_champ", 2017, 2, "JPN") == 1 &&
+          step_places("asia_club_champ", 2017, 2, "KOR") == 1 && step_places("asia_club_champ", 2017, 1, "AUS") == 1, "2018 play-off");
+    CHECK(!strncmp(season_afc_club('A', "JPN", 2017, 3), "Kashiwa", 7) &&
+          !strncmp(season_afc_club('A', "KOR", 2017, 3), "Suwon Bluewings", 15), "2018 play-off clubs");
+    /* 2004: two of every nation. */
+    CHECK(places(season_chain("asia_club_champ", 2003), "IRN") == 2 && places(season_chain("asia_club_champ", 2003), "VIE") == 2, "2004");
+    CHECK(step_places("asia_club_champ", 2027, 0, "IRQ") == 1 && step_places("asia_club_champ", 2027, 1, "JOR") == 1 &&
+          places(season_chain("asia_club_champ", 2027), "JPN") == 5, "2027-28");
+    const SeasonChain *c = season_chain("asia_club_champ", 2008);
+    CHECK(c && c->step[5][0].all == 4 && c->step[5][0].rule == 0, "2009 quarter-finals: no nation protection");
+    c = season_chain("asia_club_champ", 2009);
+    CHECK(c && c->step[4][0].rule == 'n', "2010 quarter-finals: two nations");
+    c = season_chain("asia_club_champ", 2011);
+    CHECK(c && season_chain_step_clubs(&c->step[0][0], 'W') == 2 && season_chain_step_clubs(&c->step[1][0], 'W') == 4, "2012 West play-off");
+    SeasonChain bad;
+    CHECK(!season_chain_parse("G1/1x2 m1 @1.1 <IRN1 <JPN3", &bad), "the West's nations fill the West's places");
+    CHECK(!season_chain_parse("G1/1x2 m1 @1.1 <IRN2 <JPN1", &bad), "every place has a nation");
+    CHECK(season_chain_parse("G1/1x2 m1 @1.1 <IRN2 <JPN2", &bad) && bad.step[0][0].fresh_w == 2, "IRN2 JPN2");
+    c = season_chain("new_acl_two", 2024);
+    CHECK(c && c->step[1][0].fresh_w == 12 && c->step[1][0].fresh_e == 15, "ACL Two 2024: 2 West losers and 1 East loser");
+    /* Names: a whole name, a text, an old name, a mark, a reserve side, another nation's club of one name. */
+    CHECK(season_afc_match("IRN", "Persepolis", "Pirouzi Tehran", "Pirouzi"), "old name");
+    CHECK(season_afc_match("UAE", "Al-Ahli Dubai;Al-Ain", "Al Ahli (UAE)", "Al Ahli (UAE)"), "Al-Ahli Dubai");
+    CHECK(!season_afc_match("QAT", "Al-Ahli", "Al Arabi (QAT)", "Al Arabi (QAT)"), "another club");
+    CHECK(season_afc_match("JPN", "Jubilo|KOR x", "J\xfa" "bilo Iwata", "J\xfa" "bilo"), "a mark");
+    CHECK(!season_afc_match("JPN", "Gamba", "Gamba Osaka U-23", "Gamba Osaka U-23") && season_afc_match("JPN", "Gamba", "Gamba Osaka", "Gamba"),
+          "a reserve side");
+    CHECK(!season_afc_match("IRN", "Esteghlal", "Esteghlal Ahvaz", "Esteghlal Ahvaz") &&
+          season_afc_match("IRN", "Esteghlal", "Esteghlal Tehran", "Esteghlal"), "Esteghlal");
+    CHECK(!season_afc_match("MAS", "Johor", "Johor Darul Ta'zim II", "Johor DT II"), "a second side");
+    CHECK(season_afc_match("KSA", "Al-Wehda", "Al-Wahda Mekka", "Al-Wahda (KSA)") && season_afc_match("VIE", "Hanoi T&T", "H\xe0 N\xf4i Footbal Club", "HN FC") &&
+          season_afc_match("MAS", "Johor", "Johor FA", "Johor FA") && season_afc_match("UZB", "Neftchi", "FK Neft\xe7i Fergana", "Neft\xe7i Fergana") &&
+          !season_afc_match("IDN", "Sriwijaya", "Persija Timur", "Persija Timur") &&
+          !season_afc_match("IDN", "Persita", "Persitara Jakarta Utara", "Persitara"), "names of the databases");
+    CHECK(season_afc_moved("UAE", "Al Ain", "Al Ain", 2010) == 'E' && !season_afc_moved("UAE", "Al Wahda (UAE)", "Al Wahda (UAE)", 2010) &&
+          season_afc_moved("UZB", "FC Bunyodkor", "Bunyodkor", 2012) == 'E' && !season_afc_moved("UZB", "FC Bunyodkor", "Bunyodkor", 2013),
+          "West clubs in the East");
+    CHECK(season_afc_cup_place('A', "JPN", 2017) == 1 && season_afc_cup_place('A', "KOR", 2025) == -1 &&
+          season_afc_cup_place('B', "KOR", 2025) == 0 && season_afc_cup_place('A', "AUS", 2017) == -1, "cup places");
+    CHECK(season_afc_last_year('A', "SIN", 2027) == 2023 && season_afc_last_year('A', "SIN", 2022) == 2021, "last year");
+    /* The league stage with fewer clubs (L28): each club plays at least `most`, nobody twice, at most 8 days. */
+    for (int n = 2; n <= 15; n++) {
+        int8_t h[8][8], a[8][8];
+        int days = 0, most = 0, m = season_chain_circle(n, rnd, NULL, h, a, &days, &most), played[16] = {0}, met[16][16] = {{0}}, home[16] = {0};
+        CHECK(m == n / 2 && days >= 1 && days <= 8, "circle %d: %d a day, %d days", n, m, days);
+        for (int d = 0; d < days; d++) {
+            int day[16] = {0};
+            for (int i = 0; i < m; i++) {
+                int x = h[d][i], y = a[d][i];
+                CHECK(x != y && x >= 0 && y >= 0 && x < n && y < n, "circle %d", n);
+                played[x]++, played[y]++, day[x]++, day[y]++, met[x][y]++, met[y][x]++, home[x]++;
+            }
+            for (int x = 0; x < n; x++) CHECK(day[x] <= 1, "circle %d: %d matches of a club on a day", n, day[x]);
+            int done = 1;                                           /* complete (every club `most`) only after the last day */
+            for (int x = 0; x < n; x++) done &= played[x] >= most;
+            CHECK(done == (d == days - 1), "circle %d: complete on day %d of %d", n, d + 1, days);
+        }
+        for (int x = 0; x < n; x++) {
+            CHECK(abs(2 * home[x] - played[x]) <= 2, "circle %d: club %d at home %d of %d", n, x, home[x], played[x]);
+            for (int y = 0; y < n; y++) CHECK(met[x][y] <= 1, "circle %d", n);
+        }
+    }
+}
+
+/* Slice i1: the bracket of the Copa Sudamericana. */
+static void bracket(void)
+{
+    int nation[16] = {0}, group[16], out[16];
+    char zone[16] = {0};
+    for (int i = 0; i < 16; i++) group[i] = -1;
+    CHECK(season_chain_pairs('T', 0, 2, 8, nation, zone, group, 1, rnd, NULL, out) && out[0] == 0 && out[1] == 7 && out[6] == 3 && out[7] == 4,
+          "T: tie 1 against tie 8");
+    for (int t = 0; t < 50; t++) {
+        CHECK(season_chain_pairs('V', 0, 2, 16, nation, zone, group, 1, rnd, NULL, out), "V");
+        for (int i = 0; i < 8; i++)                 /* tie i: seed i + 1 is out[2i + 1]; the first half has the even seeds */
+            CHECK((out[2 * i + 1] < 8) == (i % 2 == 1) && (out[2 * i] < 8) == (i % 2 == 0), "V: tie %d", i);
+        CHECK(season_chain_pairs('v', 0, 2, 16, nation, zone, group, 1, rnd, NULL, out), "v");
+        for (int i = 0; i < 8; i++) CHECK((out[2 * i] < 8) != (out[2 * i + 1] < 8), "v: halves");
+        CHECK(season_chain_pairs('e', 0, 2, 16, nation, zone, group, 1, rnd, NULL, out), "e");
+        int seen[16] = {0};
+        for (int i = 0; i < 16; i++) seen[out[i]]++;
+        for (int i = 0; i < 16; i++) CHECK(seen[i] == 1, "e: club %d", i);
+    }
+    for (int y = 2009; y <= 2030; y++) {
+        const SeasonChain *c = season_chain("new_sudamericana", y);
+        CHECK(c && c->phases >= 5, "Sudamericana %d", y);
+        if (!c) continue;
+        int p = c->phases - 4;                      /* the round of 16 */
+        const ChainStep *s = &c->step[p][0];
+        CHECK(s->kind == 'K' && s->all == 8 && (y >= 2021 ? s->rule == 's' && s->mix && s->res : strchr("tVve", s->rule) != NULL),
+              "Sudamericana %d: round of 16 rule %c", y, s->rule);
+        for (int ph = p + 1; ph < c->phases; ph++)
+            CHECK(c->step[ph][0].rule == 'T' && c->step[ph][0].record == p && c->step[ph][0].own == (ph == p + 2 && y >= 2010 && y <= 2015),
+                  "Sudamericana %d phase %d", y, ph);
+        if (y >= 2017 && y <= 2020) CHECK(c->step[1][0].rule == 's' && c->step[1][0].mix && c->step[1][0].res && c->step[1][0].src[0].kind == 'X',
+                                          "Sudamericana %d: pots of the second stage", y);
+    }
+}
+
+/* S11: a Venezuelan club with a mark of no South American cup was no club of its nation's places, and clubs of Brazil took
+ * them. */
+static void marks(void)
+{
+    CHECK(season_chain_mark_free(0xffffffffu, 60, 5, 60, 455), "no mark");
+    CHECK(season_chain_mark_free(0, 60, 5, 60, 455) && season_chain_mark_free(77, 60, 5, 60, 455), "a mark of another value is free");
+    CHECK(season_chain_mark_free(60, 60, 5, 60, 455), "its own mark");
+    CHECK(!season_chain_mark_free(5, 60, 5, 60, 455) && !season_chain_mark_free(455, 60, 5, 60, 455) &&
+          !season_chain_mark_free(60, 5, 5, 60, 455), "a place in another cup");
+    CHECK(season_chain_empty_places("new_sudamericana") && season_chain_empty_places("new_liber_qual") &&
+          season_chain_empty_places("asia_club_champ") && season_chain_empty_places("new_acl_two") &&
+          !season_chain_empty_places("con_champ"), "an empty place, no club of another nation");
+}
+
 static void liber(void)
 {
     ChainDay g[6], ko[4][2];
@@ -274,6 +444,9 @@ int main(void)
     forms();
     league();
     pairs();
+    afc();
+    bracket();
+    marks();
     liber();
     printf(fails ? "%d failures\n" : "ok\n", fails);
     return fails != 0;
