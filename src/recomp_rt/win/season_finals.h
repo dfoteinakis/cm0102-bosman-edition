@@ -13,6 +13,9 @@
  * (the draw the day after the batch, the match on day 4, the second leg on day 8, as season_po_knockout_make). */
 int season_finals_days(const FinPlan *p, int start);
 
+/* Notes the form of a plan for the format-row check (season_shape_form, fin_plan_text); NULL: no finals are played. */
+void season_finals_form(uint32_t league, int season, const FinPlan *p);
+
 /* The winners and losers (as seeds of club[0..n-1]) of ties 0 to upto - 1, from their stages. Returns 0 when a tie
  * is not complete or its clubs are not in club[]. */
 int season_finals_results(uint32_t league, const FinPlan *p, int upto, int index0, const uint32_t *club, int n,

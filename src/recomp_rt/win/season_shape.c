@@ -11,13 +11,14 @@
 
 #define NOTES_MAX 4096
 #define WORD_MAX 24
+#define PIECE_MAX 240            /* form:<text> (slice 19b) */
 #define PIECES_MAX 16
 
 typedef struct {
     uint32_t comp;
     int season;
     char word[WORD_MAX];        /* the word of the piece, without ":N" */
-    char piece[WORD_MAX];       /* the piece as the key writes it */
+    char piece[PIECE_MAX];      /* the piece as the key writes it */
     int structure;              /* 1: replaces the structure word */
 } ShapeNote;
 
@@ -58,6 +59,18 @@ static void note(uint32_t comp, int season, const char *word, int n, int structu
     s->structure = structure;
     snprintf(s->word, sizeof s->word, "%s", base);
     snprintf(s->piece, sizeof s->piece, "%s", piece);
+}
+
+void season_shape_form(uint32_t comp, int season, const char *form)
+{
+    if (form && strlen(form) + sizeof "form:" > PIECE_MAX) {
+        lost++;
+        return;
+    }
+    note(comp, season, "form", -1, 0);
+    for (int i = 0; i < note_count; i++)
+        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form"))
+            snprintf(notes[i].piece, sizeof notes[i].piece, "%s%s", form ? "form:" : "", form ? form : "");
 }
 
 void season_shape_structure(uint32_t comp, int season, const char *word) { note(comp, season, word, -1, 1); }
@@ -114,7 +127,7 @@ void season_shape_key(uint32_t comp, const char *file, int kind, int season, cha
     if (*places[0] && !find(comp, season, "ladder") && !find(comp, season, "group")) pieces[np++] = places[0];
     if (*places[1] && !find(comp, season, "playout")) pieces[np++] = places[1];
     for (int i = 0; i < note_count; i++)
-        if (notes[i].comp == comp && notes[i].season == season && !notes[i].structure) {
+        if (notes[i].comp == comp && notes[i].season == season && !notes[i].structure && *notes[i].piece) {
             if (np < PIECES_MAX) pieces[np++] = notes[i].piece;
             else lost++;
         }

@@ -2,6 +2,7 @@
 #include "win.h"
 #include "season_finals.h"
 #include "season_po_shapes.h"
+#include "season_shape.h"
 
 #include <stdio.h>
 
@@ -29,6 +30,13 @@ int season_finals_days(const FinPlan *p, int start)
     return days;
 }
 
+void season_finals_form(uint32_t league, int season, const FinPlan *p)
+{
+    char text[96] = "";
+    if (p) fin_plan_text(p, text, sizeof text);
+    season_shape_form(league, season, p ? text : NULL);
+}
+
 int season_finals_results(uint32_t league, const FinPlan *p, int upto, int index0, const uint32_t *club, int n,
                           int *win, int *lose)
 {
@@ -52,10 +60,19 @@ int season_finals_build(uint32_t league, const FinPlan *p, int start, int index0
         if (!fin_tie_list(p, t, win, lose, s) || s[0] >= n || s[1] >= n) return -1;
         uint32_t two[2] = {club[s[0]], club[s[1]]};
         int legs = p->tie[t].legs;
-        if (!season_po_knockout_make(league, index0 + t, two, 2, 1, legs, name)) return -1;
-        fprintf(stderr, "recomp: %s: %d: tie %d of %d drawn on day %d: %.40s (place %d) v %.40s (place %d), %d leg%s\n",
+        int neutral = p->tie[t].host == FIN_NEUTRAL, level = p->tie[t].level;
+        if (!season_po_knockout_make_level(league, index0 + t, two, 2, 1, legs, name,
+                                           neutral ? SEASON_PO_VENUE_NEUTRAL : SEASON_PO_VENUE_HOME,
+                                           level == FIN_LEVEL_HOME ? SEASON_PO_LEVEL_HOME :
+                                           level == FIN_LEVEL_AWAY_HOST ? SEASON_PO_LEVEL_AWAY_HOST :
+                                                                          SEASON_PO_LEVEL_PENALTIES))
+            return -1;
+        fprintf(stderr, "recomp: %s: %d: tie %d of %d drawn on day %d: %.40s (place %d) v %.40s (place %d), %d leg%s%s%s\n",
                 tag, (int16_t)rd16(g_mem, league + 0x40u), t + 1, p->n, (int16_t)rd16(g_mem, 0x00ae2c90u),
-                club_name(two[0]), s[0] + 1, club_name(two[1]), s[1] + 1, legs, legs == 2 ? "s" : "");
+                club_name(two[0]), s[0] + 1, club_name(two[1]), s[1] + 1, legs, legs == 2 ? "s" : "",
+                neutral ? ", neutral ground" : "",
+                level == FIN_LEVEL_HOME ? ", level: the home side" :
+                level == FIN_LEVEL_AWAY_HOST ? ", level: away goals, then the second leg's home side" : "");
     }
     return end;
 }

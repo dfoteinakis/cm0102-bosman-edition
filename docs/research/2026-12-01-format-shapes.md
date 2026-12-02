@@ -23,6 +23,7 @@ A key is one structure word, then pieces in name order, each a word or `word:N`.
 | `group:N` | piece | a play-off group of N clubs after the season | slice 4 |
 | `final:N` | piece | a final or play-off of N stage or zone winners | slice 4 |
 | `title:N` | piece | a title play-off or finals series of N clubs | slice 4 |
+| `form:<text>` | piece | the ties of a play-off: clubs, legs, grounds, level rule (below) | slice 19b |
 | `tiebreak` | piece | a match between clubs level on points | |
 | `transition` | piece | a season of another length when the calendar moves | slice 6 |
 | `rounds:N` | piece | a cup of N rounds by season | slice 5 |
@@ -73,6 +74,7 @@ The code that sets up a shape calls one function of `season_shape.h` when it set
 | `season_shape_final(comp, season, clubs)` | `final:N` |
 | `season_shape_title(comp, season, clubs)` | `title:N` |
 | `season_shape_tiebreak(comp, season)` | `tiebreak` |
+| `season_shape_form(comp, season, text)` | `form:<text>` (NULL drops the note) |
 | `season_shape_transition(comp, season)` | `transition` |
 | `season_shape_cup(comp, season, rounds, groups)` | `rounds:N` and, with groups, `cupgroups:N` (the cup engine calls it, see "The cup engine") |
 
@@ -109,6 +111,54 @@ Item P12: slice 2 brought the Serie B play-out of 2004/05 to 2012/13 with P09, s
 
 Limits: a ladder of two or more divisions is the cross play-off of `season_playoffs.c` (Scotland, J2), not this shape. The one tie with the division above is the only form between divisions in a ladder row.
 
+## The European play-off shape (slice 3)
+
+`src/recomp_rt/win/season_europe_po.h` plays a play-off of clubs of a league table whose winner takes a continental place in place of a promotion, and makes the note `europe:N` itself. A nation calls it with one line in its own file and gives a form for each season:
+
+    static int my_form(int season, SeasonEuropeForm *f)
+    {
+        if (season < 2008) return 0;                    /* no play-off that season */
+        *f = (SeasonEuropeForm){0};
+        f->brackets = 2;                                /* 1 to 4 brackets: the table brackets first */
+        f->b[0] = (SeasonEuropeBracket){4, 2, 1};       /* a table bracket: 4 clubs (or 2), semi-final legs, final legs */
+        f->b[1] = (SeasonEuropeBracket){2, 0, 2, 0,     /* a later bracket of 2 clubs: the winner of bracket 0 v place 3 */
+                  {{SEASON_EUROPE_WINNER, 0}, {SEASON_EUROPE_PLACE, 3}}};
+        f->b[0].no_prize = 1;                           /* bracket 0's winner only goes on */
+        f->first = 0;                                   /* 0: after the direct places, or a table place from 1 */
+        f->skip_cup_winner = 1;                         /* the cup winner never plays: the next club does */
+        return 1;
+    }
+    SEASON_EUROPE_PO("hol_prm", my_form)
+
+The season is the start year of the rules row of the edition. A table bracket takes the next clubs of the final table in turn. A later bracket takes two clubs: the winner (`SEASON_EUROPE_WINNER`) or the final's loser (`SEASON_EUROPE_FINALIST`) of an earlier bracket, both losing semi-finalists of an earlier bracket (`SEASON_EUROPE_SEMI_LOSERS`), or a table place (`SEASON_EUROPE_PLACE`). The shape then does the rest:
+
+- The rules step of each edition gives the league one stage slot per bracket and the note `europe:N`, N the clubs that play.
+- On the day the table is complete, once this season's domestic cup final is played (at most 21 days), it draws one Cup_Stage per table bracket. Four clubs play semi-finals 1st v 4th and 2nd v 3rd (the better placed club at home in the second leg, or at home in one match) and a drawn final. Two clubs play one tie. Each later bracket is drawn once the brackets before it are complete.
+- With `first` 0 the first entrant is the club after the nation's direct league places in the coming access list, by the rank that the seeding will give (`season_uefa_league_places`), so the play-off decides the nation's last league place. The cup winner of this season's final (`season_uefa_cup_final_clubs`) does not play with `skip_cup_winner`, and when it holds a league place it gives that place on to the next club, as the seeding does. The seasons whose seeding has no access list (to 2008/09) need a fixed `first`. Their place counts are the original's by rank (set_place_counts 0x903cc0 and the place functions 0x904210 and 0x904580 read the entry index as the rank), so a form gives `real_rank`, the nation's real association rank in that seeding: after roll_coefficients 0x903b50 the nation moves to that rank and the nations between move one place (`recomp: europe po: ... the seeding of Y ranks the nation R`), and the brackets play for the real counts (0.6.2 open item 306). Such a form also lists its `prize` clubs, the best prize first: they take the final places from `first` on, so each bracket gets its real competition (`ticket_prize`: the prize that stands back when the cup's place is with a club outside them), and `intertoto`, the nation's real Intertoto places.
+- The winner of each bracket with a prize takes the final place (club +0x5f) of the bracket's best placed entrant before the European places, so the seeding gives the winner that club's place. The table keeps its order.
+- The entry of the league waits for the brackets at the season change. A line after the seeding gives each winner's competition and entry code (`recomp: europe po: ... winner ...`).
+
+Limits: the league must be a plain league with no stages of its own and no other play-off kind in that season. A split league qualifies (the split keeps no stage), so a bracket can take clubs of both sections from the final table, and a later bracket can bring in a club of the top section by its table place. The Belgian First Division keeps its own stages (`season_bel_playoffs.c`). A play-off group (Greece) is the group shape of slice 4. A club from another division needs a change of the shape: tell the lead.
+
+The days between the legs (slice 11, approved shape change). Every two-leg round takes the gap of EngFirst's semi-finals (4 days, +0x22 of its round table, 0x572b20). A row can give its two-leg final another gap with the last field, `final_gap` (days from the first leg to the second; 0: 4). `season_ladder_leg_gap` gives the gap of each round, and `stage_days` writes it to +0x22 of the round. The Segunda's rows (P18) use it: 3 days to 2019/20 (4 in 2014/15), then 7, 8, 6, 7 and 6.
+
+## The subgroups (slice 11)
+
+`src/recomp_rt/win/season_subgroups.h`, pure part `season_subgroups_plan.c` (ctest `season_subgroups`), game part `season_subgroups.c`. The real form is the Segunda División B 2020/21 (S14).
+
+A group of clubs plays its season in two phases in its one table. Phase 1: the clubs split into two subgroups, and each subgroup plays a round robin of its own. Phase 2: the clubs split into sections by their place in their subgroup, and in each section every club meets each club of the other subgroup, home and away. The clubs keep every point and goal of phase 1. The table keeps each subgroup together in phase 1 and each section together in phase 2. The group can be a league object or a League_Stage group of a tier (SpaSecondB's groups in slots 0 to 2, and the fifth of 2020/21 in slot 3).
+
+How a nation calls it:
+
+1. Add one row to `season_subgroups_rows` in `season_subgroups_plan.c`: the file, the first and last season of the rules rows, a part of the row's split text, the meetings of phase 1 and of phase 2, the count of sections, and the cuts (section k holds the subgroup places `cut[k-1] + 1` to `cut[k]`) and the base size (a subgroup of more clubs has that many more in its second section).
+2. That is all for the matches: the wrap of `League::create_fixtures` 0x6835c0 gives phase 1 as a fixed list, and the wrap of `League::update_for_date` 0x6847c0 makes phase 2 on the first day that every club has played phase 1. Phase 1 takes the round table's days before the last ones, spread; phase 2 the last days. A club of the real season takes its real subgroup (`season_spa_groups_sub`). The other subgroup places come from the original's compare of the group deals (0x53fd40, the city's latitude), then the club id, so the same clubs always make the same subgroups.
+3. The nation's code reads the outcome: `season_subgroups_section_of(group, club)` and the table order (`season_po_order`) give each club's section and place. It sets the statuses itself, and it sets the places +0xbe to +0xc1 of each group to 0 so that no place moves by itself. Spain: `season_spa_playoffs.c` (S14).
+4. Set the item to done in the items file and run the format-row check over the nation. The table's key of such a row is the encoder's (S14's row is `gap`), so the check compares no structure.
+
+The state: once phase 2 is made, the last byte of each row's position array holds 0x70 plus the club's section. The League save keeps the rows and their arrays, so the save format does not change. The table order (+0xa3) is set again after a load. `League::check_complete` takes each club's own count of matches (`rt_league_played_target`).
+
+Limits: two subgroups; a round of the round table holds at most clubs / 2 matches (a club rests where its subgroup or section is odd); the round table needs as many days as both phases.
+
 ## The shapes of slice 4: group, final and title
 
 Slice 4 owns `group:N`, `final:N` and `title:N`. Its proofs are P49 (the Greek promotion play-off group, 2009/10 to 2012/13) and S02 (the K League's two stages and championship, 2004 to 2006). The builders are in `src/recomp_rt/win/season_po_shapes.h`, the pure plans in `season_po_plan.h` (ctest `season_po_plan`).
@@ -129,6 +179,24 @@ The game side, for a nation slice:
 | A final or a knockout of 2 or 4 clubs after the stages | `season_po_knockout_make(league, index, clubs, n, semi_legs, final_legs, name)` (or `season_po_knockout_make_at(..., final_venue)` for a final at a neutral ground; the final is drawn the day after the semi-finals' last match, `season_po_knockout_round_days`, and `season_po_knockout_days` gives the total), `season_po_knockout_winners(stage, ...)`; the honours and the continental places with `season_po_rows_swap` and `season_po_final_places`. Note `season_shape_structure(..., "stages")` and `season_shape_title(league, season, n)`. |
 
 `season_kor_stages.c` is the worked example of the last three rows (S02): the stage count +0x2c, the stage tables, the championship in the last slot, the result codes, the honours and the AFC places. Every builder puts its stage in the stage array before +0x30 counts it, so the save holds it.
+
+## The form of a play-off (slice 19b: Japan, South Korea, the United States, Australia)
+
+`title:N` and `ladder:4` pass on any ties of N clubs. The piece `form:<text>` holds the ties. The table side is `tools/seasons/play_off_forms.tsv` (file, first and last season, form, source), written from the sources and not from the game's code. A row of these leagues with no line there has no form piece. A form of `a|b` is a season whose ties depend on its table (the J1 championship stage has 3 to 5 clubs): the game notes all the forms that its plan can build, and the sets must be equal.
+
+| League | The text |
+|---|---|
+| NSL and A-League, K League, J1 | `fin_plan_text` (`season_finals_plan.h`): each tie's sides, legs and ground |
+| J2 | the places, the semi-final legs and level rule, the final's ground (`N` neutral, `H` higher place) and level rule (`season_ladder.c`) |
+| MLS | `season_mls_form` (`season_mls_plan.h`): the counts, the legs of each round, `fixed` or `reseed`, `top` for one bracket, `pts` for points series, `n` for a neutral final |
+
+The note is written at the set-up from the plan that the game builds its ties from (the end line of a calendar-year league comes before its play-off is drawn). A season whose finals are not played drops it, so the check fails.
+
+## A split with fewer clubs (slice 19b, X20, L28)
+
+A K League with fewer clubs than its row splits in the row's proportions (`season_split_share`), after the row's meetings of its clubs. The check accepts it only in a start, and with a club count, that the item's status names (`2001 start: 11 clubs, 2005 start: 13 clubs`). An accepted status no longer accepts another structure than the row's split: P54 accepts the missing play-off against K League 2, and not a missing split.
+
+The level rules of slice 4's knockouts (`season_po_knockout_make_level`): extra time and penalties, the home side after 90 minutes of one match, or away goals and then the second leg's home side with no extra time. Away goals by season come from `tools/seasons/tie_rules.tsv` (slice 7), also for the rounds of these knockouts.
 
 ## The Serie C play-offs (slice 10, Italy only)
 

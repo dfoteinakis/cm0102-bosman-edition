@@ -74,6 +74,9 @@ void season_sizes_asia_rules(uint32_t obj, const char *file);
  * season_places_fin_no_playoff: 1 when the Veikkausliiga's row of the edition's own real season has no play-off. */
 int season_places_jap_cross(int season);
 int season_places_jap_grows(int season, int direct);
+/* 1 when a club of the databases played in the K League (the clubs of the rules table's lists, 2001 to 2026, with their
+ * earlier names); no university, school, academy or city hall side. */
+int season_places_kor_club(const char *name);
 int season_places_jap_j2_down(int edition);
 int season_places_fin_no_playoff(int edition);
 
