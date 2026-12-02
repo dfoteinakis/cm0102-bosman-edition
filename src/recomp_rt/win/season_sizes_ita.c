@@ -50,6 +50,8 @@
 #include "season_sizes_ita.h"
 #include "season_ita_rules.h"
 #include "season_divisions_ita.h"
+#include "season_change.h"
+#include "season_rules.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -234,9 +236,21 @@ void season_sizes_ita_playout_template(uint32_t obj, int stage, uint32_t t)
  * League::update_positions_and_status 0x684cd0 marks the season's rows. */
 void season_sizes_ita_playout_places(uint32_t obj)
 {
-    if (!season_sizes_on() || !readable(obj) || count_of(obj) < 2) return;
+    if (!season_sizes_on() || !readable(obj)) return;
+    /* At a season start set_up_rules runs after League::free_table 0x687970 (start_new_season 0x64b830, 0x653c50) and
+     * before create_table, so the count +0x3e is 0 here: the count is then the season's rules row, which the size
+     * engine gives create_table (0.7.4 slice 10: in 2013/14 the class's 4 play-out places and 1 direct place stayed,
+     * so the play-out rows had status 2 and the last row went down, where the rows have no play-out and no
+     * relegation; in 2017/18 the last row went down directly and played the play-out). */
+    int n = count_of(obj);
+    if (n < 2) {
+        const char *file = season_change_file(obj);
+        const SeasonRule *r = file ? season_rules_row_of(file, season_sizes_row_season(obj, file)) : NULL;
+        n = r && r->clubs >= 2 && r->clubs <= 24 ? r->clubs : 0;
+    }
+    if (n < 2) return;
     ItaPlayout p;
-    season_sizes_ita_playout_shape(obj, &p);
+    ita_c1_playout(season_rule_year((int16_t)rd16(g_mem, obj + YEAR)), n, &p);
     int was_po = (int8_t)g_mem[obj + DOWN_PLAYOFF], was_down = (int8_t)g_mem[obj + DOWN];
     g_mem[obj + DOWN_PLAYOFF] = (uint8_t)(2 * p.ties);
     g_mem[obj + DOWN] = (uint8_t)p.direct;

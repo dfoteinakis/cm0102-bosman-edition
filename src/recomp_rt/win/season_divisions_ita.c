@@ -750,6 +750,7 @@ static void choose_promoted(uint32_t b, const uint32_t *g, int no_c)
      * status 0, and all of them go up with the group winners: two in 2018/19, when Serie B went from 19 to 20 clubs
      * (rows ita-292, ita-309; it.wikipedia "Serie C 2018-2019": Pisa and Trapani). The pairs with Serie B then differ
      * and each club moves on its own (the wrap of 0x689c80 in season_sizes.c). */
+    int down_b = want;
     if (g[0] && season_ita_c_all_up(g[0])) {
         int need = 0;
         for (int i = 0; i < n; i++) need += c[i].rank < 2;
@@ -780,7 +781,7 @@ static void choose_promoted(uint32_t b, const uint32_t *g, int no_c)
     /* A group with no row of status 5 or 0 to choose: C2/A at the change into the era with the extra division (no_c),
      * or group C made at the change into the era without it (its clubs played no season in it, their rows hold 0xff). */
     fprintf(stderr, "recomp: serie c: %d up to Serie B (groups A %d, B %d, C %d), %d down from Serie B%s%s%s\n",
-            up[0] + up[1] + up[2], up[0], up[1], up[2], want, read[0] ? "" : ", group A not read",
+            up[0] + up[1] + up[2], up[0], up[1], up[2], down_b, read[0] ? "" : ", group A not read",
             read[1] ? "" : ", group B not read", read[2] ? "" : ", group C not read");
 }
 
