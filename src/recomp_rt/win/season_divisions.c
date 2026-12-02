@@ -1061,8 +1061,14 @@ static void group_above_rules(uint32_t obj, const GroupTier *g)
     group_places(g, r, &up, &down);
     g_mem[obj + DOWN] = (uint8_t)(2 * up);
     g_mem[obj + DOWN_PLAYOFF] = 0;
-    /* 0.7.4 slice 12: Liga Portugal 2's 16th plays Liga 3's play-off winner (its play-off place). */
-    if (g == &PORTUGAL) season_por_third_upper_rules(obj);
+    /* 0.7.4 slice 12: Liga Portugal 2's 16th plays Liga 3's play-off winner (its play-off place). The tie's code writes
+     * the row's direct places (+0xc1); in every row from 2021/22 they equal the clubs that Liga 3 sends up directly. */
+    if (g == &PORTUGAL) {
+        season_por_third_upper_rules(obj);
+        if ((int8_t)g_mem[obj + DOWN] != 2 * up)
+            fprintf(stderr, "recomp: new divisions: %s: %d direct places down, %d up from the tier below\n",
+                    season_change_file(obj), (int8_t)g_mem[obj + DOWN], 2 * up);
+    }
 }
 
 /* ---- Greece: the second group of the second tier (20d) ---- */

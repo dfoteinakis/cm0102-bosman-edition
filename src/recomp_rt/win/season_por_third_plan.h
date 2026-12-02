@@ -14,8 +14,8 @@ typedef enum {
     POR_KO4,            /* 2005/06, 2006/07: a knockout of four, two-leg semi-finals, a final of one match, neutral */
     POR_GROUP3,         /* 2009/10 to 2011/12: the zone winners in a group of three, the first two go up */
     POR_GROUPS_KO4,     /* 2007/08: promotion groups of 6, relegation groups of 4, then the knockout of four */
-    POR_GROUPS_TIE,     /* 2013/14, 2014/15: two promotion groups of 8, a relegation group of 8 in each zone, the
-                         * runners-up tie, a final, a play-out tie */
+    POR_GROUPS_TIE,     /* 2013/14, 2014/15: two promotion groups of 8, two relegation groups in each zone, the
+                         * runners-up tie, a final, play-out ties */
     POR_GROUPS_CROSS,   /* 2016/17: as POR_GROUPS_TIE2, the runners-up play the Segunda Liga's 17th and 18th */
     POR_LIGA3_TWO,      /* 2021/22, 2022/23: two promotion series of 4, a final, the runners-up tie, then the 16th
                          * above; relegation series of 4 */
@@ -76,18 +76,21 @@ int season_por_third_snake(int n, int *a, int *b);
  * g, or 0 when the sizes are out of range (g 1 to 8, size 2 to 8). */
 int season_por_third_snake_groups(int g, int size, int *out);
 
-/* The relegation groups of a zone of n clubs (places 0 to n - 1, 0 the top): the bottom places of the zone, in
- * *groups groups of *size in a snake (season_por_third_snake_groups), below the top 6 (the places that can reach a
- * promotion group). 2007/08: the bottom 8 in two groups of 4 (each real series' 8 clubs below its promotion group);
- * 2008/09: the bottom 6 in one group (the real relegation groups of 6); 2013/14 to 2016/17: the bottom 8 in one group
- * of 8 (the real relegation groups of 8). place[i * size + j] gets the zone place of club j of group i. Returns the
- * group count, or 0 for a form with none or a zone too small. */
-int season_por_third_zone_rel(PorForm form, int n, int *groups, int *size, int *place);
+/* The relegation groups of each zone: every club of the zone that is not in a promotion group plays one (as each
+ * real series' clubs below its promotion places did), in a fixed number of groups a zone, so that the groups are near
+ * the real size: 2007/08 4 groups (14 clubs: 3, 3, 4 and 4; real groups of 4, one of 3), 2008/09 2 (7 and 7; real 6
+ * and 5), 2013/14 to 2016/17 2 (7 and 7, or 8 and 7; real 8). 0 for a form with none. */
+int season_por_third_rel_groups(PorForm form);
+
+/* The group of each of the m clubs of a zone below its promotion places (index 0 the best placed): group_of[i] in a
+ * snake over rows of the group count. Returns the group count, or 0 when m does not give groups of 2 to 8. */
+int season_por_third_rel_split(PorForm form, int m, int *group_of);
 
 /* The relegated places of a relegation group of a form (0 the top): flags[j] 1 for a place that goes down, 2 for the
- * place that plays a play-out tie. 2007/08 groups of 4: the last two (the worse of the two groups' 2nd places goes
- * down too, season_por_third_worse_second); 2008/09 group of 6: 4th to 6th; 2013/14 to 2016/17 groups of 8: 7th and
- * 8th down, 6th to the play-outs. Liga 3: the row's down count over the series (down_each). Returns the count down. */
+ * place that plays a play-out tie, 3 for the runner-up of a group of 4 of 2007/08 (the worse of the two of a zone goes
+ * down too, row por-57). 2007/08 groups of 4: the last two, groups of 3: the last; 2008/09: the last three (4th to 6th
+ * of 6); 2013/14 to 2016/17: the last two (7th and 8th of 8), the third last to the play-outs (the 6th of 8). Liga 3:
+ * the row's down count over the series (down_each). Returns the count down. */
 int season_por_third_rel_places(PorForm form, int size, int down_each, int *flags);
 
 /* The points a club takes into a group of the second stage from its points in the series: 2007/08 and 2008/09 half,

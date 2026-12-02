@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 
+
 static int failed;
 
 static void same(const char *what, int got, int want)
@@ -107,18 +108,18 @@ int main(int argc, char **argv)
     same("ko4 knockout of four in one stage", first[0] * 10 + last[0], 22);
     same("ko4 count", season_por_third_count(POR_KO4, 2), 4);
     same("2007/08 phases", season_por_third_phases(POR_GROUPS_KO4, 2, first, last), 2);
-    same("2007/08 groups: 3 promotion, 6 relegation", first[0] * 100 + last[0], 210);
-    same("2007/08 knockout", first[1] * 100 + last[1], 1111);
-    same("2008/09 groups: 3 promotion, 3 relegation", (season_por_third_phases(POR_GROUPS_KO4_ONE, 2, first, last),
-                                                       first[0] * 10 + last[0]), 27);
+    same("2007/08 groups: 3 promotion, 12 relegation", first[0] * 100 + last[0], 216);
+    same("2007/08 knockout", first[1] * 100 + last[1], 1717);
+    same("2008/09 groups: 3 promotion, 6 relegation", (season_por_third_phases(POR_GROUPS_KO4_ONE, 2, first, last),
+                                                       first[0] * 100 + last[0]), 210);
     same("2013/14 phases", season_por_third_phases(POR_GROUPS_TIE, 2, first, last), 2);
-    same("2013/14 groups: 2 promotion, 3 relegation", first[0] * 10 + last[0], 26);
-    same("2013/14 tie, final, the play-out tie", first[1] * 10 + last[1], 79);
+    same("2013/14 groups: 2 promotion, 6 relegation", first[0] * 10 + last[0], 29);
+    same("2013/14 tie, final, 3 play-out ties", first[1] * 100 + last[1], 1014);
     same("2015/16 phases", season_por_third_phases(POR_GROUPS_TIE2, 2, first, last), 3);
-    same("2015/16 play-out round 2", first[2] * 100 + last[2], 1010);
+    same("2015/16 play-out round 2", first[2] * 100 + last[2], 1515);
     same("2016/17 phases", season_por_third_phases(POR_GROUPS_CROSS, 2, first, last), 3);
-    same("2016/17 cross ties, final, the play-out tie", first[1] * 100 + last[1], 710);
-    same("2016/17 count", season_por_third_count(POR_GROUPS_CROSS, 2), 13);
+    same("2016/17 cross ties, final, 3 play-out ties", first[1] * 100 + last[1], 1015);
+    same("2016/17 count", season_por_third_count(POR_GROUPS_CROSS, 2), 18);
     same("2020/21 with no Liga 3 next", season_por_third_count(POR_GROUPS2_NOQ, 2), 6);
     same("ko8 phases", season_por_third_phases(POR_KO8, 2, first, last), 2);
     same("ko8 quarter-finals", first[0] * 10 + last[0], 25);
@@ -160,24 +161,30 @@ int main(int argc, char **argv)
     same("8 groups of 4: group 1", out[0] * 1000000 + out[1] * 10000 + out[2] * 100 + out[3], 151631);
     same("8 groups of 4: group 8", out[28] * 1000000 + out[29] * 10000 + out[30] * 100 + out[31], 7082324);
 
-    /* The relegation groups of a zone of 20. 2007/08: the bottom 8 in two groups of 4. */
-    int g, size;
-    same("2007/08 zone groups", season_por_third_zone_rel(POR_GROUPS_KO4, 20, &g, &size, out), 2);
-    same("2007/08 group size", size, 4);
-    same("2007/08 group 1", out[0] * 1000000 + out[1] * 10000 + out[2] * 100 + out[3], 12151619);
-    same("2007/08 group 2", out[4] * 1000000 + out[5] * 10000 + out[6] * 100 + out[7], 13141718);
-    same("2008/09 zone groups", season_por_third_zone_rel(POR_GROUPS_KO4_ONE, 20, &g, &size, out) * 10 + size, 16);
-    same("2008/09 group from 15th", out[0], 14);
-    same("2013/14 zone groups", season_por_third_zone_rel(POR_GROUPS_TIE, 20, &g, &size, out) * 10 + size, 18);
-    same("2013/14 group from 13th", out[0] * 100 + out[7], 1219);
-    same("2016/17 zone groups", season_por_third_zone_rel(POR_GROUPS_CROSS, 20, &g, &size, out), 1);
-    same("small zone", season_por_third_zone_rel(POR_GROUPS_TIE, 13, &g, &size, out), 0);
-    same("no relegation groups", season_por_third_zone_rel(POR_KO8, 20, &g, &size, out), 0);
+    /* The relegation groups of a zone: every club below the promotion places. 2007/08: 14 clubs in 4 groups (3, 3, 4,
+     * 4), a snake: the best placed in groups 1 to 4, the next in 4 to 1. */
+    int gof[64], cnt[8] = {0};
+    same("2007/08 groups a zone", season_por_third_rel_split(POR_GROUPS_KO4, 14, gof), 4);
+    for (int i = 0; i < 14; i++) cnt[gof[i]]++;
+    same("2007/08 group sizes", list4(cnt), 3344);
+    same("2007/08 snake", gof[0] * 1000 + gof[3] * 100 + gof[4] * 10 + gof[7], 330);
+    same("2008/09 groups a zone (7 and 7)", season_por_third_rel_split(POR_GROUPS_KO4_ONE, 14, gof), 2);
+    memset(cnt, 0, sizeof cnt);
+    same("2013/14 groups a zone", season_por_third_rel_split(POR_GROUPS_TIE, 15, gof), 2);
+    for (int i = 0; i < 15; i++) cnt[gof[i]]++;
+    same("2013/14 group sizes (7 and 8)", cnt[0] * 10 + cnt[1], 78);
+    same("2016/17 groups a zone", season_por_third_rel_split(POR_GROUPS_CROSS, 14, gof), 2);
+    same("too few clubs", season_por_third_rel_split(POR_GROUPS_TIE, 3, gof), 0);
+    same("too many clubs", season_por_third_rel_split(POR_GROUPS_TIE, 17, gof), 0);
+    same("no relegation groups", season_por_third_rel_split(POR_KO8, 14, gof), 0);
 
     /* The relegated places of a group. */
     int flags[8];
     same("2007/08 group of 4 down", season_por_third_rel_places(POR_GROUPS_KO4, 4, 0, flags), 2);
-    same("2007/08 flags", list4(flags), 11);
+    same("2007/08 flags", list4(flags), 311);
+    same("2007/08 group of 3 down", season_por_third_rel_places(POR_GROUPS_KO4, 3, 0, flags), 1);
+    same("2013/14 group of 7 down", season_por_third_rel_places(POR_GROUPS_TIE, 7, 0, flags), 2);
+    same("2013/14 group of 7: the 5th plays out", flags[4], 2);
     same("2008/09 group of 6 down", season_por_third_rel_places(POR_GROUPS_KO4_ONE, 6, 0, flags), 3);
     same("2013/14 group of 8 down", season_por_third_rel_places(POR_GROUPS_TIE, 8, 0, flags), 2);
     same("2013/14 6th plays out", flags[5] * 100 + flags[6] * 10 + flags[7], 211);

@@ -30,15 +30,15 @@ for y in (2001, 2002, 2003):
     WANT[y] = [("play-out group of 3 " + G, 1), ("1 meeting at neutral grounds", 1)]
 for y in (2005, 2006):
     WANT[y] = [("play-off of the zone winners " + G, 1), ("final of one match at a neutral ground", 1)]
-WANT[2007] = [("promotion group of 6 " + G, 3), ("relegation group of 4 " + G, 6), ("play-off of the group winners", 1),
+WANT[2007] = [("promotion group of 6 " + G, 3), ("relegation group of", 12), ("play-off of the group winners", 1),
               ("zones' dates moved", 1)]
-WANT[2008] = [("promotion group of 6 " + G, 3), ("relegation group of 6 " + G, 3), ("play-off of the group winners", 1),
+WANT[2008] = [("promotion group of 6 " + G, 3), ("relegation group of", 6), ("play-off of the group winners", 1),
               ("zones' dates moved", 1)]
 for y in (2009, 2010, 2011):
     WANT[y] = [("group of the zone winners of 3 " + G, 1)]
 for y in (2013, 2014, 2015, 2016):
-    WANT[y] = [("promotion group A of 8 " + G, 1), ("promotion group B of 8 " + G, 1), ("relegation group of 8 " + G, 3),
-               ("final of the group winners " + G, 1), ("at a neutral ground", 1), ("play-out " + G, 1),
+    WANT[y] = [("promotion group A of 8 " + G, 1), ("promotion group B of 8 " + G, 1), ("relegation group of", 6),
+               ("final of the group winners " + G, 1), ("at a neutral ground", 1), ("play-out " + G, 3),
                ("zones' dates moved", 1)]
     WANT[y].append(("tie with the Segunda Liga " + G, 2) if y == 2016 else ("runners-up play-off " + G, 1))
     if y >= 2015:
@@ -47,8 +47,7 @@ for y in (2017, 2018):
     WANT[y] = [("quarter-final " + G, 4), ("semi-finals and final " + G, 1)]
 WANT[2019] = [("none down (L22)", 1)]
 WANT[2020] = [("promotion group A of 4 " + G, 1), ("promotion group B of 4 " + G, 1),
-              ("Liga 3 qualification group of 4 " + G, 8), ("final of the group winners " + G, 1),
-              ("24 clubs stay for Liga 3", 0)]
+              ("Liga 3 qualification group of 4 " + G, 8), ("final of the group winners " + G, 1)]
 for y in (2021, 2022):
     WANT[y] = [("promotion series A of 4 " + G, 1), ("promotion series B of 4 " + G, 1),
                ("relegation series of 4 " + G, 4), ("final of the series winners " + G, 1),

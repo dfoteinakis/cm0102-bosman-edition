@@ -163,10 +163,11 @@ static uint32_t group_dates(uint32_t league, int rounds, int venue, int *days)
         wr16(g_mem, t, (uint16_t)d);
         wr16(g_mem, t + 2, (uint16_t)y);
         /* The venue flags of the round (+0x3d): League::create_fixtures 0x6835c0 passes them to
-         * Stadium::set_fixture_venue 0x85c260 for each fixture (0x6839e7..0x6839f3). 0 the home club's ground; 4 a
-         * neutral venue (0x85c389: outside England to 0x85c5a7, then the nation's stadium at 0x85c727 or a free venue
-         * of the nation from Stadium::find_available_venue 0x85c800 at 0x85c76b). */
-        wr32(g_mem, t + 0x3d, (uint32_t)venue);
+         * Stadium::set_fixture_venue 0x85c260 for each fixture (0x6839e7..0x6839f3). A group at the clubs' grounds
+         * keeps the flags of the league's last date (copied above, as before 0.7.4 slice 12b); a neutral group gets 4
+         * (0x85c389: outside England to 0x85c5a7, then the nation's stadium at 0x85c727 or a free venue of the
+         * nation from Stadium::find_available_venue 0x85c800 at 0x85c76b). */
+        if (venue != SEASON_PO_VENUE_HOME) wr32(g_mem, t + 0x3d, (uint32_t)venue);
     }
     *days = first + WEEK * (rounds - 1) - now;
     return tmpl;
