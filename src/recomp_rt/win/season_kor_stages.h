@@ -1,4 +1,5 @@
-/* The K League of two stages and a championship, 2004 to 2006 (0.7.4 slice 4, item S02). See season_kor_stages.c. */
+/* The K League of two stages and a championship, 2004 to 2006 (0.7.4 slice 4, item S02), and its championship play-off
+ * of the top six, 2007 to 2011 (slice 19, item S03). See season_kor_stages.c. */
 #ifndef RECOMP_SEASON_KOR_STAGES_H
 #define RECOMP_SEASON_KOR_STAGES_H
 
