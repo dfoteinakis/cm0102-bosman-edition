@@ -744,13 +744,17 @@ int season_cup_groups_advance(uint32_t cup)
 
 uint32_t season_cup_groups_ko(uint32_t cup)
 {
-    const SeasonCupGroups *g = layout(cup);
-    /* 0.7.4 slice 25: one group and no knockout (draw_knockout): the group, once the cup ended with it. */
-    if (g && g->ko_clubs == 1 && g->groups == 1 && (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) == 0 &&
-        (int32_t)rd32(g_mem, cup + CUP_STAGE_COUNT) == 1) {
+    /* 0.7.4 slice 25: one group and no knockout (draw_knockout): the group, once the cup ended with it (+0x2c 1, so
+     * layout() no longer holds; the format of the season does). Slot 12 of the League_Stage vtable 0x96d0f0
+     * (+0x30, at 0x96d120) is League::record_season_honours 0x684640: the group's first and second are the winner
+     * and the runner-up of the cup's record (the group took the cup's record, draw_groups). */
+    const SeasonCupGroups *one = format_at(cup, cup_season(cup));
+    if (one && one->ko_clubs == 1 && one->groups == 1 && (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) == 0 &&
+        (int32_t)rd32(g_mem, cup + CUP_STAGE_COUNT) == 1 && readable(rd32(g_mem, cup + CUP_STAGES))) {
         uint32_t group = stage_at(cup, 0);
         return readable(group) ? group : 0;
     }
+    const SeasonCupGroups *g = layout(cup);
     if (!g || (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) != g->groups) return 0;
     uint32_t ko = stage_at(cup, g->groups);
     return readable(ko) ? ko : 0;

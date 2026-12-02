@@ -178,7 +178,7 @@ static const SeasonNewCup new_cups[] = {
     /* 0.7.4 slice 25: the super cups (docs/research/2026-12-02-super-cups.md). */
     {"new_ger_super", 2008, 0, 2, {{1, CUP_PENALTIES, 23, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_CUP_RU},
     {"new_ger_super", 2009, 0, 2, {{1, CUP_PENALTIES, 20, 6, 0, 0}}},
-    {"new_ger_super", 2010, 0, 2, {{1, CUP_PENALTIES, 8, 7, 0, 0}}},
+    {"new_ger_super", 2010, 0, 2, {{1, CUP_PENALTIES, 7, 7, 0, 0}}},
     {"new_ger_super", 2011, 0, 2, {{1, CUP_PENALTIES, 23, 6, 0, 0}}},
     {"new_ger_super", 2012, 0, 2, {{1, CUP_PENALTIES, 12, 7, 0, 0}}},
     {"new_ger_super", 2013, 0, 2, {{1, CUP_PENALTIES, 27, 6, 0, 0}}},
@@ -200,7 +200,7 @@ static const SeasonNewCup new_cups[] = {
     {"new_swe_super", 2007, 1, 2, {{1, ET_PENS, 7, 2, 0, 0}}},
     {"new_swe_super", 2013, 1, 2, {{1, ET_PENS, 9, 10, 0, 0}}},
     {"new_swe_super", 2015, 1, 2, {{1, ET_PENS, 8, 10, 0, 0}}},
-    {"new_cro_super", 2001, 0, 2, {{1, ET_PENS, 14, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2001, 0, -1, {{0}}},
     {"new_cro_super", 2002, 0, 2, {{1, ET_PENS, 20, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
     {"new_cro_super", 2004, 0, 2, {{1, ET_PENS, 17, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
     {"new_cro_super", 2005, 0, 2, {{1, ET_PENS, 16, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
@@ -225,6 +225,8 @@ static const SeasonNewCup new_cups[] = {
     {"new_arg_super", 2011, 0, 2, {{1, CUP_PENALTIES, 15, 1, 1, 0}}},
     {"new_arg_super", 2024, 0, 2, {{1, ET_PENS, 12, 3, 1, 0}}},
     {"new_arg_trofeo", 2018, 0, 2, {{1, CUP_PENALTIES, 1, 2, 1, 0}}},
+    {"new_arg_trofeo", 2019, 0, -1, {{0}}},
+    {"new_arg_trofeo", 2020, 0, 2, {{1, CUP_PENALTIES, 1, 2, 1, 0}}},
     {"new_arg_intl", 2021, 0, 2, {{1, ET_PENS, 29, 2, 1, 0}}},
 };
 #define NEW_CUP_COUNT ((int)(sizeof new_cups / sizeof new_cups[0]))

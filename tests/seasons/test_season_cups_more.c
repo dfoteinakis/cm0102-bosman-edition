@@ -331,6 +331,8 @@ static void super_cups(void)
     CHECK(season_new_cup_held("new_swe_super", 2007) == 1, "Svenska Supercupen 2007 in row 2006/07");
     CHECK(season_new_cup_held("new_swe_super", 2015) == 1, "Svenska Supercupen 2015 in row 2014/15");
     CHECK(season_new_cup_held("new_swe_super", 2016) == 0, "Svenska Supercupen 2016: not held");
+    CHECK(season_new_cup_held("new_cro_super", 2001) == 0, "Croatian Super Cup 2001: not played (no agreed rules)");
+    CHECK(season_new_cup_held("new_cro_super", 2002) == 1, "Croatian Super Cup 2002");
     CHECK(season_new_cup_held("new_cro_super", 2019) == 1, "Croatian Super Cup 2019");
     CHECK(season_new_cup_held("new_cro_super", 2020) == 0, "Croatian Super Cup 2020: postponed, not played");
     CHECK(season_new_cup_held("new_cro_super", 2021) == 1, "Croatian Super Cup 2021 (played unless a double)");
@@ -349,6 +351,8 @@ static void super_cups(void)
     CHECK(season_new_cup_held("new_arg_super", 2021) == 1, "Supercopa Argentina 2021/22");
     CHECK(season_new_cup_held("new_arg_trofeo", 2017) == 0, "Trofeo de Campeones 2017/18: not held");
     CHECK(season_new_cup_held("new_arg_trofeo", 2018) == 1, "Trofeo de Campeones de la Superliga 2018/19");
+    CHECK(season_new_cup_held("new_arg_trofeo", 2019) == 0, "Trofeo de Campeones 2019/20: the final was never played");
+    CHECK(season_new_cup_held("new_arg_trofeo", 2020) == 1, "Trofeo de Campeones 2020/21");
     CHECK(season_new_cup_held("new_arg_intl", 2020) == 0, "Supercopa Internacional 2020/21: not held");
     CHECK(season_new_cup_held("new_arg_intl", 2021) == 1, "Supercopa Internacional 2021/22");
     /* The formats: one match, the T-Home Supercup and the Danish Super Cup give the cup runner-up on a double, the

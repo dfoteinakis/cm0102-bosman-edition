@@ -169,7 +169,10 @@ static const NewSuper supers[] = {
  * (comp_util_get_latest_placed_club 0x4afd80). The first source must be a competition that the game holds (its
  * object in g_comp_object_table [0xadadfc], or the def's object); a second source with no winner in the game (a cup
  * that the game does not hold) gives its place to the first source's runner-up (season_super_two_pick). A triangular
- * (clubs 3) takes the winners of the three sources a, b and c, all key records of divisions that the game holds. */
+ * (clubs 3) takes the winners of the three sources a, b and c, all key records of divisions that the game holds.
+ * A def source counts only with a history row of the season before the edition or later (a cup not played for a
+ * season gives no stale winner). A first source with no winner (a new cup's first edition) gives its place to `fb`,
+ * the Primera for the Supercopa Argentina from 2024/25. */
 enum { SUPER_KEY, SUPER_DEF, SUPER_BEFORE };
 
 typedef struct {
@@ -182,6 +185,7 @@ typedef struct {
     const char *file;
     int from;
     SuperSource a, b, c;
+    SuperSource fb;                     /* the first source when a has no winner in the game (kind SUPER_KEY, key 0: none) */
 } SuperClubs;
 
 #define KEY_ARG_PRM 0x9cf654u           /* Argentine Premier Division (ArgPrm::create_table 0x4055ed) */
@@ -197,7 +201,8 @@ static const SuperClubs super_clubs[] = {
     /* Argentina: the Copa Argentina and the Copa de la Liga are new cups of slice 26 (O01, O02), by the files that
      * slice gives them; until they are in the game their place goes to the Primera's runner-up. */
     {"new_arg_super", 2011, {SUPER_KEY, KEY_ARG_PRM, NULL}, {SUPER_DEF, 0, "new_arg_cup"}, {0}},
-    {"new_arg_super", 2024, {SUPER_DEF, 0, "new_arg_trofeo"}, {SUPER_DEF, 0, "new_arg_cup"}, {0}},
+    {"new_arg_super", 2024, {SUPER_DEF, 0, "new_arg_trofeo"}, {SUPER_DEF, 0, "new_arg_cup"}, {0},
+     {SUPER_KEY, KEY_ARG_PRM, NULL}},
     {"new_arg_trofeo", 2018, {SUPER_KEY, KEY_ARG_PRM, NULL}, {SUPER_DEF, 0, "new_arg_lge_cup"}, {0}},
     {"new_arg_trofeo", 2024, {SUPER_KEY, KEY_ARG_PRM, NULL}, {SUPER_BEFORE, KEY_ARG_PRM, NULL}, {0}},
     {"new_arg_intl", 2021, {SUPER_KEY, KEY_ARG_PRM, NULL}, {SUPER_DEF, 0, "new_arg_trofeo"}, {0}},
@@ -435,9 +440,9 @@ static uint32_t record_place(uint32_t rec, int place)
     return rt_unwinding || !readable(club) ? 0 : club;
 }
 
-/* The winner (place 0) or runner-up (1) of the history row before the latest of record rec (by year, then by order),
- * or 0. */
-static uint32_t before_place(uint32_t rec, int place)
+/* The winner (place 0) or runner-up (1) of the latest history row of record rec (nth 0) or of the row before it
+ * (nth 1), by year, then by order; its year in *year (-1 with none). 0 with no such row. */
+static uint32_t history_place(uint32_t rec, int nth, int place, int *year)
 {
     uint32_t rows = rd32(g_mem, HISTORY), last = 0, before = 0;
     int32_t count = (int32_t)rd32(g_mem, HISTORY_COUNT);
@@ -445,53 +450,89 @@ static uint32_t before_place(uint32_t rec, int place)
     for (int32_t i = 0; rec && readable(rows) && i < count && i < 400000; i++) {
         uint32_t row = rows + (uint32_t)i * HISTORY_ROW;
         if (rd32(g_mem, row + 4) != rec) continue;
-        int year = (int16_t)rd16(g_mem, row + 8);
-        if (year >= last_year) {
+        int y = (int16_t)rd16(g_mem, row + 8);
+        if (y >= last_year) {
             before = last, before_year = last_year;
-            last = row, last_year = year;
-        } else if (year >= before_year) {
-            before = row, before_year = year;
+            last = row, last_year = y;
+        } else if (y >= before_year) {
+            before = row, before_year = y;
         }
     }
-    uint32_t club = before ? rd32(g_mem, before + 0xa + 4u * (uint32_t)place) : 0;
+    uint32_t row = nth ? before : last;
+    *year = nth ? before_year : last_year;
+    uint32_t club = row ? rd32(g_mem, row + 0xa + 4u * (uint32_t)place) : 0;
     return readable(club) ? club : 0;
 }
 
-/* The winner and runner-up of a source, 0 when the game does not hold it. */
-static void source_clubs(const SuperSource *s, uint32_t *win, uint32_t *ru)
+/* The winner and runner-up of a source for edition `edition`, 0 when the game does not hold it. */
+static void source_clubs(const SuperSource *s, int edition, uint32_t *win, uint32_t *ru)
 {
     *win = *ru = 0;
     if (!source_held(s)) return;
+    int year = -1;
     if (s->kind == SUPER_BEFORE) {
         uint32_t rec = key_record(s->key);
-        *win = before_place(rec, 0), *ru = before_place(rec, 1);
+        *win = history_place(rec, 1, 0, &year), *ru = history_place(rec, 1, 1, &year);
         return;
     }
-    uint32_t rec = s->kind == SUPER_DEF ? season_comps_record_of(def_of_file(s->def)) : key_record(s->key);
+    if (s->kind == SUPER_DEF) {
+        /* A new cup of this module: no stale winner of an edition two or more seasons back. */
+        uint32_t rec = season_comps_record_of(def_of_file(s->def));
+        *win = history_place(rec, 0, 0, &year);
+        *ru = history_place(rec, 0, 1, &year);
+        if (year < edition - 1) *win = *ru = 0;
+        return;
+    }
+    uint32_t rec = key_record(s->key);
     *win = record_place(rec, 0);
     if (!rt_unwinding) *ru = record_place(rec, 1);
 }
 
+static void super_log(const char *file, int edition, const char *why)
+{
+    fprintf(stderr, "recomp: new cups: %s %d: no clubs (%s)\n", file, edition, why);
+}
+
 /* The clubs of a super cup of super_clubs (2, or 3 for a triangular), or 0: not played (no clubs in the game, or a
- * double with NEW_CUP_DOUBLE_NOT_PLAYED). */
-static int super_pick(const SeasonNewCup *f, const SuperClubs *k, uint32_t *clubs)
+ * double with NEW_CUP_DOUBLE_NOT_PLAYED). With changing rules off no season hook runs, so a cup cannot skip a
+ * season (new_before): there a double with NEW_CUP_DOUBLE_NOT_PLAYED gives the league runner-up, as the rule of the
+ * other cups, and not the clubs of the last edition (the picker keeps its list when it finds none). */
+static int super_pick(const SeasonNewCup *f, const SuperClubs *k, const char *file, int edition, uint32_t *clubs)
 {
     uint32_t a, a_ru, b, b_ru;
-    if (!source_held(&k->a)) return 0;
-    source_clubs(&k->a, &a, &a_ru);
+    for (int i = 0; i < 3; i++) {
+        const SuperSource *s = i == 0 ? &k->a : i == 1 ? &k->b : &k->c;
+        if (s->kind == SUPER_DEF && !def_of_file(s->def)) super_log(file, edition, s->def);   /* not a def's file */
+    }
+    source_clubs(&k->a, edition, &a, &a_ru);
     if (rt_unwinding) return 0;
+    if (!a && k->fb.key) {
+        source_clubs(&k->fb, edition, &a, &a_ru);
+        if (rt_unwinding) return 0;
+    }
+    if (!a) {
+        super_log(file, edition, "the first source has no winner in the game");
+        return 0;
+    }
     if (f->clubs == 3) {
         uint32_t c, c_ru;
-        if (!source_held(&k->b) || !source_held(&k->c)) return 0;
-        source_clubs(&k->b, &b, &b_ru);
-        if (!rt_unwinding) source_clubs(&k->c, &c, &c_ru);
-        if (rt_unwinding || !a || !b || !c || a == b || a == c || b == c) return 0;
+        source_clubs(&k->b, edition, &b, &b_ru);
+        if (!rt_unwinding) source_clubs(&k->c, edition, &c, &c_ru);
+        if (rt_unwinding) return 0;
+        if (!b || !c || a == b || a == c || b == c) {
+            super_log(file, edition, "three different winners are not found");
+            return 0;
+        }
         clubs[0] = a, clubs[1] = b, clubs[2] = c;
         return 3;
     }
-    source_clubs(&k->b, &b, &b_ru);
+    source_clubs(&k->b, edition, &b, &b_ru);
     if (rt_unwinding) return 0;
-    return season_super_two_pick(a, a_ru, b, b_ru, f->extra, clubs);
+    unsigned extra = f->extra;
+    if (!rules_flag()) extra &= ~NEW_CUP_DOUBLE_NOT_PLAYED;
+    int n = season_super_two_pick(a, a_ru, b, b_ru, extra, clubs);
+    if (!n) super_log(file, edition, a == b ? "one club won both titles" : "no second club");
+    return n;
 }
 
 /* Item 145: the clubs of a row with picks, by the rules of its edition: picks[i] clubs of division i by last place,
@@ -541,7 +582,7 @@ static int pick_clubs(const char *file, int edition, uint32_t rec, uint32_t *clu
     if (!f) return 0;
     int n = 0;
     const SuperClubs *sk = super_clubs_of(file, edition);
-    if (sk) return super_pick(f, sk, clubs);
+    if (sk) return super_pick(f, sk, file, edition, clubs);
     if (f->clubs == 2) {
         const NewSuper *k = NULL;
         for (size_t i = 0; i < sizeof supers / sizeof supers[0]; i++)
