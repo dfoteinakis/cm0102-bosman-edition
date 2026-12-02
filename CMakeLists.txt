@@ -876,6 +876,9 @@ if(EXISTS "${CM0102_EXE}")
         PASS_REGULAR_EXPRESSION "unknown group bogus"
         FAIL_REGULAR_EXPRESSION "unknown group (captain|players|daily|stats|loans|squads|officials|training|contracts|schedules|fitness)"
         ENVIRONMENT "RECOMP_LAYOUT_TEST=1;RECOMP_LAYOUT_FIXES=keep:stats,loans,squads,officials,training,contracts,schedules,fitness,bogus;SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;RECOMP_NO_BOX=1;RECOMP_USER_DIR=${CMAKE_BINARY_DIR}/layout-names-user")
+    # 0.7.4: no schedule of the original writes a record past its block (RusPrm 0x7ead50, 31 match days in 30).
+    add_test(NAME schedule_records COMMAND "${RECOMP_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tests/recomp/schedule_records_check.py"
+        "${CM0102_EXE}")
     add_test(NAME layout_reads_check COMMAND "${RECOMP_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tests/recomp/layout_reads_check.py"
         --exe "${CM0102_EXE}")
     # 0.6.0 slice 11c: the build stops when the history table is not the one plan.tsv gives, or a row is not valid.

@@ -5,6 +5,8 @@
 
 #include <stdint.h>
 
+#include <stdint.h>
+
 /* RusFirst::create_table 0x7ea6c0 takes the clubs of the division into a stack array of 18 pointers at esp + 0x10
  * (`cmp bl, 0x12` at 0x7ea77d, store at 0x7ea787). The array runs into the text buffer at esp + 0x58, which only the
  * error path of a failed allocation uses (0x7ea6eb..0x7ea741, before the loop). The next buffer starts at
@@ -24,6 +26,22 @@ static inline int season_rus_first_take(int count)
 {
     if (count <= RUS_FIRST_TAKE) return RUS_FIRST_TAKE;
     return count > RUS_FIRST_TAKE_MAX ? RUS_FIRST_TAKE_MAX : count;
+}
+
+/* The match days of RusPrm::create_schedule 0x7ead50 (stage -1). The class allocates 30 of 0x41 bytes (push 0x79e at
+ * 0x7ead88) and gives the count 30 (0x7ead8d), but in a year of a live World Cup or Euro with Russia in it, it writes 31:
+ * 0x68a160 with the index 0x1e (0x7eb15e, 0x7eb161), 12 November, after 5 November as the 30th. 0x68a160 stores +0 to
+ * +4 and the dword +0x3d of a record, so 0x41 bytes past the block are written: a 0 byte over the state of the heap
+ * header of the second block after it, and the game stops with code 70 when that block is freed (a 2016 game with
+ * Belgium, Denmark, Greece, Japan, Russia and Turkey: written on day 175 of 2020, freed in June 2021). The block holds
+ * the 31 match days that the class writes. The count stays 30, so no one reads the last one. */
+#define RUS_PRM_DAY_BYTES 0x41
+#define RUS_PRM_DAYS 30
+#define RUS_PRM_DAYS_WRITTEN 31
+
+static inline uint32_t season_rus_prm_days_bytes(int season_game)
+{
+    return (uint32_t)RUS_PRM_DAY_BYTES * (season_game ? RUS_PRM_DAYS_WRITTEN : RUS_PRM_DAYS);
 }
 
 #endif
