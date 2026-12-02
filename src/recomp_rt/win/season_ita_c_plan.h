@@ -26,7 +26,8 @@
  *   10th, the 6th v the 9th, the 7th v the 8th, then the 4th v the lowest winner and the other two winners, one match at
  *   the higher place, the higher place through on a level score), the national phase (the six winners with the three 3rd
  *   and the cup's club, then the five winners with the three 2nd: seeds at home in the second leg and through on a level
- *   aggregate, the other clubs drawn against them, the seeds the new clubs and the best-ranked winner) and the final
+ *   aggregate, in 2018/19 the side of the better place, then points, "con l'unica eventuale eccezione della squadra
+ *   qualificata a questa fase tramite la Coppa Italia Serie C", it.wikipedia "Serie C 2018-2019"; the other clubs drawn against them, the seeds the new clubs and the best-ranked winner) and the final
  *   four (drawn ties of two legs, extra time and penalties). The final: 2017/18 one match at a neutral ground (Pescara);
  *   2018/19 none, the two winners of the final four both go up; 2019/20 every national round one match at the seed's
  *   ground, the semi-finals and the final one match at the better rank's ground (the form played after the 2020 stop);
@@ -35,8 +36,11 @@
  * The cup's club (NAT16, NAT): the Coppa Italia Serie C winner when it ended the season 4th or lower (2016/17: 3rd
  * or lower, the source names only the 1st, the last and the play-out places as excluded) and above the play-out
  * places (it then leaves its group's phase, and the next place joins it), else the runner-up the same way,
- * else (NAT) the 4th of the winner's group, whose 11th joins the group phase, or (NAT16) the best 3rd by points, whose
- * group phase takes the 4th to the 11th. With no cup result: the best 4th (NAT) or 3rd (NAT16) by points. A winner of
+ * else (NAT) the 4th of the winner's group, whose 11th joins the group phase (2017/18: the best 4th of the three groups,
+ * it.wikipedia "Serie C 2017-2018", "in subordine, dalla migliore delle quarte classificate dei tre gironi"; the winner's
+ * group from 2018/19, "Serie C 2018-2019"), or (NAT16) the best 3rd by points, whose group phase takes the 4th to the
+ * 11th. With no cup result: the best 4th (NAT) or 3rd (NAT16) by points (2020/21, the cup not held: it.wikipedia "Serie C
+ * 2020-2021", "la migliore squadra quarta classificata tra i tre gironi"). A winner of
  * the 2nd place in 2016/17 counts as excluded, as in the later rules (lead decision of slice 10). */
 #ifndef RECOMP_SEASON_ITA_C_PLAN_H
 #define RECOMP_SEASON_ITA_C_PLAN_H
@@ -56,8 +60,10 @@ enum { ITA_C_PAIR_RANK = 0, ITA_C_PAIR_BRACKET, ITA_C_PAIR_FIXED16, ITA_C_PAIR_S
 /* The ground. BETTER: one match at the better side, two legs with the better side at home in the second; the better
  * side of a SEEDED round is its seed. DRAWN: as drawn. NEUTRAL: one match at a neutral ground. */
 enum { ITA_C_HOME_BETTER = 0, ITA_C_HOME_DRAWN, ITA_C_HOME_NEUTRAL };
-/* A level tie. PEN: extra time and penalties, no away goals. HIGH: the better side through (no extra time). */
-enum { ITA_C_LEVEL_PEN = 0, ITA_C_LEVEL_HIGH };
+/* A level tie. PEN: extra time and penalties, no away goals. HIGH: the better side through (no extra time); the better
+ * side of a SEEDED round is its seed. RANK: the side of the better place, then points, through, also when it is not the
+ * seed (2018/19, the national phase). */
+enum { ITA_C_LEVEL_PEN = 0, ITA_C_LEVEL_HIGH, ITA_C_LEVEL_RANK };
 enum { ITA_C_KIND_GROUP = 0, ITA_C_KIND_SECOND, ITA_C_KIND_THIRD, ITA_C_KIND_FOURTH, ITA_C_KIND_CUP };
 
 typedef struct {

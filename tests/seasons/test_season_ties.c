@@ -49,6 +49,24 @@ int main(void)
     CHECK(season_tie_away("conmebol_liber", 2003) == SEASON_TIE_AWAY_NO, "Libertadores 2003");
     CHECK(season_tie_away("conmebol_liber", 2004) == SEASON_TIE_AWAY_YES, "Libertadores 2004 (the 2005 edition)");
     CHECK(season_tie_away("conmebol_liber", 2021) == SEASON_TIE_AWAY_NO, "Libertadores 2021 (the 2022 edition)");
+    /* Audit B, M1 and M2: the German and French ties between divisions. */
+    static const char *const tie[4] = {"ger_second", "ger_regional", "fra_second", "fra_third"};
+    for (int i = 0; i < 4; i++) {
+        CHECK(season_tie_away(tie[i], 2007) == SEASON_TIE_KEEP, "%s 2007", tie[i]);
+        CHECK(season_tie_away(tie[i], 2016) == SEASON_TIE_AWAY_YES, "%s 2016", tie[i]);
+        CHECK(season_tie_away(tie[i], 2020) == SEASON_TIE_AWAY_YES, "%s 2020", tie[i]);
+        CHECK(season_tie_away(tie[i], 2021) == SEASON_TIE_AWAY_NO, "%s 2021", tie[i]);
+        CHECK(season_tie_away(tie[i], 2027) == SEASON_TIE_AWAY_NO, "%s 2027", tie[i]);
+    }
+    CHECK(season_tie_away("ger_second", 2008) == SEASON_TIE_AWAY_YES, "German tie 2008");
+    /* EngFirst's semi-final words 0x204 and 0x3 (0x572af3, 0x572b0f). */
+    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_YES, 2, 0, 0x204, 0x3, 0, 0x200, 0x3, 0, 1);
+    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_NO, 2, 0, 0x204, 0x3, 0, 0x204, 0x7, 0, 1);
+    /* M3: Ligue 2's one-match rounds. */
+    CHECK(!season_tie_single_no_et("fra_second", 2021), "Ligue 2 2021/22: extra time");
+    CHECK(season_tie_single_no_et("fra_second", 2023), "Ligue 2 2023/24: penalties after 90 minutes");
+    CHECK(season_tie_single_no_et("fra_second", 2026), "Ligue 2 2026/27");
+    CHECK(!season_tie_single_no_et("fra_third", 2026) && !season_tie_single_no_et(NULL, 2026), "no other file");
     CHECK(season_tie_away("no_such_cup", 2022) == SEASON_TIE_KEEP, "no row away");
     /* The Copa Sudamericana is the new competition new_sudamericana (season_club_cups.c), held by its edition year. */
     CHECK(season_tie_away("new_sudamericana", 2004) == SEASON_TIE_AWAY_NO, "Sudamericana 2004");

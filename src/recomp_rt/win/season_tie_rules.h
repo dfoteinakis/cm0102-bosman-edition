@@ -68,6 +68,11 @@ int season_tie_counts(const char *file, int season, int *used, int *bench, int *
 int season_tie_round(int golden, int away, int legs, int second_used, uint16_t *first, uint16_t *deciding,
                      uint16_t *second);
 
+/* 1 when the one-match rounds of the file's knockout play-off have no extra time in the season (penalties after 90
+ * minutes). */
+#define SEASON_TIE_FLAG_ET 0x0002u
+int season_tie_single_no_et(const char *file, int season);
+
 /* The game part (season_ties.c). The competition whose rules a cup object plays, with its class file in *file: the
  * object itself, or for a knockout stage (Cup_Stage) the object of its record in the competition table. 0 (and
  * "?") when none is known. */

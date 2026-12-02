@@ -1298,8 +1298,11 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * Bundesliga, Ligue 2): tie_rules sets both places.
  * The venues (TIE_VENUES): the Bundesliga's club hosts the first leg of its tie (2019/20: Werder Bremen v 1. FC
  * Heidenheim, 2 July 2020; 2022/23: VfB Stuttgart v Hamburger SV, 1 June 2023); in the other three the lower division's
- * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The order of the
- * Ligue 2 v National tie is an inference from the Ligue 1 v Ligue 2 tie (no match of it was checked).
+ * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The LFP rules
+ * say so for both French ties (lfp.fr, "24_25 Reglement Competitions", barrages: "le match aller a lieu sur le terrain de
+ * l'équipe évoluant dans la division inférieure").
+ * The away goals rule by season and Ligue 2's one-match rounds without extra time: season_ties.c, tie_rules.tsv (ger_second,
+ * ger_regional, fra_second, fra_third) and season_tie_single_no_et.
  * Serie B and Serie A (TIE_BY_LADDER): see the Italy paragraph above. */
 #define TIE_LINKED 1                    /* the upper division's +0x20 must name the lower one */
 #define TIE_LADDER 2                    /* the lower division can play a ladder of three before the tie */

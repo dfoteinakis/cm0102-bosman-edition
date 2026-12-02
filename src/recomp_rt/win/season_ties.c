@@ -104,7 +104,8 @@ void season_ties_round(uint32_t cup, int round)
     if (!comp) return;
     int season = season_rule_year((int16_t)rd16(g_mem, comp + COMP_YEAR));
     int golden = season_tie_golden(file, season), away = season_tie_away(file, season);
-    if (golden == SEASON_TIE_KEEP && away == SEASON_TIE_KEEP) return;
+    int no_et = season_tie_single_no_et(file, season);
+    if (golden == SEASON_TIE_KEEP && away == SEASON_TIE_KEEP && !no_et) return;
     uint32_t r = table + ROUND_SIZE * (uint32_t)round;
     uint16_t first = (uint16_t)rd16(g_mem, r + ROUND_FIRST), deciding = (uint16_t)rd16(g_mem, r + ROUND_DECIDING);
     uint16_t second = (uint16_t)rd16(g_mem, r + ROUND_SECOND);
@@ -114,7 +115,10 @@ void season_ties_round(uint32_t cup, int round)
      * whose deciding match has no penalties (0x51ac80, 0x51ae44). Else it can hold heap bytes (the record is not
      * zeroed), so it stays as it is. */
     int second_used = g_mem[r + ROUND_REPLAYS] > 1 || (legs == 2 && !(deciding & 0x1u));
-    if (!season_tie_round(golden, away, legs, second_used, &f, &d, &s)) {
+    int changed = season_tie_round(golden, away, legs, second_used, &f, &d, &s);
+    /* Penalties after 90 minutes: the extra time bit goes, the penalties bit stays (0x51c1c9). */
+    if (no_et && legs == 1 && (f & SEASON_TIE_FLAG_ET)) f &= (uint16_t)~SEASON_TIE_FLAG_ET, changed = 1;
+    if (!changed) {
         /* Test log, RECOMP_SEASON_TIES_LOG=1: a round whose words already hold the rules, once per round and season. */
         static struct { uint32_t r; int season; } seen[512];
         static int nseen;

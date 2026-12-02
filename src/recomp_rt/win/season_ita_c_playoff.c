@@ -261,17 +261,18 @@ static int club_place(uint32_t club, int *place)
     return -1;
 }
 
-/* The Coppa Italia Serie C final of the season: the honours row of the cup's record for the year of the cup's
- * edition now (k 0 the winner, 1 the runner-up). No row (the final is not played yet, or no cup): group -1. */
-static ItaCCupClub cup_club(int k)
+/* The Coppa Italia Serie C final of the season that began in `year`: the honours row of the cup's record for that year
+ * (k 0 the winner, 1 the runner-up). No row (the final is not played yet, or the cup is not held, as in 2020/21): group
+ * -1. Not the cup object's own year (+0x40): a season with no cup leaves it at the edition before
+ * (season_kind_cup_breaks.c, "year stays 2019"), and last season's winner would take the place. */
+static ItaCCupClub cup_club(int k, int year)
 {
     ItaCCupClub c = {-1, 0};
     int32_t id = (int32_t)rd32(g_mem, KEY_C_CUP);
-    uint32_t recs = rd32(g_mem, COMP_RECORDS), cup = object_of(KEY_C_CUP), hist = rd32(g_mem, HISTORY);
+    uint32_t recs = rd32(g_mem, COMP_RECORDS), hist = rd32(g_mem, HISTORY);
     int count = (int)rd32(g_mem, HISTORY_COUNT);
-    if (id < 0 || !readable(recs) || !cup || !readable(hist) || count <= 0 || count > 100000) return c;
+    if (id < 0 || !readable(recs) || !readable(hist) || count <= 0 || count > 100000) return c;
     uint32_t rec = recs + COMP_RECORD_SIZE * (uint32_t)id;
-    int year = (int16_t)rd16(g_mem, cup + COMP_YEAR);
     for (int i = 0; i < count; i++) {
         uint32_t h = hist + 0x1au * (uint32_t)i;
         if (rd32(g_mem, h + 4) != rec || (int16_t)rd16(g_mem, h + 8) != year) continue;
@@ -296,7 +297,8 @@ static int plan_of(uint32_t obj, ItaCPlan *p, uint32_t *tables, int no_cup)
         if (!tables[i] || !read_group(tables[i], &g[i])) return 0;
     }
     ItaCCupClub none = {-1, 0}, w = none, ru = none;
-    if (form != ITA_C_GROUP8 && !no_cup) w = cup_club(0), ru = cup_club(1);
+    int cup_year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
+    if (form != ITA_C_GROUP8 && !no_cup) w = cup_club(0, cup_year), ru = cup_club(1, cup_year);
     if (rt_unwinding) return 0;
     return ita_c_plan(year, playoffs_text(obj), g, groups, w, ru, p);
 }
@@ -390,7 +392,7 @@ static void write_round(uint32_t t, uint32_t eng, int r, int name, int clubs, in
     wr16(g_mem, t + 0x1c, (uint16_t)add);
     wr16(g_mem, t + 0x1e, (uint16_t)from);
     unsigned first, decide, extra;
-    season_ladder_round_flags(level == ITA_C_LEVEL_HIGH ? LADDER_HIGHER_PLACE : LADDER_PENALTIES, legs,
+    season_ladder_round_flags(level == ITA_C_LEVEL_PEN ? LADDER_PENALTIES : LADDER_HIGHER_PLACE, legs,
                               rd16(g_mem, t + 0x0d) & ~FLAG_FIXED, rd16(g_mem, t + 0x0f), &first, &decide, &extra);
     /* Extra time and penalties over two legs: no away goals (every form, season_ita_c_plan.h). */
     if (level == ITA_C_LEVEL_PEN && legs == 2) decide = season_ladder_points_decide(decide, 1);
@@ -757,7 +759,7 @@ int season_ita_c_draw_round(uint32_t cup, int round)
         fprintf(stderr, "recomp: serie c play-off: round %d: the sides do not fit the round, the ties stay\n", round + 1);
         return 1;
     }
-    int one_high = p.round[round].legs == 1 && p.round[round].level == ITA_C_LEVEL_HIGH;
+    int high = p.round[round].level != ITA_C_LEVEL_PEN;
     int16_t out[ITA_C_MAX][3];
     for (int t = 0; t < k; t++)
         for (int side = 0; side < 2; side++) memcpy(out[2 * t + side], raw[pair[t][side]], sizeof out[0]);
@@ -769,8 +771,10 @@ int season_ita_c_draw_round(uint32_t cup, int round)
             wr16(g_mem, tie + 0x0eu + 2u * (uint32_t)side, (uint16_t)out[2 * t + side][2]);
         }
         int h = s[pair[t][0]].entrant, a = s[pair[t][1]].entrant;
-        /* The better side through after one match: its list byte +4 below the other's (0x51cdb6..0x51cdc1). */
-        if (one_high) {
+        /* The side through on a level score: its list byte +4 below the other's. One match: 0x51cdb6..0x51cdc1. Two legs:
+         * apply_round_rules 0x521d60 compares the bytes when it ORs +0x0f 0x800 into the second leg: the second leg's
+         * home side through (0x521ddf) or its away side (0x1000, 0x521dcb), and penalties with equal bytes (0x521deb). */
+        if (high) {
             g_mem[list + 6u * (uint32_t)(through[t] ? a : h) + 4] = 1;
             g_mem[list + 6u * (uint32_t)(through[t] ? h : a) + 4] = 2;
         }
