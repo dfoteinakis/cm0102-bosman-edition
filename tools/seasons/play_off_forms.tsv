@@ -84,3 +84,15 @@ cro_a2b	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croa
 cro_a2b	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
 cro_a2b	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
 cro_a2b	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)
+bel_second	2005	2006	P3+T17,g4x2	https://www.rsssf.org/tablesb/belg06.html ; https://www.rsssf.org/tablesb/belg07.html
+bel_second	2007	2007	2-5,g4x2	https://www.rsssf.org/tablesb/belg08.html
+bel_second	2008	2008	4v2.2,5v3.2,W1+W2+T15+T16,g4x2	https://www.rsssf.org/tablesb/belg09.html ; https://nl.wikipedia.org/wiki/Tweede_klasse_2008-09_(voetbal_België)
+bel_second	2009	2009	2-4+T15,g4x2	https://www.rsssf.org/tablesb/belg2010.html
+bel_second	2016	2018	P1vP2.2,last4g4x2half	https://en.wikipedia.org/wiki/2016–17_Belgian_First_Division_B (to the 2018–19 page)
+bel_second	2019	2019	P1vP2.2,up2	https://www.rsssf.org/tablesb/belg2020.html
+bel_second	2020	2021	2vT17.2	https://www.rsssf.org/tablesb/belg2021.html ; https://www.rsssf.org/tablesb/belg2022.html
+bel_second	2023	2024	6v3.2,5v4.2,W.2,WvT14.2	https://www.rsssf.org/tablesb/belg2024.html ; https://www.rsssf.org/tablesb/belg2025.html
+bel_second	2025	2025	6v3.2,5v4.2,W.2,WvT16.2	https://www.rsssf.org/tablesb/belg2026.html
+bel_second	2026	2026	5v2.2,4v3.2,W.2	https://www.proleague.be/nieuws/challenger-pro-league-heeft-nieuw-format-zonder-quota-voor-u23
+bel_first	2020	2022	W2v4.2	https://en.wikipedia.org/wiki/2020–21_Belgian_First_Division_A
+bel_first	2023	2025	W2v4.1h	https://en.wikipedia.org/wiki/2023–24_Belgian_Pro_League (to the 2025–26 page)
