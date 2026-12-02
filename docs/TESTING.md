@@ -228,6 +228,10 @@ Numbers (seconds, median of three):
 
 The season rules come from a table with one row per competition and season. `tools/research/rules_lint.py` checks that every filled fact has a source. `tests/seasons/rules_report_check.py` compares the competitions that the game holds each season with that table. `tools/release/rule_changes_report.py` writes the list of rule changes for players, and marks each real club count that the league code of the game cannot hold. `tests/seasons/rule_changes_report_check.py` tests it. All three run at each change to the rules and at each release. The pass rule is no missing source, no difference and a passing test.
 
+The rules table is one file per nation, plus `continental.tsv` for the continental and international competitions (0.7.4, L18). The cup table is one file per nation in `tools/seasons/cup_formats/`.
+
+The format-row check (0.7.4) is the `--formats` mode of `rules_report_check.py`. It plays season jumps with changing rules on from the starts 2001, 2010, 2016 and 2025 to 2027/28, every nation and every extra division, four games at once. The game writes the shape key that it built for each competition and season. The check compares it with the shape key of the row's real form in the format table (`tools/seasons/make_format_table.py`). It fails on any row whose shape differs, accepts only the rows marked accepted under L5, and lists the open rows of each item with its slice. A slice runs it over its own nations with `--nations`. The shape keys, the calls that the shape code makes and the commands are in `docs/research/2026-12-01-format-shapes.md`.
+
 ## Database checks
 
 The duplicate check, `tests/seasons/history_duplicates_check.py`, lists the history rows that a season database holds twice. The game clears the extra copies when it loads the database. `tests/seasons/season_history_run.py --duplicates` checks that no copy is left in the game.

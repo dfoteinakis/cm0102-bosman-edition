@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Makes src/recomp_rt/win/season_cups_table.c from tools/seasons/cup_formats.tsv (0.6.0 slice 21).
+"""Makes src/recomp_rt/win/season_cups_table.c from tools/seasons/cup_formats/<nation>.tsv (0.6.0 slice 21).
 
 Usage:
     python3 -I tools/seasons/make_cups_table.py            write season_cups_table.c
     python3 -I tools/seasons/make_cups_table.py --check    exit 1 when season_cups_table.c is not the file that
-                                                           cup_formats.tsv would give
+                                                           the files of cup_formats/ would give
 
-cup_formats.tsv has one row for each cup and season in which the format of its rounds changes. The facts come
+The cup table (one file per nation since 0.7.4, L18: cup_formats/eng.tsv) has one row for each cup and season
+in which the format of its rounds changes. The facts come
 from the "format" column of the cup rows of the rules table (docs/research/rules-0.6.0/<part>.tsv). Columns:
     file      the source file of the cup class of the original (eng_fa_cup, as comp_file in the rules table)
     season    the start year of the first season of the format (2016 for 2016/17), from 2002 on: the base game
@@ -31,12 +32,13 @@ later than the season. The round fields that the types set are in src/recomp_rt/
 docs/research/2026-10-17-cup-round-record.md. A bad row stops the tool with exit code 1.
 """
 import csv
+import glob
 import os
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
-SRC = os.path.join(HERE, "cup_formats.tsv")
+SRC = os.path.join(HERE, "cup_formats")     # one file per nation (0.7.4 slice 1, L18)
 OUT = os.path.join(ROOT, "src", "recomp_rt", "win", "season_cups_table.c")
 WORDS = {".": ".", "E": "E", "P": "P", "R": "R", "RP": "S", "L": "L", "LN": "N", "LP": "Q", "LH": "H"}
 # The cup classes whose create_round_table the game wraps (src/recomp_rt/win/season_kind_cups.c).
@@ -49,15 +51,29 @@ def fail(text):
     raise SystemExit("make_cups_table.py: " + text)
 
 
+def read_files():
+    """[(where, row)] of every file of SRC, the files sorted by name. A file holds the cups of its nation only (the
+    nation is the first word of the class file: eng_fa_cup is in eng.tsv)."""
+    out = []
+    for path in sorted(glob.glob(os.path.join(SRC, "*.tsv"))):
+        name = os.path.basename(path)
+        with open(path, newline="", encoding="utf-8") as f:
+            rows = list(csv.DictReader(f, delimiter="\t"))
+        if not rows or list(rows[0].keys()) != ["file", "season", "rounds", "types", "sentence"]:
+            fail(f"cup_formats/{name}: the first line must name file, season, rounds, types, sentence")
+        for n, r in enumerate(rows, 2):
+            if r["file"] and r["file"].split("_")[0] != name[:-4]:
+                fail(f"cup_formats/{name} line {n}: {r['file']} is a cup of another nation's file")
+            out.append((f"cup_formats/{name} line {n}", r))
+    if not out:
+        fail(f"no rows in {SRC}")
+    return out
+
+
 def text():
-    with open(SRC, newline="", encoding="utf-8") as f:
-        rows = list(csv.DictReader(f, delimiter="\t"))
-    if not rows or list(rows[0].keys()) != ["file", "season", "rounds", "types", "sentence"]:
-        fail("cup_formats.tsv: the first line must name file, season, rounds, types, sentence")
     out = []
     seen = set()
-    for n, r in enumerate(rows, 2):
-        where = f"cup_formats.tsv line {n}"
+    for where, r in read_files():
         if None in r.values() or None in r:
             fail(f"{where}: a row needs 5 columns (file, season, rounds, types, sentence) separated by tabs")
         if r["file"] not in CLASSES:
@@ -82,6 +98,7 @@ def text():
     out.sort()
     lines = [
         "/* The round formats of the domestic cups by season (season_cups.h). Made by tools/seasons/make_cups_table.py",
+        # The comment keeps the words of 0.7.3, so that the C table stays the same byte for byte (0.7.4 slice 1).
         " * from tools/seasons/cup_formats.tsv. Do not edit by hand: change the table and run the tool. */",
         '#include "season_cups.h"',
         "",
@@ -98,9 +115,9 @@ def main(argv):
     if "--check" in argv:
         have = open(OUT, encoding="utf-8").read() if os.path.exists(OUT) else ""
         if have != want:
-            print("season_cups_table.c is not the file that cup_formats.tsv gives: run make_cups_table.py")
+            print("season_cups_table.c is not the file that cup_formats/ gives: run make_cups_table.py")
             return 1
-        print("season cups table matches cup_formats.tsv")
+        print("season cups table matches cup_formats/")
         return 0
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(want)

@@ -31,6 +31,7 @@
 #include "season_rules.h"
 #include "season_sizes.h"
 #include "season_template.h"
+#include "season_shape.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -569,6 +570,9 @@ static int make_season(uint32_t obj)
         wr32(g_mem, obj + COMP_STAGES, arr);
     }
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)count);
+    /* 0.7.4 slice 1: the shape, a title play-off of the clubs of both brackets (season_shape.h). */
+    if (season_mls_playoff(season))
+        season_shape_title(obj, season_sizes_row_season(obj, "usa_mls"), bracket[0] + bracket[1]);
     /* The conference tables. */
     uint32_t east[MLS_MAX_CLUBS], west[MLS_MAX_CLUBS];
     int ne = 0, nw = 0;

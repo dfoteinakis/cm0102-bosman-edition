@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""The format table of the format-row check (0.7.4 slice 1, L4 to L6; docs/research/2026-12-01-format-shapes.md).
+
+Usage:
+    python3 -I tools/seasons/make_format_table.py --out <tsv> [--nations <name,name,...>]
+                                                           write the table (one line per format row)
+    python3 -I tools/seasons/make_format_table.py --check  read the table and the items, write nothing
+    python3 -I tools/seasons/make_format_table.py --open [--nations <name,...>] [--slice N]
+                                                           list the open rows
+
+The format rows are the rows of the rules table (tools/seasons/make_rules.py) other than the nation rules and the
+rows with no competition (comp_file n/a): every league, play-off, split, stage, cup, continental and international
+competition of every season. Each gets the shape key of its real form (season_shape.h gives the words):
+    league row   (a numbered tier, a league file of tools/seasons/encode_leagues.py) the structure of the encoded split
+                 (table, split:A+B, stages, zones, groups; "gap" when the encoder cannot read it), then a piece for
+                 each play-off: ladder:N (the promotion play-off places of the division), playout:N (its relegation
+                 play-off places), title, europe, tiebreak (po_other), transition (a calendar row of another length).
+                 A play-off text that the encoder reads only in part (po_status not ok) gives "ladder" or "playout"
+                 with no count: the check then compares only that the division has such places. A play-off that only
+                 the up or down text names gives the word with no count (not in a split season, TEXT_PLAYOFF). A text
+                 that the encoder cannot read (po_status gap) gives "unread": no play-off piece of the row is compared
+    cup row      (tier cup or super cup) cup
+    other row    comp
+    not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
+                 not_played
+The items (docs/research/2026-12-01-format-items.tsv) are the 145 in-scope formats of the item list of 19 November
+2026 that 0.7.4 brings (L1), and X01 on that the format-row check found: item, slice (the slices that do it),
+status, comp_files, seasons, competition. An item covers the rows of its files in its seasons ("bra_reg_*" is a file
+prefix; "new (X)" the rows of comp_file new whose comp is X, or whose nation and comp are X). An item with no row (a cup that the table does not hold yet) is a format row of its own, with
+the shape "new". The status of a row is that of the item that covers it, else "check":
+    open                         the slice has not brought it: the check lists the row and does not fail on it
+    accepted: outside the game: <division>
+                                 L5, a play-off against a division that the game does not hold: the check accepts a
+                                 difference
+    done                         the slice brought it: the check compares the row as any other
+A slice that brings an item sets its status to done (or accepted under L5) in the items file, never in this tool.
+
+Output columns: row, season, nation, comp_file, kind, shape, item, slice, status.
+"""
+import argparse
+import csv
+import os
+import re
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
+sys.path.insert(0, HERE)
+import make_rules  # noqa: E402
+import encode_leagues  # noqa: E402
+
+ITEMS = os.path.join(ROOT, "docs", "research", "2026-12-01-format-items.tsv")
+ITEM_COLUMNS = ["item", "slice", "status", "comp_files", "seasons", "competition"]
+OUT_COLUMNS = ["row", "season", "nation", "comp_file", "kind", "shape", "item", "slice", "status"]
+NOT_PLAYED = "not played in the game"          # the notes mark of tests/seasons/rules_report_check.py not_played
+STRUCTURES = {"table", "split", "cup", "comp", "stages", "zones", "groups", "gap", "not_held", "not_played", "new"}
+PIECES = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "transition", "rounds", "cupgroups",
+          "unread"}
+# The play-off words: a row with "unread" (the encoder cannot read its play-off text) compares none of them.
+PLAYOFF_WORDS = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "unread"}
+
+
+def fail(text):
+    raise SystemExit("make_format_table.py: " + text)
+
+
+def seasons_of(text):
+    """The start years of a seasons text: "2005/06 to 2018/19, 2020/21" gives 2005 to 2018 and 2020."""
+    out = set()
+    for part in text.split(","):
+        part = part.strip()
+        m = re.match(r"^(\d{4})/\d{2}(?: to (\d{4})/\d{2})?$", part)
+        if not m:
+            fail(f"seasons {text!r}: {part!r} is not Y/YY or Y/YY to Y/YY")
+        a, b = int(m.group(1)), int(m.group(2) or m.group(1))
+        if b < a:
+            fail(f"seasons {text!r}: {part!r} goes backwards")
+        out.update(range(a, b + 1))
+    return out
+
+
+def read_items(path=ITEMS):
+    with open(path, newline="", encoding="utf-8") as f:
+        lines = list(csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    if not lines or lines[0] != ITEM_COLUMNS:
+        fail(f"{path}: the columns must be {', '.join(ITEM_COLUMNS)}")
+    out, seen = [], set()
+    for n, cells in enumerate(lines[1:], start=2):
+        if len(cells) != len(ITEM_COLUMNS):
+            fail(f"items line {n}: {len(cells)} columns")
+        it = dict(zip(ITEM_COLUMNS, cells))
+        if not re.match(r"^[A-Z]\d{2}$", it["item"]) or it["item"] in seen:
+            fail(f"items line {n}: the item {it['item']!r} is not a new id like P01")
+        seen.add(it["item"])
+        if not re.match(r"^\d+(,\d+)*$", it["slice"]):
+            fail(f"items line {n}: slice {it['slice']!r} is not numbers joined by commas")
+        st = it["status"]
+        if st not in ("open", "done") and not re.match(r"^accepted: outside the game: \S", st):
+            fail(f"items line {n}: status {st!r} is not open, done or 'accepted: outside the game: <division>'")
+        it["years"] = seasons_of(it["seasons"])
+        it["files"] = [f.strip() for f in it["comp_files"].split(";") if f.strip()]
+        out.append(it)
+    return out
+
+
+def covers(item, row):
+    if row["season"] not in item["years"]:
+        return False
+    for f in item["files"]:
+        if f.endswith("*") and any(x.startswith(f[:-1]) for x in row["comp_file"].split(";")):
+            return True
+        m = re.match(r"^new \((.+)\)$", f)
+        if m and row["comp_file"] == "new":
+            word = m.group(1).lower()
+            if word in (row["comp"].lower(), f"{row['nation']} {row['comp']}".lower()):
+                return True
+        elif f == "new state championships" and row["comp_file"] == "new" and "state" in row["comp"].lower():
+            return True
+        elif f != "new" and f in row["comp_file"].split(";"):    # a bare "new": a cup with no row yet (O01)
+            return True
+    return False
+
+
+def count(places):
+    return encode_leagues.count(places)
+
+
+# A play-off or play-out that the up or down text names, where the playoffs column gives none ("3: last direct + two
+# play-out losers"): the row then has that piece with no count. Not in a split season: there a section of the split
+# plays it (the relegation play-off of the Pro League, encode_leagues.py SPLIT_FORM_BY_HAND).
+TEXT_PLAYOFF = re.compile(r"play-?offs?|play-?outs?|promoci[oó]n|barrage|test match", re.I)
+
+
+def league_shape(e, r=None):
+    split = e["split"]
+    if r is not None and r["split_text"].strip().lower().startswith("unknown"):
+        structure = "gap"                   # an unknown split text: the structure is not compared (Q248)
+    elif split == "-":
+        structure = "table"
+    elif split.startswith("after "):
+        m = re.match(r"^after \d+: ([\d+]+),", split)
+        structure = "split:" + m.group(1) if m else "gap"
+    elif split in ("stages", "zones", "groups", "gap"):
+        structure = split
+    else:
+        structure = "gap"
+    exact = e["po_status"] == "ok"
+    pieces = []
+    # The encoder cannot read the play-off text, or the text is unknown (a future season with no announcement, which
+    # plays on the rules of an earlier row, Q248): no play-off piece is compared.
+    unknown = r is not None and (r["playoffs"] == "unknown" or (r["up"] == "unknown" and r["down"] == "unknown"))
+    if e["po_status"].startswith("gap") or unknown:
+        pieces.append("unread")
+    # A text read in part with no places still says which play-off the division has (the period winners of the
+    # Eerste Divisie play the promotion play-off): that word with no count.
+    status = e["po_status"]
+    partial = {"ladder": not exact and ("period winners" in status or "play-off places are not given" in status),
+               "playout": not exact and ("play-out places" in status or "relegation play-off" in status)}
+    for word, places, text in (("ladder", e["po_up"], "up_text"), ("playout", e["po_down"], "down_text")):
+        if places == "-" and partial[word]:
+            pieces.append(word)
+        elif places != "-":
+            pieces.append(f"{word}:{count(places)}" if exact else word)
+        elif r is not None and not structure.startswith("split") and TEXT_PLAYOFF.search(r.get(text) or ""):
+            pieces.append(word)
+    if e["po_other"] != "-":
+        pieces += e["po_other"].split("+")
+    if e["calendar"] == "transition":
+        pieces.append("transition")
+    return " ".join([structure] + sorted(pieces))
+
+
+def shape_of(r, encoded):
+    if r["clubs"] == "not_held" or r["format"] == "not_held":
+        return "not_held"
+    if NOT_PLAYED in (r.get("notes") or ""):
+        return "not_played"
+    e = encoded.get(r["id"])
+    if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
+        return league_shape(e, r)
+    if r["tier"] in ("cup", "super_cup"):
+        return "cup"
+    return "comp"
+
+
+def kind_of(r, encoded):
+    e = encoded.get(r["id"])
+    if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
+        return "league"
+    return "cup" if r["tier"] in ("cup", "super_cup") else "comp"
+
+
+def is_format_row(r):
+    return r["comp"] != "nation rules" and r["comp_file"] != "na"
+
+
+def format_rows(rows=None, items=None):
+    """The format table: a list of dicts of OUT_COLUMNS (and "years" for an item row of its own)."""
+    rows = make_rules.read_rows() if rows is None else rows
+    items = read_items() if items is None else items
+    encoded = {e["id"]: e for e in encode_leagues.encode()[0]}
+    out, used = [], set()
+    for r in rows:
+        if not is_format_row(r):
+            continue
+        mine = [it for it in items if covers(it, r)]
+        used.update(x["item"] for x in mine)
+        # A row of two items is open while either is open, accepted while either is accepted, else done.
+        statuses = [x["status"] for x in mine]
+        status = ("open" if "open" in statuses else
+                  next((s for s in statuses if s.startswith("accepted")), "done") if statuses else "check")
+        slices = sorted({s for x in mine for s in x["slice"].split(",")}, key=int)
+        out.append({"row": r["id"], "season": r["season"], "nation": r["nation"], "comp_file": r["comp_file"],
+                    "kind": kind_of(r, encoded), "shape": shape_of(r, encoded),
+                    "item": ",".join(x["item"] for x in mine) or "-", "slice": ",".join(slices) or "-",
+                    "status": status})
+    for it in items:
+        if it["item"] not in used:
+            for y in sorted(it["years"]):
+                out.append({"row": it["item"], "season": y, "nation": "-", "comp_file": it["comp_files"],
+                            "kind": "new", "shape": "new", "item": it["item"], "slice": it["slice"],
+                            "status": it["status"]})
+    return out
+
+
+def parse_key(key):
+    """(structure, {word: count or None}) of a shape key."""
+    words = key.split()
+    if not words:
+        return "", {}
+    pieces = {}
+    for w in words[1:]:
+        word, _, n = w.partition(":")
+        pieces[word] = int(n) if n.isdigit() else None
+    return words[0], pieces
+
+
+def same(table, game):
+    """1 when the game's key plays the table's key: the same structure (a table structure "gap" matches any), and
+    each piece of one in the other, with the same count where the table gives one. A row that is not a league (cup,
+    comp) compares only the pieces of the notes: the game's class of a cup or of a qualifying competition can be a
+    League class (the Northern Irish league cup, the World Cup qualifiers), whose structure and places are its own."""
+    ts, tp = parse_key(table)
+    gs, gp = parse_key(game)
+    if ts in ("cup", "comp"):
+        gp = {w: n for w, n in gp.items() if w not in ("ladder", "playout")}
+    elif ts != "gap" and ts != gs:
+        return False
+    if "unread" in tp:
+        tp = {w: n for w, n in tp.items() if w not in PLAYOFF_WORDS}
+        gp = {w: n for w, n in gp.items() if w not in PLAYOFF_WORDS}
+    if set(tp) != set(gp):
+        return False
+    return all(tp[w] is None or tp[w] == gp[w] for w in tp)
+
+
+def nation_of_rows(nations):
+    """The nations of the rules table for names of the Select League(s) screen ("Holland"), as rows hold them."""
+    return {n.strip() for n in nations if n.strip()}
+
+
+def main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out")
+    ap.add_argument("--check", action="store_true")
+    ap.add_argument("--open", action="store_true")
+    ap.add_argument("--nations", default="")
+    ap.add_argument("--slice", type=int)
+    a = ap.parse_args(argv)
+    if not (a.out or a.check or a.open):
+        ap.error("give --out, --check or --open")
+    table = format_rows()
+    for t in table:
+        s, p = parse_key(t["shape"])
+        if s.split(":")[0] not in STRUCTURES or set(p) - PIECES:
+            fail(f"row {t['row']}: shape {t['shape']!r} has a word that season_shape.h does not give")
+    nations = nation_of_rows(a.nations.split(",")) if a.nations else None
+    if nations:
+        table = [t for t in table if t["nation"] in nations or any(n in t["nation"] for n in nations)]
+    if a.check:
+        items = read_items()
+        print(f"make_format_table.py: {len(table)} format rows, {len(items)} items, "
+              f"{sum(1 for t in table if t['status'] == 'open')} open rows")
+    if a.open:
+        for t in table:
+            if t["status"] == "open" and (a.slice is None or str(a.slice) in t["slice"].split(",")):
+                print(f"{t['item']}\tslice {t['slice']}\t{t['season']}/{(t['season'] + 1) % 100:02d}\t{t['nation']}\t"
+                      f"{t['comp_file']}\t{t['shape']}")
+    if a.out:
+        os.makedirs(os.path.dirname(os.path.abspath(a.out)), exist_ok=True)
+        with open(a.out, "w", encoding="utf-8", newline="\n") as f:
+            f.write("\t".join(OUT_COLUMNS) + "\n")
+            for t in table:
+                f.write("\t".join(str(t[c]) for c in OUT_COLUMNS) + "\n")
+        print(f"make_format_table.py: {len(table)} format rows written to {a.out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

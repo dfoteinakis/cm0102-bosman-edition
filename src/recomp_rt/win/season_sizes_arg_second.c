@@ -1,6 +1,7 @@
 /* The Argentine second division at its real size (season_sizes_arg_second.h). */
 #include "win.h"
 #include "season_sizes_arg_second.h"
+#include "season_shape.h"
 #include "season_sizes_arg.h"
 #include "season_sizes.h"
 #include "season_league.h"
@@ -91,6 +92,7 @@ static int form_of(uint32_t obj, Form *f)
         int zoned = season_changing_rules() && season_arg_reducido_of(f->season, &rd) && rd.zone_last;
         f->meetings = zoned ? 2 : 1;
         f->why = zoned ? "two zones of two meetings" : "zones as one table of one meeting";
+        if (zoned) season_shape_structure(obj, f->season, "zones");     /* 0.7.4 slice 1 (season_shape.h) */
     } else {
         f->meetings = m;
         f->why = "one table";

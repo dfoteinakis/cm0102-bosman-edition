@@ -75,6 +75,7 @@
 #include "season_comps.h"
 #include "season_uefa.h"
 #include "season_split.h"
+#include "season_shape.h"
 #include "season_sizes_arg.h"
 #include "season_comps.h"
 #include "../host.h"
@@ -245,6 +246,16 @@ static void write_comp(FILE *f, int season, const char *phase, const char *slot,
             (int16_t)rd16(g_mem, obj + 0x40), clubs, league ? season_split_meetings(obj) : (int16_t)rd16(g_mem, obj + 0x3c),
             g_mem[obj + 0x4a], g_mem[obj + 0x49], rules, name);
     if (c && c->kind == SEASON_KIND_CUP) write_cup_rounds(f, season, phase, slot, file, obj);
+    /* 0.7.4 slice 1: the format line, the shape key that the game built (season_shape.h). The end line also goes to
+     * the game's log, one line per competition and season. */
+    if (c) {
+        char key[160];
+        season_shape_key(obj, file, c->kind, season, key, sizeof key);
+        fprintf(f, "format\t%d\t%s\t%s\t%s\t%d\t%s\n", season, phase, slot, file, (int16_t)rd16(g_mem, obj + 0x40),
+                key);
+        if (*phase == 'e')
+            fprintf(stderr, "recomp: format %d/%02d %s (%s): %s\n", season, (season + 1) % 100, file, name, key);
+    }
     if (sweep_on) sweep_comp(f, season, phase, file, c, obj);
 }
 
@@ -318,6 +329,8 @@ static void write_season(int season, const char *phase)
             write_comp(report, season, phase, slot, obj);
         }
     }
+    if (season_shape_lost())                        /* 0.7.4 slice 1: shape notes or keys lost (season_shape.h) */
+        fprintf(report, "formatlost\t%d\t%s\t%d\n", season, phase, season_shape_lost());
     season_uefa_report(report, season, phase);      /* slice 22: the stages of the Champions League */
     season_cups_more_report(report, season, phase); /* slice 21c: super cups, group stages, new cups */
     if (*phase == 's') write_clubs(season, phase);
@@ -369,6 +382,7 @@ void season_report_init(void)
             fprintf(stderr, "cm0102_recomp: RECOMP_RULES_REPORT: cannot write %s.\n", path);
             exit(2);
         }
+        season_shape_set_on(1);                     /* 0.7.4 slice 1: keep the shape notes for the format lines */
         fprintf(report, "#bosman-rules-report\t2\n"
                 "columns\tseason\tphase\tslot\trecord\tfile\tclass\tkind\tvtable\tyear\tclubs\trounds\tsubs_used"
                 "\tbench\tmatches\tup\tplayoff_up\tplayoff_down\tdown\tflags\tabove\tbelow\tname\n");

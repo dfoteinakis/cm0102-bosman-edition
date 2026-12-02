@@ -1,6 +1,7 @@
 /* The Argentine Primera at its real size (season_sizes_arg.h). */
 #include "win.h"
 #include "season_sizes_arg.h"
+#include "season_shape.h"
 #include "season_sizes_arg_second.h"
 #include "season_sizes.h"
 #include "season.h"
@@ -97,7 +98,11 @@ static int form_of(uint32_t obj, int n, Form *f)
 {
     memset(f, 0, sizeof *f);
     if (!season_sizes_on() || !readable(obj) || n < MIN_CLUBS || n > MAX_CLUBS) return 0;
-    if (season_sizes_kept(obj)) return 0;     /* no room for the dates this edition: the class's form */
+    if (season_sizes_kept(obj)) {             /* no room for the dates this edition: the class's form */
+        /* 0.7.4 slice 1: ArgPrm plays its Apertura and Clausura itself (slice 15), two stages (season_shape.h). */
+        season_shape_structure(obj, season_sizes_row_season(obj, "arg_prm"), "stages");
+        return 0;
+    }
     f->season = season_sizes_row_season(obj, "arg_prm");
     const SeasonLeagueRule *r = f->season >= 0 ? season_league_row("arg_prm", f->season) : NULL;
     if (!r) return 0;
@@ -124,6 +129,8 @@ static int form_of(uint32_t obj, int n, Form *f)
         f->rounds = f->meet * (even - 1) + f->extra;
         f->matches = f->meet * (n - 1) + f->extra;
     }
+    /* 0.7.4 slice 1: the shape of the edition (season_shape.h): two zones, or the Apertura and Clausura as stages. */
+    if (f->zones || f->halves) season_shape_structure(obj, f->season, f->halves ? "stages" : "zones");
     return 1;
 }
 
@@ -353,6 +360,11 @@ int season_arg_stage_kind(uint32_t obj, int *season)
     int n = readable(obj) ? (int16_t)rd16(g_mem, obj + COMP_CLUBS) : 0;
     if (!is_prm(obj) || !form_of(obj, n, &f)) return SEASON_ARG_KO_NONE;
     if (season) *season = f.season;
+    /* 0.7.4 slice 1 (season_shape.h): the title stages that season_arg_stages.c builds, a knockout of 16 after each
+     * half, or the final of the two zone winners. */
+    if (f.zones && f.halves) season_shape_title(obj, f.season, 16);
+    else if (f.zones) season_shape_final(obj, f.season, 2);
+    else if (f.split) season_shape_title(obj, f.season, 16);
     if (f.zones) return f.halves ? SEASON_ARG_KO_ZONES : SEASON_ARG_KO_FINAL;
     if (f.split) return SEASON_ARG_KO_TABLE;
     if (f.season >= SEASON_ARG_PROMO_FIRST && f.season <= SEASON_ARG_PROMO_LAST) return SEASON_ARG_KO_PROMO;
