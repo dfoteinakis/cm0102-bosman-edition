@@ -23,7 +23,8 @@
  *   the settle: the champion (status 5 and the title record 0x868c50, as the class's code 1, 0x4302b6..0x4302c1), the
  *   clubs down (status 3), and the count becomes the stages made, so that the season ends.
  * - the handlers of result codes (0x430210, 0x434d90) and of news (0x432770, 0x43ab20) know stage 0 as the semi-finals
- *   and final: a form drops their codes. The honours (0x432970, 0x434ed0, 0x4384e0, 0x43ad20) take the champion and the
+ *   and final: a form drops the result codes and gives
+ *   the news to Comp::build_fate_news_text 0x48c6d0, as the classes do with their other cases (0x432878). The honours (0x432970, 0x434ed0, 0x4384e0, 0x43ad20) take the champion and the
  *   runner-up in rows 0 and 1 and then call 0x42bba0, as the classes do (0x43297a, 0x434ee4).
  * - add_result of the classes with halves (0x435130, 0x4386e0, 0x43af20) puts the first 11 rounds in a half stage: a form
  *   takes League::add_result 0x685d30, which they call first (0x43513f).
@@ -340,6 +341,7 @@ static int table_days(int year, int rounds, int later, int from, int *day)
         int w = season_template_weekday(year, start - 1);
         both += w == SUNDAY || w == WEDNESDAY;
     }
+    if (midweek && both < need) return 0;
     int k = 0;
     for (int d = start; k < rounds && d < 364; d++) {
         int w = season_template_weekday(year, d);
@@ -924,14 +926,15 @@ RT_WRAP(00434d90, bra_result_halves)
 
 void o_00432770(void);
 void o_0043ab20(void);
+#define F_BASE_NEWS 0x0048c6d0u             /* Comp::build_fate_news_text, where the classes send their other cases */
 RT_WRAP(00432770, bra_news_final)
 {
-    if (plays_form(cpu.ecx)) rt_ret_stdcall(0, 10);
+    if (plays_form(cpu.ecx)) rt_jump(F_BASE_NEWS);
     else o_00432770();
 }
 RT_WRAP(0043ab20, bra_news_halves)
 {
-    if (plays_form(cpu.ecx)) rt_ret_stdcall(0, 10);
+    if (plays_form(cpu.ecx)) rt_jump(F_BASE_NEWS);
     else o_0043ab20();
 }
 
@@ -1011,14 +1014,16 @@ RT_WRAP(004350d0, bra_progress_halves) { or_base(o_004350d0, F_BASE_PROGRESS); }
 
 /* ---- The exchange of the season change ---- */
 
-static void downs_last(uint32_t obj)
+/* own gets the clubs of the rows before (the marks stay with the rows, so the pointers go back after the exchange). */
+static int downs_last(uint32_t obj, uint32_t *own)
 {
     uint32_t club[BRA_CLUBS_MAX];
     const BraForm *f = state_index(obj) >= 0 ? form_now(obj, club) : NULL;
-    if (!f) return;
+    if (!f) return 0;
     BraSeason s;
     int slot, n = f->clubs, last = n, count = 0;
-    if (replay(obj, f, club, &s, &slot) != f->stages) return;
+    if (replay(obj, f, club, &s, &slot) != f->stages) return 0;
+    for (int i = 0; i < n; i++) own[i] = rd32(g_mem, row_at(obj, i));
     for (int k = f->downs - 1; k >= 0; k--) {
         int d = season_bra_form_down(f, &s, k);
         for (int i = 0; d >= 0 && i < last; i++)
@@ -1031,6 +1036,7 @@ static void downs_last(uint32_t obj)
             }
     }
     g_mem[obj + 0xc1u] = (uint8_t)count;
+    return n;
 }
 
 void o_0042b130(void);
@@ -1038,9 +1044,14 @@ RT_WRAP(0042b130, bra_state_exchange)
 {
     uint32_t table = rd32(g_mem, COMP_OBJECTS);
     int32_t slots = (int32_t)rd32(g_mem, COMP_SLOTS);
-    for (int32_t i = 0; season_changing_rules() && readable(table) && i < slots; i++) {
+    uint32_t obj[8], own[8][BRA_CLUBS_MAX];
+    int n[8], k = 0;
+    for (int32_t i = 0; season_changing_rules() && readable(table) && i < slots && k < 8; i++) {
         uint32_t o = rd32(g_mem, table + 4u * (uint32_t)i);
-        if (readable(o) && state_index(o) >= 0) downs_last(o);
+        if (!readable(o) || state_index(o) < 0 || !(n[k] = downs_last(o, own[k]))) continue;
+        obj[k++] = o;
     }
     o_0042b130();
+    for (int i = 0; i < k && !rt_unwinding; i++)
+        for (int r = 0; r < n[i]; r++) wr32(g_mem, row_at(obj[i], r), own[i][r]);
 }

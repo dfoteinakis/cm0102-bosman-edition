@@ -23,7 +23,7 @@ def ref(text, index):
     m = rows.REF.match(text)
     stage = {"*": "BRA_ALL", "@": "BRA_FIELD"}.get(m.group(1), None) or str(index[m.group(1)])
     if m.group(2):
-        what = ("BRA_WIN" if m.group(2) == "w" else "BRA_LOSE", int(m.group(3)) - 1, 0)
+        what = ("BRA_WIN" if m.group(2) == "w" else "BRA_LOSE", int(m.group(3)), 0)
     elif m.group(4):
         what = ("BRA_GROUP", ord(m.group(4)) - 97, int(m.group(5)))
     elif m.group(6):
@@ -48,6 +48,11 @@ def not_played(row, stages):
         refs = rows.expand(s["from"]) if s["from"] != "all" else []
         if s["carry"] != "-" or s["bonus"] != "-":
             return f"{s['stage']}: carry and bonus points"
+        before = [t["stage"] for t in stages if t["kind"] == "ties"]
+        if any(x in before for x in s["rank"].split("+")):
+            return f"{s['stage']}: rank counts knockout matches"
+        if "*" in s["when"] and ties_before:
+            return f"{s['stage']}: '*' counts knockout matches"
         overall = any(x.startswith("*") for x in refs) or s["kind"] == "ties" and (
             s["rank"] in ("*", "-") and (s["pair"] == "best" or s["home"] == "better" or "better" in s["level"]))
         if overall and ties_before:

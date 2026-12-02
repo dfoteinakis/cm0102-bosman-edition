@@ -25,7 +25,7 @@ enum {
     BRA_GROUP,              /* A.b2: a = the group (0 up), b = the place in it */
     BRA_RANKED,             /* A.r2.1: a = the place in the groups, b = the how-many-th best of them */
     BRA_LAST,               /* A.last2, *.last2: a from the end */
-    BRA_WIN, BRA_LOSE,      /* S.w1, S.l1: a = the tie */
+    BRA_WIN, BRA_LOSE,      /* S.w1, S.l1: a = the tie (1 up) */
     BRA_NEXT                /* *.next: the best of all matches that the list does not hold yet */
 };
 typedef struct {
