@@ -17,9 +17,11 @@
 #define BRA_ROUND_SF 0x82
 #define BRA_ROUND_FINAL 0x96
 
-#define BRA_TIE_CLUBS_MAX 32
+#define BRA_LEVEL_FLAGS 0x100       /* 0x100 | flags: the match flags of the second leg (1 penalties, 4 no away goals) */
 
-/* A round of ties (2 to 32 clubs, an even count): club[2i] is at home in the first leg to club[2i + 1]. The draw on day
+#define BRA_TIE_CLUBS_MAX 64
+
+/* A round of ties (2 to 64 clubs, an even count): club[2i] is at home in the first leg to club[2i + 1]. The draw on day
  * draw_in and the first legs on day match_in from today, the second legs leg_days later. The stage sits at index of the
  * league's array (the caller makes the room) and +0x30 counts it. Returns the stage, or 0. */
 uint32_t season_bra_ties(uint32_t league, int index, const uint32_t *club, int n, int round_id, int level, int draw_in,

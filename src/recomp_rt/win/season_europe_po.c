@@ -542,7 +542,7 @@ static int in_seeding;
  * the table gives them. this+0x439 of Uefa_Seeding is the year of its last run, written at 0x9036cb before the collect
  * 0x904040 at 0x9036e5: so a call from the seeding's own collect (season_playoffs_final_places for a waiting entry)
  * is not "already". */
-static int seeded_already(uint32_t obj)
+int season_europe_po_seeded_already(uint32_t obj)
 {
     uint32_t self = rd32(g_mem, SEEDING);
     int year = (int16_t)rd16(g_mem, GAME_DATE + 2);
@@ -550,7 +550,7 @@ static int seeded_already(uint32_t obj)
            (int16_t)rd16(g_mem, obj + COMP_YEAR) < year;
 }
 
-int season_europe_po_seeded(uint32_t obj) { return seeded_already(obj); }
+int season_europe_po_seeded(uint32_t obj) { return season_europe_po_seeded_already(obj); }
 
 void season_europe_po_remember(uint32_t club, uint32_t league, int year, const char *file)
 {
@@ -625,7 +625,7 @@ void season_europe_po_final_places(uint32_t obj)
 {
     SeasonEuropeForm f;
     int season;
-    if (!live(obj, &f, &season) || seeded_already(obj)) return;
+    if (!live(obj, &f, &season) || season_europe_po_seeded_already(obj)) return;
     if (f.prizes) {
         prize_places(obj, &f, season);
         return;
