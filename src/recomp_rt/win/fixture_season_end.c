@@ -82,6 +82,7 @@
 #include "season_names.h"
 #include "fixture_season_end.h"
 #include "duty_log.h"
+#include "season_ned_playoff.h"
 #include "season_sizes_arg.h"
 
 #include <stdio.h>
@@ -238,7 +239,11 @@ static int next_round_day(uint32_t rec, uint32_t fix, int *y, int *d)
  * so a stage counts only with the league's record (+4) and year (+0x40), as bracket_of in season_ned_playoff.c.
  * Returns 2 for such a stage. */
     uint32_t stages = rd32(g_mem, obj + 0x0cu);
-    int count = (int32_t)rd32(g_mem, obj + 0x2cu);
+    int count = (int32_t)rd32(g_mem, obj + 0x2cu), slots = season_ned_playoff_slots(obj);
+    /* Item 307: the Eerste Divisie with six periods (2005/06 to 2007/08 and others) has +0x2c 6 and its brackets in the
+     * slots 6 and 7, so a clash move took the second leg of FC Omniworld v Haarlem from day 139 to day 143 of 2006, after
+     * the draw of round 1 on day 141 (run-logs/0.7.4-s03b/d4/stderr.txt). */
+    if (count < slots) count = slots;
     if (!readable(stages) || count < 1 || count > 16) return 0;
     for (int i = 0; i < count; i++) {
         uint32_t st = rd32(g_mem, stages + 4u * (uint32_t)i);
