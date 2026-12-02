@@ -547,6 +547,7 @@ uint32_t rt_jap_emp_place(uint32_t original, uint32_t mult, uint32_t add);
 /* Russia and Turkey at their real counts (0.7.2 league sizes, slice 12, win/season_sizes_rus.c,
  * tools/recomp/sizes_rus_tur.py): 18 in the base game. */
 uint32_t rt_rus_first_take(uint32_t obj);
+uint32_t rt_rus_prm_days_bytes(void);     /* 0.7.4: the match days of RusPrm::create_schedule: 31, in every game */
 /* J1 halves of the row's count (0.7.2 league sizes, slice 14, D8; win/season_sizes_asia.c, tools/recomp/sizes_asia.py):
  * the first round of the second half and the matches of a club in a half; the original in the base game. */
 uint32_t rt_jap_half_rounds(uint32_t league, uint32_t original);
@@ -685,6 +686,8 @@ void rt_intl_cup_asian_pick(uint32_t self, uint32_t list, uint32_t count, uint32
  * new stage array after the step of start_new_season. Each gives the original's value for an edition of 12
  * teams and in the base game. */
 uint32_t rt_intl_copa_ko(uint32_t self, uint32_t original);
+uint32_t rt_intl_copa_ko_ctor(uint32_t self, uint32_t original);
+uint32_t rt_intl_copa_size(uint32_t self);
 uint32_t rt_intl_copa_groups(uint32_t self, uint32_t original);
 uint32_t rt_intl_copa_group_size(uint32_t self, uint32_t group);
 void rt_intl_copa_stages(uint32_t self);

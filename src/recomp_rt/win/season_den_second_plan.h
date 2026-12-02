@@ -13,12 +13,14 @@
  * - 2018/19, 2019/20: 2 groups of 12, two meetings (22 matches), then the top 6 and the bottom 6 of each in new groups
  *   of 12. The tables of 2018/19 show 33 matches and all the points, so each club meets the 11 others once more (that
  *   the 11 matches are one round robin is an inference). 2019/20 stopped after 17 matches and played 6 more: the planned
- *   form plays (L22), with the planned places (row den-swe-112).
+ *   form plays (L22), with the real end: 1 up, and "the number of relegation spots were reduced to two" (the page; row
+ *   den-swe-112).
  * - The ties have two legs. The group at home first is that of the season's page; 2005/06 has no source and takes the
  *   side of 2006/07. Away goals counted (Hvidovre v FC Fyn 1-1 in 2007, Nordvest v Blokhus 2-2 in 2011).
  * - 2010/11 and 2011/12: the two winners play for one place in the 1st Division.
  * - 2012/13: en.wikipedia.org says that the tie of the two 14ths decided a place that a bankruptcy opened; da.wikipedia.org
- *   gives the tie of the third lowest clubs as the rule of the season. The rule plays. 2009/10: the loser's relegation
+ *   gives the tie of the third lowest clubs. danskfodbold.com (season 2013) calls it extraordinary too. It was played, so
+ *   the game plays it. 2009/10: the loser's relegation
  *   was cancelled later for a bankruptcy. The rule plays. */
 #ifndef RECOMP_SEASON_DEN_SECOND_PLAN_H
 #define RECOMP_SEASON_DEN_SECOND_PLAN_H

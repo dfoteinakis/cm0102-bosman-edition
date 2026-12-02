@@ -29,16 +29,17 @@ static void editions(void)
         const SeasonChainRow *r = season_chain_row(e->file, e->start);
         const SeasonChain *c = season_chain(e->file, e->start);
         char name[64];
-        int n = 0, gold = !strcmp(e->file, NATQ_GOLD);
+        int n = 0, gold = 0;
+        while (gold < NATQ_COMPS - 1 && strcmp(e->file, season_nat_qual_file(gold))) gold++;
         CHECK(r && r->from == e->start && c, "%s %d has no row", e->file, e->start);
         if (!c) continue;
-        while (season_nat_qual_name(e->teams, n, name, sizeof name)) n++;
+        while (season_nat_qual_entrant(e, n, name, sizeof name)) n++;
         CHECK(n == season_chain_list(c) && n <= NATQ_MAX, "%s %d: %d teams, the chain takes %d", e->file, e->start, n, season_chain_list(c));
         for (int a = 0; a < n; a++)
             for (int b = 0; b < a; b++) {
                 char other[64];
-                season_nat_qual_name(e->teams, a, name, sizeof name), season_nat_qual_name(e->teams, b, other, sizeof other);
-                CHECK(strcmp(name, other), "%s %d: %s twice", e->file, e->start, name);
+                season_nat_qual_entrant(e, a, name, sizeof name), season_nat_qual_entrant(e, b, other, sizeof other);
+                CHECK(strcmp(name, other) || !strcmp(name, "-"), "%s %d: %s twice", e->file, e->start, name);
             }
         CHECK(season_nat_qual_edition(gold, e->finals) == e && season_nat_qual_start(gold, e->finals) == e->start, "%s %d", e->file, e->finals);
         long last = season_chain_abs(&c->step[c->phases - 1][0].day[c->step[c->phases - 1][0].days - 1], e->start);
@@ -111,9 +112,65 @@ static void pairs(void)
     for (int t = 0; t < 7; t++) CHECK(out[2 * t] == 13 - t && out[2 * t + 1] == t, "Z tie %d: %d v %d", t, out[2 * t], out[2 * t + 1]);
 }
 
+/* Slice 29c (C36): the real groups fill the chain's groups, and the real finalists are the places of the finals. */
+static void real_groups(void)
+{
+    static const struct { int comp, finals, want; } places[] = {
+        {NATQ_C_ACN, 2004, 16}, {NATQ_C_ACN, 2008, 16}, {NATQ_C_ACN, 2012, 16}, {NATQ_C_ACN, 2015, 16}, {NATQ_C_ACN, 2017, 16},
+        {NATQ_C_ACN, 2013, 16}, {NATQ_C_ACN, 2019, 24}, {NATQ_C_ACN, 2021, 24}, {NATQ_C_ACN, 2023, 24}, {NATQ_C_ACN, 2026, 24}, {NATQ_C_ACN, 2027, 24},
+        {NATQ_C_ASIAN, 2004, 16}, {NATQ_C_ASIAN, 2007, 16}, {NATQ_C_ASIAN, 2011, 16}, {NATQ_C_ASIAN, 2015, 16},
+        {NATQ_C_ASIAN, 2019, 24}, {NATQ_C_ASIAN, 2023, 24}, {NATQ_C_ASIAN, 2027, 24},
+    };
+    int rows = 0;
+    for (int i = 0; i < season_nat_qual_edition_count; i++)
+        rows += !strcmp(season_nat_qual_editions[i].file, NATQ_ACN) || !strcmp(season_nat_qual_editions[i].file, NATQ_ASIAN);
+    CHECK(rows == (int)(sizeof places / sizeof places[0]), "%d rows", rows);
+    for (size_t i = 0; i < sizeof places / sizeof places[0]; i++) {
+        const NatQualEdition *e = season_nat_qual_edition(places[i].comp, places[i].finals);
+        const SeasonChain *c = e ? season_chain(e->file, e->start) : NULL;
+        char name[64], other[64];
+        int n = 0, before = 0;
+        CHECK(c, "%d %d", places[i].comp, places[i].finals);
+        if (!c) continue;
+        while (season_nat_qual_real(e, n, name, sizeof name)) n++;
+        CHECK(n == places[i].want, "%s %d: %d real finalists of %d", e->file, e->finals, n, places[i].want);
+        for (int a = 0; a < n; a++)
+            for (int b = 0; b < a; b++) {
+                season_nat_qual_real(e, a, name, sizeof name), season_nat_qual_real(e, b, other, sizeof other);
+                CHECK(strcmp(name, other), "%s %d: %s twice in the finals", e->file, e->finals, name);
+            }
+        for (int k = 0; e->groups && k < c->steps[c->phases - 1]; k++) {
+            const ChainStep *s = &c->step[c->phases - 1][k];
+            int size[CHAIN_SIZES] = {0}, clubs = season_chain_step_clubs(s, 0);
+            CHECK(s->kind == 'G' && s->rule == 'F', "%s %d", e->file, e->finals);
+            for (int j = 0; j < clubs; j++) {
+                int g = season_nat_qual_group(e, before, s->all, j);
+                CHECK(g >= 0 && g < s->all, "%s %d: club %d has no group", e->file, e->finals, j);
+                if (g >= 0) size[g]++;
+            }
+            CHECK(season_nat_qual_group(e, before, s->all, clubs) < 0, "%s %d: too many", e->file, e->finals);
+            for (int g = 0; g < s->all; g++)
+                CHECK(size[g] == (s->size_count ? s->sizes[g] : s->size), "%s %d group %d: %d", e->file, e->finals, before + g + 1, size[g]);
+            before += s->all;
+        }
+    }
+    /* The winner of tie n goes to the group of its star: 2021 (W: "positions A4, B4, C4 and D4"), 2015 (W: Lesotho to C). */
+    const NatQualEdition *e = season_nat_qual_edition(NATQ_C_ACN, 2021);
+    for (int t = 0; t < 4; t++) CHECK(season_nat_qual_group(e, 0, 12, t) == t, "2021 tie %d", t);
+    static const int to2015[7] = {2, 4, 0, 6, 3, 1, 5};
+    e = season_nat_qual_edition(NATQ_C_ACN, 2015);
+    for (int t = 0; t < 7; t++) CHECK(season_nat_qual_group(e, 0, 7, t) == to2015[t], "2015 tie %d", t);
+    e = season_nat_qual_edition(NATQ_C_ACN, 2012);
+    CHECK(season_nat_qual_places(e, 10) == 2 && season_nat_qual_places(e, 0) == 1, "the runner-up of group K");
+    CHECK(season_nat_qual_joint(NATQ_C_ACN, 2006) && season_nat_qual_joint(NATQ_C_ACN, 2010) && !season_nat_qual_edition(NATQ_C_ACN, 2006) &&
+          !season_nat_qual_edition(NATQ_C_ACN, 2010) && !season_nat_qual_joint(NATQ_C_ASIAN, 2010), "the joint editions");
+    CHECK(season_nat_qual_next(NATQ_C_ACN, 2010, always) == 2013 && season_nat_qual_next(NATQ_C_ACN, 2006, always) == 2012, "next");
+}
+
 int main(void)
 {
     editions();
+    real_groups();
     brackets();
     pots();
     pairs();

@@ -833,6 +833,40 @@ static int club_count(const ClubCup *k, int year)
     return n < 2 ? 2 : n > MAX_CLUBS ? MAX_CLUBS : n;
 }
 
+/* The places of the Copa Libertadores, its qualifying and the Sudamericana for tests/seasons/conmebol_places_check.py, only
+ * with RECOMP_RULES_REPORT (season_shape_on): the place's nation ("any": a place of no nation, "none": a club that a net
+ * took), the club and its nation. */
+static void place_log(const char *cup, int year, uint32_t nation, const char *other, uint32_t club)
+{
+    if (!season_shape_on()) return;
+    uint32_t of = club_nation(club);
+    fprintf(stderr, "recomp: conmebol place: %s %d [%.50s] %.50s [%.50s]\n", cup, year, nation ? win_str(nation + 4) : other,
+            club ? win_str(club + 4) : "empty", of ? win_str(of + 4) : "-");
+}
+
+/* The nation record of a nation id. */
+static uint32_t nation_by_id(uint32_t id)
+{
+    uint32_t base = rd32(g_mem, NATIONS_BASE);
+    return base && (int32_t)id >= 0 ? base + id * 0x122u : 0;
+}
+
+/* The places of a chain's list that its nations give. */
+static void list_log(const ClubCup *k, int year, const uint32_t *out, int n)
+{
+    const SeasonChain *c = season_chain(k->def->file, season_rule_year(year));
+    if (!c || (k != &cups[0] && k != LIBER_QUAL)) return;
+    for (int ph = 0; ph < c->phases; ph++)
+        for (int q = 0; q < c->steps[ph]; q++) {
+            int at = season_chain_list_at(c, ph, q);
+            for (int i = 0; i < c->step[ph][q].srcs; i++) {
+                const ChainSrc *x = &c->step[ph][q].src[i];
+                for (int j = 0; x->kind == 'n' && j < x->count && at < n; j++, at++)
+                    place_log(k->def->file, year, season_chain_nation(x->nation), x->nation, out[at]);
+            }
+        }
+}
+
 /* Fills the object's club list: a new list of n clubs at a new pick, the same n at a repick. */
 static int fill_clubs(const ClubCup *k, uint32_t obj, int again)
 {
@@ -870,6 +904,7 @@ static int fill_clubs(const ClubCup *k, uint32_t obj, int again)
         wr16(g_mem, obj + CLUB_COUNT_AT, (uint16_t)n);
         wr32(g_mem, obj + CLUB_LIST_AT, list);
     }
+    list_log(k, year, out, n);
     fprintf(stderr, "recomp: club cup %s %d: %s %d clubs\n", k->def->file, year, again ? "picked again" : "picked", n);
     return 1;
 }
@@ -1382,7 +1417,7 @@ static int liber_pre(int y)
  * nation in the database come before a club of another nation. */
 static uint32_t unmarked_club(uint32_t nation_id, uint32_t id)
 {
-    uint32_t base = rd32(g_mem, NATIONS_BASE), nation = base && (int32_t)nation_id >= 0 ? base + nation_id * 0x122u : 0;
+    uint32_t nation = nation_by_id(nation_id);
     uint32_t skip[4 * CHAIN_CLUBS];
     int n = 0;
     while (nation && n < 4 * CHAIN_CLUBS) {
@@ -1415,6 +1450,45 @@ static int mark_next(uint32_t seeding, uint32_t list, uint32_t count, uint32_t n
 /* After the original: exactly 32 places less the places of the qualifying, then the clubs of the qualifying. A nation
  * with too few clubs leaves free places (0x4c6730 gives 0): the next clubs of the other nations take them, in row
  * order. */
+/* The marked clubs of a nation, without the holders (their places are no nation's). */
+static int marked_of(uint32_t id, uint32_t nation_id, const uint32_t *holders, int hn)
+{
+    uint32_t clubs = rd32(g_mem, CLUBS), nation = nation_by_id(nation_id);
+    int32_t count = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT);
+    int n = 0;
+    for (int32_t i = 0; clubs && i < count; i++) {
+        uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
+        if (rd32(g_mem, c + CLUB_CONTINENTAL) == id && club_nation(c) == nation && !listed(holders, hn, c)) n++;
+    }
+    return n;
+}
+
+/* The log of the Libertadores places after the seeding: the clubs of the nations' places, then the clubs of the top-up,
+ * each for the next place that its nation did not fill. */
+static void liber_log(uint32_t seeding, int y, uint32_t id, const uint32_t *before, int bn, const int *open)
+{
+    uint32_t clubs = rd32(g_mem, CLUBS);
+    int32_t count = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT);
+    int left[11], i = 0;
+    memcpy(left, open, sizeof left);
+    for (int32_t k = 0; season_shape_on() && clubs && k < count; k++) {
+        uint32_t c = clubs + (uint32_t)k * CLUB_ROW;
+        if (rd32(g_mem, c + CLUB_CONTINENTAL) != id) continue;
+        if (listed(before, bn, c)) {
+            place_log("libertadores", y, club_nation(c), "any", c);
+            continue;
+        }
+        uint32_t own = club_nation(c);
+        int at = -1;
+        for (int q = 0; q < 11; q++)                            /* a place of its own nation first */
+            if (left[q] > 0 && nation_by_id(rd32(g_mem, seeding + 10u * (uint32_t)q)) == own) at = q;
+        for (; at < 0 && i < 11; i++)
+            if (left[i] > 0) { at = i; break; }
+        if (at >= 0) left[at]--;
+        place_log("libertadores", y, at >= 0 ? nation_by_id(rd32(g_mem, seeding + 10u * (uint32_t)at)) : 0, "any", c);
+    }
+}
+
 static void top_up(uint32_t seeding, uint32_t list, uint32_t count, uint32_t id, int want)
 {
     int n = marked_count(id), rows = (int8_t)g_mem[seeding + SEEDING_ROWS];
@@ -1451,6 +1525,15 @@ static void libertadores_top_up(uint32_t seeding, uint32_t list, uint32_t count,
             g_mem[club + CLUB_ROUND] = 2;
         }
     }
+    uint32_t before[2 * LIBERTADORES_CLUBS], holders[2] = {history_club(record_of_key(KEY_LIBERTADORES), 0, 9999, 0),
+                                                           history_club(season_comps_record(cups[0].def->record), y - 1, y - 1, 0)};
+    int bn = 0, open[11] = {0}, hn = qual && season_rule_year(y) >= 2017 ? 2 : 1;
+    for (int32_t i = 0, total = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT); season_shape_on() && i < total; i++) {
+        uint32_t c = rd32(g_mem, CLUBS) + (uint32_t)i * CLUB_ROW;
+        if (bn < 2 * LIBERTADORES_CLUBS && rd32(g_mem, c + CLUB_CONTINENTAL) == id) before[bn++] = c;
+    }
+    for (int i = 0; season_shape_on() && i < rows && i < 11; i++)
+        open[i] = g_mem[seeding + 10u * (uint32_t)i + 8] - marked_of(id, rd32(g_mem, seeding + 10u * (uint32_t)i), holders, hn);
     top_up(seeding, list, count, id, LIBERTADORES_CLUBS - given);
     if (rt_unwinding) return;
     /* Never more than 32 in all (collect_entrants takes the first 32 of the club table): the weakest go. */
@@ -1476,10 +1559,20 @@ static void libertadores_top_up(uint32_t seeding, uint32_t list, uint32_t count,
             int n = season_rule_year(y) < 2017 ? 1 + (nation == held) : is_key(nation, KEY_MEXICO) ? 0 : is_key(nation, KEY_ARGENTINA) ? 1 : 2;
             mark_next(seeding, list, count, nation, n, qid);
             if (rt_unwinding) return;
+            for (int m = marked_of(qid, nation, NULL, 0); season_shape_on() && m < n; m++)
+                place_log(LIBER_QUAL->def->file, y, nation_by_id(nation), "any", 0);
+        }
+        if (season_shape_on()) {
+            uint32_t clubs = rd32(g_mem, CLUBS);
+            for (int32_t i = 0, total = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT); rec && clubs && i < total; i++) {
+                uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
+                if (rd32(g_mem, c + CLUB_CONTINENTAL) == qid) place_log(LIBER_QUAL->def->file, y, club_nation(c), "any", c);
+            }
         }
         if (rt_unwinding) return;
         fprintf(stderr, "recomp: libertadores qualifying %d: %d clubs marked for %d places\n", y, marked_count(qid), given);
     }
+    liber_log(seeding, y, id, before, bn, open);
     fprintf(stderr, "recomp: libertadores places: %d clubs\n", marked_count(id));
 }
 
@@ -2027,6 +2120,7 @@ RT_WRAP(004c3f40, liber_entrants)
             uint32_t club = free_top_club(NULL, 0);
             if (!club) break;
             wr32(g_mem, club + CLUB_CONTINENTAL, id), n++;
+            place_log("libertadores", game_year(), 0, "none", club);
         }
     }
     o_004c3f40();

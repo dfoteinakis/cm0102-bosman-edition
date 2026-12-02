@@ -121,3 +121,5 @@ Sources: the pages of the final stages of 2009 to 2027 and of the second stage o
 | 2023 on | group winners against the winners of the play-offs (seeds 9 to 24 kept), places drawn | group winner |
 
 From the quarter-finals: A v H, B v G, C v F, D v E, then S1 v S4 and S2 v S3, with the higher seed at home in the second leg (the one-match final: the home side by name only). 2010 to 2015: two semi-finalists of one association meet (the pages of 2010 to 2015; 2016 ended the rule). The seed of a club is read again from the stages (`seed_of`), so a save needs no new field.
+
+Audit J, S1: the Japanese places of the AFC Champions League Elite 2026/27 were the first three of J1 2025 and the winner of the transition season (page of the edition, note JPN); the J1 page gives the two finalists places. The game takes the nation by the last final places, which are those of the transition season, so the J1 2025 order is gone. Open: no code keeps it.

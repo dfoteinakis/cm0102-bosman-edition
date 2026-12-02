@@ -24,6 +24,7 @@
 #include "season_intl.h"
 #include "season_rules.h"
 #include "season_wc48.h"
+#include "season_nat_qual.h"               /* 0.7.4 slice 29c */
 #include "season_nl.h"                     /* slice 28: the Gold Cup */
 
 #include <stdio.h>
@@ -1539,8 +1540,18 @@ RT_WRAP(005e12d0, copa_stages)
     stage_builder(INTL_COPA, o_005e12d0, 1);
     if (!rt_unwinding) season_gold_cup_draw_day(self);     /* 0.7.4 slice 28c: after the Gold Cup's qualifying */
 }
-RT_WRAP(00401ab0, acn_stages) { stage_builder(INTL_ACN, o_00401ab0, 1); }
-RT_WRAP(0040f4c0, asian_stages) { stage_builder(INTL_ASIAN, o_0040f4c0, 1); }
+RT_WRAP(00401ab0, acn_stages)
+{
+    uint32_t self = cpu.ecx;
+    stage_builder(INTL_ACN, o_00401ab0, 1);
+    if (!rt_unwinding) season_nat_qual_draw_day(self, NATQ_C_ACN);      /* 0.7.4 slice 29c (C36) */
+}
+RT_WRAP(0040f4c0, asian_stages)
+{
+    uint32_t self = cpu.ecx;
+    stage_builder(INTL_ASIAN, o_0040f4c0, 1);
+    if (!rt_unwinding) season_nat_qual_draw_day(self, NATQ_C_ASIAN);
+}
 /* The OFC Nations Cup's edition of one group (2008) takes its stage count and draw date before the late draw. */
 static void ofc_stages_body(void)
 {

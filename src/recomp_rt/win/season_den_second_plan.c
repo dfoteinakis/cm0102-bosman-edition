@@ -23,7 +23,7 @@ int season_den2_plan(int season, Den2Plan *p)
         {2015, 2015, {3, 8, DEN2_CARRY_MUTUAL, 4, 3, 2, 0, 0, 0, 0}},
         {2016, 2017, {3, 8, DEN2_CARRY_MUTUAL, 4, 2, 4, 0, 0, 0, 0}},
         {2018, 2018, {2, 12, DEN2_CARRY_ALL, 6, 2, 4, 0, 0, 0, 0}},
-        {2019, 2019, {2, 12, DEN2_CARRY_ALL, 6, 1, 5, 0, 0, 0, 0}},
+        {2019, 2019, {2, 12, DEN2_CARRY_ALL, 6, 1, 2, 0, 0, 0, 0}},
         {2020, 2020, {2, 14, DEN2_NO_STAGE, 0, 1, 8, 0, 0, 0, 0}},
     };
     for (unsigned i = 0; i < sizeof rows / sizeof rows[0]; i++)

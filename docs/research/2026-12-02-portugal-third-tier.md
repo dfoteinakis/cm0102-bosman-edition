@@ -98,3 +98,7 @@ Four of these clubs are in the club.dat as a record with no nation, no squad and
 Clubs that slice 12c called missing and the database holds under another name: RSC Queluz (2005/06) and Real SC (2008/09, 2010/11) are "Real Sport Club Massamá" (en.wikipedia.org: RSC Queluz redirects to Real S.C., of Queluz). Atlético SC (2011/12), Atl. Reguengos (2014/15) and Atlético de Reguengos (2015/16) are "Atlético Sport Clube" (pt.wikipedia.org: Reguengos de Monsaraz; the record's short name is "Atl. Reguengos"). Oliveirense in Série C of 2016/17 is União Desportiva Oliveirense (the page's link), not a second AD Oliveirense. CD Santo António (2003/04), Mirandês (2018/19) and Estrela da Amadora (2020/21) matched a club of another nation, or of none, in the old check. The lists of 2004/05 (59 clubs) and 2006/07 (56) are from en.wikipedia.org, 2004–05 Segunda Divisão B and 2006–07 Segunda Divisão (read 2 December 2026).
 
 Expected file `changing-2020-...-spain-portugal.tsv`: not regenerated, not proved. The lines of por_second_b 2020 that the new sizes change wait for a run with `--update-expected`.
+
+2026/27: the saved page en.wikipedia.org "2026-27 Liga 3" names 20 clubs (2 from Liga Portugal 2, 4 up) and points to the format of 2023/24. It gives no bonus rule (audit J, S12).
+
+Audit J, S13: the start of 2010/11 is September 2010 ODB; June 2010 holds the same 40 of 48.

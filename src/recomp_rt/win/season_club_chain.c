@@ -70,7 +70,7 @@ static int source(const char **p, ChainStep *s, int phase)
     if (**p >= '0' && **p <= '9') x->phase = (int8_t)number(p);
     if (**p == '.') {
         (*p)++;
-        if (x->kind == 'w') x->tie = (int8_t)number(p);
+        if (x->kind == 'w' || x->kind == 'l') x->tie = (int8_t)number(p);
         else x->place = (int8_t)number(p);
     }
     if (**p == 'x') (*p)++, x->count = (int16_t)number(p);
@@ -113,7 +113,7 @@ static int read_step(const char **p, ChainStep *s, int phase)
             s->no_away = 1, q += 3;
         } else if (!strncmp(q, "sz", 2)) {
             for (q += 2; *q >= '0' && *q <= '9';) {
-                if (s->size_count >= 12) return 0;
+                if (s->size_count >= CHAIN_SIZES) return 0;
                 s->sizes[s->size_count++] = (int8_t)number(&q);
                 if (*q == ',') q++;
             }
@@ -127,7 +127,7 @@ static int read_step(const char **p, ChainStep *s, int phase)
             q++, s->meetings = (int8_t)number(&q);
         } else if (*q == 'h' || *q == 'T') {
             s->rule = *q++, s->record = (int8_t)number(&q);
-        } else if (is(*q, "bBdNnsxtSDPURcYZVve")) {
+        } else if (is(*q, "bBdNnsxtSDPURcYZFVve")) {
             s->rule = *q++;
         } else {
             return 0;
@@ -298,6 +298,7 @@ void season_chain_form(const SeasonChain *c, char *out, size_t n)
                 if (s->src[i].kind == 'A' && s->src[i].place)
                     ADD("A%d/%d", s->src[i].place - 1, s->src[i].count - s->src[i].place + 1);
                 else if (is(s->src[i].kind, "HXQA")) ADD("%c%d", s->src[i].kind, s->src[i].count);
+                else if (s->src[i].kind == 'l' && s->src[i].tie >= 0) ADD("l%d.%d", s->src[i].phase, s->src[i].tie);
                 else if (s->src[i].kind == 'l') ADD("l");
                 else if (is(s->src[i].kind, "gt")) ADD("%c%d", s->src[i].kind, s->src[i].place);
                 else if (s->src[i].kind == 'n') ADD("%s%d", s->src[i].nation, s->src[i].count);

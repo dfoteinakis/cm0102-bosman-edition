@@ -23,6 +23,7 @@
  *   five clubs with byes) change places by reputation: places 1, 5, 4, 2 and 3 (season_chain_seat);
  *   Y (slice 28c) as R, and every tie keeps its place: the first half in order are the pre-seeded teams of ties 0, 1, ...;
  *   Z as d, the clubs in the order of reputation first;
+ *   F (slice 29c, groups) the real groups: of the edition's table (season_nat_qual_seat), else the sources in order;
  *   pen: penalties with no extra time; nag: no away goals (slice 28);
  *   slice i1: T2 the first source against the last, the second against the last but one, and the club with the higher
  *   seed of phase 2 is at home in the second leg or in the one match (a fixed bracket); V v e the bracket of 16 seeds
@@ -31,7 +32,7 @@
  *   ties are drawn; res the groups (and the winners of a phase) come in the order of their results; own two clubs of
  *   one nation in the semi-finals meet;
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the
- *   phase before, <w1 of phase 1, <w1.3 of its tie 3, <g1.2 the second places of phase 1, <l the losers of the phase before, <b1.2x3 the best 3 second
+ *   phase before, <w1 of phase 1, <w1.3 of its tie 3 (<l0.2 the loser of tie 2 of phase 0), <g1.2 the second places of phase 1, <l the losers of the phase before, <b1.2x3 the best 3 second
  *   places of each zone, <t1.8 the first 8 of each table, <X8 the third places of the Copa Libertadores groups, <Q4
  *   the losers of its last qualifying stage, <A2/1 the qualifying losers of the AFC Champions League, 2 in the West and
  *   1 in the East. A step with zones takes new clubs for the places that its sources leave open; its nations are those
@@ -48,7 +49,8 @@
 #define CHAIN_DAYS 10
 #define CHAIN_STAGES 40
 #define CHAIN_FORM_MAX 400              /* the form piece of the format-row check holds two */
-#define CHAIN_ROWS 160                  /* at least season_chain_row_count (ctest season_club_chain) */
+#define CHAIN_ROWS 200                  /* at least season_chain_row_count (ctest season_club_chain) */
+#define CHAIN_SIZES 16                  /* the groups of one step */
 #define CHAIN_CLUBS 96                  /* the clubs of one step, and of a club list */
 
 typedef struct { int8_t day, month, year; } ChainDay;      /* month 1 to 12, year 0 to 2 after the edition's year */
@@ -63,12 +65,12 @@ typedef struct {
 typedef struct {
     char kind;                          /* K G L */
     char zone;                          /* 0 none, 'z' both with their own counts, 'W', 'E' */
-    char rule;                          /* 0 b d N n s x t S D P U B h R c Y Z T V v e */
+    char rule;                          /* 0 b d N n s x t S D P U B h R c Y Z F T V v e */
     int8_t neutral, meetings, pens, no_away, record;
     int8_t mix, res, own;
     int16_t west, east, all;            /* ties or groups (L: the columns of a zone in each) */
     int8_t size;                        /* clubs a group or column */
-    int8_t sizes[12], size_count;
+    int8_t sizes[CHAIN_SIZES], size_count;
     ChainDay day[CHAIN_DAYS], day_e[CHAIN_DAYS];
     int8_t days, days_e;
     ChainSrc src[CHAIN_SRC];

@@ -74,6 +74,8 @@
 #include <stdio.h>
 #include <string.h>
 
+int season_cup_engine_ita_c_schedule(void (*original)(void));     /* season_cup_engine.c */
+
 #define F_ENG_ROUNDS 0x00571980u        /* EngFirst::create_schedule, thiscall (stage, &rounds, &name, flag) */
 #define F_CUP_STAGE 0x00522e00u         /* Cup_Stage::Cup_Stage, thiscall, 15 arguments */
 #define F_SET_UP_ROUND 0x0051c800u      /* Cup::set_up_round, thiscall (round) */
@@ -319,7 +321,7 @@ RT_WRAP(0063cf90, ita_c_cup_schedule)
 {
     uint32_t self = cpu.ecx, count_at = rd32(g_mem, cpu.esp + 8);
     int stage = (int8_t)g_mem[cpu.esp + 4];
-    o_0063cf90();
+    if (season_cup_engine_ita_c_schedule(o_0063cf90)) return;      /* 0.7.4 slice 23: the Italian Cup of Serie C in the engine */
     if (rt_unwinding || stage < 15 || !on() || !readable(cpu.eax) || !readable(count_at) ||
         (int16_t)rd16(g_mem, count_at) != 5)
         return;
