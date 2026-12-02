@@ -47,6 +47,7 @@
 #include "season_sizes.h"
 #include "season_split.h"
 #include "season_template.h"
+#include "season_calendar_move.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -139,6 +140,9 @@ int season_split_of(uint32_t obj, const char *file, int n, int meetings, SeasonS
     int season = season_sizes_row_season(obj, file);
     const SeasonLeagueRule *r = season < 0 ? NULL : season_league_row(file, season);
     if (!r || r->split_after <= 0 || r->split_after != meetings * (n - 1)) return 0;
+    /* 0.7.4 slice 6: the split of a transition row (calendar "transition") is the long season's of a calendar move
+     * (season_calendar_move.h); in any other state the edition plays the class's one table. */
+    if (!season_move_split_allowed(obj, file, r->calendar)) return 0;
     int sum = 0, most = 0;
     for (int k = 0; k < SEASON_LEAGUE_PARTS && r->split_size[k] > 0; k++) {
         int size = r->split_size[k], m = r->split_meetings[k];
