@@ -240,7 +240,13 @@ def parse_foreign(nation, season, text):
         # have none, so the screen shows no foreign player.
         return "ok", f("none", "none", "none", "none"), "", permit
     if nation == "Poland" and re.search(r"max \d non-eu players on the pitch", low):
-        return "gap", f(), "pitch", permit
+        # 2015/16 to 2018/19 (PZPN resolution XI/300 of 22 November 2013, ended by XI/200 of 7 December 2018 from
+        # 2019/20: insideworldfootball.com 27 November 2013 and 20 July 2015, lzpn.pl). As Turkey 2021/22: the game's
+        # record has no pitch slot, the match squad slot holds the number, so no more can play (the bench holds no
+        # more beyond them, which the real rule allows). squad_foreign none makes the limit a non-EU one
+        # (season_nation_squad_record). No limit at a signing (the resolution: any number registered).
+        n = int(re.search(r"max (\d) non-eu", low).group(1))
+        return "ok", f(n, "none", "none", "none"), "", permit
     if nation == "Germany":
         m = re.match(r"bundesliga and 2\. bundesliga: (?:no limit on eu/uefa players; )?up to (\d) non-european", low)
         if m:
@@ -406,13 +412,15 @@ def parse_turkey(season, low, permit):
 # The match squad limit of the Süper Lig where the research text gives no matchday number (issue 200). The values
 # are from the TFF statements; each source is given. The 2027/28 rule was not announced: the 2026/27 one stays.
 TURKEY_MATCHDAY = {
-    2025: ("none", "TFF statement of 18 April 2025 for 2025/26 (aspor.com.tr, 'TFF'den yabanci sayisi hakkinda "
-                   "aciklama'): at most 14 foreigners in the A list; it sets no limit in the matchday list or on "
-                   "the pitch"),
+    2025: ("none", "TFF, Super Lig player eligibility 2025/26 (full text, articles 1 to 4, fanatik.com.tr, 'TFF'den "
+                   "yabanci kurali aciklamasi! Iste yeni sezon duzenlemesi'): article 1, at most 14 foreigners in the A "
+                   "list; article 4 (the matchday list: at most 21 players of the A list and young players) sets no "
+                   "number of foreigners, and no article sets one on the pitch"),
     2026: ("none", "TFF statement of 21 May 2026 for 2026/27 (beinsports.com.tr, 'TFF yabanci kuralini resmen "
                    "acikladi'), unchanged on 30 June 2026 (dunya.com, 'TFF'den yabanci kurali karari: 10+4 "
                    "sisteminde degisiklik yok'): 10+4, at most 14 foreigners in the A list, at least 4 of the 14 "
-                   "born on or after 1 January 2003; it sets no limit in the matchday list or on the pitch"),
+                   "born on or after 1 January 2003 (the 2025 text announced 1 January 2004). The pages opened do not "
+                   "give the matchday list article of 2026/27; it is taken as in 2025/26 (inference)"),
 }
 
 
