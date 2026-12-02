@@ -526,8 +526,8 @@ RT_WRAP(00900460, tur_group_rules)
 }
 
 /* 0.7.4 slice 17, item X09: the notes of the format-row check (season_shape.h) where the class plays the season's real
- * kind, in a season game with changing rules on. The class's form is the real one of the rows whose format names a
- * promotion group (2001/02, 2005/06 to 2009/10): first-stage groups, a promotion group and classification groups, and a
+ * kind, in a season game with changing rules on. The class's form is the real one of the rows of five groups of 10 and
+ * a promotion group (2001/02, 2006/07, 2007/08): first-stage groups, a promotion group and classification groups, and a
  * knockout play-off of 8 for one more place, which TurSecondB::create_play_off_stage 0x901040 makes of the promotion
  * group's rows of status 1 (at most 8, 0x901095) and the first row of each of the five classification groups (slots 5
  * to 9, 0x901115..0x9011a4): a Cup_Stage of 8 (push 8 at 0x901202) in slot 10 (+0x28 at 0x90121e). Its +0xbf of 2 is the
@@ -545,7 +545,9 @@ static void note_shape(uint32_t self)
         if (strstr(f, "group winners promoted") && !strstr(f, "play-off")) season_shape_structure(self, s, "zones");
         return;
     }
-    if (!strstr(f, "promotion group")) return;
+    /* The class's five groups of 10: 2001/02, 2006/07, 2007/08. 2005/06 (51 clubs, a knockout of 16), 2008/09 (54 clubs)
+     * and 2009/10 (four groups) are other forms (item S11). */
+    if (!strstr(f, "promotion group") || !r->split_text || strncmp(r->split_text, "5 groups of 10", 14)) return;
     season_shape_structure(self, s, "groups");
     season_shape_ladder(self, s, 8);
 }

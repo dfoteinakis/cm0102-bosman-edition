@@ -1938,7 +1938,7 @@ rus-tur-6	2006	rus_prm	1	16	-	-	-	ok	-	calendar	2	0	-	0	0	-	30
 rus-tur-7	2007	rus_prm	1	16	-	-	-	ok	-	calendar	2	0	-	0	0	-	30
 rus-tur-8	2008	rus_prm	1	16	-	-	-	ok	-	calendar	2	0	-	0	0	-	30
 rus-tur-9	2009	rus_prm	1	16	-	-	-	ok	-	calendar	2	0	-	0	0	-	30
-rus-tur-10	2010	rus_prm	1	16	-	-	-	ok	after 30: 8+8, points kept	transition	2	0	-	0	0	2+2	30
+rus-tur-10	2010	rus_prm	1	16	-	13-14	-	ok	after 30: 8+8, points kept	transition	2	0	-	0	0	2+2	30
 rus-tur-11	2011	rus_prm	1	16	-	13-14	-	ok	after 30: 8+8, points kept	transition	2	0	-	0	0	2+2	-
 rus-tur-12	2012	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-13	2013	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
@@ -1947,7 +1947,7 @@ rus-tur-15	2015	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-16	2016	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-17	2017	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-18	2018	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
-rus-tur-19	2019	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
+rus-tur-19	2019	rus_prm	1	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-20	2020	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-21	2021	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-22	2022	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
@@ -1965,7 +1965,7 @@ rus-tur-33	2006	rus_first	2	22	-	-	-	ok	-	calendar	2	0	-	0	0	-	42
 rus-tur-34	2007	rus_first	2	22	-	-	-	ok	-	calendar	2	0	-	0	0	-	42
 rus-tur-35	2008	rus_first	2	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 rus-tur-36	2009	rus_first	2	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
-rus-tur-37	2010	rus_first	2	20	-	-	-	ok	after 38: 8+12, points kept	transition	2	0	-	0	0	2+1	38
+rus-tur-37	2010	rus_first	2	20	3-4	-	-	ok	after 38: 8+12, points kept	transition	2	0	-	0	0	2+1	38
 rus-tur-38	2011	rus_first	2	20	3-4	-	-	ok	after 38: 8+12, points kept	transition	2	0	-	0	0	2+1	-
 rus-tur-39	2012	rus_first	2	17	3-4	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-40	2013	rus_first	2	19	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
@@ -1974,7 +1974,7 @@ rus-tur-42	2015	rus_first	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-43	2016	rus_first	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-44	2017	rus_first	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-45	2018	rus_first	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
-rus-tur-46	2019	rus_first	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
+rus-tur-46	2019	rus_first	2	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-47	2020	rus_first	2	22	-	-	-	ok	-	split	2	0	-	0	0	-	42
 rus-tur-48	2021	rus_first	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-49	2022	rus_first	2	18	3-4	-	-	ok	-	split	2	0	-	0	0	-	34

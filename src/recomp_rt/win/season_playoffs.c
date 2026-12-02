@@ -1715,8 +1715,10 @@ uint32_t season_playoffs_tie_club(uint32_t lower, int edition, const uint32_t *c
 
 /* One round of the pair's ties (1 or 2) over two legs: EngFirst's semi-final round (two legs, extra time and penalties
  * in the second leg, fixed pairs, 0x572af3..0x572b20) with the final's id 150 (+0x07, 0x572b6e), so that each winner
- * gets result code 1. Tie i is the i-th lower club in table order, at home in the first leg, against the upper club i
- * places from the bottom of the play-off places: Russia's 3rd v 14th and 4th v 13th. */
+ * gets result code 1. Tie i is the i-th lower club in table order, list slot 2i, against the upper club i places from
+ * the bottom of the play-off places (slot 2i + 1): Russia's 3rd v 14th and 4th v 13th. The semi-final row has the fixed
+ * pairs bit (+0x0d 0x204, 0x572af3) and no home swap bits (+0x0b 0, 0x572aef), so the draw keeps the pairs and slot 2i
+ * is the home side of the first leg (RECOMP_PLAYOFF_LOG lists the ties of the stage at its results). */
 static void build_tie(uint32_t obj)
 {
     const char *file = season_change_file(obj);
@@ -1801,12 +1803,12 @@ static uint32_t tie_opponent(uint32_t obj, uint32_t club)
     uint32_t ties = rd32(g_mem, stage + 0xad), slots = rd32(g_mem, stage + 0xa7), rounds = rd32(g_mem, stage + 0xa3);
     if (!readable(ties) || !readable(slots) || !readable(rounds)) return 0;
     uint32_t block = rd32(g_mem, ties);
-    int n = (int16_t)rd16(g_mem, rounds + 0x1a);
+    int n = (int16_t)rd16(g_mem, rounds + 0x1a), sides = (int16_t)rd16(g_mem, rounds + 0x18);
     for (int t = 0; t < n && t < 2 && readable(block); t++) {
         uint32_t tie = block + 0x35u * (uint32_t)t;
         int16_t h = (int16_t)rd16(g_mem, tie), a = (int16_t)rd16(g_mem, tie + 2);
-        uint32_t hc = h >= 0 ? rd32(g_mem, slots + 6u * (uint32_t)h) : 0;
-        uint32_t ac = a >= 0 ? rd32(g_mem, slots + 6u * (uint32_t)a) : 0;
+        uint32_t hc = h >= 0 && h < sides ? rd32(g_mem, slots + 6u * (uint32_t)h) : 0;
+        uint32_t ac = a >= 0 && a < sides ? rd32(g_mem, slots + 6u * (uint32_t)a) : 0;
         if (hc == club) return ac;
         if (ac == club) return hc;
     }
@@ -2037,12 +2039,19 @@ static void cross_result(uint32_t obj)
     uint32_t club = rd32(g_mem, cpu.esp + 4), up = league_above(obj);
     int urow = up ? upper_row(up) : -1;
     /* Two ties (Russia): the upper club of the winner's own tie. */
-    if (up && tie_count(season_change_file(obj)) > 1) {
+    int k = tie_count(season_change_file(obj));
+    if (up && k > 1) {
         uint32_t other = readable(club) ? tie_opponent(obj, club) : 0;
         int n = (int16_t)rd16(g_mem, up + COMP_CLUBS);
         urow = -1;
         for (int i = 0; other && i < n && i < 64 && urow < 0; i++)
             if (row_club(up, i) == other) urow = i;
+        /* No tie read: the pair of build_tie, the i-th lower club against the upper row i from the bottom. */
+        uint32_t l[2] = {0, 0};
+        int urows[2] = {-1, -1};
+        if (urow < 0 && readable(club) && in_table(obj, club) && upper_rows(up, k, urows) && tie_clubs(obj, k, l) == k)
+            for (int i = 0; i < k; i++)
+                if (l[i] == club) urow = urows[k - 1 - i];
         if (urow < 0 && in_table(up, club)) {          /* the upper club won: it stays, nothing to mark */
             fprintf(stderr, "recomp: playoffs: cross\t%s\t%d\tfinal\t%.51s\t%s\n", season_change_file(obj),
                     (int16_t)rd16(g_mem, obj + COMP_YEAR), win_str(club + 4), season_change_file(up));
