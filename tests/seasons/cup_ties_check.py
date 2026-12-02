@@ -24,15 +24,12 @@ LAST = 2026             # the last season with a page
 UNCHECKED = {
     ("gre_cup", 2022): "the page's rounds do not add up (withdrawn clubs): open",
     ("hol_cup", 2003): "one winner of round 1 withdrew (41 ties, then 20): the engine has no withdrawal: open",
-    ("hol_cup", 2008): "the page was not read by round",
     ("hol_cup", 2016): "the page gives no preliminary rounds: the split of 103 is an inference, open",
     ("hol_cup", 2020): "the rounds of COVID-19 (byes of excluded amateur clubs) are not played: open",
     ("ita_cup", 2005): "audit A read the page (2005/06, 2006/07)",
     ("ita_cup", 2008): "not read by round in 0.7.4 slice 23",
     ("ita_cup", 2021): "not read by round in 0.7.4 slice 23",
     ("ita_cup", 2024): "not read by round in 0.7.4 slice 23",
-    ("jap_emp_cup", 2003): "the text of rules row aus-jap-kor-138",
-    ("jap_emp_cup", 2004): "the text of rules row aus-jap-kor-139",
     ("jap_emp_cup", 2025): "the text of rules row aus-jap-kor-160",
 }
 

@@ -984,7 +984,8 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
             game = " ".join(["groups"] + words[1:])
         want = t["shape"].split()
         want = " ".join(w for w in want if w.split(":")[0] not in OPTIONAL_PIECES or w.split(":")[0] in game)
-        ok = line is not None and make_format_table.same(want, game)
+        ok = line is not None and (make_format_table.same(want, game) or make_format_table.make_new_cup_forms.short_ok(
+            r["nation"], r["comp"], season, game, start))
         if t["status"] == "open":
             status = "open"
         elif ok:
@@ -1240,6 +1241,18 @@ def format_self_test():
             (p54, "table ladder:3 playout:1", "split:5+5 ladder:3", 2016, False)):
         if make_format_table.accepts(st, want, game, start) != ok:
             bad.append(f"accepts({st!r}, {want!r}, {game!r}, {start}) is not {ok}")
+    # Audit K of 0.7.4: a short field of a new cup. 2012: 173 clubs in the database, 49 of them in the round of 100.
+    short = ("cup rounds:12 form:49/K100l1P,K26l1P,K46l1P,49/K50l1P,K50l1P,K48l1P,K16l1P,K48l1P,K32l1P,K16l1P,K8l1P,"
+             "K4l1P,K2l1P")
+    for key, start, ok in ((short, 2012, True), (short, 2016, False),       # another database
+                           (short.replace("rounds:12", "rounds:13"), 2012, False),      # a round more than the counts play
+                           (short.replace("49/K100l1P", "30/K100l1P"), 2012, False),    # clubs of the database left out
+                           (short.replace("49/K100l1P", "K100l1P"), 2012, False),       # more clubs than the database
+                           (short.replace("49/K100l1P,K26l1P,K46l1P", "53/K100l1P,22/K26l1P,K46l1P"), 2012, False),
+                           (short.replace("K8l1P", "K8l2P"), 2012, False),
+                           (short.replace(",K2l1P", ""), 2012, False), (short + " title:8", 2012, False)):
+        if make_format_table.make_new_cup_forms.short_ok("Argentina", "cup", 2012, key, start) != ok:
+            bad.append(f"short_ok({key!r}, {start}) is not {ok}")
     for text in bad:
         print("FAIL  " + text)
     print("PASS" if not bad else f"FAILED: {len(bad)}")

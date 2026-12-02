@@ -35,6 +35,7 @@
 #include "season_club_editions.h"
 #include "season_comps.h"
 #include "season_uefa_days.h"
+#include "season_rules.h"
 #include "season_shape.h"
 
 #include <stdio.h>
@@ -87,6 +88,7 @@ static int is_acl(uint32_t obj) { return readable(obj) && !strcmp(season_change_
 
 static int chain_on(void)
 {
+    if (!season_rules_count()) return 0;                    /* no rules table: the original, as in 0.7.3 */
     return season_code_on() && (season_start_year() != SEASON_FIRST_YEAR || season_changing_rules());
 }
 

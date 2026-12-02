@@ -15,6 +15,7 @@
 #include "season_cups.h"
 #include "season_nat_qual.h"
 #include "season_ofc_champ.h"
+#include "season_rules.h"
 #include "season_shape.h"
 #include "season_uefa_days.h"
 #include "season_uefa_league.h"
@@ -107,6 +108,7 @@ int season_chain_on(void)
 {
     const char *v = getenv("RECOMP_CUPS");                  /* as season_game of season_cup_groups.c */
     if (v && !strcmp(v, "off")) return 0;
+    if (!season_rules_count()) return 0;                    /* no rules table: the original, as in 0.7.3 */
     return season_code_on() && (season_start_year() != SEASON_FIRST_YEAR || season_changing_rules());
 }
 
