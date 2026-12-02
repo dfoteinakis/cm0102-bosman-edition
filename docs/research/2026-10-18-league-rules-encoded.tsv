@@ -953,9 +953,9 @@ fra-156	2018	fra_second	2	20	3-5	18	-	ok	-	split	2	0	-	0	0	-	38
 fra-157	2018	fra_third	3	18	3	-	-	ok	-	split	2	0	-	0	0	-	34
 fra-158	2018	fra_cfa	4	64	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 fra-159	2018	fra_lower	5	168	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-fra-164	2019	fra_first	1	20	-	18	-	ok	-	split	2	0	-	0	0	-	38
-fra-165	2019	fra_second	2	20	3-5	18	-	ok	-	split	2	0	-	0	0	-	38
-fra-166	2019	fra_third	3	18	3	-	-	ok	-	split	2	0	-	0	0	-	34
+fra-164	2019	fra_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
+fra-165	2019	fra_second	2	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
+fra-166	2019	fra_third	3	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 fra-167	2019	fra_cfa	4	64	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 fra-168	2019	fra_lower	5	168	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 fra-173	2020	fra_first	1	20	-	18	-	ok	-	split	2	0	-	0	0	-	38
@@ -2136,10 +2136,10 @@ sco-138	2018	sco_prm	1	12	-	11	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1
 sco-139	2018	sco_first	2	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
 sco-140	2018	sco_second	3	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
 sco-141	2018	sco_third	4	10	2-4	10	-	ok	-	split	4	0	-	0	0	-	36
-sco-146	2019	sco_prm	1	12	-	11	-	ok	-	split	3	0	-	0	0	-	33
-sco-147	2019	sco_first	2	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
-sco-148	2019	sco_second	3	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
-sco-149	2019	sco_third	4	10	2-4	10	-	ok	-	split	4	0	-	0	0	-	36
+sco-146	2019	sco_prm	1	12	-	-	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
+sco-147	2019	sco_first	2	10	-	-	-	ok	-	split	4	0	-	0	0	-	36
+sco-148	2019	sco_second	3	10	-	-	-	ok	-	split	4	0	-	0	0	-	36
+sco-149	2019	sco_third	4	10	-	-	-	ok	-	split	4	0	-	0	0	-	36
 sco-154	2020	sco_prm	1	12	-	11	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
 sco-155	2020	sco_first	2	10	2-4	9	-	ok	-	split	3	0	-	0	0	-	27
 sco-156	2020	sco_second	3	10	2-4	9	-	ok	gap	split	2	0	-	0	0	-	18

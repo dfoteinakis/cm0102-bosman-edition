@@ -40,6 +40,12 @@ int season_divisions_list_on(const char *division, int season);
 /* The division that a club of database division db_division goes to when the club moves of a new game leave it out of
  * its division (a group division of a tier in its new form: the tier's division of relegated clubs), or 0 for none. */
 uint32_t season_divisions_leaver_division(uint32_t db_division, int season);
+/* 1 when a tier 3 object of Spain or Portugal plays the new form of its season (two groups: its own table and stage
+ * slot 0; 0.7.4 slice 12 reads it for Liga 3). */
+int season_divisions_group_form(uint32_t obj);
+/* Portugal's tier 3 in a season: 0 with no extra division (no flag), 1 the class's zones, 2 the two groups of the new
+ * form (Liga 3). The Segunda Liga reads it at its set_up_rules, before the tier's object exists in a new game. */
+int season_divisions_por_tier(int season);
 
 #include "season_change.h"
 extern const SeasonRuleKind season_kind_divisions;
