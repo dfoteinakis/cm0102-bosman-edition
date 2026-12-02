@@ -42,6 +42,7 @@
 #define TEAMS 0x3eu
 #define DRAWN 0x45u
 #define TABLE 0xb1u
+#define FINISHED 0xddu
 #define TABLE_ROW 0x3bu
 #define STAGE_LIST 0xa7u                /* Cup_Stage: 6 bytes a club */
 #define CUP_STAGE_VTABLE 0x969468u
@@ -161,7 +162,9 @@ RT_WRAP(00797b40, ofc_champ_update)
         rt_ret_stdcall(0, 2);                                   /* as 0x797bd1 */
         return;
     }
-    if (!readable(rd32(g_mem, obj + TABLE))) {                  /* also after a load: a table of no club has no block */
+    /* start_new_season clears +0x45 and keeps the block of a table with no club (the free of 0x687970 leaves at
+     * 0x68799a for fewer than one club), and a load gives such a table no block. */
+    if (!readable(rd32(g_mem, obj + TABLE))) {
         Cpu saved = cpu;
         uint32_t a[1] = {TABLE_ROW};
         uint32_t t = rt_callback(0x944e46u, 1, a);
@@ -171,7 +174,10 @@ RT_WRAP(00797b40, ofc_champ_update)
         memset(g_mem + t, 0, TABLE_ROW);
         wr32(g_mem, obj + TABLE, t);
         wr16(g_mem, obj + TEAMS, 0);
+    }
+    if (!rd32(g_mem, obj + DRAWN)) {
         wr32(g_mem, obj + DRAWN, 1);
+        wr32(g_mem, obj + FINISHED, 0);                         /* +0xdd, set by check_complete (0x689c06) */
     }
     rt_jump(0x6847c0u);
 }
