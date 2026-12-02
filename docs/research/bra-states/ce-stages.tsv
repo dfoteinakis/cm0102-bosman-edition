@@ -20,16 +20,8 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2010	F2	ties	S2.w1,S2.w2	-	-	-	-	-	1	listed	better	pens	T2+S2	-	da mesma maneira do 1° turno; Ceará 1-0 Guarany/S
 2010	F	ties	F1.w1,F2.w1	-	-	-	-	-	2	listed	better	pens	*	F1.w1!=F2.w1	Fortaleza 1-0 Ceará, Ceará 2-1 Fortaleza [pen. 1-3]
 2012	A	table	all	12	2	0	-	-	-	-	-	-	-	-	22 matches each; 10º, 11º e 12º rebaixados
-2012	S	ties	A.1,A.4,A.2,A.3	-	-	-	-	-	2	listed	better	better	A	-	melhor campanha joga por dois empates, última partida em casa
-2012	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	better	*	-	0-0, 1-1 (Ceará won due to better campaign)
-2013	A	table	@.3-11	9	2	0	-	-	-	-	-	-	-	-	nove clubes, ida e volta, 16 matches each; dois rebaixados
-2013	B	table	@.1-2,A.1-6	8	2	0	-	A.1:2,A.2:1	-	-	-	-	-	-	octogonal, ida e volta; table PE 2 and 1
-2013	S	ties	B.1,B.4,B.2,B.3	-	-	-	-	-	2	listed	better	away-better	B	-	cruzamento olímpico; por conta da regra do gol fora de casa
-2013	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	away-better	B+S	-	Guarany 1-1 Ceará, Ceará 1-1 Guarany (Ceará campeão)
-2014	A	table	@.3-11	9	2	0	-	-	-	-	-	-	-	-	nove clubes, ida e volta; três últimos rebaixados; 16 matches each
-2014	B	table	@.1-2,A.1-4	6	2	0	-	A.1:2,A.2:1	-	-	-	-	-	-	vencedor 02 pontos extras, vice 01; table PE 2 and 1
-2014	S	ties	B.1,B.4,B.2,B.3	-	-	-	-	-	2	listed	better	better	B	-	1° x 4°, 2° x 3°, dois jogos; Icasa 3-1, Fortaleza 3-1: Fortaleza
-2014	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	better	B+S	-	0-0, 0-0 (Ceará campeão); Ceará 25 points, Fortaleza 24
+2012	S	ties	A.1,A.4,A.2,A.3	-	-	-	-	-	2	listed	better	usual	A	-	melhor campanha joga por dois empates, última partida em casa
+2012	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	0-0, 1-1 (Ceará won due to better campaign)
 2015	A	table	all	5+5	2	0	-	-	-	-	-	-	-	-	1ª fase em turno e returno, 3 primeiros dos grupos A1 e A2
 2015	R	table	A.a4-5,A.b4-5	4	2	0	-	-	-	-	-	-	-	-	Descenso, 6 matches each; Horizonte and São Benedito not in 2016
 2015	B	table	A.a1-3,A.b1-3	3+3	0	2	-	-	-	-	-	-	-	-	matches of B1 clubs against B2 clubs, twice (18)
@@ -38,7 +30,7 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2016	A	table	all	5+5	2	0	-	-	-	-	-	-	-	-	dois grupos de cinco, ida e volta; tables 8 matches each
 2016	R	table	A.a4-5,A.b4-5	4	2	0	-	-	-	-	-	-	-	-	Relegation Stage, 6 matches each; bottom 2 relegated
 2016	B	table	A.a1-3,A.b1-3	3+3	0	2	-	-	-	-	-	-	-	-	grupo B1 contra B2, ida e volta, seis partidas
-2016	S	ties	B.a1,B.a2,B.b1,B.b2	-	-	-	-	-	2	best	better	better	A+B	-	4º x 1º, 3º x 2º somando todas as fases; Uniclinic by better record
+2016	S	ties	B.a1,B.a2,B.b1,B.b2	-	-	-	-	-	2	best	better	usual	A+B	-	4º x 1º, 3º x 2º somando todas as fases; Uniclinic by better record
 2016	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	segunda partida: melhor classificado, pontos de todas as fases
 2018	A	table	all	10	1	0	-	-	-	-	-	-	-	-	partidas de ida, nove jogos; 9º e 10º descendem
 2018	B	table	A.1-6	6	1	0	-	-	-	-	-	-	-	-	jogam entre si em partidas de ida, cinco jogos; table 5 matches
@@ -48,10 +40,6 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2019	B	table	@.1-2,A.1-6	8	1	0	-	-	-	-	-	-	-	-	em turno único com Ceará e Fortaleza; quatro primeiros avançam
 2019	S	ties	B.1,B.4,B.2,B.3	-	-	-	-	-	2	listed	better	better	B	-	empate em pontos e saldo: melhor classificação na Segunda Fase
 2019	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	better	B+S	-	segundo jogo e desempate: melhor campanha, Segunda Fase e Semifinal
-2020	A	table	@.3-10	8	1	0	-	-	-	-	-	-	-	-	oito clubes em turno único, dois últimos rebaixados
-2020	B	table	@.1-2,A.1-6	8	1	0	-	-	-	-	-	-	-	-	seis classificados e Ceará e Fortaleza, partidas de ida
-2020	S	ties	B.1,B.4,B.2,B.3	-	-	-	-	-	1	listed	better	et-better	B	-	empate: prorrogação, depois melhor classificado na Segunda Fase
-2020	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	better	B+S	-	empate em pontos e saldo: campeão a equipe de melhor campanha
 2021	A	table	@.3-10	8	1	0	-	-	-	-	-	-	-	-	exceto Ceará e Fortaleza, partidas de ida, sete jogos; 7º e 8º descenderam
 2021	B	table	@.1-2,A.1-6	8	1	0	-	-	-	-	-	-	-	-	jogaram entre si em partidas de ida; table 7 matches each
 2021	S	ties	B.1,B.4,B.2,B.3	-	-	-	-	-	1	listed	better	better	B	-	partida única, mando do melhor; empate: melhor colocação na Segunda Fase
