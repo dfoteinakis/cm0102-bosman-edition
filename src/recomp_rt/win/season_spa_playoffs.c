@@ -752,7 +752,7 @@ static void s14_nearest(uint32_t obj, const Form *f)
     uint32_t g[4], c[1];
     int n = groups(obj, f, g);
     for (int i = 0; i < n && !rt_unwinding; i++)
-        if (s14_section_places(g[i], 0, c, 1, 0, 1) == 1) promote(obj, f, c[0]);
+        if (s14_section_places(g[i], 0, c, 1, 0, 0) == 1) promote(obj, f, c[0]);   /* logged by build_s14 */
     s14_down(obj, f);
     season_shape_structure(obj, season_sizes_row_season(obj, FILE_B), "groups");
     wr32(g_mem, obj + OBJ_STAGE_NOW, 2);

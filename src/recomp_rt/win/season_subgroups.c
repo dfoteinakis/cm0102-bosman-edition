@@ -152,6 +152,7 @@ typedef struct {
     uint32_t obj;
     int year, n, made1, made, no2;      /* made1: phase 1 is this file's (each row marked); made: the sections are
                                          * known; no2: with no phase 2 */
+    int logged;                         /* the order line of the table was written (once after a fill) */
     uint32_t club[SUBGROUPS_CLUBS_MAX];
     int sub[SUBGROUPS_CLUBS_MAX], sec[SUBGROUPS_CLUBS_MAX];
 } Group;
@@ -420,6 +421,8 @@ uint32_t season_subgroups_fixtures(uint32_t league)
     return list;
 }
 
+static void log_order(uint32_t obj, Group *g);
+
 /* The fixtures of phase 2: create_fixtures once more with the list on the last rr days of a copy of the round table.
  * The call also runs League::draw_team_order 0x686a70 (0x683703), which reorders the table rows and seeds the random
  * numbers (0x686b34), as at the start of every season; the table is sorted again after it. 1 when the list was played. */
@@ -473,9 +476,7 @@ static int fixtures2(uint32_t obj, const Group *g, const int *sec, const Subgrou
     wr32(g_mem, obj + OBJ_TEMPLATE, tmpl);      /* before any return: the copy is freed below */
     if (rt_unwinding) return 0;
     season_sizes_game_free(copy);
-    uint32_t z[1] = {0};
-    call_this(F_SORT_TABLE, obj, 1, z);         /* draw_team_order left the rows in its own order */
-    if (rt_unwinding) return 0;
+    /* draw_team_order left the rows in its own order: make_phase2 sorts the table once the state holds the sections. */
     if (rd32(g_mem, obj + OBJ_FIXED) == list) {
         fprintf(stderr, "recomp: subgroups: %s %d: the list of phase 2 was not played\n", file, year);
         return 0;
@@ -522,6 +523,8 @@ static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
     uint32_t z[1] = {0};
     call_this(F_SORT_TABLE, obj, 1, z);         /* the order of the sections, now that the state holds them */
     if (rt_unwinding) return;
+    Group *now = cached(obj);
+    if (now) log_order(obj, now);
     int cnt[SUBGROUPS_SECTIONS_MAX] = {0};
     for (int i = 0; i < g->n; i++) cnt[sec[i]]++;
     fprintf(stderr, "recomp: subgroups: %s %d (%.40s): phase 2 %s on day %d, sections", file, year,
@@ -531,6 +534,23 @@ static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
     fprintf(stderr, ", %d match days\n", made ? r2 : 0);
 }
 
+/* One line of the sections of the rows in table order ("0001..."), once a fill: after phase 2 is made, and on the first
+ * day after a load. tests/seasons/spa_playoffs_run.py reads that each section stays together across a save. */
+static void log_order(uint32_t obj, Group *g)
+{
+    if (g->logged || !g->made) return;
+    g->logged = 1;
+    char line[SUBGROUPS_CLUBS_MAX + 1];
+    int k = 0;
+    for (int i = 0; i < g->n; i++) {
+        int x = index_of(g, rd32(g_mem, row_at(obj, i)));
+        line[k++] = x >= 0 ? (char)('0' + g->sec[x]) : '?';
+    }
+    line[k] = 0;
+    fprintf(stderr, "recomp: subgroups: %s %d: table order by section %s\n", season_change_file(owner_of(obj)),
+            (int16_t)rd16(g_mem, obj + OBJ_YEAR), line);
+}
+
 static void update_one(uint32_t league)
 {
     const SeasonSubgroups *s = row_of(league);
@@ -538,7 +558,10 @@ static void update_one(uint32_t league)
     Group *g = group_of(league, 0);
     if (!g || rt_unwinding || !g->made1) return;
     if (rd32(g_mem, league + OBJ_ORDER) != order_fn()) wr32(g_mem, league + OBJ_ORDER, order_fn());
-    if (g->made) return;
+    if (g->made) {
+        log_order(league, g);
+        return;
+    }
     for (int i = 0; i < g->n; i++) {
         uint32_t row = row_at(league, i);
         int k = index_of(g, rd32(g_mem, row));

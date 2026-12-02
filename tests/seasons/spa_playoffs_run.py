@@ -18,7 +18,8 @@ program loads that save and plays on past the season change.
     s14  2020 (the subgroups season, S14), save in the second phase (--s14-days game days after the start). Before the
          save: phase 1 of each group (subgroups of 10) and phase 2 made (sections of 6, 6 and 8). After the load: the
          play-off of the promotion groups and its round 2 drawn, four clubs go up. A save in phase 2 must keep the
-         sections (the state bytes of the rows) and the table order
+         sections (the state bytes of the rows) and the table order: each group's line of its rows' sections in table
+         order (6 of C, 6 of D, 8 of E) once when phase 2 is made and once on the first day after the load (8 lines)
     p18old  2016 (October 2016 database), a save of the 0.7.3 build (RECOMP_REF073) during the Segunda's play-off of
          four (June 2017), loaded by this build, which plays that season on the ladder of P18: the play-off ends, its
          winner goes up and 2017/18 sets up the ladder
@@ -53,7 +54,8 @@ CASES = {
                 first=[r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 10 and 10",
                        r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8"],
                 count=[(r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 10 and 10", 4),
-                       (r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8", 4)],
+                       (r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8", 4),
+                       (r"subgroups: spa_second_b 2020: table order by section 0{6}1{6}2{8}\n", 8)],
                 after=[r"spa playoffs: 2020: the play-off of the promotion groups \(S14\), 16 clubs",
                        r"spa playoffs: 2020: round 2 of the play-off of the promotion groups drawn"],
                 up=4),
@@ -124,7 +126,7 @@ def main(argv):
     keep = rrc.arg(argv, "--keep", None)
     only = rrc.arg(argv, "--only", "p20,p21one,p21").split(",")
     CASES["p21"]["save"] = int(rrc.arg(argv, "--p21-days", "311"))
-    CASES["s14"]["save"] = int(rrc.arg(argv, "--s14-days", "265"))
+    CASES["s14"]["save"] = int(rrc.arg(argv, "--s14-days", "280"))
     root = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="cm0102-spa-playoffs-")
     fails = []
     for name in only:
