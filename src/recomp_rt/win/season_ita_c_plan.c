@@ -13,6 +13,16 @@ int ita_c_form(int year, const char *text)
     return ITA_C_NONE;
 }
 
+int ita_c_cup_final(int year, int *day, int *month, int *gap)
+{
+    static const int dates[][3] = {{29, 3, 28}, {11, 4, 14}, {24, 4, 14}, {8, 4, 14}, {8, 4, 14},
+                                   {9, 3, 28},  {2, 3, 40},  {19, 3, 14}, {25, 3, 14}, {18, 3, 14}};
+    if (year < 2016) return 0;
+    const int *d = dates[year > 2025 ? 9 : year - 2016];
+    *day = d[0], *month = d[1], *gap = d[2];
+    return 1;
+}
+
 int ita_c_better(const ItaCEntrant *a, const ItaCEntrant *b)
 {
     if (a->place != b->place) return a->place < b->place;

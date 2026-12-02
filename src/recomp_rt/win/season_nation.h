@@ -70,7 +70,7 @@ int season_nation_row_season(const char *nation, int season, int moved);
 int season_nation_squad_record(uint8_t rec[6], const SeasonNationState *st, int top);
 
 /* The numbers of a competition below the first division, before season_nation_squad_record: gives the `top` to use and
- * can change *st. Poland 2015/16 to 2018/19: the Polish Cup has the Ekstraklasa's non-EU limit and the I liga one player
+ * can change *st. Poland 2015/16 to 2018/19: the Polish Cup (and the Super Cup, inference) has the Ekstraklasa's non-EU limit and the I liga one player
  * (insideworldfootball.com, 27 November 2013 and 20 July 2015). Any other competition: top as it is. */
 int season_nation_comp_squad(const char *nation, const char *file, int season, SeasonNationState *st, int top);
 

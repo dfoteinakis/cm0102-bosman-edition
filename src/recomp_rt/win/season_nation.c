@@ -58,12 +58,8 @@ int season_nation_squad_record(uint8_t rec[6], const SeasonNationState *st, int 
 int season_nation_comp_squad(const char *nation, const char *file, int season, SeasonNationState *st, int top)
 {
     if (top || !nation || !file || strcmp(nation, "Poland") || season < 2015 || season > 2018) return top;
-    if (!strcmp(file, "pol_cup")) return 1;
-    if (!strcmp(file, "pol_second")) {
-        st->squad_non_eu = 1;
-        return 1;
-    }
-    return 0;
+    if (!strcmp(file, "pol_second")) st->squad_non_eu = 1;
+    return 1;
 }
 
 static int uk_nation(const char *n)

@@ -79,6 +79,9 @@
 #define F_SET_UP_ROUND 0x0051c800u      /* Cup::set_up_round, thiscall (round) */
 #define F_LEAGUE_ROW 0x006826d0u        /* League::get_table_row, thiscall (index) */
 #define F_RANDOM 0x0090cfc0u            /* utils_random, cdecl (n): 0 to n - 1 */
+#define F_DRAW_DATE 0x00521e60u         /* cdecl (table, round, day, month, year+, weekday, year) */
+#define F_MATCH_DATE 0x00521eb0u        /* cdecl (table, round, day, month, year+, weekday, a7, year, venue) */
+#define GAME_DATE 0x00ae2c90u           /* s16 the day of the year */
 #define F_MALLOC 0x00944e46u
 #define F_FREE 0x009452cau
 #define F_NEW 0x00944cf1u
@@ -281,6 +284,51 @@ static ItaCCupClub cup_club(int k, int year)
         break;
     }
     return c;
+}
+
+/* 1 when the season's cup final is still to play: the cup's edition (+0x40) is the season of obj and no honours row of
+ * its spring exists. Only to 20 May: a later plan takes the place of the cup's club from the table. */
+static int cup_pending(int year)
+{
+    uint32_t cup = object_of(KEY_C_CUP), recs = rd32(g_mem, COMP_RECORDS), hist = rd32(g_mem, HISTORY);
+    int32_t id = (int32_t)rd32(g_mem, KEY_C_CUP);
+    int count = (int)rd32(g_mem, HISTORY_COUNT);
+    if (!cup || id < 0 || (int16_t)rd16(g_mem, cup + COMP_YEAR) != year || !readable(recs) || !readable(hist) ||
+        count <= 0 || count > 100000 || (int16_t)rd16(g_mem, GAME_DATE) > 139)
+        return 0;
+    for (int i = 0; i < count; i++) {
+        uint32_t h = hist + 0x1au * (uint32_t)i;
+        if (rd32(g_mem, h + 4) == recs + COMP_RECORD_SIZE * (uint32_t)id && (int16_t)rd16(g_mem, h + 8) == year + 1) return 0;
+    }
+    return 1;
+}
+
+/* ItaCCup::create_schedule 0x63cf90, thiscall (stage, &rounds, &name, flag) ret 0x10: stage 15 is the knockout (5 rounds,
+ * the final the fifth: draw 0x63d40c, first leg 0x63d424, the days to the second +0x22 0x63d487). In the Serie C era the
+ * final takes its real dates (ita_c_cup_final), the draw 14 days before. */
+void o_0063cf90(void);
+RT_WRAP(0063cf90, ita_c_cup_schedule)
+{
+    uint32_t self = cpu.ecx, count_at = rd32(g_mem, cpu.esp + 8);
+    int stage = (int8_t)g_mem[cpu.esp + 4], day, month, gap;
+    o_0063cf90();
+    if (rt_unwinding || stage < 15 || !on() || !readable(cpu.eax) || !readable(count_at) ||
+        (int16_t)rd16(g_mem, count_at) != 5)
+        return;
+    uint32_t table = cpu.eax, year = (uint32_t)(int16_t)rd16(g_mem, self + COMP_YEAR);
+    if (!ita_c_cup_final((int)year, &day, &month, &gap)) return;
+    static const int len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int dday = day - 14, dmonth = month;
+    if (dday < 1) dmonth--, dday += len[dmonth - 1];
+    Cpu saved = cpu;
+    uint32_t d[7] = {table, 4, (uint32_t)dday, (uint32_t)(dmonth - 1), 1, 0xffffffffu, year};
+    call_cdecl(F_DRAW_DATE, 7, d);
+    if (rt_unwinding) return;
+    uint32_t m[9] = {table, 4, (uint32_t)day, (uint32_t)(month - 1), 1, 0xffffffffu, 2, year, 0};
+    call_cdecl(F_MATCH_DATE, 9, m);
+    if (rt_unwinding) return;
+    g_mem[table + 4u * ROUND_SIZE + 0x22u] = (uint8_t)gap;
+    cpu = saved;
 }
 
 /* The log of the cup's honours rows of the season that ends in `year`. */
@@ -594,8 +642,10 @@ int season_ita_c_build(uint32_t obj)
     if (form == ITA_C_NONE) return 0;
     int g = season_ita_group(obj);
     uint32_t y = (uint32_t)(int16_t)rd16(g_mem, obj + COMP_YEAR);
-    /* Group A hosts the play-off of the three groups: it waits for their tables. */
-    if (form != ITA_C_GROUP8 && g == 0 && (!table_final(group_obj(1)) || !table_final(group_obj(2)))) {
+    /* Group A hosts the play-off of the three groups: it waits for their tables and for the cup's final. */
+    if (form != ITA_C_GROUP8 && g == 0 &&
+        (!table_final(group_obj(1)) || !table_final(group_obj(2)) ||
+         ((form == ITA_C_NAT16 || form == ITA_C_NAT) && cup_pending((int)y)))) {
         wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);
         wr32(g_mem, obj + COMP_STAGE_COUNT, 1);
         return 1;

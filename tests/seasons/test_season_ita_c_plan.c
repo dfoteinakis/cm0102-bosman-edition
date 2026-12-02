@@ -106,6 +106,17 @@ int main(void)
         check(pair[3][0] * 10 + pair[3][1], 34, "2014 seed 4 v seed 5");
     }
 
+    /* The cup's final (real dates): over before the groups end, in every season. */
+    for (int y = 2015; y < 2028; y++) {
+        int d = 0, m = 0, gap = 0, ok = ita_c_cup_final(y, &d, &m, &gap);
+        check(ok, y >= 2016, "cup final dates");
+        if (!ok) continue;
+        int last = (m - 3) * 31 + d + gap;                     /* days from 1 March, at most one too many */
+        check(last <= 31 + 31 + 8, 1, "cup final over by 8 May");
+        if (y == 2018) check(d * 10000 + m * 100 + gap, 240414, "2018/19: 24 April and 8 May");
+        if (y == 2025) check(d * 10000 + m * 100 + gap, 180314, "2025/26: 18 March and 1 April");
+    }
+
     /* P15: 2017/18, 28 clubs, cup winner 7th of group B. */
     {
         ItaCGroup g[3] = {table(20, 80, 16), table(20, 79, 16), table(19, 78, 16)};
