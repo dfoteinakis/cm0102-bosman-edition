@@ -39,6 +39,9 @@ int season_po_order(uint32_t stage, uint32_t *club, int max);
 /* The table row index of a club in a league, or -1. */
 int season_po_row_of(uint32_t league, uint32_t club);
 
+/* The points of a club in a League_Stage or a league (row +0x19), or 0 when it has no row. */
+int season_po_points(uint32_t league, uint32_t club);
+
 /* A stage table at index: a League_Stage of all the league's clubs with no dates, in which each club plays `matches`
  * matches (League::check_complete 0x689ad0 compares +0x11 of each row with them, 0x689b47..0x689b58). name: the stage
  * name id. Returns the stage, or 0. */

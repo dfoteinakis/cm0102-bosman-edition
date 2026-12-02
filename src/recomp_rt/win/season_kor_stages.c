@@ -217,7 +217,7 @@ int season_kor_stages_advance(uint32_t obj)
         return 1;
     }
     int left = season_po_days_to_change(obj);
-    if (left >= 0 && left <= SEASON_PO_KNOCKOUT_DAYS) {
+    if (left <= SEASON_PO_KNOCKOUT_DAYS) {         /* -1: no entry, no update day (as build_group) */
         no_championship(obj, "no days before the season change");
         return 1;
     }

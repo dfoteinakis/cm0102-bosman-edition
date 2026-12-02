@@ -729,8 +729,9 @@ static void build_group(uint32_t obj, int first)
         return;
     }
     fprintf(stderr, "recomp: playoffs: %s %u: play-off group of places %d, %d, %d and %d drawn on day %d, %d days, "
-                    "start points %d, %d, %d and %d\n", file, year, rows[0] + 1, rows[1] + 1, rows[2] + 1, rows[3] + 1,
-            (int16_t)rd16(g_mem, GAME_DATE), days, start[0], start[1], start[2], start[3]);
+                    "league points %d, %d, %d and %d, start points %d, %d, %d and %d (divisor %d)\n", file, year,
+            rows[0] + 1, rows[1] + 1, rows[2] + 1, rows[3] + 1, (int16_t)rd16(g_mem, GAME_DATE), days, points[0],
+            points[1], points[2], points[3], start[0], start[1], start[2], start[3], divisor);
 }
 
 /* The group is complete: its winner goes up. */
@@ -743,6 +744,12 @@ static void group_settle(uint32_t obj)
     if (rt_unwinding) return;
     int at = n ? place_of(obj, club[0]) : 0;
     wr32(g_mem, obj + COMP_STAGE_COUNT, 1);          /* the season closes as the original's (0x6849d1) */
+    /* The group's final table, its points with the start points (the test reads this line). */
+    fprintf(stderr, "recomp: playoffs: %s %u: play-off group table:", file, year);
+    for (int i = 0; i < n; i++)
+        fprintf(stderr, "%s %.40s (place %d) %d", i ? "," : "", win_str(club[i] + 4), place_of(obj, club[i]),
+                season_po_points(stage, club[i]));
+    fprintf(stderr, "\n");
     if (!at) {
         fprintf(stderr, "recomp: playoffs: %s %u: the play-off group has no winner in the table\n", file, year);
         return;

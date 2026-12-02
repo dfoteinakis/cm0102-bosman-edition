@@ -89,6 +89,12 @@ int season_po_row_of(uint32_t league, uint32_t club)
     return -1;
 }
 
+int season_po_points(uint32_t league, uint32_t club)
+{
+    int at = season_po_row_of(league, club);
+    return at < 0 ? 0 : (int16_t)rd16(g_mem, row_at(league, at) + ROW_POINTS);
+}
+
 uint32_t season_po_stage_at(uint32_t league, int index)
 {
     if (!readable(league)) return 0;
