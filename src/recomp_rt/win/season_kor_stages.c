@@ -38,9 +38,21 @@
  * Save and load: the stages and +0x2c, +0x30 and +0xd9 are in the League save 0x6891c0 and load 0x687b10. A save of an
  * earlier build in such a season has +0x2c 0 and plays its season as one table.
  *
+ * The championship play-off of the top six, 2007 to 2011 (0.7.4 slice 19, item S03; rows aus-jap-kor-330 to -334, seasons
+ * 2006/07 to 2010/11). Real life (en.wikipedia.org 2007 to 2011 K League Championship pages): 3rd v 6th and 4th v 5th,
+ * the two winners, then the 2nd, one match each at the better place with extra time and penalties; a final of two legs
+ * against the 1st, who has the second leg (2008 Suwon, 2009 and 2011 Jeonbuk). The final's winner is the champion
+ * (2007 Pohang, 5th). One table of the row's meetings, then the ties of season_finals_plan.h fin_plan_kor_six, each a
+ * knockout of 2 (season_finals.c) in stages 0 to 4: set_up_rules gives the stage count +0x2c 5 and drops the champion
+ * flag 0x1 of +0xd9 (as the stage seasons); advance_stage builds each batch when the stages before it are complete;
+ * the final's winner gets the champion status and the title record, the finalist the finalist record; the honours and
+ * the final places take them first and second. With fewer days to the season change than the ties need, the top of
+ * the table is the champion (the nearest form, as the stage seasons).
+ *
  * The base game and RECOMP_KOR_STAGES=off (tests): nothing here acts (season_game_changes). */
 #include "win.h"
 #include "season_change.h"
+#include "season_finals.h"
 #include "season_kor_stages.h"
 #include "season_names.h"
 #include "season_po_plan.h"
@@ -78,6 +90,7 @@
 #define KOR_STAGES 3                    /* the two stage tables and the championship */
 #define CHAMPIONSHIP 2
 #define TABLE_MAX 64
+#define KOR_TITLE_STAGES 5              /* the five ties of the championship play-off of six (fin_plan_kor_six) */
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
 
@@ -105,6 +118,22 @@ static int stage_row(int season)
            strstr(r->playoffs_text, "the two stage winners and the top two of the overall table") != NULL;
 }
 
+/* A season of the championship play-off of the top six (aus-jap-kor-330 to -334). */
+static int title_row(int season)
+{
+    const SeasonRule *r = season_rules_row_of("kor_league", season);
+    return r && r->season == season && r->split_text && !strcmp(r->split_text, "single table") && r->playoffs_text &&
+           strstr(r->playoffs_text, "championship play-off of the top six") != NULL;
+}
+
+/* The K League of a title play-off season made here: stage count 5, no dates in order, no champion row. */
+static int title_live(uint32_t obj)
+{
+    return readable(obj) && rd32(g_mem, obj) == VT_KOR_LEAGUE &&
+           (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == KOR_TITLE_STAGES &&
+           !(rd16(g_mem, obj + RULE_FLAGS) & (FLAG_IN_ORDER | FLAG_CHAMPION));
+}
+
 /* The K League of a stage season made here: the cheap tests first (every league result comes through the wrap). */
 static int live(uint32_t obj)
 {
@@ -114,11 +143,50 @@ static int live(uint32_t obj)
 
 static const char *club_name(uint32_t club) { return readable(club) ? win_str(club + 4) : "?"; }
 
+/* The stage array of at least `count` slots, all empty. */
+static int stage_slots(uint32_t obj, int count)
+{
+    uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
+    if (!readable(arr) || (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) < count) {
+        arr = season_sizes_game_malloc(4u * (uint32_t)count);
+        if (!arr) return 0;
+        wr32(g_mem, obj + COMP_STAGES, arr);
+    }
+    for (int i = 0; i < count; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
+    return 1;
+}
+
+/* set_up_rules of a title play-off season: one table with no champion row, then five ties. A season after a stage
+ * season takes off the dates in order. The note: the table's `table title`. */
+static void title_rules(uint32_t obj, int season, uint16_t flags)
+{
+    if (!stage_slots(obj, KOR_TITLE_STAGES)) return;
+    wr32(g_mem, obj + COMP_STAGE_COUNT, KOR_TITLE_STAGES);
+    wr32(g_mem, obj + COMP_STAGE_LAST, 0xffffffffu);
+    wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(flags & ~(FLAG_IN_ORDER | FLAG_CHAMPION)));
+    season_shape_title(obj, season, 6);
+    fprintf(stderr, "recomp: kor title: row %d (edition %d): one table and the championship play-off of six\n", season,
+            (int16_t)rd16(g_mem, obj + COMP_YEAR));
+}
+
 void season_kor_stages_rules(uint32_t obj)
 {
     if (!readable(obj) || rd32(g_mem, obj) != VT_KOR_LEAGUE) return;
     int season = season_sizes_row_season(obj, "kor_league");
     uint16_t flags = rd16(g_mem, obj + RULE_FLAGS);
+    if (on() && title_row(season)) {
+        title_rules(obj, season, flags);
+        return;
+    }
+    /* A season after a title play-off season (no champion row and no dates in order: only title_rules leaves a K
+     * League so; the class keeps League::League's 3): the champion row again, and no stages. */
+    if (!(flags & (FLAG_IN_ORDER | FLAG_CHAMPION))) {
+        wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(flags | FLAG_CHAMPION));
+        wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
+        wr32(g_mem, obj + COMP_STAGE_LAST, 0xffffffffu);
+        flags = rd16(g_mem, obj + RULE_FLAGS);
+        fprintf(stderr, "recomp: kor title: row %d has no title play-off\n", season);
+    }
     /* Off (a later load with the test switch, or no season game): a league that a stage season left takes its one
      * table back too. */
     if (!on() || !stage_row(season)) {
@@ -207,8 +275,53 @@ static void no_championship(uint32_t obj, const char *why)
             (int16_t)rd16(g_mem, obj + COMP_YEAR), why, club_name(top[0]));
 }
 
+/* ---- The championship play-off of six (S03) ---- */
+
+static int title_advance(uint32_t obj)
+{
+    FinPlan p;
+    fin_plan_kor_six(&p);
+    int last = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), next = last + 1;
+    if (next >= p.n) return 1;
+    uint32_t club[TABLE_MAX];
+    int n = season_po_order(obj, club, TABLE_MAX), win[FIN_TIES_MAX], lose[FIN_TIES_MAX];
+    if (rt_unwinding) return 1;
+    if (n < p.clubs) {
+        no_championship(obj, "fewer clubs than the play-off");
+        return 1;
+    }
+    if (next == 0) {
+        int left = season_po_days_to_change(obj), need = season_finals_days(&p, 0);
+        if (left <= need) {                     /* -1: no entry, no update day (as build_group) */
+            no_championship(obj, "no days before the season change");
+            return 1;
+        }
+        fprintf(stderr, "recomp: kor title: %d: the table is complete on day %d, %d days to the season change (%d "
+                        "needed)\n", (int16_t)rd16(g_mem, obj + COMP_YEAR), (int16_t)rd16(g_mem, 0x00ae2c90u), left,
+                need);
+    }
+    if (!season_finals_results(obj, &p, next, 0, club, n, win, lose)) {
+        if (!rt_unwinding) no_championship(obj, "a tie has no result");
+        return 1;
+    }
+    if (season_finals_build(obj, &p, next, 0, club, n, win, lose, SEASON_PO_NAME_CHAMPIONSHIP, "kor title") < 0 &&
+        !rt_unwinding)
+        no_championship(obj, "a tie was not made");
+    return 1;
+}
+
+static int title_finalists(uint32_t obj, uint32_t *win, uint32_t *second)
+{
+    FinPlan p;
+    *win = *second = 0;
+    if (!title_live(obj)) return 0;
+    fin_plan_kor_six(&p);
+    return season_finals_final(obj, &p, 0, win, second);
+}
+
 int season_kor_stages_advance(uint32_t obj)
 {
+    if (title_live(obj)) return title_advance(obj);
     if (!live(obj)) return 0;
     int last = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
     if (last >= CHAMPIONSHIP) return 1;
@@ -250,7 +363,21 @@ int season_kor_stages_advance(uint32_t obj)
 
 int season_kor_stages_result(uint32_t obj, int stage, int code, uint32_t club)
 {
-    if (stage < 0 || stage == 0xff || !live(obj)) return 0;
+    if (stage < 0 || stage == 0xff) return 0;
+    if (title_live(obj)) {
+        /* Only the final gives a title; the ties before it move nothing. */
+        if (stage == KOR_TITLE_STAGES - 1 && code == 1 && readable(club)) {
+            champion(obj, club);
+            if (!rt_unwinding)
+                fprintf(stderr, "recomp: kor title: %d: %.40s win the championship play-off\n",
+                        (int16_t)rd16(g_mem, obj + COMP_YEAR), club_name(club));
+        } else if (stage == KOR_TITLE_STAGES - 1 && code == 2 && readable(club)) {
+            uint32_t a[5] = {club, rd32(g_mem, obj + COMP_RECORD), 0, 0x96, 0x50};
+            call_this(F_FINALIST_RECORD, rd32(g_mem, STAFF_RECORDS), 5, a);
+        }
+        return 1;
+    }
+    if (!live(obj)) return 0;
     if (stage == CHAMPIONSHIP && code == 1 && readable(club)) {
         champion(obj, club);
         if (!rt_unwinding)
@@ -266,6 +393,7 @@ int season_kor_stages_result(uint32_t obj, int stage, int code, uint32_t club)
 static int finalists(uint32_t obj, uint32_t *win, uint32_t *second)
 {
     *win = *second = 0;
+    if (title_live(obj)) return title_finalists(obj, win, second);
     return live(obj) && season_po_knockout_winners(season_po_stage_at(obj, CHAMPIONSHIP), win, second);
 }
 

@@ -379,6 +379,10 @@ if(NOT WIN32)
     add_executable(season_po_plan_test tests/seasons/test_season_po_plan.c src/recomp_rt/win/season_po_plan.c)
     target_include_directories(season_po_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_po_plan COMMAND season_po_plan_test)
+    # Finals series and title play-offs of Korea, Japan and Australia (0.7.4 slice 19).
+    add_executable(season_finals_plan_test tests/seasons/test_season_finals_plan.c src/recomp_rt/win/season_finals_plan.c)
+    target_include_directories(season_finals_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_finals_plan COMMAND season_finals_plan_test)
     # The cups of eastern Europe and Asia follow the divisions (0.7.2 league sizes, slice 6).
     add_executable(season_cup_sizes_east_test tests/seasons/test_season_cup_sizes_east.c)
     target_include_directories(season_cup_sizes_east_test PRIVATE src/recomp_rt/win)

@@ -31,6 +31,26 @@ const SeasonLadder season_ladder_rows[] = {
      * held over a 4-point gap (the 4th-last goes down), with 3 direct places below it. */
     {"ita_ser_b", 2004, 2012, "3rd to 6th, semi-finals and final over two legs", 4, 3, 2, LADDER_TWO_LEGS, HIGH, HIGH,
      ETH, 9, 0, 3, "play-out 4th-last v 5th-last (two legs; not held if gap over 4 points)", 4, 0},
+    /* P53. J2 2012 to 2014 (rows aus-jap-kor-227 to -229, seasons 2011/12 to 2013/14): 3rd to 6th, one-match
+     * semi-finals 3rd v 6th and 4th v 5th at the higher place, a one-match final at a neutral ground (National Stadium
+     * 2012 and 2013, Ajinomoto Stadium 2014); a level match sends the higher place through with no extra time
+     * (en.wikipedia "2012 J.League Division 2", "2013 J.League Division 2", "2014 J.League Division 2"). */
+    {"jap_j2", 2011, 2013, "3rd to 6th: single-match semi-finals", 4, 3, 1, LADDER_NEUTRAL, HIGH, HIGH, HIGH, 0, 0, 0,
+     NULL, -1, 0},
+    /* P53. J2 2015 to 2017 (rows aus-jap-kor-230 to -232, seasons 2014/15 to 2016/17): the same, the final at the higher
+     * place (the rows' text; the 2016 final was at Cerezo Osaka, 4th, against Fagiano Okayama, 6th). */
+    {"jap_j2", 2014, 2016, "3rd to 6th: single-match semi-finals", 4, 3, 1, LADDER_AT_HIGHER, HIGH, HIGH, HIGH, 0, 0,
+     0, NULL, -1, 0},
+    /* P53. J2 2023 (row aus-jap-kor-238, season 2022/23): the final at Japan National Stadium ("2023 J2 League"). */
+    {"jap_j2", 2022, 2022, "a final at a neutral ground", 4, 3, 1, LADDER_NEUTRAL, HIGH, HIGH, HIGH, 0, 0, 0, NULL, -1,
+     0},
+    /* P53. J2 2024, 2025 and 2026/27 (rows aus-jap-kor-239, -240, -242): the final at the higher place (2024 Okayama,
+     * 5th, hosted Sendai, 6th; 2025 at JEF United, 3rd; "2024 J2 League", "2025 J2 League"). The 2025/26 row (the
+     * special season, S05) has another text and plays no ladder; the 2027/28 row's texts are unknown. */
+    {"jap_j2", 2023, 2024, "3rd to 6th play-off, single matches; winner promoted", 4, 3, 1, LADDER_AT_HIGHER, HIGH,
+     HIGH, HIGH, 0, 0, 0, NULL, -1, 0},
+    {"jap_j2", 2026, 2026, "3rd to 6th play-off, single matches; winner promoted", 4, 3, 1, LADDER_AT_HIGHER, HIGH,
+     HIGH, HIGH, 0, 0, 0, NULL, -1, 0},
 };
 
 const int season_ladder_row_count = (int)(sizeof season_ladder_rows / sizeof season_ladder_rows[0]);

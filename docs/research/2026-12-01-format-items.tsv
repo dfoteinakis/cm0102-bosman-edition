@@ -51,8 +51,8 @@ P49	4,14	done	gre_second	2009/10 to 2012/13	Football League play-off groups
 P50	14	open	gre_second;gre_prm	2013/14 to 2014/15	Football League play-off rounds of two groups
 P51	14	open	gre_second;gre_prm	2021/22 to 2025/26	Football League / Super League 2 play-off rounds
 P52	14	open	gre_second	2002/03 to 2003/04, 2009/10	Beta Ethniki relegation play-off
-P53	19	open	jap_j2	2011/12 to 2016/17, 2022/23 to 2024/25, 2026/27	J2 promotion play-off
-P54	19	open	kor_league	2012/13 to 2018/19, 2020/21 to 2025/26	K League 1 relegation play-off
+P53	19	done	jap_j2	2011/12 to 2016/17, 2022/23 to 2024/25, 2026/27	J2 promotion play-off
+P54	19	accepted: outside the game: K League 2	kor_league	2012/13 to 2018/19, 2020/21 to 2025/26	K League 1 relegation play-off
 P55	18	open	nir_first	2016/17 to 2018/19	Championship promotion play-off
 P56	18	open	nir_first	2015/16 to 2020/21, 2024/25, 2026/27 to 2027/28	Championship relegation play-off
 P57	18	open	ire_first	2002/03, 2006/07, 2008/09 to 2009/10, 2011/12 to 2015/16, 2017/18 to 2018/19	First Division promotion play-off
@@ -70,12 +70,12 @@ P68	20	open	arg_prm	2022/23	Primera relegation tie-breaker
 P69	20	open	arg_second	2007/08 to 2011/12	Primera B Nacional relegation play-offs
 P70	21	open	bra_nat_second	2025/26 to 2027/28	Série B promotion ties
 P71	21	open	bra_nat_first	2001/02	Série A knockout
-P72	19	open	usa_mls	2001/02, 2022/23 to 2026/27	MLS Cup play-off series
-P73	19	open	aus_nsl	2005/06 to 2026/27	A-League finals series
+P72	19	done	usa_mls	2001/02, 2022/23 to 2026/27	MLS Cup play-off series
+P73	19	done	aus_nsl	2005/06 to 2026/27	A-League finals series
 S01	16	open	fin_first	2002/03 to 2027/28	Ykkönen
 S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship
-S03	19	open	kor_league	2006/07 to 2010/11	K League championship play-off
-S04	19	open	jap_j1	2014/15 to 2015/16	J1 championship stage
+S03	19	done	kor_league	2006/07 to 2010/11	K League championship play-off
+S04	19	done	jap_j1	2014/15 to 2015/16	J1 championship stage
 S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season
 S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
 S07	14	open	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
@@ -147,10 +147,10 @@ O32	21	open	new state championships	2016/17 to 2017/18, 2025/26 to 2026/27	Acria
 X01	13	open	bel_third	2024/25 to 2026/27	Belgian Division 1 ACFF/FFA promotion and relegation play-offs (found by the format-row check; the up and down texts give them, the playoffs column does not)
 X02	4,20	open	arg_prm	2024/25, 2027/28	Primera stages with a final of the stage winners (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X03	20	open	arg_second	2001/02	Primera B Nacional Apertura and Clausura in zones (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
-X04	4,19	open	aus_nsl	2001/02 to 2003/04	NSL finals series (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X04	4,19	done	aus_nsl	2001/02 to 2003/04	NSL finals series (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X05	3,13	open	bel_second	2016/17 to 2018/19	First Division B European play-off (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X06	16	open	fin_first;fin_prm	2001/02	Ykkönen zones and Veikkausliiga groups of 2002 (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
-X07	4,19	open	jap_j1	2001/02, 2003/04	J1 two stages and championship (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X07	4,19	done	jap_j1	2001/02, 2003/04	J1 two stages and championship (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X08	16	open	swe_second	2001/02 to 2004/05, 2006/07	Division 2 regional groups (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X09	17	open	tur_second_b	2001/02	TFF 2. Lig groups of 2001/02 (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X10	13	open	hol_first;hol_prm;bel_second	2019/20	Seasons of 2019/20 cut short by the pandemic (found by the format-row check: the game plays the season to its end)
@@ -160,3 +160,4 @@ X13	18	open	nir_first	2021/22 to 2023/24	Championship relegation play-off agains
 X14	13	open	bel_second	2022/23	Challenger Pro League with no relegation play-off (found by the format-row check: the game gives the 11th a play-off place)
 X15	8	open	fra_first;fra_second;fra_third	2019/20	Ligue 1, Ligue 2 and National of 2019/20 stopped in March 2020 with the play-offs cancelled (rows fra-164 to fra-166; found by the slice 8 review: the game plays the season to its end and its play-offs)
 X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation play-offs: the First Division play-off places of 2005/06 to 2008/09 that the game does not play, and the play-off place that the game gives in 2015/16 (found by the format-row check)
+X18	19	accepted: outside the game: Japan Football League	jap_j2	2012/13	J2 22nd v the JFL runner-up, the play-off of 2012 (row aus-jap-kor-228; found by slice 19: the JFL is not in the game)

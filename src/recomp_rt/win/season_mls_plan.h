@@ -31,9 +31,11 @@ typedef struct {
  * has room (each bracket holds (east + west + wild) / 2), else in the other. Inside a bracket each round brings the
  * clubs left down to 8, 4, 2 and then 1 (the conference champion): with c clubs left a round to t clubs has c - t
  * matches, the best club left against the worst club left, and the best clubs need no match (a bye). legs[k] is the
- * number of legs of the round to 8, 4, 2 and 1 clubs (2: two legs on aggregate, also the nearest form of the
- * best-of-three and points series). The final is one match: at the better club's ground from 2012, at a neutral
+ * number of legs of the round to 8, 4, 2 and 1 clubs (2: two legs on aggregate; MLS_SERIES: a best-of-three series
+ * of one-match games, 0.7.4 slice 19). The final is one match: at the better club's ground from 2012, at a neutral
  * ground before (final_neutral). */
+#define MLS_SERIES 3                /* legs of a round: a series of one-match games, the first to win two goes on */
+#define MLS_SERIES_GAMES 3
 typedef struct {
     int season, east, west, wild, legs[4], final_neutral;
 } MlsPlayoff;
@@ -46,6 +48,17 @@ const MlsPlayoff *season_mls_playoff(int season);     /* NULL before MLS_FIRST_S
  * when they can) and the targets of its rounds (8, 4, 2, 1: the rounds that some bracket needs). Returns the number
  * of rounds before the final. */
 int season_mls_playoff_rounds(const MlsPlayoff *p, int ne, int nw, int bracket[2], int targets[4]);
+
+/* The legs of the round to t clubs (8, 4, 2 or 1): 1, 2 or MLS_SERIES. */
+int season_mls_round_legs(const MlsPlayoff *p, int t);
+
+/* The stage count of a season of the new form with ne East and nw West clubs: the two conference tables, the rounds
+ * (a series round MLS_SERIES_GAMES stages, its third only when a tie is level after two games; the count then drops
+ * by one) and the final. */
+int season_mls_stage_count(const MlsPlayoff *p, int ne, int nw);
+
+/* The side of a series that goes on after games won wins_a and wins_b: 0 (a), 1 (b), -1 not decided. */
+int season_mls_series_winner(int wins_a, int wins_b);
 
 /* The matches of a round that brings c clubs (in seed order, 0 the best) down to t: m = c - t matches between the
  * 2m worst clubs, the best of them against the worst. pairs[2k] is the better seed, pairs[2k + 1] the worse.
