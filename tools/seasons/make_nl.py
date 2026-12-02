@@ -122,6 +122,37 @@ SIZES_FROM = {
 }
 
 
+# The quarter-finals, the ties between leagues and the third place match of the UEFA editions (0.7.4 slice 29, C31;
+# season_nl.h, docs/research/2026-12-02-nations-finals.md). Row id: (quarter-finals, ties, third place match: 1
+# penalties with no extra time, 2 extra time). The days come from the dates file: march1/march2 (the quarter-finals
+# and the March play-offs, the same days) and late1/late2 (March two years after the edition year).
+FINALS = {
+    "int-continental-190": (0, "NL_TIES_NONE", 2),
+    "int-continental-212": (0, "NL_TIES_2020", 1),
+    "int-continental-234": (0, "NL_TIES_2022", 1),
+    "int-continental-256": (1, "NL_TIES_2024", 1),
+    "int-continental-278": (1, "NL_TIES_2026", 1),
+}
+
+
+def finals(e, ds):
+    """The last fields of an edition: {qf, ties, third, march1, gap, late1, gap}."""
+    import datetime
+    qf, ties, third = FINALS.get(e["row"], (0, "NL_TIES_NONE", 0))
+    key = e["edition"] if e["confed"] == "UEFA" else "concacaf-" + e["edition"]
+    def legs(first, second, want):
+        if not want:
+            return "{0, 0, 0}, 0"
+        if (key, first) not in ds or (key, second) not in ds:
+            fail(f"no dates {first} and {second} of {key} in nations-league-dates.tsv")
+        a, b = datetime.date(*ds[(key, first)]), datetime.date(*ds[(key, second)])
+        return f"{{{a.day}, {a.month}, {a.year - e['year']}}}, {(b - a).days}"
+    if qf and (ds.get((key, "qf1")), ds.get((key, "qf2"))) != (ds.get((key, "po1")), ds.get((key, "po2"))):
+        fail(f"{key}: the quarter-finals and the play-offs have other days")
+    late = ties in ("NL_TIES_2020", "NL_TIES_2022", "NL_TIES_2024")
+    return f'{qf}, {ties}, {third}, {legs("qf1", "qf2", qf)}, {legs("late1", "late2", late)}'
+
+
 def fail(text):
     raise SystemExit("make_nl.py: " + text)
 
@@ -280,6 +311,7 @@ def text():
         "",
         "const SeasonNlEdition season_nl_editions[] = {",
     ]
+    ds = dates()
     for e in eds:
         def arr(v):
             v = list(v) + [0] * (4 - len(v))
@@ -293,14 +325,14 @@ def text():
         lines.append(f'    {{{c_str(e["confed"])}, {c_str(e["edition"])}, {e["season"]}, {e["year"]}, '
                      f'{len(e["sizes"])}, {arr(e["sizes"])}, {arr(e["groups"])}, {e["up"]}, {arr(e["down"])}, '
                      f'{arr(e["lowest"])}, {arr(UP_SECOND.get(e["row"], ()))},')
-        lines.append(f'     {day("draw")}, {mds}, {day("sf1")}, {day("final")}, {c_str(e["row"])}{extra}}},')
+        lines.append(f'     {day("draw")}, {mds}, {day("sf1")}, {day("final")}, {c_str(e["row"])},')
+        lines.append(f'     {finals(e, ds)}{extra}}},')
     lines += [
         "};",
         "const int season_nl_edition_count = (int)(sizeof season_nl_editions / sizeof season_nl_editions[0]);",
         "",
         "const SeasonNlQualifying season_nl_qualifying[] = {",
     ]
-    ds = dates()
     for prefix, (euro, paths, world_cup) in QUALIFYING.items():
         days = []
         for k in range(1, 11):

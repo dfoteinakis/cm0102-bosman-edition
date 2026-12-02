@@ -42,9 +42,17 @@ typedef struct {
     SeasonNlDate md[6];         /* the first day of each of the six matchdays of the league phase */
     SeasonNlDate sf, final;     /* the semi-finals and the final of the finals of four */
     const char *row;            /* id of the rules table row */
+    /* 0.7.4 slice 29, item C31 (UEFA only, 0 for CONCACAF). */
+    int qf;                    /* 1: the winners and runners-up of the League A groups play quarter-finals */
+    int ties;                   /* the play-outs and play-offs between leagues: one of NL_TIES_ below */
+    int third;                  /* the third place match: 0 none, 1 penalties with no extra time, 2 extra time */
+    SeasonNlDate march1;        /* first legs of the quarter-finals and of the play-offs of the next March */
+    int march_gap;              /* days to the second legs */
+    SeasonNlDate late1;         /* first legs of the ties of March two years after the edition year */
+    int late_gap;
     /* 0.7.4 slice 28b (C32): League A of CONCACAF from 2023-24. byes 0: the finals of the League A group winners. */
     int byes;                   /* the nations of League A that enter the quarter-finals */
-    SeasonNlDate qf[2], third;  /* the legs of the quarter-finals, the third place match */
+    SeasonNlDate qf_days[2], third_day;  /* the legs of the quarter-finals, the third place match */
     int third_extra;            /* 1: extra time in the third place match */
 } SeasonNlEdition;
 
@@ -54,6 +62,17 @@ typedef struct {
  * matches, two at home: a round robin of 5 on 5 days, or two opponents twice. Returns the days, 0 for another n. */
 #define NL_SWISS_DAYS 5
 int season_nl_swiss(int n, int *each, int8_t home[NL_SWISS_DAYS][3], int8_t away[NL_SWISS_DAYS][3]);
+
+/* The ties between leagues of an edition (2020-21 and 2022-23: play-outs of League C; from 2024-25: play-offs). */
+enum {
+    NL_TIES_NONE,
+    NL_TIES_2020,   /* late: the four fourths of League C by the ranking, 1 v 4 and 2 v 3; the losers go down */
+    NL_TIES_2022,   /* late: the two lowest fourths of League C; the loser goes down */
+    NL_TIES_2024,   /* March: A thirds v B runners-up, B thirds v C runners-up; late: the two best C fourths v D
+                       runners-up; the winner of each tie plays in the higher league */
+    NL_TIES_2026    /* March: the two worst A thirds and the two best A fourths v B runners-up, B fourths v C
+                       runners-up */
+};
 
 /* The real league and group of a nation in an edition (the draw). */
 typedef struct {
@@ -143,6 +162,7 @@ const SeasonNlEdition *season_nl_draw_of(const char *confed, int year, int (*wc)
 #define NL_FRIENDLY_AHEAD 84
 #define NL_FRIENDLY_NEAR 4
 int season_nl_late_window(const char *confed, int y, int m, int d);
+int season_nl_late_window_repeat(const char *confed, int start, int y, int m, int d);
 
 /* The result of one nation in one edition. The rules rank and move these rows; the nation is the game's id. */
 typedef struct {
@@ -153,7 +173,31 @@ typedef struct {
                                  * (league: its league in the table), which season_nl_next_leagues places last */
     int played, points, gd, gf;
     int qualified;              /* 1: qualified for the finals of the cycle by the qualifying groups */
+    int tie;                    /* its tie between leagues: 0 none, 1 up a league, -1 down a league, 2 stays */
 } SeasonNlRow;
+
+/* A tie of two legs: nation ids, `first` at home in the first leg, `second` (the higher side) in the second. */
+typedef struct {
+    int first, second;
+} SeasonNlTie;
+
+enum { NL_STAGE_QF, NL_STAGE_MARCH, NL_STAGE_LATE };
+#define NL_MAX_TIES 8
+
+/* The ties of a stage of the edition from its ranked rows (season_nl_rank); rnd(n) gives 0 to n - 1 for the draws.
+ * The quarter-finals: the winners (second leg at home) and the runners-up, not of one group, drawn. The March and
+ * late ties as NL_TIES_ says, the higher league's sides at home in the second leg, drawn within each pair of
+ * leagues; 2020-21 and 2022-23 have no draw. Sources: docs/research/2026-12-02-nations-finals.md. Returns the count
+ * of ties (at most NL_MAX_TIES). */
+int season_nl_ties(const SeasonNlEdition *e, const SeasonNlRow *rows, int n, int stage, int (*rnd)(int),
+                   SeasonNlTie *out);
+
+/* The ties as the format-row check compares them: "A3#1-B2,...", the side at home in the second leg first, its league,
+ * group place and rank among that place, then the other side (with its rank when it holds the same place). */
+void season_nl_ties_text(const SeasonNlRow *rows, int n, const SeasonNlTie *ties, int count, char *out, int room);
+
+/* Writes the `tie` of the rows of both sides of a played tie (nation ids; rows of any order). */
+void season_nl_tie_result(SeasonNlRow *rows, int n, int winner, int loser);
 
 /* Sorts the rows into the overall ranking of the edition: by league (A first), then group place, then points,
  * goal difference and goals scored, then nation id (UEFA Nations League regulations, overall ranking; the

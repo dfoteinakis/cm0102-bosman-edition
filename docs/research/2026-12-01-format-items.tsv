@@ -121,10 +121,10 @@ C27	27	done	new (sudamericana)	2002/03 to 2027/28	Copa Sudamericana
 C28	27	done	new (recopa)	2005/06 to 2013/14	Recopa Sudamericana
 C29	28	done	con_champ	2001/02 to 2027/28	CONCACAF Champions Cup
 C30	28	done	oceania_club_champ	2001/02 to 2027/28	Oceania Champions Cup
-C31	29	open	new (UEFA Nations League)	2020/21 to 2026/27	Nations League play-outs, play-offs and quarter-finals
+C31	29	done	new (UEFA Nations League)	2020/21 to 2026/27	Nations League play-outs, play-offs and quarter-finals
 C32	28	done	new (CONCACAF Nations League)	2023/24 to 2026/27	Nations League League A
 C33	28	done	new (CONCACAF Gold Cup)	2001/02 to 2026/27	Gold Cup
-C34	29	open	asia_nations	2003/04 to 2014/15	Asian Cup of 16
+C34	29	done	asia_nations	2003/04 to 2014/15	Asian Cup of 16
 C35	28,29	open	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and OFC Nations Cup
 C36	29	open	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying
 O01	26	open	new	2011/12 to 2027/28	Copa Argentina
@@ -163,3 +163,5 @@ X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation 
 X18	19	accepted: outside the game: Japan Football League	jap_j2	2012/13	J2 22nd v the JFL runner-up, the play-off of 2012 (row aus-jap-kor-228; found by slice 19: the JFL is not in the game)
 X19	2,19	done	jap_j2	2022/23	J2 promotion play-off of 2023 as the ladder of P53 (one-match semi-finals at the higher place, a neutral final): J1 sends 1 down and takes 3 up that year, and season_ladder_rules needs a balanced division above (found by slice 19; the game plays the play-off of four)
 X20	19	accepted: outside the game: K League clubs that the database does not hold (2001 start: 11 clubs, 2005 start: 14 clubs)	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (2001 start: the 10 clubs and Sangmoo; Daegu, Incheon, Gyeongnam, Gangwon and Gwangju FC are not in its data. 2005 start: 14 from 2006 with Gyeongnam FC; Gangwon and Gwangju FC are not in its data): the split plays in the row's proportions (7+6 of 13, season_split_share); every other start is compared as any row (found by slice 19, built by slice 19b)
+X21	29	open	wc_europe_league;euro_champ_qual	2024/25, 2026/27	European qualifying of the 2026 World Cup and of Euro 2028: the draw after the Nations League phase (13 December 2024; December 2026), with the 24 nations of the March ties in the groups of four or resting in March in a group of five (found by slice 29: the game draws in March of the campaign year, so the March matchdays of a group of five can meet a tie of C31)
+X22	29	open	new (UEFA Nations League)	2025/26	UEFA Nations League C/D play-offs of March 2026 in a game that starts in 2025/26: the game holds no 2024-25 edition then (decision 6 of 2026-10-18-nations-league.md), so it plays no late ties; the 2026-27 leagues are the real ones (found by slice 29)

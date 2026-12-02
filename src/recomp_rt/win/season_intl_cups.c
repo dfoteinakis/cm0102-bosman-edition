@@ -26,6 +26,7 @@
 #include "win.h"
 #include "season.h"
 #include "season_intl.h"
+#include "season_shape.h"
 #include "season_uefa_days.h"
 
 #include <stdio.h>
@@ -1003,6 +1004,20 @@ static void knockout16(uint32_t self)
     call_this(CUP_START, cup, 1, zero);
     if (rt_unwinding) return;
     wr32(g_mem, self + 0x30u, KO16);
+    /* The form as it was built, for the format-row check (0.7.4 slice 29, item C34). */
+    const SeasonIntlEdition *ed = season_intl_rule_edition(cups[ASIAN].file, year_of(self));
+    char form[60];
+    int at = 0;
+    for (int i = 0; i < GROUPS16; i++)
+        at += snprintf(form + at, sizeof form - (size_t)at, "%s%d", i ? "+" : "g",
+                       readable(g[i]) ? (int16_t)rd16(g_mem, g[i] + 0x3eu) : 0);
+    snprintf(form + at, sizeof form - (size_t)at, "|%s", bracket == b2004 ? "1A2C,1B2D,1D2B,1C2A" : "1A2B,1C2D,1B2A,1D2C");
+    at = (int)strlen(form);
+    uint32_t rr = rd32(g_mem, cup + 0xa3u);
+    int rounds = (int16_t)rd16(g_mem, cup + 0x3cu), third = 0;
+    for (int k = 0; readable(rr) && k < rounds; k++) third |= rd16(g_mem, rr + (uint32_t)k * ROUND_SIZE + 7u) == 0x8cu;
+    snprintf(form + at, sizeof form - (size_t)at, "|k%d%s", rounds - third, third ? "+third" : "");
+    if (ed) season_shape_form(self, ed->season, form);
     if (logging()) fprintf(stderr, "recomp: season intl: asia_nations %d quarter-finals of 16 teams\n", year_of(self));
 }
 
