@@ -147,20 +147,24 @@ RT_WRAP(006639c0, j1_advance)
             no_title_stage(obj, "no days before the season change");
         } else {
             /* The stage array of the halves and the ties: the halves keep their slots. */
-            uint32_t old = rd32(g_mem, obj + COMP_STAGES), arr = season_sizes_game_malloc(4u * (uint32_t)(HALVES + p.n));
+            uint32_t old = rd32(g_mem, obj + COMP_STAGES);
+            uint32_t arr = readable(old) ? season_sizes_game_malloc(4u * (uint32_t)(HALVES + p.n)) : 0;
             if (!arr) {
-                no_title_stage(obj, "no memory");
+                no_title_stage(obj, "no stage array");
             } else {
                 for (int i = 0; i < HALVES + p.n; i++)
                     wr32(g_mem, arr + 4u * (uint32_t)i, i < HALVES ? rd32(g_mem, old + 4u * (uint32_t)i) : 0);
                 wr32(g_mem, obj + COMP_STAGES, arr);
+                /* The class's array of 3 came from malloc 0x944e46 (0x66374c, the constructor 0x662ba8) and the class
+                 * frees +0xc with free 0x9452ca (0x66373e): the same pair here. */
+                season_sizes_game_free(old);
                 wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)(HALVES + p.n));
                 season_shape_title(obj, season_sizes_row_season(obj, "jap_j1"), k);
                 fprintf(stderr, "recomp: j1 title: %d: championship stage of %d clubs (%d ties), %d days to the season "
                                 "change (%d needed)\n", year, k, p.n, left, need);
                 for (int i = 0; i < FIN_TIES_MAX; i++) win[i] = lose[i] = -1;
-                if (season_finals_build(obj, &p, 0, HALVES, club, k, win, lose, SEASON_PO_NAME_CHAMPIONSHIP, "j1 title") < 0
-                    && !rt_unwinding)
+                if (season_finals_build(obj, &p, 0, HALVES, club, k, win, lose, SEASON_PO_NAME_CHAMPIONSHIP,
+                                        "j1 title") < 0 && !rt_unwinding)
                     no_title_stage(obj, "a tie was not made");
             }
         }
@@ -215,13 +219,18 @@ int season_jap_title_honours(uint32_t obj)
     if (!readable(obj) || !row_on(obj)) return 0;
     int count = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT);
     if (count == 0) return 0;                   /* one table: the caller's own path */
-    uint32_t last = season_po_stage_at(obj, count - 1), w, s;
-    if (count > CLASS_STAGES && season_po_knockout_winners(last, &w, &s)) {
+    FinPlan p;
+    uint32_t club[5], w, s;
+    int k = plan(obj, &p, club);
+    if (rt_unwinding) return 0;
+    uint32_t last = k && count == HALVES + p.n ? season_po_stage_at(obj, count - 1) : 0;
+    if (last && season_po_knockout_winners(last, &w, &s)) {
         call_this(rd32(g_mem, rd32(g_mem, last) + 0x30), last, 0, NULL);
         return 1;
     }
-    /* No championship stage: the table (the caller jumps to the League's honours). */
-    return count != CLASS_STAGES ? 2 : 0;
+    /* No championship stage, or one that stopped before its final (no_title_stage: +0x2c the stages made): the table,
+     * whose top club has the title record. */
+    return 2;
 }
 
 /* JapJ1::build_fate_news_text 0x6640a0 (thiscall: club index, status, stage, ...; ret 0x28): the last tie is the

@@ -876,16 +876,27 @@ static int series_third(uint32_t obj, const Brackets *left, int t, int first)
     return 0;
 }
 
+/* The legs of the round to t clubs in this edition. A game saved by a build before the series (0.7.4 slice 19) in
+ * such a season holds the stage count of its two-leg rounds, 3 + rounds (the count of the series is at least one more:
+ * season_mls_stage_count, less one for each series with no third game), and League::load 0x688e44 gave its array that
+ * many slots: its season plays on with two legs. */
+static int round_legs(uint32_t obj, const MlsPlayoff *p, int t, int rounds)
+{
+    int legs = season_mls_round_legs(p, t);
+    if (legs == MLS_SERIES && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 3 + rounds) return 2;
+    return legs;
+}
+
 /* The clubs still in each bracket before round r (seed order): the clubs with a bye and the winners of each round
  * before it. Returns the stage index of round r's first stage: a round of one match or two legs is one stage, a series
  * round (MLS_SERIES) two, or three when a tie was level after two games (season_mls_plan.h). */
-static int left_before(uint32_t obj, const MlsPlayoff *p, const Brackets *all, const int *targets, int r,
+static int left_before(uint32_t obj, const MlsPlayoff *p, const Brackets *all, const int *targets, int rounds, int r,
                        Brackets *left)
 {
     *left = *all;
     int index = 2;
     for (int d = 0; d < r; d++) {
-        int series = season_mls_round_legs(p, targets[d]) == MLS_SERIES;
+        int series = round_legs(obj, p, targets[d], rounds) == MLS_SERIES;
         int games = series ? 2 + series_third(obj, left, targets[d], index) : 1;
         uint32_t st = stage_at(obj, index);
         for (int c = 0; c < 2; c++) {
@@ -1036,7 +1047,7 @@ static int build_playoff(uint32_t obj, int index)
     uint32_t list[2 * MLS_MAX_CLUBS];
     int k = 0;
     for (int r = 0; r <= rounds; r++) {
-        int first = left_before(obj, p, &all, targets, r, &left);
+        int first = left_before(obj, p, &all, targets, rounds, r, &left);
         if (index < first) return 0;
         if (r == rounds) {
             if (index != first) return 0;
@@ -1056,7 +1067,7 @@ static int build_playoff(uint32_t obj, int index)
                     win_str(b + CLUB_NAME));
             return ok;
         }
-        int t = targets[r], legs = season_mls_round_legs(p, t);
+        int t = targets[r], legs = round_legs(obj, p, t, rounds);
         if (legs == MLS_SERIES) {
             if (index < first + 2) return build_series_game(obj, index, first, index - first, &left, t);
             if (index == first + 2 && series_third(obj, &left, t, first)) {
@@ -1081,7 +1092,10 @@ static int build_playoff(uint32_t obj, int index)
             }
         }
         if (!k) return 0;
-        int ok = build_stage(obj, index, list, k, legs, legs == 2 ? 2 : 3, 0, 1, 0x12, 1, 0);
+        /* From 2023 the wild card match (8th v 9th, the round to 8) goes straight to penalties when level (the 2023
+         * to 2025 MLS Cup Playoffs pages); the later one-match rounds have extra time first. */
+        int ok = build_stage(obj, index, list, k, legs, legs == 2 ? 2 : 3, 0, 1, 0x12, 1,
+                             legs == 1 && t == 8 && form_season(obj) >= 2023);
         fprintf(stderr, "recomp: mls: %d: play-off round to %d a conference: %d matches, %d leg%s (East %d left, "
                         "West %d)\n", year, t, k / 2, legs, legs == 2 ? "s" : "", left.n[0], left.n[1]);
         return ok;

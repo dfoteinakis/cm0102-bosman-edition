@@ -16,7 +16,8 @@ static void same(const char *what, int got, int want)
 }
 
 /* Tie t of plan p is the list home v away with the results so far. */
-static void tie(const char *what, const FinPlan *p, int t, const int *win, const int *lose, int home, int away, int legs)
+static void tie(const char *what, const FinPlan *p, int t, const int *win, const int *lose, int home, int away,
+                int legs)
 {
     int out[2] = {-9, -9};
     char at[128];
@@ -72,8 +73,8 @@ int main(void)
     same("a-league page batch", fin_batch_end(&p, 0), 2);
     tie("a-league page", &p, 0, win, lose, 1, 0, 2);
     tie("a-league page", &p, 1, win, lose, 3, 2, 2);
-    /* 2005/06: Sydney (1) beat Adelaide (0), Central Coast (2) beat Newcastle (3), Central Coast won at Adelaide, Sydney
-     * won the grand final at home. */
+    /* 2005/06: Sydney (1) beat Adelaide (0), Central Coast (2) beat Newcastle (3), Central Coast won at Adelaide,
+     * Sydney won the grand final at home. */
     win[0] = 1, lose[0] = 0, win[1] = 2, lose[1] = 3;
     tie("a-league page", &p, 2, win, lose, 0, 2, 1);
     win[2] = 2, lose[2] = 0;

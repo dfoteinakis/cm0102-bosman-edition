@@ -187,7 +187,9 @@ RT_WRAP(00663db0, j1_result)
         if (!rt_unwinding) rt_ret_stdcall(ret, 6);
         return;
     }
-    if ((rt_arg(2) & 0xff) != STAGE_LEAGUE) g_mem[cpu.esp + 0xc] = (uint8_t)season_jap_title_stage(self, rt_arg(2) & 0xff);
+    /* The last tie of the championship stage is the class's final (stage 2) for the handler. */
+    if ((rt_arg(2) & 0xff) != STAGE_LEAGUE)
+        g_mem[cpu.esp + 0xc] = (uint8_t)season_jap_title_stage(self, rt_arg(2) & 0xff);
     if ((rt_arg(1) & 0xff) != STATUS_CHAMPION || (rt_arg(2) & 0xff) != STAGE_LEAGUE || !one_table(self)) {
         /* The test log: a club that wins both halves is the champion with no final (stage 1, +0x2c 2 at 0x663f13). */
         int was = (int32_t)rd32(g_mem, self + COMP_STAGE_COUNT), stage = rt_arg(2) & 0xff;

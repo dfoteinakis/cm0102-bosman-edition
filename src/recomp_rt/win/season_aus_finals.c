@@ -7,9 +7,9 @@
  *   and the minor's winner, the grand final at the major's winner (Perth 1st hosted, Olympic 3rd won).
  * - NSL 2002/03: a home-and-away series of the top six, then the grand final of its top two: the class's own form.
  * - NSL 2003/04: as 2001/02, the minor semi-final of two legs too (the row's text); the 3rd and 4th had the first leg.
- * - A-League 2005/06 to 2008/09: the Page system of four: two-leg semi-finals 1st v 2nd and 3rd v 4th, the preliminary
- *   final at the major semi-final's loser, the grand final at its winner (2005/06: Central Coast won at Adelaide, Sydney
- *   won the grand final at home).
+ * - A-League 2005/06 to 2008/09: the Page system of four: two-leg semi-finals 1st v 2nd and 3rd v 4th, the
+ *   preliminary final at the major semi-final's loser, the grand final at its winner (2005/06: Central Coast won at
+ *   Adelaide, Sydney won the grand final at home).
  * - 2009/10 to 2011/12: top six, the double chance (as the NSL, with one-match elimination finals).
  * - 2012/13 to 2020/21: top six; one-match elimination finals 3rd v 6th and 4th v 5th, the semi-finals of the 1st v
  *   the worse placed winner and the 2nd v the other, one match each, the grand final at the better placed finalist.
@@ -112,9 +112,17 @@ void season_aus_finals_rules(uint32_t obj)
     int count = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT);
     if (season < 0 || !plan_of(season, &p)) {
         /* The class's form: a season after a season of a plan gets the class's count back (its array holds more). */
-        if (count != CLASS_STAGES && readable(rd32(g_mem, obj + COMP_STAGES))) {
-            /* Every array here holds at least the class's 2 slots (the plans have 4 to 6 ties). */
-            for (int i = 0; i < CLASS_STAGES; i++) wr32(g_mem, rd32(g_mem, obj + COMP_STAGES) + 4u * (uint32_t)i, 0);
+        if (count != CLASS_STAGES) {
+            /* An array of a plan holds 4 to 6 slots. A season that ended with no finals series (no_finals: +0x2c 0 or
+             * 1) and was saved has an array of +0x2c slots after League::load 0x688e44..0x688e5b, or none: the class
+             * needs its 2. */
+            uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
+            if (!readable(arr) || count < CLASS_STAGES) {
+                arr = season_sizes_game_malloc(4u * CLASS_STAGES);
+                if (!arr) return;
+                wr32(g_mem, obj + COMP_STAGES, arr);
+            }
+            for (int i = 0; i < CLASS_STAGES; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
             wr32(g_mem, obj + COMP_STAGE_COUNT, CLASS_STAGES);
         }
         if (season >= 0) season_shape_title(obj, season, 6);
@@ -171,7 +179,8 @@ RT_WRAP(00411f70, aus_nsl_advance)
             no_finals(obj, "no days before the season change");     /* -1: no entry, no update day */
         } else if (!season_finals_results(obj, &p, next, 0, club, n, win, lose)) {
             if (!rt_unwinding) no_finals(obj, "a tie has no result");
-        } else if (season_finals_build(obj, &p, next, 0, club, n, win, lose, SEASON_PO_NAME_PLAYOFF, "aus finals") < 0) {
+        } else if (season_finals_build(obj, &p, next, 0, club, n, win, lose, SEASON_PO_NAME_PLAYOFF,
+                                       "aus finals") < 0) {
             if (!rt_unwinding) no_finals(obj, "a tie was not made");
         }
     }
@@ -195,8 +204,8 @@ RT_WRAP(00411980, aus_nsl_result)
         return;
     }
     if ((int8_t)g_mem[cpu.esp + 8] == 1)
-        fprintf(stderr, "recomp: aus finals: %d: %.40s win the grand final\n", (int16_t)rd16(g_mem, cpu.ecx + COMP_YEAR),
-                club_name(rd32(g_mem, cpu.esp + 4)));
+        fprintf(stderr, "recomp: aus finals: %d: %.40s win the grand final\n",
+                (int16_t)rd16(g_mem, cpu.ecx + COMP_YEAR), club_name(rd32(g_mem, cpu.esp + 4)));
     o_00411980();
 }
 
@@ -208,12 +217,13 @@ RT_WRAP(00411d90, aus_nsl_honours)
 {
     uint32_t obj = cpu.ecx, win = 0, second = 0, top[TABLE_MAX];
     FinPlan p;
-    if (!plan_season(obj, &p) ||
-        (live(obj, &p) && !season_finals_final(obj, &p, 0, &win, &second))) {
+    /* The class's form: its grand final in stages[1] (also a game saved by an earlier build in a season of a plan). */
+    if (!plan_season(obj, &p) || (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == CLASS_STAGES) {
         o_00411d90();
         return;
     }
-    if (!win) {
+    /* The last tie, or (no_finals) the table's top two. */
+    if (!live(obj, &p) || !season_finals_final(obj, &p, 0, &win, &second)) {
         int n = season_po_order(obj, top, TABLE_MAX);
         if (rt_unwinding) return;
         win = n > 0 ? top[0] : 0;

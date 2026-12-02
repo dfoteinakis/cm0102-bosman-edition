@@ -38,8 +38,8 @@
  * Save and load: the stages and +0x2c, +0x30 and +0xd9 are in the League save 0x6891c0 and load 0x687b10. A save of an
  * earlier build in such a season has +0x2c 0 and plays its season as one table.
  *
- * The championship play-off of the top six, 2007 to 2011 (0.7.4 slice 19, item S03; rows aus-jap-kor-330 to -334, seasons
- * 2006/07 to 2010/11). Real life (en.wikipedia.org 2007 to 2011 K League Championship pages): 3rd v 6th and 4th v 5th,
+ * The championship play-off of the top six, 2007 to 2011 (0.7.4 slice 19, item S03; rows aus-jap-kor-330 to -334,
+ * seasons 2006/07 to 2010/11). Real life (en.wikipedia.org 2007 to 2011 K League Championship pages): 3rd v 6th and 4th v 5th,
  * the two winners, then the 2nd, one match each at the better place with extra time and penalties; a final of two legs
  * against the 1st, who has the second leg (2008 Suwon, 2009 and 2011 Jeonbuk). The final's winner is the champion
  * (2007 Pohang, 5th). One table of the row's meetings, then the ties of season_finals_plan.h fin_plan_kor_six, each a

@@ -31,8 +31,11 @@ static const MlsSchedule SCHEDULES[] = {
 /* The play-offs (season, east, west, wild, legs to 8, 4, 2, 1 clubs, final_neutral). legs 0: no such round.
  * - 2002: the two conference winners and 6 others by points; first round and conference finals were series of
  *   matches (first to 5 points: win 3, draw 1, at most three games; 2002 MLS Cup Playoffs page), here a series of up
- *   to three games, each with extra time and penalties (MLS_SERIES; 0.7.4 slice 19, item P72: a cup round cannot end
- *   level, so the points of a drawn game are the nearest form).
+ *   to three games, each with extra time and penalties (MLS_SERIES; 0.7.4 slice 19, item P72). A one-match tie needs a
+ *   winner: a level match with no extra time and no penalties makes a replay (process_fixture 0x51a6e0..0x51a803), or
+ *   in a stage of one round ends with both clubs marked (docs/research/2026-10-17-cup-round-record.md, sections 1 and
+ *   2), so a game cannot give each side a point. Each game to a winner is the nearest
+ *   form: a series that real life decided on points (win, draw, loss: 4 to 4, then sudden death) can end otherwise.
  * - 2003 to 2006: 4 a conference, two-leg conference semi-finals, one-match conference finals.
  * - 2007 to 2010: 2 a conference and 4 wild cards by points, the same rounds.
  * - 2011: 3 a conference and 4 wild cards, one-match wild card round.
@@ -46,7 +49,8 @@ static const MlsSchedule SCHEDULES[] = {
  * The MLS Cup was at a neutral ground chosen before the season to 2011, at the better club's ground from 2012. */
 static const MlsPlayoff PLAYOFFS[] = {
     {2002, 1, 1, 6, {0, 0, MLS_SERIES, MLS_SERIES}, 1}, {2003, 4, 4, 0, {0, 0, 2, 1}, 1},
-    {2004, 4, 4, 0, {0, 0, 2, 1}, 1}, {2005, 4, 4, 0, {0, 0, 2, 1}, 1}, {2006, 4, 4, 0, {0, 0, 2, 1}, 1}, {2007, 2, 2, 4, {0, 0, 2, 1}, 1},
+    {2004, 4, 4, 0, {0, 0, 2, 1}, 1}, {2005, 4, 4, 0, {0, 0, 2, 1}, 1}, {2006, 4, 4, 0, {0, 0, 2, 1}, 1},
+    {2007, 2, 2, 4, {0, 0, 2, 1}, 1},
     {2008, 2, 2, 4, {0, 0, 2, 1}, 1}, {2009, 2, 2, 4, {0, 0, 2, 1}, 1}, {2010, 2, 2, 4, {0, 0, 2, 1}, 1},
     {2011, 3, 3, 4, {0, 1, 2, 1}, 1}, {2012, 5, 5, 0, {0, 1, 2, 2}, 0}, {2013, 5, 5, 0, {0, 1, 2, 2}, 0},
     {2014, 5, 5, 0, {0, 1, 2, 2}, 0}, {2015, 6, 6, 0, {0, 1, 2, 2}, 0}, {2016, 6, 6, 0, {0, 1, 2, 2}, 0},
