@@ -68,15 +68,13 @@ EDITIONS = {
     # "League A 16: 12 in two groups of 6 (4 matches each), top 4 plus 4 top-ranked teams to quarter-finals;
     # League B 16 (4 groups of 4); League C 9 (3 groups of 3)"; up "group winners of B and C, best League C
     # runner-up"; down "5th and 6th of A groups, 4th of B groups".
-    # Decision (slice 28 part b, recommended answer): League A of 16 plays 4 groups of 4, home and away, like the
-    # UEFA leagues, and its group winners play the finals of four. The class holds no Swiss system, no groups of
-    # 6 with 4 matches each and no byes or quarter-finals. The last of each A group goes down (4, as the real
-    # 5th and 6th of the two groups of 6).
-    "int-continental-248": ("CONCACAF", "2023-24", 2023, (16, 16, 9), (4, 4, 3), 1, (1, 1, 0), (0, 0, 0)),
+    # 0.7.4 slice 28b (C32): the real League A, 2 groups of 6 with 4 matches each, 4 byes and quarter-finals. Down 5:
+    # the places from 5 on of the A groups.
+    "int-continental-248": ("CONCACAF", "2023-24", 2023, (16, 16, 9), (2, 4, 3), 1, (5, 1, 0), (0, 0, 0)),
     # As 2023-24 (League A 16 with 4 byes, B 16, C 9 from the moves); up "group winners of B; group winners of
     # C and the best C runner-up"; down "5th and 6th of A groups ...; 4th of B groups".
-    "int-continental-259": ("CONCACAF", "2024-25", 2024, (16, 16, 9), (4, 4, 3), 1, (1, 1, 0), (0, 0, 0)),
-    "int-continental-281": ("CONCACAF", "2026-27", 2026, (16, 16, 9), (4, 4, 3), 1, (1, 1, 0), (0, 0, 0)),
+    "int-continental-259": ("CONCACAF", "2024-25", 2024, (16, 16, 9), (2, 4, 3), 1, (5, 1, 0), (0, 0, 0)),
+    "int-continental-281": ("CONCACAF", "2026-27", 2026, (16, 16, 9), (2, 4, 3), 1, (5, 1, 0), (0, 0, 0)),
 }
 
 # Names of the tiers file -> names of the game's nation.dat (3.9.68 and the Update Team databases), with the
@@ -109,6 +107,10 @@ UP_SECOND = {
     "int-continental-259": (0, 0, 1),
     "int-continental-281": (0, 0, 1),
 }
+
+# 0.7.4 slice 28b (C32): the nations of League A that enter the quarter-finals, and 1 when the third place match has
+# extra time (W 2024 and 2025 CONCACAF Nations League Finals: none in 2024; 2027: as 2025). Their dates: qf1, qf2, third.
+BYES = {"int-continental-248": (4, 0), "int-continental-259": (4, 1), "int-continental-281": (4, 1)}
 
 # Rows whose format does not give every size: the sizes are checked against the row named here. 2022-23:
 # "structure unchanged from 2019-20: inference" (row 237). 2024-25 and 2026-27: League C 9 from the moves of
@@ -150,7 +152,7 @@ def editions():
         when = {}
         ds = dates()
         key = ed if confed == "UEFA" else "concacaf-" + ed     # the CONCACAF rows: "concacaf-2019-20"
-        for ev in ("draw", "md1", "md2", "md3", "md4", "md5", "md6", "sf1", "final"):
+        for ev in ("draw", "md1", "md2", "md3", "md4", "md5", "md6", "sf1", "final") + (("qf1", "qf2", "third") if row in BYES else ()):
             if (key, ev) not in ds:
                 fail(f"{row}: no date {ev} of {key} in nations-league-dates.tsv")
             y, mo, d = ds[(key, ev)]
@@ -185,6 +187,7 @@ MOVED_DATES = {
     # semi-finals on its first day and the final on its last.
     ("concacaf-2026-27", "sf1"): "2027-03-25",
     ("concacaf-2026-27", "final"): "2027-03-28",
+    ("concacaf-2026-27", "third"): "2027-03-28",
 }
 
 # The CONCACAF Gold Cups that the class copa_america can play (docs/research/2026-10-18-gold-cup-class.md): the
@@ -251,10 +254,12 @@ def tiers(known):
             key = (r["confed"], r["edition"])
             if key not in known or r["league"] not in LEAGUES:
                 continue                                # the CONCACAF qualifying round, a league "Q"
-            group = int(r["group"]) if r["group"].strip().isdigit() else 0
+            # "1.3": group 1, the pot of its draw position 3 (League A of CONCACAF from 2023-24).
+            place = re.match(r"^(\d+)(?:\.(\d+))?$", r["group"].strip())
+            group, pos = (int(place.group(1)), int(place.group(2) or 0)) if place else (0, 0)
             name = r["nation"].strip()
             out.append({"confed": r["confed"], "edition": r["edition"], "league": LEAGUES.index(r["league"]),
-                        "group": group, "nation": NAMES.get(name, name),
+                        "group": group, "pos": pos, "nation": NAMES.get(name, name),
                         "out": 1 if "disqualified" in r.get("note", "").lower() else 0})
     out.sort(key=lambda t: (t["confed"] != "UEFA", t["confed"], t["edition"], t["league"], t["group"],
                             t["nation"]))
@@ -283,11 +288,13 @@ def text():
         def day(ev):
             d = e["when"].get(ev)
             return "{" + ", ".join(str(x) for x in d) + "}" if d else "{0, 0, 0}"
+        byes, extra_time = BYES.get(e["row"], (0, 0))
+        extra = f', {byes}, {{{day("qf1")}, {day("qf2")}}}, {day("third")}, {extra_time}' if byes else ""
         mds = "{" + ", ".join(day(f"md{k}") for k in range(1, 7)) + "}"
         lines.append(f'    {{{c_str(e["confed"])}, {c_str(e["edition"])}, {e["season"]}, {e["year"]}, '
                      f'{len(e["sizes"])}, {arr(e["sizes"])}, {arr(e["groups"])}, {e["up"]}, {arr(e["down"])}, '
                      f'{arr(e["lowest"])}, {arr(UP_SECOND.get(e["row"], ()))},')
-        lines.append(f'     {day("draw")}, {mds}, {day("sf1")}, {day("final")}, {c_str(e["row"])}}},')
+        lines.append(f'     {day("draw")}, {mds}, {day("sf1")}, {day("final")}, {c_str(e["row"])}{extra}}},')
     lines += [
         "};",
         "const int season_nl_edition_count = (int)(sizeof season_nl_editions / sizeof season_nl_editions[0]);",
@@ -329,7 +336,7 @@ def text():
     t = tiers(known)
     for x in t:
         lines.append(f'    {{{c_str(x["confed"])}, {c_str(x["edition"])}, {x["league"]}, {x["group"]}, '
-                     f'{c_str(x["nation"])}, {x["out"]}}},')
+                     f'{c_str(x["nation"])}, {x["out"]}' + (f', {x["pos"]}' if x["pos"] else "") + "},")
     if not t:
         lines.append('    {"", "", 0, 0, "", 0},')
     lines += [

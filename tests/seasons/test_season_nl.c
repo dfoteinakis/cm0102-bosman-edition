@@ -236,21 +236,49 @@ static void check_paths(void)
 
 /* Part b: the CONCACAF moves with test places (nation ids 100 on, group places in order). 2022-23 to 2023-24:
  * no one goes down, the B and C winners go up, so the leagues grow to 16, 16 and 9. 2023-24 to 2024-25 (League A
- * of 4 groups of 4, decision 11): the last of each A and B group go down, the B and C winners and the best C
+ * of 2 groups of 6 and 4 byes, C32): the fifth and sixth of each A group and the last of each B group go down, the B and C winners and the best C
  * runner-up go up. */
 static int concacaf_rows(const SeasonNlEdition *e, SeasonNlRow *rows)
 {
     int n = 0, nation = 100;
+    /* C32: the nations with byes (group 0, place 1 of the ranking, season_nl.c read_results). */
+    for (int k = 0; k < e->byes; k++) rows[n++] = (SeasonNlRow){nation++, 0, 0, 1, 0, 100 - k, 0, 0, 0};
     for (int l = 0; l < e->leagues; l++)
-        for (int k = 0; k < e->size[l]; k++) {
+        for (int k = 0; k < e->size[l] - (l ? 0 : e->byes); k++) {
             int g = k % e->groups[l], pos = k / e->groups[l];
             rows[n++] = (SeasonNlRow){nation++, l, g + 1, pos + 1, 4, 12 - 3 * pos - g % 2, 0, 0, 0};
         }
     return n;
 }
 
+/* C32: each nation of a League A group has 4 matches, 2 at home, at most one a day. */
+static void check_swiss(void)
+{
+    for (int n = 4; n <= 6; n++) {
+        int8_t h[NL_SWISS_DAYS][3], a[NL_SWISS_DAYS][3];
+        int each, home[6] = {0}, away[6] = {0}, days = season_nl_swiss(n, &each, h, a);
+        CHECK(days == (n == 5 ? 5 : 4) && each == n / 2, "swiss %d: %d days of %d", n, days, each);
+        for (int d = 0; d < days; d++) {
+            int seen[6] = {0};
+            for (int i = 0; i < each; i++) home[h[d][i]]++, away[a[d][i]]++, seen[h[d][i]]++, seen[a[d][i]]++;
+            for (int k = 0; k < n; k++) CHECK(seen[k] <= 1, "swiss %d day %d: nation %d plays twice", n, d, k);
+        }
+        for (int k = 0; k < n; k++) CHECK(home[k] == 2 && away[k] == 2, "swiss %d: nation %d %d home %d away", n, k, home[k], away[k]);
+    }
+    int each;
+    int8_t h[NL_SWISS_DAYS][3], a[NL_SWISS_DAYS][3];
+    CHECK(!season_nl_swiss(3, &each, h, a), "no list for 3");
+    /* 2026-27: pot 1 at home to 2 and 4, away to 2 and 5; pot 6 at home to 2 and 5, away to 3 and 5 (the page). */
+    season_nl_swiss(6, &each, h, a);
+    int met[6][6] = {{0}};
+    for (int d = 0; d < 4; d++)
+        for (int i = 0; i < 3; i++) met[h[d][i]][a[d][i]]++;
+    CHECK(met[0][1] && met[0][3] && met[1][0] && met[4][0] && met[5][1] && met[5][4] && met[2][5] && met[4][5], "the pots of 2026-27");
+}
+
 static void check_concacaf(void)
 {
+    check_swiss();
     const char *pairs[][2] = {{"2022-23", "2023-24"}, {"2023-24", "2024-25"}};
     for (int p = 0; p < 2; p++) {
         const SeasonNlEdition *from = edition("CONCACAF", pairs[p][0]), *to = edition("CONCACAF", pairs[p][1]);

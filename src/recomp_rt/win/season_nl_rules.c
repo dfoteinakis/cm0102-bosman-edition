@@ -135,7 +135,8 @@ int season_nl_next_leagues(const SeasonNlEdition *from, const SeasonNlEdition *t
         if (l < 0 || l >= from->leagues || r->pos <= 0) continue;     /* a new nation has no place to move by */
         if (from->up_winners && l > 0 && r->pos == 1) moved[i] = l - 1;
         else if (l + 1 < from->leagues && from->down_last[l] && r->pos > 1 &&
-                 r->pos == group_size(rows, n, l, r->group)) moved[i] = l + 1;
+                 (from->down_last[l] > 1 ? r->pos >= from->down_last[l] : r->pos == group_size(rows, n, l, r->group)))
+            moved[i] = l + 1;
         else if (l + 1 < from->leagues && lowest_left[l] > 0 && r->pos > 1) {
             moved[i] = l + 1;
             lowest_left[l]--;
@@ -190,6 +191,21 @@ int season_nl_next_leagues(const SeasonNlEdition *from, const SeasonNlEdition *t
         size[l]++;
     }
     return n;
+}
+
+int season_nl_swiss(int n, int *each, int8_t home[NL_SWISS_DAYS][3], int8_t away[NL_SWISS_DAYS][3])
+{
+    static const char *const six[] = {"65 14 23", "45 21 36", "51 43 62", "12 34 56"};
+    static const char *const five[] = {"12 34", "23 45", "31 54", "41 52", "24 53"};
+    static const char *const four[] = {"12 34", "23 41", "21 43", "32 14"};
+    const char *const *list = n == 6 ? six : n == 5 ? five : n == 4 ? four : NULL;
+    int days = n == 5 ? 5 : 4;
+    if (!list) return 0;
+    *each = n / 2;
+    for (int d = 0; d < days; d++)
+        for (int i = 0; i < n / 2; i++)
+            home[d][i] = (int8_t)(list[d][3 * i] - '1'), away[d][i] = (int8_t)(list[d][3 * i + 1] - '1');
+    return days;
 }
 
 int season_nl_paths(const SeasonNlRow *rows, int n, int paths, int per, int *out)
