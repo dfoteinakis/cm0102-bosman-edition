@@ -12,6 +12,7 @@
 #include "season_club_chain_game.h"
 #include "season_con_champ.h"
 #include "season_cups.h"
+#include "season_nat_qual.h"
 #include "season_ofc_champ.h"
 #include "season_shape.h"
 #include "season_uefa_days.h"
@@ -429,6 +430,7 @@ static int from_tables(uint32_t cup, const SeasonChain *c, const ChainStep *s, c
 static int club_list(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out)
 {
     if (season_ofc_champ_is(cup)) return season_ofc_champ_list(cup, c, ph, out);
+    if (season_nat_qual_is(cup)) return season_nat_qual_list(cup, c, ph, out);     /* slice 28c: national teams */
     uint32_t list = rd32(g_mem, cup + CUP_TEAM_LIST);
     int n = (int16_t)rd16(g_mem, cup + CUP_TEAMS);
     if (!readable(list)) return 0;
@@ -442,7 +444,7 @@ static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e
 /* Slice 28b (L28): a place of the CONCACAF Champions Cup with no club of its nation in the database stays empty. Its
  * entrant is the club 0 (a hole), in the place of its source. A tie with a hole has no match: its stage does not hold
  * it and the other club is through (step_club). In a group the place is missing. */
-static int holes_on(uint32_t cup) { return season_con_champ_is(cup); }
+static int holes_on(uint32_t cup) { return season_con_champ_is(cup) || season_nat_qual_is(cup); }
 
 static int add_hole(Entrant *e, int n)
 {
@@ -491,6 +493,27 @@ static int step_club(uint32_t cup, const SeasonChain *c, int ph, int k, int t, i
         }
     }
     return 0;
+}
+
+int season_chain_through(uint32_t cup, const SeasonChain *c, int ph, int won, uint32_t *out, int max)
+{
+    int n = 0;
+    for (int k = 0; k < c->steps[ph] && !rt_unwinding; k++)
+        for (int t = 0; c->step[ph][k].kind == 'K' && t < c->step[ph][k].all && n < max && !rt_unwinding; t++)
+            n += step_club(cup, c, ph, k, t, won, &out[n]);
+    return rt_unwinding ? 0 : n;
+}
+
+int season_chain_decided(uint32_t cup, const SeasonChain *c, int ph)
+{
+    for (int k = 0; k < c->steps[ph]; k++) {
+        const ChainStep *s = &c->step[ph][k];
+        uint32_t stage = s->kind == 'K' && s->stage <= (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) ? stage_at(cup, s->stage) : 0, x;
+        if (!readable(stage)) return 0;
+        for (int t = 0; t < (int16_t)rd16(g_mem, stage + CUP_TEAMS) / 2; t++)
+            if (!tie_club(stage, t, 1, &x)) return 0;
+    }
+    return 1;
 }
 
 /* The order of the five clubs with byes in their places (rule c), by reputation. A hole is last. */
@@ -572,7 +595,8 @@ static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e
     if (rt_unwinding) return 0;
     if (s->rule == 'c') seat_byes(e, n);
     if (s->zone || open)
-        for (; at < end && at < count && n < want; at++) n = add(e, n, list[at], -1);
+        for (; at < end && at < count && n < want; at++)
+            n = !list[at] && holes_on(cup) ? add_hole(e, n) : add(e, n, list[at], -1);
     /* A place that no source fills (a nation or a competition with too few clubs in the database, L5). */
     for (int z = 0; z < 2 && !rt_unwinding; z++) {
         char zone = s->zone ? (z ? 'E' : 'W') : 0;
@@ -619,7 +643,7 @@ static int step_days(uint32_t cup, const ChainStep *s, int east, long *out)
             fprintf(stderr, "recomp: club chain: a match day of %d moves %ld days\n", y, from - out[i]);
             out[i] = from;
         }
-        from = out[i] + 3;
+        from = out[i] + (season_nat_qual_is(cup) ? 2 : 3);       /* a national group has a match every second day */
     }
     return n;
 }
@@ -641,8 +665,9 @@ static void failed(uint32_t cup, const SeasonChain *c, const char *why)
 #define THIRD_PLACE_CODE 40
 
 /* The round's name (season_new_cup_round_code): final 150, semi-final 130, quarter-final 120, else by number. */
-static int round_code(const SeasonChain *c, int ph, const ChainStep *s)
+static int round_code(uint32_t obj, const SeasonChain *c, int ph, const ChainStep *s)
 {
+    if (season_nat_qual_is(obj)) return 10 * (ph < 4 ? ph + 1 : 4);      /* a qualifying has no final */
     int groups = 0, eq = s->zone == 'W' || s->zone == 'E' ? 2 * s->all : s->all;
     for (int p = 0; p < ph; p++) groups |= c->step[p][0].kind != 'K';
     if (ph == c->phases - 1 && s->all == 1) return s->srcs && s->src[0].kind == 'l' ? THIRD_PLACE_CODE : 150;
@@ -740,7 +765,7 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
     char zone[CHAIN_CLUBS];
     if (n % 2) n--;
     if (n < 2) return 0;
-    for (int i = 1; (s->rule == 'S' || s->rule == 'R') && i < n; i++)   /* the seeds: the clubs of the highest reputation */
+    for (int i = 1; (s->rule == 'S' || s->rule == 'R' || s->rule == 'Y' || s->rule == 'Z') && i < n; i++)   /* the seeds: the clubs of the highest reputation */
         for (int k = i; k > 0 && rank(e[k].club) > rank(e[k - 1].club); k--) {
             Entrant t = e[k];
             e[k] = e[k - 1], e[k - 1] = t;
@@ -778,7 +803,7 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
         wr32(g_mem, list + 4u * (uint32_t)i, e[pair[i]].club);
         g_mem[seeds + (uint32_t)i] = (uint8_t)(i + 1);
     }
-    int code = round_code(c, ph, s);
+    int code = round_code(cup, c, ph, s);
     int flags = season_chain_step_level(c, ph, s);
     wr16(g_mem, table + 7, (uint16_t)code);
     wr16(g_mem, table + 0xd, (uint16_t)(legs == 2 ? 0x200 | (flags & 4) : 0x200 | flags));        /* fixed pairs (0x519279) */
@@ -798,7 +823,9 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
     if (!rt_unwinding) call_cdecl(F_MATCH_DATE, 9, a9);
     if (rt_unwinding) return 0;
     /* The arguments of season_cup_groups.c draw_knockout, with the seeds of season_bel_playoffs.c make_tie. */
-    uint32_t args[15] = {cup, (uint32_t)n, list, 1, rd32(g_mem, cup + 4), table, (uint32_t)year, (uint32_t)s->stage, 2, 0,
+    uint32_t args[15] = {cup, (uint32_t)n, list, 1, rd32(g_mem, cup + 4), table, (uint32_t)year, (uint32_t)s->stage,
+                         season_nat_qual_is(cup) ? 4u : 2u, 0,          /* the kind +0x42, 4 national sides (0x5e1bfc) */
+                        
                          0x14, 1, 0, 0, seeds};
     call_this(F_CUP_STAGE, obj, 15, args);
     if (rt_unwinding) return 0;
@@ -819,13 +846,13 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
 }
 
 /* The round table of a group or a league stage. */
-static uint32_t day_table(const long *day, int days, int year)
+static uint32_t day_table(const long *day, int days, int year, uint32_t venue)
 {
     uint32_t t = game_malloc((uint32_t)days * DAY_SIZE);
     for (int i = 0; t && i < days && !rt_unwinding; i++) {
         GameDay m = game_day(day[i], year);
         uint32_t a[9] = {t, (uint32_t)i, (uint32_t)m.day, (uint32_t)m.month, (uint32_t)m.year, 0xffffffffu, 2,
-                         (uint32_t)year, 0};
+                         (uint32_t)year, venue};
         call_cdecl(F_GROUP_DATE, 9, a);
         uint32_t s[7] = {t, (uint32_t)i, 0, 0xffffffffu, 0xffffffffu, 0xffffffffu, 0};
         if (!rt_unwinding) call_cdecl(F_GROUP_SLOT, 7, s);
@@ -837,8 +864,8 @@ static uint32_t day_table(const long *day, int days, int year)
 static int make_table(uint32_t cup, const ChainStep *s, int slot, int name, const uint32_t *clubs, int n, int days,
                       const long *day, int through, uint32_t fixed)
 {
-    int year = object_year(cup);
-    uint32_t mem = game_malloc(4u * (uint32_t)n), table = mem ? day_table(day, days, year) : 0;
+    int year = object_year(cup), national = season_nat_qual_is(cup);
+    uint32_t mem = game_malloc(4u * (uint32_t)n), table = mem ? day_table(day, days, year, s->neutral && national ? 4u : 0) : 0;
     uint32_t sz[1] = {0xee};                                        /* as 0x5860b3 */
     uint32_t obj = table ? call_cdecl(F_NEW, 1, sz) : 0;
     if (rt_unwinding || !readable(obj)) return 0;
@@ -849,12 +876,13 @@ static int make_table(uint32_t cup, const ChainStep *s, int slot, int name, cons
     /* A group: 4 head to head, 1 goal difference, 2 goals (season_cup_groups.c). A league stage: no head to head
      * (season_uefa_league.c). */
     memset(g_mem + order, 0, 16);
-    g_mem[order] = s->kind == 'G' ? 4 : 1, g_mem[order + 1] = s->kind == 'G' ? 1 : 2;
-    g_mem[order + 2] = s->kind == 'G' ? 2 : 0;
+    int head = s->kind == 'G' && !national;             /* the OFC qualifying: goal difference, goals (its pages) */
+    g_mem[order] = head ? 4 : 1, g_mem[order + 1] = head ? 1 : 2;
+    g_mem[order + 2] = head ? 2 : 0;
     g_mem[places] = (uint8_t)through;
     uint32_t a[22] = {cup, (uint32_t)n, mem, s->kind == 'L' ? 1u : (uint32_t)s->meetings, rd32(g_mem, cup + 4), table,
                       (uint32_t)days, 3, 1, 8, order, places, (uint32_t)year, (uint32_t)slot,
-                      0x43du + (uint32_t)(name % 8), 0xf, 2, 0, 8, s->kind == 'L' ? (uint32_t)days : 0xffffffffu, 0, 2};
+                      0x43du + (uint32_t)(name % 8), 0xf, national ? 4u : 2u, 0, 8, s->kind == 'L' ? (uint32_t)days : 0xffffffffu, 0, 2};
     if (fixed) season_uefa_league_fixed(obj, fixed);
     call_this(F_LEAGUE_STAGE, obj, 22, a);
     if (rt_unwinding) return 0;
@@ -901,7 +929,7 @@ static int one_nation(char rule, uint32_t a, uint32_t b)
 
 static int draw_groups(uint32_t cup, const SeasonChain *c, int ph, const ChainStep *s, Entrant *e, int n)
 {
-    int y = season_chain_year(cup), through = 1;
+    int y = season_chain_year(cup), through = season_nat_qual_is(cup) ? season_nat_qual_through(cup) : 1;
     for (int p = ph + 1; p < c->phases; p++)
         for (int i = 0; i < c->step[p][0].srcs; i++)
             if (c->step[p][0].src[i].kind == 'g' && c->step[p][0].src[i].phase == ph && c->step[p][0].src[i].place > through)
@@ -959,7 +987,7 @@ static int draw_groups(uint32_t cup, const SeasonChain *c, int ph, const ChainSt
             filled[g] = held;
             int need = season_cup_group_days(filled[g], s->meetings);
             if (filled[g] < 2 || need > days) return 0;
-            if (!make_table(cup, s, s->stage + first + g, first + g, member[g], filled[g], need, day, through, 0)) return 0;
+            if (!make_table(cup, s, s->stage + first + g, (season_nat_qual_is(cup) ? s->stage : 0) + first + g, member[g], filled[g], need, day, through, 0)) return 0;
         }
     }
     wr32(g_mem, cup + CUP_STAGE_NOW, (uint32_t)(s->stage + s->stages - 1));

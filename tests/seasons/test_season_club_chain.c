@@ -69,7 +69,8 @@ static void rows(void)
             done = phase_end;
         }
         const ChainStep *f = &c.step[c.phases - 1][0];
-        if (strcmp(r->file, "new_liber_qual")) CHECK(f->kind == 'K' && f->all == 1, "%s %d has no final", r->file, r->from);
+        if (strcmp(r->file, "new_liber_qual") && strcmp(r->file, "new_goldcup_qual") && strcmp(r->file, "new_ofc_qual"))
+            CHECK(f->kind == 'K' && f->all == 1, "%s %d has no final", r->file, r->from);
         /* The next edition of the file starts after this one ends. */
         const SeasonChainRow *n = i + 1 < season_chain_row_count ? &season_chain_rows[i + 1] : NULL;
         SeasonChain d;
@@ -98,6 +99,10 @@ static void forms(void)
         {"new_sudamericana", 2012, 46, NULL}, {"new_sudamericana", 2017, 44, NULL}, {"new_sudamericana", 2021, 44, NULL},
         {"new_sudamericana", 2023, 44, "K16x1NBOL4CHI4COL4ECU4PAR4PER4URU4VEN4|G8x4m2w0ARG6BRA6Q4|K8x2dg2X8|K8x2sg1w2|K4x2|K2x2|K1x1ec"},
         {"new_liber_qual", 2005, 12, "K6x2anf"}, {"new_liber_qual", 2017, 19, "K3x2anBOL1ECU1PAR1PER1URU1VEN1|K8x2anw0f|K4x2a"},
+        /* Slice 28c: the qualifying of the Gold Cup and the OFC Nations Cup. */
+        {"new_goldcup_qual", 2003, 3, "G1x3m1Pf"}, {"new_goldcup_qual", 2015, 2, "K1x2eabf"},
+        {"new_goldcup_qual", 2021, 12, "K6x1cYf|K3x1cbw0.0w0.5w0.1w0.4w0.2w0.3"}, {"new_goldcup_qual", 2024, 18, "K4x2eabf|K7x2eaZw0f"},
+        {"new_ofc_qual", 2002, 5, "G1x5m1Pf"}, {"new_ofc_qual", 2004, 10, "G1x5m1Pf&G1x5m1Pf"}, {"new_ofc_qual", 2024, 3, "G1x3m1Pf"},
         /* Slice 28: the pages of the CONCACAF and OFC editions. */
         {"con_champ", 2001, 16, "K8x2eDMEX4USA4CAM6CAR2|K4x2e|K2x2e|K1x1ec"}, {"con_champ", 2003, 8, "K4x2eDMEX2USA2CAM3CAR1|K2x2e|K1x2e"},
         {"con_champ", 2008, 24, "K8x2eaDMEX2USA2CRC1HON1PAN1CAN1GUA1SLV1PAN1BLZ1NCA1JAM1TRI1PUR1|G4x4m2PMEX2USA2CRC1HON1GUA1SLV1w0|K4x2easg1g2|K2x2ea|K1x2ea"}, {"con_champ", 2012, 24, "G8x3m2UMEX2USA2CRC1HON1GUA1PAN1MEX2USA2CRC1HON1SLV1CAN1GUA1PAN1SLV2NCA1CAR3|K4x2eatb1,8|K2x2eabw1.3w1.0w1.2w1.1|K1x2eabw2.1w2.0"},

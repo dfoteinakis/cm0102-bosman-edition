@@ -21,6 +21,8 @@
  *   and only the first three ties keep their order (the pre-seeded clubs), the others come in a drawn order;
  *   c the round of 16 of the CONCACAF Champions Cup from 2024: as b, the second clubs of ties 0, 1, 3, 4 and 7 (the
  *   five clubs with byes) change places by reputation: places 1, 5, 4, 2 and 3 (season_chain_seat);
+ *   Y (slice 28c) as R, and every tie keeps its place: the first half in order are the pre-seeded teams of ties 0, 1, ...;
+ *   Z as d, the clubs in the order of reputation first;
  *   pen: penalties with no extra time; nag: no away goals (slice 28);
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the
  *   phase before, <w1 of phase 1, <w1.3 of its tie 3, <g1.2 the second places of phase 1, <l the losers of the phase before, <b1.2x3 the best 3 second
@@ -39,7 +41,7 @@
 #define CHAIN_DAYS 10
 #define CHAIN_STAGES 40
 #define CHAIN_FORM_MAX 400
-#define CHAIN_ROWS 128                  /* at least season_chain_row_count (ctest season_club_chain) */
+#define CHAIN_ROWS 160                  /* at least season_chain_row_count (ctest season_club_chain) */
 #define CHAIN_CLUBS 96                  /* the clubs of one step, and of a club list */
 
 typedef struct { int8_t day, month, year; } ChainDay;      /* month 1 to 12, year 0 to 2 after the edition's year */
@@ -54,7 +56,7 @@ typedef struct {
 typedef struct {
     char kind;                          /* K G L */
     char zone;                          /* 0 none, 'z' both with their own counts, 'W', 'E' */
-    char rule;                          /* 0 b d N n s x t S D P U B h R c */
+    char rule;                          /* 0 b d N n s x t S D P U B h R c Y Z */
     int8_t neutral, meetings, pens, no_away, record;
     int16_t west, east, all;            /* ties or groups (L: the columns of a zone in each) */
     int8_t size;                        /* clubs a group or column */

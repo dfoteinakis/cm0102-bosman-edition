@@ -13,8 +13,31 @@
 #define LQ "new_liber_qual"
 #define CC "con_champ"
 #define OFC "oceania_club_champ"
+#define GQ "new_goldcup_qual"
+#define OQ "new_ofc_qual"
 
 const SeasonChainRow season_chain_rows[] = {
+    /* The qualifying of the Gold Cup and of the OFC Nations Cup (slice 28c, items C33 and C35): national teams, the year of
+     * the first match (season_nat_qual_rules.c has the entrants). A row holds for its own year, the last row of a file also
+     * for the editions after it. Ties of 2021 and 2023: no extra time (the pages show penalties after 90 minutes). */
+    {GQ, 2003, "G1x3 P neu m1 @23.4,25.4,27.4 <f", "W 2003 CONCACAF Gold Cup qualification"},
+    {GQ, 2015, "K1 b @25.3,29.3 <f", "W 2015 CONCACAF Gold Cup qualification (CFU-UNCAF play-off)"},
+    {GQ, 2017, "K1 b @24.3,28.3 <f", "W 2017 CONCACAF Gold Cup qualification (CFU-UNCAF play-off)"},
+    {GQ, 2021, "K6 Y neu pen @2.7 <f | K3 b neu pen @6.7 <w0.0 <w0.5 <w0.1 <w0.4 <w0.2 <w0.3",
+     "W 2021 CONCACAF Gold Cup qualification"},
+    {GQ, 2023, "K6 Y neu pen @16.6 <f | K3 b neu pen @20.6 <w0.0 <w0.5 <w0.1 <w0.4 <w0.2 <w0.3",
+     "W 2023 CONCACAF Gold Cup qualification"},
+    {GQ, 2024, "K4 b @14.11,18.11 <f | K7 Z @21.3+,25.3+ <w0 <f",
+     "W 2024-25 CONCACAF Nations League Play-in; W 2025 CONCACAF Gold Cup qualification"},
+    {GQ, 2026, "K4 b @12.11,16.11 <f | K7 Z @25.3+,29.3+ <w0 <f",
+     "W 2026-27 CONCACAF Nations League Play-in; W 2027 CONCACAF Gold Cup qualification (March 2027, the days: inference)"},
+    {OQ, 2002, "G1x5 P neu m1 @9.3,12.3,14.3,16.3,18.3 <f", "W 2002 OFC Nations Cup qualification"},
+    {OQ, 2004, "G1x5 P neu m1 @10.5,12.5,15.5,17.5,19.5 <f & G1x5 P neu m1 @10.5,12.5,15.5,17.5,19.5 <f",
+     "W 2006 FIFA World Cup qualification - OFC first round"},
+    {OQ, 2011, "G1x4 P neu m1 @22.11,24.11,26.11 <f", "W 2014 FIFA World Cup qualification - OFC first round"},
+    {OQ, 2015, "G1x4 P neu m1 @31.8,2.9,4.9 <f", "W 2018 FIFA World Cup qualification - OFC first round"},
+    {OQ, 2024, "G1x3 P neu m1 @20.3,23.3,26.3 <f", "W 2024 OFC Men's Nations Cup qualification"},
+
     /* CONCACAF Champions Cup (slice 28, item C29): +0x40 is the start year of the season. MEX, USA, ... a nation's clubs,
      * CAM Central America, CAR the Caribbean. From 2024 the Leagues Cup places are MLS places (Q333; in
      * 2027 the real ones are Mexican). CAM and CAR are the clubs of season_con_champ.c entrants. */
@@ -420,7 +443,7 @@ int season_chain_level(const char *file, int from, int legs, int final)
 {
     int south = !strcmp(file, SUD) || !strcmp(file, LQ);
     /* Slice 28: extra time, and away goals over two legs, but for the steps with pen and nag (the pages of the rows). */
-    if (!strcmp(file, CC) || !strcmp(file, OFC)) return 1 | 2;
+    if (!strcmp(file, CC) || !strcmp(file, OFC) || !strcmp(file, GQ) || !strcmp(file, OQ)) return 1 | 2;
     if (!south) return legs == 2 ? 1 | 2 | (from >= 2023 ? 4 : 0) : 1 | 2;
     if (legs == 1) return final ? 1 | 2 : 1;
     if (final && from >= 2008) return 1 | 2 | 4;

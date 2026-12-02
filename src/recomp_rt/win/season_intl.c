@@ -1533,7 +1533,12 @@ RT_WRAP(0092d200, wc_stages)
 }
 RT_WRAP(0057b630, euro_stages) { stage_builder(INTL_EURO, o_0057b630, 1); }
 RT_WRAP(0058bdb0, confed_stages) { stage_builder(INTL_CONFED, o_0058bdb0, 1); }
-RT_WRAP(005e12d0, copa_stages) { stage_builder(INTL_COPA, o_005e12d0, 1); }
+RT_WRAP(005e12d0, copa_stages)
+{
+    uint32_t self = cpu.ecx;
+    stage_builder(INTL_COPA, o_005e12d0, 1);
+    if (!rt_unwinding) season_gold_cup_draw_day(self);     /* 0.7.4 slice 28c: after the Gold Cup's qualifying */
+}
 RT_WRAP(00401ab0, acn_stages) { stage_builder(INTL_ACN, o_00401ab0, 1); }
 RT_WRAP(0040f4c0, asian_stages) { stage_builder(INTL_ASIAN, o_0040f4c0, 1); }
 /* The OFC Nations Cup's edition of one group (2008) takes its stage count and draw date before the late draw. */

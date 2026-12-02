@@ -19,7 +19,7 @@ CALLBACK_FILES = ("picker.c", "assistant.c", "commentary.c", "holiday_next.c", "
                   "season_club_cups.c", "season_playoffs.c", "season_ned_playoff.c", "season_nl.c", "season_nl_euro.c", "season_nl_wc.c",
                   "season_gold_cup.c", "season_divisions.c", "season_tur_groups.c", "season_pol_first.c", "screen_sweep.c",
                   "season_national_fill.c", "news_text.c", "season_acl_groups.c",
-                  "season_club_chain_game.c", "season_con_champ.c", "season_ofc_champ.c")
+                  "season_club_chain_game.c", "season_con_champ.c", "season_ofc_champ.c", "season_nat_qual.c")
                                 # in src/recomp_rt/win
 
 # address: (bytes of the first eight, name)
@@ -221,6 +221,7 @@ CALLBACKS = {
     0x519890: ("53568bf1578b4c24", "Cup::update_staff_records_for_status, thiscall, ret 0x18"),
     0x519A90: ("83ec145355568bf1", "Cup::record_season_honours, thiscall"),
     0x6847C0: ("6aff6821ca950064", "League::update_for_date, thiscall, ret 8"),
+    0x4A1C50: ("6aff680b67950064", "Comp_Stats archive, thiscall (1)"),     # season_nat_qual.c
     0x4C11A0: ("81eca00900005355", "ConChamp::select_qualified_clubs, thiscall"),
     0x40B950: ("b894150000e8b69c", "AsiaClubChamp::select_qualified_clubs, thiscall"),
     # Issue 161 (news_text.c, season_nl.c): the text of a match item, and the group news of the Nations League.

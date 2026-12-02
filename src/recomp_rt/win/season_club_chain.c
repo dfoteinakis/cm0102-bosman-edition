@@ -116,7 +116,7 @@ static int read_step(const char **p, ChainStep *s, int phase)
             q++, s->meetings = (int8_t)number(&q);
         } else if (*q == 'h') {
             s->rule = *q++, s->record = (int8_t)number(&q);
-        } else if (is(*q, "bBdNnsxtSDPURc")) {
+        } else if (is(*q, "bBdNnsxtSDPURcYZ")) {
             s->rule = *q++;
         } else {
             return 0;
@@ -380,7 +380,7 @@ static int may_meet(const Pairing *p, int a, int b)
 {
     if (p->rule == 'x' ? p->zone[a] == p->zone[b] : p->zones && p->zone[a] != p->zone[b]) return 0;
     if (p->rule == 's' && p->seeded[a] == p->seeded[b]) return 0;
-    if (is(p->rule, "SDR") && (a < p->n / 2) == (b < p->n / 2)) return 0;
+    if (is(p->rule, "SDRY") && (a < p->n / 2) == (b < p->n / 2)) return 0;
     if (!p->strict) return 1;
     if (is(p->rule, "nSD") && p->nation[a] == p->nation[b]) return 0;
     if (p->rule == 'N' && p->nation[a] != p->nation[b]) return 0;
@@ -427,7 +427,7 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
             out[k++] = legs == 2 ? n - 1 - i : i, out[k++] = legs == 2 ? i : n - 1 - i;
         return 1;
     }
-    if (rule == 'd') {                              /* first against last; the first at home in the deciding leg */
+    if (rule == 'd' || rule == 'Z') {                              /* first against last; the first at home in the deciding leg */
         for (int i = 0; i < n / 2; i++)
             out[k++] = legs == 2 ? n - 1 - i : i, out[k++] = legs == 2 ? i : n - 1 - i;
         return 1;
@@ -460,7 +460,7 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
         int b = partner[a];
         if (b < a) continue;                        /* a is first in the sources: the seeded club of rule s */
         int home = a, away = b;
-        if (rule == 's' || rule == 'S' || rule == 'R') {
+        if (rule == 's' || rule == 'S' || rule == 'R' || rule == 'Y') {
             if (legs == 2) home = b, away = a;
         } else {
             int i = rnd(2, ctx);

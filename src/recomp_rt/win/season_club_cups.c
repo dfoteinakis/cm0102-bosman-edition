@@ -39,6 +39,7 @@
 #include "season_club_editions.h"
 #include "season_con_champ.h"
 #include "season_ofc_champ.h"
+#include "season_nat_qual.h"
 #include "season_liber_guest.h"
 #include "season_comps.h"
 #include "season_rules.h"
@@ -1020,7 +1021,7 @@ uint32_t season_chain_spare(uint32_t cup, char zone, const uint32_t *skip, int n
 {
     const ClubCup *k = cup_of_object(cup);
     /* 0.7.4 slice 28b (L28): no other club takes a place of the CONCACAF and Oceania cups. */
-    if (season_ofc_champ_is(cup) || season_con_champ_is(cup)) return 0;
+    if (season_ofc_champ_is(cup) || season_con_champ_is(cup) || season_nat_qual_is(cup)) return 0;
     if (!is_acl(cup) && k != &cups[4]) return free_top_club(skip, n);
     uint32_t c = zone ? zone_club(zone, season_chain_year(cup), skip, n, NULL, 0, 0) : 0;
     return c ? c : season_comps_top_club(CONT_ASIA, skip, n);
