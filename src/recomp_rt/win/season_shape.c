@@ -102,15 +102,9 @@ void season_shape_fail(void) { lost += shape_on; }
 const char *season_shape_form_of(uint32_t comp, int season)
 {
     for (int i = 0; i < note_count; i++)
-        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form")) return notes[i].piece + 5;
+        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form"))
+            return strncmp(notes[i].piece, "form:", 5) ? "" : notes[i].piece + 5;   /* "" when the form was dropped */
     return "";
-}
-
-void season_shape_form(uint32_t comp, int season, const char *form)
-{
-    char piece[PIECE_MAX];
-    if (snprintf(piece, sizeof piece, "form:%s", form) >= (int)sizeof piece && shape_on) lost++;
-    note_text(comp, season, "form", piece, 0);
 }
 
 static int cmp_piece(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
