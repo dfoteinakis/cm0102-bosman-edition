@@ -18,7 +18,9 @@
  *              penalties, the better club (the home club of the last leg) goes through
  *   ps pd po pr   the pairing: ps the first half of the sources against the rest by chance, pd the first against the last,
  *              po in the order of the sources, pr the best against the last by their results in the cup's group stages
- *              (points a match, goal difference); none: by chance. A group stage with po takes its pots in this order,
+ *              (points a match, goal difference; with no group stage by strength), pw in the order of the sources, the
+ *              better by those results first, pq the best seed against the last (a later entry, then the order of the
+ *              list), pt four pots by strength, the first against the third and the second against the fourth; none: by chance. A group stage with po takes its pots in this order,
  *              one with pf puts the clubs in the groups in turn with no draw
  *   win        the step whose winner wins the cup, when it is not the last (a match for a lower place comes after it)
  *   c120       the round code (the name), when it is not the one of the clubs
@@ -71,7 +73,7 @@ typedef struct {
     int16_t code;                           /* the round code, 0: by the clubs */
     int8_t groups, size, meetings, level;
     int8_t title;                           /* win */
-    char pair, home;                        /* pair 0 s d o r f; home 0 n s a l */
+    char pair, home;                        /* pair 0 s d o r w q t f; home 0 n s a l */
     CupFormDay day[CUP_FORM_DAYS];
     int8_t days;
     CupFormSrc src[CUP_FORM_SRC];

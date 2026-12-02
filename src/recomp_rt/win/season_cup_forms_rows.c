@@ -93,7 +93,7 @@ const CupFormRow season_cup_form_rows[] = {
      "K16 @27.1+,3.2+ A c20 <w1|"
      "K16 @10.2+,24.2+ A c10 <F16|"
      "K8 @3.3+,17.3+ A c20 <w3|"
-     "K64 @9.5+ P hn c10 <w2 <w4 <F12 <D2.1-12 <D1|"
+     "K64 @9.5+ P hn c10 pt <w2 <w4 <F12 <D2.1-12 <D1|"
      "K32 @28.7+ P hn c20|"
      "K16 @8.9+ P hn c30|"
      "K8 @7.10+ P hn|"
@@ -102,7 +102,7 @@ const CupFormRow season_cup_form_rows[] = {
     {"new_arg_cup", 2018, 0,
      "K20 @16.1+,20.1+ A c10 <F20|"
      "K26 @24.1+,27.1+ A c20 <w <F16|"
-     "K64 @26.2+ P hn c10 <w <F13 <D2.1-12 <D1|"
+     "K64 @26.2+ P hn c10 pt <w <F13 <D2.1-12 <D1|"
      "K32 @14.7+ P hn c20|"
      "K16 @7.9+ P hn c30|"
      "K8 @11.10+ P hn|"
@@ -110,14 +110,14 @@ const CupFormRow season_cup_form_rows[] = {
      "K2 @13.12+ P hn"},
     {"new_arg_cup", 2019, 0,
      "K26 @15.1+,22.1+ A c10 <F26|"
-     "K64 @25.2+ P hn c10 <w <F13 <D2.1-14 <D1|"
+     "K64 @25.2+ P hn c10 pt <w <F13 <D2.1-14 <D1|"
      "K32 @17.3++ P hn c20|"
      "K16 @13.7++ P hn c30|"
      "K8 @22.9++ P hn|"
      "K4 @3.11++ P hn|"
      "K2 @8.12++ P hn"},
     {"new_arg_cup", 2021, 0,
-     "K64 @23.2+ P hn c10 <F23 <D2.1-15 <D1|"
+     "K64 @23.2+ P hn c10 pt <F23 <D2.1-15 <D1|"
      "K32 @8.6+ P hn c20|"
      "K16 @9.8+ P hn c30|"
      "K8 @27.9+ P hn|"
@@ -125,28 +125,28 @@ const CupFormRow season_cup_form_rows[] = {
      "K2 @30.10+ P hn"},
     {"new_arg_cup", 2022, 0, NULL},
     {"new_arg_cup", 2023, 1,
-     "K64 @24.1 P hn c10 <F21 <D2.1-15 <D1|"
+     "K64 @24.1 P hn c10 pt <F21 <D2.1-15 <D1|"
      "K32 @19.7 P hn c20|"
      "K16 @23.8 P hn c30|"
      "K8 @10.10 P hn|"
      "K4 @22.11 P hn|"
      "K2 @13.12 P hn"},
     {"new_arg_cup", 2024, 1,
-     "K64 @25.1 P hn c10 <F21 <D2.1-15 <D1|"
+     "K64 @25.1 P hn c10 pt <F21 <D2.1-15 <D1|"
      "K32 @2.5 P hn c20|"
      "K16 @31.7 P hn c30|"
      "K8 @18.9 P hn|"
      "K4 @24.10 P hn|"
      "K2 @11.12 P hn"},
     {"new_arg_cup", 2025, 1,
-     "K64 @22.1 P hn c10 <F21 <D2.1-15 <D1|"
+     "K64 @22.1 P hn c10 pt <F21 <D2.1-15 <D1|"
      "K32 @11.5 P hn c20|"
      "K16 @30.7 P hn c30|"
      "K8 @5.9 P hn|"
      "K4 @23.10 P hn|"
      "K2 @5.11 P hn"},
     {"new_arg_cup", 2026, 1,
-     "K64 @18.1 P hn c10 <F19 <D2.1-15 <D1|"
+     "K64 @18.1 P hn c10 pt <F19 <D2.1-15 <D1|"
      "K32 @22.4 P hn c20|"
      "K16 @12.8 P hn c30|"
      "K8 @9.9 P hn|"
@@ -154,9 +154,9 @@ const CupFormRow season_cup_form_rows[] = {
      "K2 @2.12 P hn"},
     {"new_arg_lge_cup", 2018, 0,
      "K20 @12.4+,19.4+ A c10 pd <T1.7-26|"
-     "K16 @26.4+,3.5+ A c20 pd <T1.1-6 <w|"
-     "K8 @11.5+,14.5+ A|"
-     "K4 @18.5+,25.5+ A|"
+     "K16 @26.4+,3.5+ A c20 pq <T1.1-6 <w|"
+     "K8 @11.5+,14.5+ A pq|"
+     "K4 @18.5+,25.5+ A pq|"
      "K2 @2.6+ E hn"},
     {"new_arg_lge_cup", 2019, 0,
      "G2x12 @13.3+,20.3+,27.3+,3.4+,10.4+,17.4+,24.4+,1.5+,6.5+,10.5+,17.5+ <D1|"
@@ -168,9 +168,9 @@ const CupFormRow season_cup_form_rows[] = {
      "9.1+ <g1.1.1 <g1.1.2 <g1.3.1 <g1.3.2 <g1.1.3 <g1.1.4 <g1.3.3 <g1.3.4 <g1.1.5 <g1.1.6 <g1.3.5 "
      "<g1.3.6 <g1.2.2 <g1.2.1 <g1.4.2 <g1.4.1 <g1.2.4 <g1.2.3 <g1.4.4 <g1.4.3 <g1.2.6 <g1.2.5 <g1.4.6 "
      "<g1.4.5|"
-     "K2 @14.1+ P hn c10 <g2.1.3 <g2.1.4|"
+     "K2 @16.1+ P hn c10 <g2.1.3 <g2.1.4|"
      "K2 @17.1+ P hn win <g2.1.1 <g2.1.2|"
-     "K2 @31.3+ P hn c20 <w3 <l4"},
+     "K2 @23.1+ P hn c20 <w3 <l4"},
     {"new_arg_lge_cup", 2021, 1,
      "Z2x13 @12.2,19.2,26.2,5.3,12.3,19.3,26.3,2.4,9.4,16.4,23.4,30.4,8.5 <D1|"
      "K8 @15.5 P po hs <g1.1.1 <g1.4.2 <g1.2.1 <g1.3.2 <g1.1.2 <g1.4.1 <g1.2.2 <g1.3.1|"
@@ -278,7 +278,7 @@ const CupFormRow season_cup_form_rows[] = {
      "K8 @13.2 P <SRN.2 <SPB.2 <SCE.1 <SAL.1 <SBA.1 <SSE.1|"
      "K8 @20.2 P <w <SBA.2 <SAL.2|"
      "K4 @28.2,7.3 P|"
-     "K2 @15.3,22.3 P"},
+     "K2 @15.3,22.3 B pr"},
     {"new_bra_nordeste", 2010, 1,
      "S1x15 @8.6,12.6,16.6,21.7,28.7,4.8,11.8,18.8,25.8,1.9,8.9,15.9,22.9,29.9,"
      "6.10 <SBA.3 <SPE.2 <SCE.2 <SRN.2 <SSE.2 <SAL.2 <SPB.2|"
@@ -312,28 +312,28 @@ const CupFormRow season_cup_form_rows[] = {
      "K4 @27.4,3.5 A pr|"
      "K2 @17.5,24.5 A pr"},
     {"new_bra_nordeste", 2018, 1,
-     "K8 @15.8-,22.8- A <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
+     "K8 @15.8-,22.8- A pt <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
      "G4x4 m2 @16.1,30.1,10.2,10.3,20.3,"
      "27.3 <w <SAL.1 <SBA.2 <SCE.2 <SMA.1 <SPB.1 <SPE.2 <SPI.1 <SRN.1 <SSE.1|"
      "K8 @26.4,3.5 A ps <g2.1 <g2.2|"
      "K4 @19.6,26.6 A pr|"
      "K2 @4.7,7.7 A pr"},
     {"new_bra_nordeste", 2019, 1,
-     "K8 @18.4-,25.4- P <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
+     "K8 @18.4-,25.4- P pt <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
      "C2x8 @15.1,19.1,2.2,9.2,2.3,10.3,23.3,"
      "30.3 <w <SAL.1 <SBA.2 <SCE.2 <SMA.1 <SPB.1 <SPE.2 <SPI.1 <SRN.1 <SSE.1|"
      "K8 @6.4 P pr hs <g2.1 <g2.2 <g2.3 <g2.4|"
      "K4 @9.5 P pr hs|"
      "K2 @23.5,29.5 P pr"},
     {"new_bra_nordeste", 2020, 1,
-     "K8 @1.5-,8.5- P <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
+     "K8 @1.5-,8.5- P pt <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
      "C2x8 @21.1,28.1,6.2,13.2,19.2,3.3,12.3,"
      "21.7 <w <SAL.1 <SBA.2 <SCE.2 <SMA.1 <SPB.1 <SPE.2 <SPI.1 <SRN.1 <SSE.1|"
      "K8 @25.7 P pr hs <g2.1 <g2.2 <g2.3 <g2.4|"
      "K4 @28.7 P pr hs|"
      "K2 @1.8,4.8 P pr"},
     {"new_bra_nordeste", 2021, 1,
-     "K8 @11.11-,18.11- P <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
+     "K8 @11.11-,18.11- P pt <SAL.1 <SMA.1 <SPB.1 <SPI.1 <SRN.1 <SSE.1 <SBA.1 <SPE.1|"
      "C2x8 @27.2,6.3,11.3,20.3,23.3,27.3,3.4,"
      "10.4 <w <SAL.1 <SBA.2 <SCE.2 <SMA.1 <SPB.1 <SPE.2 <SPI.1 <SRN.1 <SSE.1|"
      "K8 @17.4 P pr hs <g2.1 <g2.2 <g2.3 <g2.4|"
@@ -350,7 +350,7 @@ const CupFormRow season_cup_form_rows[] = {
      "K2 @31.3,3.4 P pr"},
     {"new_bra_nordeste", 2023, 1,
      "K16 @5.1 P pd hs <NBA.PE.CE.RN.SE.AL.PB.MA.PI.16|"
-     "K8 @8.1 P|"
+     "K8 @8.1 P pq hs|"
      "C2x8 @22.1,5.2,15.2,18.2,22.2,5.3,8.3,"
      "22.3 <w <SAL.1 <SBA.2 <SCE.2 <SMA.1 <SPB.1 <SPE.2 <SPI.1 <SRN.1 <SSE.1|"
      "K8 @25.3 P po hs <g3.1.1 <g3.4.1 <g3.2.2 <g3.3.2 <g3.1.2 <g3.4.2 <g3.2.1 <g3.3.1|"
@@ -358,7 +358,7 @@ const CupFormRow season_cup_form_rows[] = {
      "K2 @19.4,3.5 P pr"},
     {"new_bra_nordeste", 2024, 1,
      "K16 @6.1 P pd hs <NBA.PE.CE.RN.SE.AL.PB.MA.PI.16|"
-     "K8 @14.1 P|"
+     "K8 @14.1 P pq hs|"
      "C2x8 @4.2,10.2,14.2,21.2,6.3,20.3,24.3,"
      "27.3 <w <SAL.1 <SBA.2 <SCE.2 <SMA.1 <SPB.1 <SPE.2 <SPI.1 <SRN.1 <SSE.1|"
      "K8 @9.4 P po hs <g3.1.1 <g3.4.1 <g3.2.2 <g3.3.2 <g3.1.2 <g3.4.2 <g3.2.1 <g3.3.1|"
@@ -366,7 +366,7 @@ const CupFormRow season_cup_form_rows[] = {
      "K2 @5.6,9.6 P pr"},
     {"new_bra_nordeste", 2025, 1,
      "K16 @4.1 P pd hs <NBA.PE.CE.RN.SE.AL.PB.MA.PI.16|"
-     "K8 @8.1 P|"
+     "K8 @8.1 P pq hs|"
      "G2x8 @22.1,5.2,12.2,19.2,5.3,19.3,"
      "23.3 <w <SAL.1 <SBA.2 <SCE.2 <SMA.1 <SPB.1 <SPE.2 <SPI.1 <SRN.1 <SSE.1|"
      "K8 @8.7 P po hs <g3.1.1 <g3.4.2 <g3.2.1 <g3.3.2 <g3.1.2 <g3.4.1 <g3.2.2 <g3.3.1|"
@@ -375,7 +375,7 @@ const CupFormRow season_cup_form_rows[] = {
     {"new_bra_nordeste", 2026, 1,
      "C4x5 @24.3,31.3,8.4,15.4,22.4 <SBA.3 <SCE.3 <SPE.2 <SRN.2 <SSE.2 <SAL.2 <SPB.2 <SMA.2 <SPI.2|"
      "K8 @6.5 P po hs <g1.1.1 <g1.2.3 <g1.1.4 <g1.2.2 <g1.1.2 <g1.2.4 <g1.1.3 <g1.2.1|"
-     "K4 @20.5,27.5 P po|"
+     "K4 @20.5,27.5 P pw|"
      "K2 @2.6,6.6 P pr"},
     {"new_bra_norte", 2002, 1,
      "G4x4 m2 @20.1,27.1,3.2,17.2,24.2,3.3 <SAM.3 <SAP.2 <SMA.2 <SPA.2 <SPI.2 <SRO.2 <SRR.2 <SAC.1|"
@@ -396,33 +396,33 @@ const CupFormRow season_cup_form_rows[] = {
      "K4 @6.5 P po hs <g1.1.1 <g1.2.2 <g1.1.2 <g1.2.1|"
      "K2 @21.5,27.5 P"},
     {"new_bra_verde", 2014, 1,
-     "K16 @11.2,19.2 P <SPA.3 <SAM.2 <SDF.2 <SMT.2 <SAC.1 <SAP.1 <SES.1 <SMS.1 <SRO.1 <SRR.1 <STO.1|"
-     "K8 @26.2,9.3 P|"
-     "K4 @16.3,23.3 P|"
-     "K2 @8.4,21.4 P"},
+     "K16 @11.2,19.2 A <SPA.3 <SAM.2 <SDF.2 <SMT.2 <SAC.1 <SAP.1 <SES.1 <SMS.1 <SRO.1 <SRR.1 <STO.1|"
+     "K8 @26.2,9.3 A|"
+     "K4 @16.3,23.3 A|"
+     "K2 @8.4,21.4 A"},
     {"new_bra_verde", 2015, 1,
-     "K16 @8.2,22.2 P <SPA.3 <SAM.2 <SDF.2 <SMT.2 <SAC.1 <SAP.1 <SES.1 <SMS.1 <SRO.1 <SRR.1 <STO.1|"
-     "K8 @7.3,22.3 P|"
-     "K4 @4.4,18.4 P|"
-     "K2 @30.4,7.5 P"},
+     "K16 @8.2,22.2 A <SPA.3 <SAM.2 <SDF.2 <SMT.2 <SAC.1 <SAP.1 <SES.1 <SMS.1 <SRO.1 <SRR.1 <STO.1|"
+     "K8 @7.3,22.3 A|"
+     "K4 @4.4,18.4 A|"
+     "K2 @30.4,7.5 A"},
     {"new_bra_verde", 2016, 1,
-     "K4 @6.2,17.2 P <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.4|"
-     "K16 @9.3,16.3 P <w <SAM.1 <SDF.2 <SES.1 <SGO.2 <SMT.2 <SMS.1 <SPA.3 <SAC.1 <SRR.1|"
-     "K8 @23.3,6.4 P|"
-     "K4 @20.4,23.4 P|"
-     "K2 @3.5,10.5 P"},
+     "K4 @6.2,17.2 A <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.4|"
+     "K16 @9.3,16.3 A <w <SAM.1 <SDF.2 <SES.1 <SGO.2 <SMT.2 <SMS.1 <SPA.3 <SAC.1 <SRR.1|"
+     "K8 @23.3,6.4 A|"
+     "K4 @20.4,23.4 A|"
+     "K2 @3.5,10.5 A"},
     {"new_bra_verde", 2017, 1,
-     "K4 @29.1,11.2 P <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.4|"
-     "K16 @4.3,16.3 P <w <SDF.2 <SAC.2 <SMS.2 <SAM.2 <SMT.2 <SPA.3 <SRR.1|"
-     "K8 @29.3,1.4 P|"
-     "K4 @15.4,18.4 P|"
-     "K2 @4.5,16.5 P"},
+     "K4 @29.1,11.2 A <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.4|"
+     "K16 @4.3,16.3 A <w <SDF.2 <SAC.2 <SMS.2 <SAM.2 <SMT.2 <SPA.3 <SRR.1|"
+     "K8 @29.3,1.4 A|"
+     "K4 @15.4,18.4 A|"
+     "K2 @4.5,16.5 A"},
     {"new_bra_verde", 2018, 1,
-     "K4 @21.1,24.1 P <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.4|"
-     "K16 @31.1,14.2 P <w <SDF.2 <SMS.2 <STO.1 <SAC.2 <SAM.2 <SMT.2 <SPA.2 <SRR.1|"
-     "K8 @7.3,15.3 P|"
-     "K4 @27.3,11.4 P|"
-     "K2 @25.4,16.5 P"},
+     "K4 @21.1,24.1 A <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.4|"
+     "K16 @31.1,14.2 A <w <SDF.2 <SMS.2 <STO.1 <SAC.2 <SAM.2 <SMT.2 <SPA.2 <SRR.1|"
+     "K8 @7.3,15.3 A|"
+     "K4 @27.3,11.4 A|"
+     "K2 @25.4,16.5 A"},
     {"new_bra_verde", 2019, 1,
      "K16 @24.7,31.7 P <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.16|"
      "K16 @7.8,14.8 P ps <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.8 <w|"
@@ -448,10 +448,10 @@ const CupFormRow season_cup_form_rows[] = {
      "K4 @8.11,12.11 P|"
      "K2 @15.11,19.11 P"},
     {"new_bra_verde", 2023, 1,
-     "K16 @17.2 P <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.16|"
-     "K16 @22.2 P ps <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.8 <w|"
-     "K8 @8.3,22.3 P|"
-     "K4 @26.3,29.3 P|"
+     "K16 @17.2 P pd hs <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.16|"
+     "K16 @22.2 P ps hs <NPA.AM.DF.MT.AC.AP.ES.GO.MS.RO.RR.TO.8 <w|"
+     "K8 @8.3,22.3 P pq|"
+     "K4 @26.3,29.3 P pq|"
      "K2 @17.5,31.5 P"},
     {"new_bra_verde", 2024, 1,
      "K8 @22.2 P c10 pd hs <NPA.AM.AC.AP.RR.TO.8|"

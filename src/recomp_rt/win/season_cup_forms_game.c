@@ -455,9 +455,17 @@ int season_cup_forms_teams(uint32_t cup, const char *file)
         if (!rt_unwinding) fprintf(stderr, "recomp: cup forms: %s %d: %d clubs, the form cannot be played\n", file, year, p.n);
         return 0;
     }
+    /* A form whose clubs all come from other cups (the Copa Verde of 2026) has no clubs of its own: two clubs with no step
+     * (byte +4 0), which play nothing, hold the two places of the own round table. */
+    const NationCups *k = nation_of(file);
+    while (p.n < 2 && k) {
+        uint32_t c = strongest(&p, cup_nation(k), &f->step[0].src[0]);
+        if (!c) return 0;
+        p.club[p.n] = c, p.step[p.n++] = 0;
+    }
     uint32_t list = season_cup_engine_malloc(6u * (uint32_t)p.n);
     if (!list) return 0;
-    for (int i = 0, at = 0; i < f->steps; i++)
+    for (int i = -1, at = 0; i < f->steps; i++)
         for (int c = 0; c < p.n; c++) {
             if (p.step[c] != i + 1) continue;
             wr32(g_mem, list + 6u * (uint32_t)at, p.club[c]);
@@ -538,6 +546,10 @@ int season_cup_forms_rounds(uint32_t cup, const char *file, uint32_t count_ptr)
     if (rt_unwinding || !new_array(cup)) return 1;
     cpu = saved;
     const CupFormPlan *skip = plan_of(cup, f);
+    /* The form notes of the season go: a key counts only when the edition drew its last step (note_form). */
+    const CupFormRow *r = season_cup_form_row(file, form_edition(file, year));
+    season_shape_form(cup, year, NULL);
+    season_shape_form(cup, year - (r ? r->row_shift : 0), NULL);
     int first = 0, not_played = 0;
     while (first < f->steps - 1 && skip->slot[first] < 0) first++;
     for (int i = 0; i < f->steps; i++) not_played += skip->slot[i] < 0;
@@ -621,6 +633,7 @@ static uint32_t group_row(uint32_t cup, const CupForm *f, int step, const CupFor
 }
 
 static int collect(uint32_t cup, const CupForm *f, int step, const CupFormPlan *skip, Entrant *e);
+static void sort_strongest(Entrant *e, int n);
 
 /* The winners of a knockout step in the order of its list: its stage's winners and, for a step with byes, the clubs that
  * are in no tie. A step that the edition skips gives all its clubs. */
@@ -634,6 +647,10 @@ static int winners(uint32_t cup, const CupForm *f, int step, const CupFormPlan *
     if (!won || (skip->slot[step] >= 0 && count >= f->step[step].clubs)) return n;
     Entrant *all = malloc(sizeof *all * CUP_FORM_CLUBS);
     int m = all ? collect(cup, f, step, skip, all) : 0;
+    if (m > f->step[step].real && !rt_unwinding) {      /* the draw left the weakest out */
+        sort_strongest(all, m);
+        m = f->step[step].real;
+    }
     for (int i = 0; i < m && !rt_unwinding; i++) {
         int in = 0;
         for (int j = 0; rd(list) && j < count && !in; j++) in = rd32(g_mem, list + 6u * (uint32_t)j) == all[i].club;
@@ -774,7 +791,17 @@ static void pairs(const CupFormStep *s, Entrant *e, int n)
     for (int t = 0; out && t < 60 && !rt_unwinding; t++) {
         int same = 0;
         if (s->pair == 'o') memcpy(out, e, sizeof *out * (size_t)n);
-        else if (s->pair == 'd' || s->pair == 'r')
+        else if (s->pair == 'w') memcpy(out, e, sizeof *out * (size_t)n);
+        else if (s->pair == 't') {
+            /* Four pots by strength: the first against the third, the second against the fourth. */
+            int at = 0, q = half / 2;
+            for (int part = 0; part < 2; part++) {
+                int from = part ? q : 0, size = part ? half - q : q;
+                shuffle(e + half + from, size);
+                for (int i = 0; i < size; i++) out[at++] = e[from + i], out[at++] = e[half + from + i];
+            }
+        }
+        else if (strchr("drq", s->pair) && s->pair)
             for (int i = 0; i < half; i++) out[2 * i] = e[i], out[2 * i + 1] = e[n - 1 - i];
         else {
             if (s->pair == 's') shuffle(e + half, n - half);
@@ -785,7 +812,7 @@ static void pairs(const CupFormStep *s, Entrant *e, int n)
             }
         }
         for (int i = 0; i < half; i++) same += out[2 * i].group >= 0 && out[2 * i].group == out[2 * i + 1].group;
-        if (!same || (s->pair && s->pair != 's')) break;
+        if (!same || (s->pair && !strchr("st", s->pair))) break;
     }
     if (out) memcpy(e, out, sizeof *out * (size_t)n);
     free(out);
@@ -820,6 +847,26 @@ static void sort_results(uint32_t cup, const CupForm *f, int step, const CupForm
         }
 }
 
+/* pq: by seed, the clubs that entered at a later step first, then the order of the list. */
+static void sort_seeds(uint32_t cup, Entrant *e, int n)
+{
+    uint32_t list = rd32(g_mem, cup + CUP_TEAM_LIST);
+    int count = (int16_t)rd16(g_mem, cup + CUP_TEAMS), key[CUP_FORM_CLUBS];
+    for (int i = 0; i < n; i++) {
+        key[i] = 1 << 20;
+        for (int k = 0; rd(list) && k < count; k++)
+            if (rd32(g_mem, list + 6u * (uint32_t)k) == e[i].club)
+                key[i] = (31 - (g_mem[list + 6u * (uint32_t)k + 4] & 31)) * 1000 + k;
+    }
+    for (int i = 1; i < n; i++)
+        for (int k = i; k > 0 && key[k] < key[k - 1]; k--) {
+            Entrant t = e[k];
+            int x = key[k];
+            e[k] = e[k - 1], key[k] = key[k - 1];
+            e[k - 1] = t, key[k - 1] = x;
+        }
+}
+
 static int cmp_strength(const Entrant *a, const Entrant *b) { return season_cup_engine_strength(a->club, b->club); }
 
 static void sort_strongest(Entrant *e, int n)
@@ -845,14 +892,21 @@ static int draw_round(uint32_t cup, const CupForm *f, int step, const CupFormPla
     if (ties < 1) return 0;
     if (2 * ties < n) {
         /* Fewer clubs than the round (L27): the strongest have the byes. */
-        sort_strongest(e, n);
         fprintf(stderr, "recomp: cup forms: %s %d step %d: %d clubs for a round of %d, %d ties\n",
                 season_change_file(cup), year, step + 1, n, s->clubs, ties);
-        memmove(e, e + (n - 2 * ties), sizeof *e * (size_t)(2 * ties));
-        n = 2 * ties;
-        shuffle(e, n);
+        while (n > 2 * ties) {
+            int best = 0;
+            for (int i = 1; i < n; i++)
+                if (cmp_strength(&e[i], &e[best]) > 0) best = i;
+            memmove(e + best, e + best + 1, sizeof *e * (size_t)(n - best - 1));
+            n--;
+        }
     }
     if (s->pair == 'r') sort_results(cup, f, step, skip, e, n);
+    if (s->pair == 't') sort_strongest(e, n);
+    if (s->pair == 'q') sort_seeds(cup, e, n);
+    if (s->pair == 'w')
+        for (int i = 0; i + 1 < n; i += 2) sort_results(cup, f, step, skip, e + i, 2);
     if (!rt_unwinding) pairs(s, e, n);
     if (rt_unwinding) return 0;
     long day[CUP_FORM_DAYS];
@@ -1058,13 +1112,33 @@ static void note_form(uint32_t cup, const CupForm *f, const CupFormPlan *skip)
     free(e);
     if (rt_unwinding) return;
     const char *file = season_change_file(cup);
-    const CupFormRow *r = season_cup_form_row(file, year_of(cup));
+    const CupFormRow *r = season_cup_form_row(file, form_edition(file, year_of(cup)));
     int seasons[2] = {year_of(cup) - (r ? r->row_shift : 0), year_of(cup)};
     for (int i = 0; i < 2; i++) {
         season_shape_cup(cup, seasons[i], rounds, groups);
         season_shape_form(cup, seasons[i], text);
     }
     fprintf(stderr, "recomp: cup forms: %s %d: form %s\n", file, year_of(cup), text);
+}
+
+#define WAIT_FOR_CUP 30                 /* the days that a step waits for the winner of another new cup */
+
+/* 1 while a C source of the step (another new cup of the same edition) is not won yet. Its honours are recorded in the
+ * update that completes it (0x51f8f5..0x51f909), so a complete cup has its winner in the history. */
+static int waits_for_cup(uint32_t cup, const CupFormStep *s)
+{
+    int year = year_of(cup);
+    for (int x = 0; x < s->srcs; x++) {
+        if (s->src[x].kind != 'C') continue;
+        const SeasonCompDef *d = def_of(s->src[x].file);
+        uint32_t other = d ? season_comps_object(d) : 0;
+        if (!rd(other) || season_new_cup_held(d->file, form_edition(d->file, year)) != 1) continue;
+        if (year_of(other) > year) continue;
+        uint32_t done = year_of(other) == year && season_cup_forms_last(other)
+                            ? call(rd32(g_mem, rd32(g_mem, other) + 0xcu), other, 0, NULL) & 0xffu : 0;
+        if (rt_unwinding || !done) return 1;
+    }
+    return 0;
 }
 
 int season_cup_forms_advance(uint32_t cup)
@@ -1079,6 +1153,13 @@ int season_cup_forms_advance(uint32_t cup)
     if (step < 0) return 1;
     if (today() < season_cup_form_abs(&f->step[step].day[0], year_of(cup)) - DRAW_LEAD) return 1;
     Cpu saved = cpu;
+    if (today() < season_cup_form_abs(&f->step[step].day[0], year_of(cup)) + WAIT_FOR_CUP) {
+        int wait = waits_for_cup(cup, &f->step[step]);
+        if (rt_unwinding) return 1;
+        cpu = saved;
+        if (wait) return 1;
+        skip = plan_of(cup, f);
+    }
     CupFormPlan plan = *skip;               /* the calls below may ask for another cup's plan */
     skip = &plan;
     if (now == -1) {
@@ -1117,12 +1198,19 @@ uint32_t season_cup_forms_last(uint32_t cup)
     const CupFormPlan *skip;
     if (!owned(cup, &f, &skip)) return 0;
     int32_t count = (int32_t)rd32(g_mem, cup + CUP_STAGE_COUNT);
-    if ((int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) != count - 1) return 0;
+    if (count != skip->stages || (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) != count - 1) return 0;
     int slot = count - 1;
     for (int i = 0; i < f->steps; i++)
         if (f->step[i].title && skip->slot[i] >= 0) slot = skip->slot[i];
     uint32_t st = stage_at(cup, slot);
     return rd(st) ? st : 0;
+}
+
+/* A cup of a form records its season from its last stage only: one whose draw failed records nothing (its own round
+ * table never plays). */
+int season_cup_forms_void(uint32_t cup)
+{
+    return form_of(cup) != NULL && !season_cup_forms_last(cup);
 }
 
 /* ---- The start of an edition on its own day ---- */

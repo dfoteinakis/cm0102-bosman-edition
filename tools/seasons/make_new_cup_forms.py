@@ -59,7 +59,7 @@ def step_key(step):
     if first[0] == "K":
         legs = next(len(w[1:].split(",")) for w in words if w[0] == "@")
         level = next((w for w in words if w in ("P", "E", "A", "AE", "B")), "E")
-        pair = next((w[1] for w in words if re.match(r"^p[sdorf]$", w)), "")
+        pair = next((w[1] for w in words if re.match(r"^p[sdorwqtf]$", w)), "")
         return f"{first}l{legs}{level}{pair}"
     meetings = 2 if "m2" in words else 1
     return f"{first}m{meetings}"

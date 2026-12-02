@@ -169,7 +169,7 @@ static int parse_word(const char *w, int i, CupFormStep *s)
     else if (!strcmp(w, "A")) s->level = CUP_LEVEL_A;
     else if (!strcmp(w, "AE")) s->level = CUP_LEVEL_AE;
     else if (!strcmp(w, "B")) s->level = CUP_LEVEL_B;
-    else if (!strcmp(w, "ps") || !strcmp(w, "pd") || !strcmp(w, "po") || !strcmp(w, "pr") || !strcmp(w, "pf")) s->pair = w[1];
+    else if (*w == 'p' && w[1] && strchr("sdorwqtf", w[1]) && !w[2]) s->pair = w[1];
     else if (!strcmp(w, "hn") || !strcmp(w, "hs") || !strcmp(w, "ha") || !strcmp(w, "hl")) s->home = w[1];
     else return 0;
     return 1;

@@ -18,6 +18,8 @@ void season_cup_forms_load(uint32_t cup);
 int season_cup_forms_advance(uint32_t cup);
 uint32_t season_cup_forms_last(uint32_t cup);
 int season_cup_forms_owns(uint32_t cup);
+/* 1 for such a cup whose last stage is not there: it has no honours to record. */
+int season_cup_forms_void(uint32_t cup);
 /* The vtable copy of the cup: start_new_season only on the edition's own day. */
 void season_cup_forms_slots(uint32_t vtable);
 /* Each day. */

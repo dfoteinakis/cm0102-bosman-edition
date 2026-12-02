@@ -120,7 +120,7 @@ void season_shape_key(uint32_t comp, const char *file, int kind, int season, cha
         if (po_down > 0) snprintf(places[1], WORD_MAX, "playout:%d", po_down);
     } else
         snprintf(structure, sizeof structure, "%s", kind == SEASON_KIND_CUP ? "cup" : "comp");
-    if (s) snprintf(structure, sizeof structure, "%s", s->piece);
+    if (s) snprintf(structure, sizeof structure, "%.23s", s->piece);
     const char *pieces[PIECES_MAX];
     int np = 0;
     /* A group note (slice 4): the promotion play-off places play a group, so they give no ladder piece. */
