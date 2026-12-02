@@ -5,6 +5,7 @@
 #include "season_change.h"
 #include "season_names.h"
 #include "season_rules.h"
+#include "season_arg_cal.h"
 #include "season_sizes.h"
 #include "season_closed.h"
 #include "season_closed_step.h"
@@ -198,7 +199,7 @@ int season_sizes_row_up(uint32_t obj, const char *file)
 int season_sizes_row_season(uint32_t obj, const char *file)
 {
     const SeasonRule *r = row_now(obj, file);
-    return r ? r->season : -1;
+    return r ? season_arg_cal_row_season(file, r) : -1;
 }
 
 static const SeasonGrown *grown_of(const char *file);

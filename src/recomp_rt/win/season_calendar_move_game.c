@@ -21,6 +21,7 @@
  * the class's one-year label (the year in which the season ends). */
 #include "win.h"
 #include "season.h"
+#include "season_arg_cal.h"
 #include "season_calendar.h"
 #include "season_calendar_move.h"
 #include "season_change.h"
@@ -100,6 +101,8 @@ static int state_at(const SeasonMove *m, int edition)
  * L - 1 (real season "L") until the update day of L, then the row of L ("L/..."). */
 static const SeasonRule *transition_row(const char *file, int year)
 {
+    const SeasonRule *arg = season_arg_cal_move_row(file, year);    /* slice 22b: the Argentine leagues */
+    if (arg) return arg;
     const SeasonMove *m = season_move_of(file);
     if (!m || !m->short_kind || year != season_move_long_edition(m) || state_at(m, year) != SEASON_MOVE_LONG) return NULL;
     return season_rules_find(year - 1, file, 0);
@@ -109,6 +112,7 @@ int season_move_names_season(const char *file, int season)
 {
     const SeasonMove *m = season_move_of(file);
     int l = m && m->short_kind && season_sizes_on() ? season_move_long_edition(m) : 0;
+    if (!m) return season_arg_cal_names_season(file, season);
     return l && (season == l || season == l - 1) ? season_league_edition(file, season) : season;
 }
 
@@ -251,7 +255,8 @@ int season_move_template(uint32_t obj, const char *file, int base, const int *da
                          int mode, int earlier, int probe, int *out_days, int *out_from, int *count,
                          SeasonTemplateDate *plan)
 {
-    *count = 0;
+    *count = season_arg_cal_move_days(obj, file, base, days, n, out_days, out_from);
+    if (*count > 0) return 1;
     const SeasonMove *m = season_move_of(file);
     if (!m || !readable(obj)) return 0;
     int state = m->short_kind ? season_move_state_of(obj, file) : state_at(m, base);
@@ -311,6 +316,7 @@ void season_move_register(void) { season_league_set_move_row(transition_row); }
 void season_move_comps_made(void)
 {
     memset(repeated, 0, sizeof repeated);
+    season_arg_cal_comps_made();
     write_all("the competitions made");
 }
 
@@ -350,6 +356,7 @@ static const SeasonMove *entry_move(int entry)
 
 static void move_before(const SeasonChange *c)
 {
+    season_arg_cal_before(c->comp, c->file);
     const SeasonMove *m = c->comp && !c->creating ? entry_move(c->entry) : NULL;
     if (!m || !season_sizes_on() || !top_league(m)) return;
     int edition = (int16_t)rd16(g_mem, c->comp + COMP_YEAR);
@@ -382,6 +389,7 @@ static void repeat_after(const SeasonChange *c)
 static void move_after(const SeasonChange *c)
 {
     if (!c->comp) return;
+    season_arg_cal_after(c->comp, c->file);
     repeat_after(c);
     const SeasonMove *m = season_move_of(c->file);
     if (!m || c->entry != m->entry || strcmp(c->file, m->files[0])) return;
@@ -402,6 +410,7 @@ static void move_after(const SeasonChange *c)
 
 void season_move_daily(void)
 {
+    season_arg_cal_daily();
     for (int i = 0; i < season_move_count; i++) {
         const SeasonMove *m = &season_moves[i];
         uint32_t at = ENTRIES + (uint32_t)m->entry * ENTRY_SIZE;

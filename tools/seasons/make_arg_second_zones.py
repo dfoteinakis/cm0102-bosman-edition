@@ -19,6 +19,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 TSV = os.path.join(ROOT, "docs", "research", "arg-zones-0.7.4", "second.tsv")
+TRANSITION = 1      # SEASON_ARG_TRANSITION of season_arg_cal.h: the zones of 2014 are no list of a later row
 OUT = os.path.join(ROOT, "src", "recomp_rt", "win", "season_arg_second_table.c")
 
 
@@ -45,7 +46,7 @@ def make(path=TSV):
            " * tools/seasons/make_arg_second_zones.py from docs/research/arg-zones-0.7.4/second.tsv: do not edit by hand. */",
            '#include "season_sizes_arg.h"', "", "const SeasonArgSecondZone season_arg_second_zone_table[] = {"]
     for r in rows:
-        out.append(f"    {{{r['season'][:4]}, '{r['zone']}', {r['derby']}, {r['db_club_id']}, {c_str(r['db_club'])}}},")
+        out.append(f"    {{{TRANSITION if r['season'] == '2014 transition' else r['season'][:4]}, '{r['zone']}', {r['derby']}, {r['db_club_id']}, {c_str(r['db_club'])}}},")
     out += ["};", f"const int season_arg_second_zone_count = {len(rows)};"]
     return "\n".join(out) + "\n"
 

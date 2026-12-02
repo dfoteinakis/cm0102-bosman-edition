@@ -330,6 +330,9 @@ int season_clubs_list_season(const char *division, int season)
     if (!season_sizes_on()) return season;
     if (!strncmp(division, "Irish Premier Division", 52)) return season_sizes_edition("ire_prm", season);
     if (!strncmp(division, "Irish First Division", 52)) return season_sizes_edition("ire_first", season);
+    /* 0.7.4 slice 22b: the same for Argentina from its calendar years (edition 2022 plays row 2021, the real 2022). */
+    if (!strncmp(division, "Argentine Premier Division", 52)) return season_sizes_edition("arg_prm", season);
+    if (!strncmp(division, "Argentine Second Division", 52)) return season_sizes_edition("arg_second", season);
     /* 0.7.4 slice 21b: the same for Brazil, whose edition 2008 plays row 2007 (the real 2008). With the list of row 2008
      * the Serie C of a 2008 start held the 20 clubs of 2009 for the form of 63 clubs. The lists of the three divisions go
      * together, and only when the research has the Serie C list of the edition's row (it has none of 2004 and 2006). */

@@ -4,6 +4,7 @@
 #include "season_po_plan.h"
 #include "season_po_shapes.h"
 #include "season_playoffs.h"
+#include "season_arg_cal.h"
 #include "season_sizes.h"
 #include "season_template.h"
 
@@ -121,6 +122,7 @@ int season_po_days_to_change(uint32_t league)
             if (buf[i] != league) continue;
             int upd = (int16_t)rd16(g_mem, ENTRIES + (uint32_t)e * ENTRY_SIZE + ENTRY_UPDATE_DAY);
             int today = (int16_t)rd16(g_mem, GAME_DATE), y = (int16_t)rd16(g_mem, GAME_DATE + 2);
+            upd = season_arg_cal_change_day(league, upd);      /* 0.7.4 slice 22b */
             if (upd < 0) return -1;
             int left = upd - today;
             if (left < 0) left += season_template_year_days(y);

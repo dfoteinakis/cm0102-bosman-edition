@@ -919,6 +919,12 @@ if(EXISTS "${CM0102_EXE}")
     target_include_directories(arg_prm_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME arg_prm_plan COMMAND arg_prm_plan_test)
     add_test(NAME arg_prm_zones COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_arg_prm_zones.py" --check)
+    # The calendar of the Argentine leagues (0.7.4 slice 22b).
+    add_executable(arg_cal_test tests/seasons/test_arg_cal.c src/recomp_rt/win/season_arg_cal.c
+        src/recomp_rt/win/season_arg_po_plan.c src/recomp_rt/win/season_arg_plan.c
+        src/recomp_rt/win/season_arg_second_table.c src/recomp_rt/win/season_template.c)
+    target_include_directories(arg_cal_test PRIVATE src/recomp_rt/win)
+    add_test(NAME arg_cal COMMAND arg_cal_test)
     # The play-offs of the Argentine leagues (0.7.4 slice 20), and the zones and derbies of the second division.
     add_executable(arg_po_plan_test tests/seasons/test_arg_po_plan.c src/recomp_rt/win/season_arg_po_plan.c
         src/recomp_rt/win/season_arg_plan.c src/recomp_rt/win/season_arg_second_table.c)

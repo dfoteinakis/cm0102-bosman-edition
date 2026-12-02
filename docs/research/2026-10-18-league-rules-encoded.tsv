@@ -12,6 +12,7 @@ arg-usa-10	2010	arg_prm	1	20	-	17-18	tiebreak	partial: the places of the table o
 arg-usa-11	2011	arg_prm	1	20	-	17-18	-	partial: the places of the table of averages, not of the season table	stages	split	1	1	-	0	0	-	19
 arg-usa-12	2012	arg_prm	1	20	-	-	title	ok	stages	split	1	1	-	0	0	-	19
 arg-usa-13	2013	arg_prm	1	20	-	-	title+tiebreak	ok	stages	split	1	1	-	0	0	-	19
+arg-usa-13b	2013	arg_prm	1	20	-	-	-	ok	-	transition	1	0	-	0	0	-	19
 arg-usa-14	2014	arg_prm	1	30	-	-	europe+tiebreak	ok	-	calendar	1	0	-	1	0	-	30
 arg-usa-15	2015	arg_prm	1	30	-	-	title+europe	ok	zones	calendar	1	0	15+15	2	0	-	16
 arg-usa-16	2016	arg_prm	1	30	-	-	-	ok	-	split	1	0	-	1	0	-	30
@@ -39,6 +40,7 @@ arg-usa-37	2010	arg_second	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 arg-usa-38	2011	arg_second	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 arg-usa-39	2012	arg_second	2	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 arg-usa-40	2013	arg_second	2	22	-	-	tiebreak	ok	-	split	2	0	-	0	0	-	42
+arg-usa-40b	2013	arg_second	2	22	-	-	-	ok	zones	transition	2	0	11+11	0	0	-	22
 arg-usa-41	2014	arg_second	2	22	2-5	-	-	ok	-	calendar	2	0	-	0	0	-	42
 arg-usa-42	2015	arg_second	2	22	-	-	-	ok	-	calendar	1	0	-	0	0	-	21
 arg-usa-43	2016	arg_second	2	23	-	-	-	ok	-	split	2	0	-	0	0	-	46

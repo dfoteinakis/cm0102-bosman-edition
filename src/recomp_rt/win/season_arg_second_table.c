@@ -3,6 +3,28 @@
 #include "season_sizes_arg.h"
 
 const SeasonArgSecondZone season_arg_second_zone_table[] = {
+    {1, 'A', 0, 2649, "Col\363n de Santa F\351"},
+    {1, 'A', 0, 10067, "San Mart\355n de San Juan"},
+    {1, 'A', 0, 825, "Argentinos Juniors"},
+    {1, 'A', 0, 8070, "Nueva Chicago"},
+    {1, 'A', 0, 558, "Aldosivi"},
+    {1, 'A', 0, 4394, "Gimnasia y Esgrima de Jujuy"},
+    {1, 'A', 0, 10680, "Club Atl\351tico Boca Unidos"},
+    {1, 'A', 0, 5375, "Instituto de C\363rdoba"},
+    {1, 'A', 0, 3243, "Douglas Haig"},
+    {1, 'A', 0, 9683, "Guaran\355 Antonio Franco"},
+    {1, 'A', 0, 3994, "Ferro Carril Oeste"},
+    {1, 'B', 0, 8719, "Uni\363n de Santa F\351"},
+    {1, 'B', 0, 5886, "Club Atletico Crucero del Norte"},
+    {1, 'B', 0, 8582, "Temperley"},
+    {1, 'B', 0, 10208, "Sarmiento de Jun\355n"},
+    {1, 'B', 0, 976, "Atl\351tico Tucum\341n"},
+    {1, 'B', 0, 5211, "Hurac\341n"},
+    {1, 'B', 0, 2982, "Deportivo Santamarina"},
+    {1, 'B', 0, 8628, "Patronato de Paran\341"},
+    {1, 'B', 0, 5347, "Independiente Rivadavia de Mendoza"},
+    {1, 'B', 0, 588, "All Boys"},
+    {1, 'B', 0, 4750, "Sportivo Belgrano"},
     {2019, 'A', 0, 977, "Atlanta"},
     {2019, 'A', 0, 6632, "Estudiantes (R\355o Cuarto)"},
     {2019, 'A', 0, 3682, "Estudiantes de Buenos Aires"},
@@ -218,4 +240,4 @@ const SeasonArgSecondZone season_arg_second_zone_table[] = {
     {2025, 'B', 3, 8070, "Nueva Chicago"},
     {2025, 'B', 15, 7431, "CA G\374emes"},
 };
-const int season_arg_second_zone_count = 214;
+const int season_arg_second_zone_count = 236;

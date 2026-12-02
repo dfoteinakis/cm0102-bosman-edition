@@ -911,6 +911,7 @@ static void update_pass(void);
  * (season_playoffs.c). */
 void season_friendly_dates_day(void);   /* season_friendly_dates.c: row A18, the friendly table of a running season */
 void season_new_cups_day(void);         /* season_new_cups.c: the late start of the All-Ireland cup */
+void season_arg_cal_january_day(void);  /* season_arg_cal_game.c */
 void season_move_daily(void);           /* season_calendar_move_game.c: the calendar moves of the rules table */
 
 RT_WRAP(005d5ae0, season_update_pass)
@@ -923,6 +924,8 @@ RT_WRAP(005d5ae0, season_update_pass)
     season_playoffs_release(held);
     if (rt_unwinding) return;
     season_new_cups_day();
+    if (rt_unwinding) return;
+    season_arg_cal_january_day();   /* 0.7.4 slice 22b: the Argentine change of January */
 }
 
 int season_change_late_start(uint32_t comp)

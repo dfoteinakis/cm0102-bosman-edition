@@ -1,13 +1,15 @@
 /* The fixture plans of the Argentine Primera's zones and derby round (season_sizes_arg.h): pure, no game state
  * (tests/seasons/test_arg_prm_plan.c). */
 #include "season_sizes_arg.h"
+#include "season_arg_cal.h"
 
 #define MAX_CLUBS SEASON_ARG_MAX_CLUBS
 
 void season_arg_down_places(int row, int *avg, int *tab)
 {
     *tab = 0;
-    if (row <= 2011) *avg = 2;
+    if (row == SEASON_ARG_TRANSITION) *avg = 0;     /* 2014: none */
+    else if (row <= 2011) *avg = 2;
     else if (row <= 2013) *avg = 3;
     else if (row == 2014) *avg = 2;
     else if (row == 2015) *avg = 1;
