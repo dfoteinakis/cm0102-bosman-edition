@@ -56,6 +56,7 @@
 #include "season_second_teams.h"
 #include "season_ofc_first.h"
 #include "season_bel_playoffs.h"
+#include "season_europe_po.h"
 #include "season_ladder.h"
 #include "season_kor_stages.h"
 #include "season_por_third.h"
@@ -88,7 +89,7 @@
 #define ENTRY_COUNT 35
 #define ENTRY_UPDATE_DAY 0x15u          /* s16 day of the year of the season change (compared at 0x5d5bc8) */
 #define LATE_DAY 273                    /* 1 October: an update day from here is a calendar-year change */
-#define WAIT_DAYS 60                    /* the longest wait of a season change for a play-off */
+#define WAIT_DAYS SEASON_PLAYOFFS_WAIT_DAYS /* the longest wait of a season change for a play-off (season_playoffs.h) */
 
 #define COMP_RECORD 4u
 #define COMP_STAGES 0xcu                /* the stage array */
@@ -1019,6 +1020,12 @@ RT_WRAP(00686940, playoff_result)
     }
     /* Issue 150: the stages of the Belgian First Division. */
     if (season_bel_po_result(cpu.ecx, (int8_t)g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
+    /* 0.7.4 slice 3: the brackets of a European play-off (season_europe_po.c). */
+    if (season_europe_po_result(cpu.ecx, (int8_t)g_mem[cpu.esp + 0xc], rd32(g_mem, cpu.esp + 4),
+                                (int8_t)g_mem[cpu.esp + 8])) {
         rt_ret_stdcall(0, 6);
         return;
     }
@@ -2357,7 +2364,8 @@ static int entry_unfinished(int e, int year, const char **file)
     uint32_t buf[COMPS_MAX];
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
-        if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_por_third_live(buf[i]) ||
+        if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_europe_po_holds(buf[i]) ||
+            season_por_third_live(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
         seen = 1;
@@ -2420,11 +2428,18 @@ int season_playoffs_hold(void)
             if (q == 2) p = 2, file = f4;
             else if (q && !p) p = 1;
         }
-        /* 0.7.4 slice 12: the second stage of Portugal's third tier. */
+        /* 0.7.4 slice 3: a European play-off (season_europe_po.c). */
         if (p != 2) {
             const char *f5 = "";
-            int q = season_por_third_unfinished(e, year, &f5);
+            int q = season_europe_po_unfinished(e, year, &f5);
             if (q == 2) p = 2, file = f5;
+            else if (q && !p) p = 1;
+        }
+        /* 0.7.4 slice 12: the second stage of Portugal's third tier. */
+        if (p != 2) {
+            const char *f6 = "";
+            int q = season_por_third_unfinished(e, year, &f6);
+            if (q == 2) p = 2, file = f6;
             else if (q && !p) p = 1;
         }
         /* The net only for an entry with a plain league that is not complete on its update day itself. */

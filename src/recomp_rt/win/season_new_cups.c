@@ -950,6 +950,10 @@ RT_WRAP(0051c410, new_cups_draw_round)
         if (rt_unwinding) return;
         cpu = saved;
     }
+    if (season_ned_playoff_round_waits(cup, round)) {   /* 0.6.2 item 307: a tie of the round before is open */
+        rt_ret_stdcall(0, 1);
+        return;
+    }
     if (drawn) paired_cup = cup, paired_round = round;
     season_playoffs_draw_round(cup, round);         /* item 273: the semi-finals of the National League play-off */
     season_ned_playoff_draw_round(cup, round);      /* issue 150: the ties of the Dutch nacompetitie */
