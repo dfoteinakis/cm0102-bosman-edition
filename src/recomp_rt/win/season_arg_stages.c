@@ -893,7 +893,9 @@ int season_arg_reducido_marked(uint32_t obj)
 {
     if (!readable(obj) || rd32(g_mem, obj) != VT_ARG_SECOND) return 0;
     int32_t n = (int32_t)rd32(g_mem, obj + STAGE_COUNT);
-    return n >= 1 && (n != CLASS_STAGES_SECOND || season_arg_halves_live(obj));
+    /* The zone flag: a zone edition whose last tie left 6 stages (the tie-breaks of 2014, 0.7.4 slice 22b). set_up_rules
+     * 0x407e50 writes the flags again each season (3, 0x407ec0). */
+    return n >= 1 && (n != CLASS_STAGES_SECOND || (rd16(g_mem, obj + RULE_FLAGS) & FLAG_ZONE_LISTS) || season_arg_halves_live(obj));
 }
 
 /* The champion goes up directly (+0xbe 1) and the Reducido's winner takes the row's second place. The class's array holds

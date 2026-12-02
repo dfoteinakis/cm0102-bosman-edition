@@ -5,6 +5,7 @@
  * of season_arg_stages.c. The matches are ties of the league's stages, so a match of the round-robin that is level after
  * extra time goes to penalties and has a winner. */
 #include "win.h"
+#include "season.h"
 #include "season_arg_cal.h"
 #include "season_arg_po.h"
 #include "season_change.h"

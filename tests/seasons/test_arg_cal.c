@@ -28,7 +28,7 @@ static void chain(int start, SeasonArgEdition e, const Want *w, int count)
 /* The dates of a half hold its rounds, inside its window, on one weekday. */
 static void dates(SeasonArgEdition e, int second, int half, int halves, int rounds, int mode, int first, int last)
 {
-    int days[SEASON_TEMPLATE_MAX], n = season_arg_cal_days(e, second, half, halves, 6, days, SEASON_TEMPLATE_MAX);
+    int days[SEASON_TEMPLATE_MAX], n = season_arg_cal_days(e, e.edition, second, half, halves, 6, days, SEASON_TEMPLATE_MAX);
     SeasonTemplateDate plan[SEASON_TEMPLATE_MAX];
     char why[160] = "";
     CHECK(n > 1, "edition %d second %d half %d: %d days", e.edition, second, half, n);
@@ -43,7 +43,7 @@ static void dates(SeasonArgEdition e, int second, int half, int halves, int roun
     }
     CHECK(got < 1 || (lo >= first - 14 && hi <= last), "edition %d second %d half %d: days %d to %d, window %d to %d", e.edition, second,
           half, lo, hi, first, last);
-    CHECK(season_arg_cal_made(e.edition, lo, 20) == e.mode || second || half == 0, "edition %d: its first day %d is read as another mode",
+    CHECK(season_arg_cal_made(e.edition, lo, 20, 2001, 1) == e.mode || second || half == 0, "edition %d: its first day %d is read as another mode",
           e.edition, lo);
 }
 
@@ -61,11 +61,11 @@ int main(void)
     const Want from2020[] = {{2021, SEASON_ARG_YEAR, 2020, 0, 0}, {2022, SEASON_ARG_YEAR, 2021, 0, 1}};
     chain(2020, season_arg_cal_first(2020), from2020, 2);
     /* A save of 0.7.3 in edition 2014 (30 clubs, August) and 2024 (August): the next edition joins the real calendar. */
-    CHECK(season_arg_cal_made(2014, 220, 30) == SEASON_ARG_WINTER, "0.7.3 edition 2014");
+    CHECK(season_arg_cal_made(2014, 220, 30, 2001, 1) == SEASON_ARG_WINTER, "0.7.3 edition 2014");
     const Want old2014[] = {{2014, SEASON_ARG_WINTER, 2014, 0, 0}, {2015, SEASON_ARG_WINTER, 2015, 0, 0},
                             {2016, SEASON_ARG_WINTER, 2016, 0, 0}};
     chain(2014, season_arg_cal_first(2014), old2014, 3);
-    CHECK(season_arg_cal_made(2024, 220, 28) == SEASON_ARG_WINTER, "0.7.3 edition 2024");
+    CHECK(season_arg_cal_made(2024, 220, 28, 2001, 1) == SEASON_ARG_WINTER, "0.7.3 edition 2024");
     const Want old2024[] = {{2024, SEASON_ARG_WINTER, 2024, 0, 0}, {2026, SEASON_ARG_YEAR, 2025, 0, 1}};
     chain(2024, (SeasonArgEdition){2024, SEASON_ARG_WINTER}, old2024, 2);
     /* Changing rules off: the calendar of the start season stays. */
@@ -73,6 +73,11 @@ int main(void)
     CHECK(off.edition == 2014 && off.mode == SEASON_ARG_WINTER, "changing rules off");
     off = season_arg_cal_next((SeasonArgEdition){2022, SEASON_ARG_YEAR}, 0);
     CHECK(off.edition == 2023 && off.mode == SEASON_ARG_YEAR && season_arg_cal_january(off, 0), "changing rules off, years");
+    CHECK(season_arg_cal_made(2016, 40, 30, 2015, 0) == SEASON_ARG_YEAR && season_arg_cal_made(2014, 220, 20, 2014, 1) == SEASON_ARG_WINTER,
+          "a 2015 start with changing rules off has no short season; a 2014 start no transition");
+    int off_days[SEASON_TEMPLATE_MAX];
+    int off_n = season_arg_cal_days((SeasonArgEdition){2023, SEASON_ARG_YEAR}, 2022, 0, -1, 0, 6, off_days, SEASON_TEMPLATE_MAX);
+    CHECK(off_n > 1 && off_days[0] >= 153 && off_days[off_n - 1] > 280, "a 2022 start with changing rules off keeps the window of 2022");
     CHECK(season_arg_cal_natural(2014, 2001, 1) == SEASON_ARG_TRANS && season_arg_cal_natural(2015, 2001, 1) == SEASON_ARG_YEAR &&
           season_arg_cal_natural(2016, 2001, 1) == SEASON_ARG_WINTER && season_arg_cal_natural(2019, 2001, 1) == SEASON_ARG_WINTER &&
           season_arg_cal_natural(2020, 2001, 1) == SEASON_ARG_YEAR && season_arg_cal_natural(2030, 2001, 1) == SEASON_ARG_YEAR &&

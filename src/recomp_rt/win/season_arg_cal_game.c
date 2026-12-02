@@ -21,7 +21,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define ENTRY_ARGENTINA 8
+#define ENTRY_ARGENTINA_DAY (0xb63fa0u + 0x15u)     /* the update day of entry 8 (0x66791f) */
+#define KEY_PRM 0x9cf654u           /* the record id of each division (0x8322a4, 0x8322f9), and the objects by it (0x405765) */
+#define KEY_SECOND 0x9cf658u
+#define COMP_OBJECTS 0xadadfcu
 #define COMP_CLUBS 0x3eu
 #define COMP_YEAR 0x40u
 #define COMP_DATES 0xa9u            /* s16 the records of the template */
@@ -40,11 +43,10 @@ int season_arg_cal_is(uint32_t obj) { return readable(obj) && is_file(season_cha
 
 static uint32_t league(const char *file)
 {
-    uint32_t objs[64];
-    int n = season_change_entry_comps(ENTRY_ARGENTINA, objs, 64);
-    for (int i = 0; i < n; i++)
-        if (readable(objs[i]) && !strcmp(season_change_file(objs[i]), file)) return objs[i];
-    return 0;
+    uint32_t table = rd32(g_mem, COMP_OBJECTS);
+    int32_t key = (int32_t)rd32(g_mem, strcmp(file, "arg_prm") ? KEY_SECOND : KEY_PRM);
+    uint32_t obj = readable(table) && key >= 0 ? rd32(g_mem, table + 4u * (uint32_t)key) : 0;
+    return readable(obj) && !strcmp(season_change_file(obj), file) ? obj : 0;
 }
 
 /* The change being made. */
@@ -70,7 +72,8 @@ static int current(SeasonArgEdition *e)
     int day = prm ? first_day(prm) : INT32_MIN;
     if (!prm || day == INT32_MIN) return 0;
     e->edition = year_of(prm);
-    e->mode = season_arg_cal_made(e->edition, day, (int16_t)rd16(g_mem, prm + COMP_CLUBS));
+    e->mode = season_arg_cal_made(e->edition, day, (int16_t)rd16(g_mem, prm + COMP_CLUBS),
+                                  season_start_year(), season_changing_rules());
     return 1;
 }
 
@@ -151,6 +154,11 @@ static int weekday_of(int base, const int *days, int n, int *record)
 /* The edition that a league's template is made for: the one of the change or of the new game, or the one played. */
 static SeasonArgEdition making(int base) { return edition_of(base); }
 
+static int window_of(SeasonArgEdition e)
+{
+    return season_changing_rules() ? e.edition : season_arg_cal_first(season_start_year()).edition;
+}
+
 int season_arg_cal_template(uint32_t prm, int half, int halves, uint32_t old, int have, uint32_t *block, int *count)
 {
     int base = year_of(prm), days[SEASON_TEMPLATE_MAX], out[SEASON_TEMPLATE_MAX], record;
@@ -161,7 +169,7 @@ int season_arg_cal_template(uint32_t prm, int half, int halves, uint32_t old, in
         days[i] = season_template_day(base, (int16_t)rd16(g_mem, r + 2), (int16_t)rd16(g_mem, r));
     }
     int w = weekday_of(base, days, have, &record);
-    int n = season_arg_cal_days(e, 0, half, halves, w, out, SEASON_TEMPLATE_MAX);
+    int n = season_arg_cal_days(e, window_of(e), 0, half, halves, w, out, SEASON_TEMPLATE_MAX);
     if (n < 2) return 0;
     uint32_t b = season_sizes_game_malloc((uint32_t)n * DATE_SIZE);
     if (rt_unwinding || !b) return 0;
@@ -183,7 +191,7 @@ int season_arg_cal_move_days(uint32_t obj, const char *file, int base, const int
     if (!season_sizes_on() || !readable(obj) || !file || strcmp(file, "arg_second") || n < 1) return 0;
     SeasonArgEdition e = making(base);
     int record, w = weekday_of(base, days, n, &record);
-    int k = season_arg_cal_days(e, 1, -1, 0, w, out_days, SEASON_TEMPLATE_MAX);
+    int k = season_arg_cal_days(e, window_of(e), 1, -1, 0, w, out_days, SEASON_TEMPLATE_MAX);
     for (int i = 0; i < k; i++) out_from[i] = record;
     return k;
 }
@@ -221,26 +229,6 @@ static void close_change(void)
     change.on = 0;
 }
 
-void season_arg_cal_comps_made(void) { change.on = 0; }
-void season_arg_cal_daily(void) { close_change(); }
-
-void season_arg_cal_before(uint32_t comp, const char *file)
-{
-    SeasonArgEdition e;
-    if (!comp || !is_file(file) || change.on || !season_sizes_on() || !current(&e)) return;
-    /* The season ends in August and the next begins in January: 2020. The second division starts with the Primera. */
-    if (season_arg_cal_january(e, season_changing_rules()) || strcmp(file, "arg_prm")) {
-        season_change_skip();
-        return;
-    }
-    open_change(e);
-}
-
-void season_arg_cal_after(uint32_t comp, const char *file)
-{
-    if (comp && file && !strcmp(file, "arg_second") && change.on && year_of(comp) == change.to.edition) close_change();
-}
-
 /* all_stages_complete (vtable +0xc, 0x5d5ccb). */
 static int complete(uint32_t obj)
 {
@@ -251,21 +239,65 @@ static int complete(uint32_t obj)
     return !rt_unwinding && (r & 0xffu);
 }
 
-void season_arg_cal_january_day(void)
+static int both_complete(void)
+{
+    uint32_t prm = league("arg_prm"), second = league("arg_second");
+    return prm && second && complete(prm) && !rt_unwinding && complete(second) && !rt_unwinding;
+}
+
+static int holding;
+
+static void hold(int on)
+{
+    uint32_t prm = league("arg_prm"), second = league("arg_second");
+    holding = on;
+    if (prm) season_change_hold(prm, on);
+    if (second) season_change_hold(second, on);
+}
+
+void season_arg_cal_comps_made(void)
+{
+    change.on = 0;
+    holding = 0;
+}
+
+void season_arg_cal_daily(void)
 {
     SeasonArgEdition e;
-    int doy = game_doy();
-    if (doy < SEASON_ARG_JANUARY_DAY || doy > SEASON_ARG_JANUARY_LAST || change.on || !season_sizes_on() || !current(&e) ||
-        !season_arg_cal_january(e, season_changing_rules()) ||
-        game_year() != season_arg_cal_next(e, season_changing_rules()).edition)
+    close_change();
+    if (game_doy() != (int16_t)rd16(g_mem, ENTRY_ARGENTINA_DAY) || !season_sizes_on() || !current(&e)) return;
+    if (season_arg_cal_january(e, season_changing_rules()) || !both_complete()) {
+        if (!rt_unwinding) hold(1);
+    }
+}
+
+void season_arg_cal_before(uint32_t comp, const char *file)
+{
+    SeasonArgEdition e;
+    if (!comp || !is_file(file) || change.on || !season_sizes_on() || !current(&e)) return;
+    open_change(e);
+}
+
+void season_arg_cal_after(uint32_t comp, const char *file)
+{
+    if (comp && file && !strcmp(file, "arg_second") && change.on && year_of(comp) == change.to.edition) close_change();
+}
+
+void season_arg_cal_january_day(void)
+{
+    SeasonArgEdition e, to;
+    if (holding) hold(0);
+    if (change.on || !season_sizes_on() || season_change_is_creating() || !current(&e)) return;
+    to = season_arg_cal_next(e, season_changing_rules());
+    int january = season_arg_cal_january(e, season_changing_rules());
+    if (game_year() < to.edition || (game_year() == to.edition && game_doy() < (january ? SEASON_ARG_JANUARY_DAY : SEASON_ARG_AUGUST_DAY + 1)))
         return;
+    if (!both_complete()) return;
     uint32_t prm = league("arg_prm"), second = league("arg_second");
-    if (!prm || !second || !complete(prm) || rt_unwinding || !complete(second) || rt_unwinding) return;
-    int to = season_arg_cal_next(e, season_changing_rules()).edition;
     open_change(e);
     int started = season_change_late_start(prm);
     if (rt_unwinding) return;
-    if (started && year_of(second) != to) season_change_late_start(second);
+    if (started && year_of(second) != to.edition) season_change_late_start(second);
     if (rt_unwinding) return;
     close_change();
 }

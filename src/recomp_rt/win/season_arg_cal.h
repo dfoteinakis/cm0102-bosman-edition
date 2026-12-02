@@ -48,16 +48,19 @@ int season_arg_cal_january(SeasonArgEdition e, int changing_rules);
 /* The rules row of an edition: its season, *n the index in that season (1 for the transition of 2014). */
 int season_arg_cal_row(SeasonArgEdition e, int *n);
 /* The mode that an edition's league holds: first_day its first date (from 1 January of the edition), clubs the count. */
-SeasonArgMode season_arg_cal_made(int edition, int first_day, int clubs);
+SeasonArgMode season_arg_cal_made(int edition, int first_day, int clubs, int start_year, int changing_rules);
 
 /* The weekly days (from 1 January of the edition) of a league in a mode that is not WINTER, on `weekday` (0 Monday).
- * second: the second division. half: -1 one table or the Apertura, 0 the Clausura. halves: 1 for two halves. Returns the
+ * window: the
+ * edition whose real dates they follow (the edition, or with changing rules off the first of the game). second: the second
+ * division. half: -1 one table or the Apertura, 0 the Clausura. halves: 1 for two halves. Returns the
  * count. */
-int season_arg_cal_days(SeasonArgEdition e, int second, int half, int halves, int weekday, int *out, int max);
+int season_arg_cal_days(SeasonArgEdition e, int window, int second, int half, int halves, int weekday, int *out, int max);
 
-/* Day of the year (0 = 1 January) of the January change, and the last day that the game still makes it. */
+/* Days of the year (0 = 1 January) of the changes: 5 January, and the entry's update day. A change waits until both
+ * leagues are complete. */
 #define SEASON_ARG_JANUARY_DAY 4
-#define SEASON_ARG_JANUARY_LAST 180
+#define SEASON_ARG_AUGUST_DAY 212
 
 /* The transition of the second division: the clubs up of each zone, and the stages kept for the tie-break matches. */
 #define SEASON_ARG_TRANS_UP 5
@@ -92,7 +95,8 @@ int season_arg_cal_template(uint32_t prm, int half, int halves, uint32_t old, in
 int season_arg_cal_move_days(uint32_t obj, const char *file, int base, const int *days, int n, int *out_days,
                              int *out_from);
 
-/* Each day before game_season_update_pass: ends a change; after it: the January change. */
+/* Each day before game_season_update_pass: ends a change and holds the leagues back on the entry's update day when their
+ * change is in January or one of them is not complete; after it: releases them, and makes a change that is due. */
 void season_arg_cal_daily(void);
 void season_arg_cal_january_day(void);
 /* The hooks of kind "calendar move", before and after the start_new_season of a league. */

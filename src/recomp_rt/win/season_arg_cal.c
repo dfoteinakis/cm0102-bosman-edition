@@ -65,12 +65,12 @@ int season_arg_cal_row(SeasonArgEdition e, int *n)
     }
 }
 
-SeasonArgMode season_arg_cal_made(int edition, int first_day, int clubs)
+SeasonArgMode season_arg_cal_made(int edition, int first_day, int clubs, int start_year, int changing_rules)
 {
-    /* The class's first date is 9 August (0x404604), at most 4 weeks earlier (SEASON_TEMPLATE_EARLIER). The calendar years
-     * begin by 16 July (2021). */
-    if (first_day < (edition == 2021 ? 203 : 190)) return edition == 2016 ? SEASON_ARG_SHORT : SEASON_ARG_YEAR;
-    return edition == 2014 && clubs == 20 ? SEASON_ARG_TRANS : SEASON_ARG_WINTER;
+    /* The class's first date is 9 August (0x404604); no Argentine row needs an earlier start (the rows of one table have
+     * the dates of both halves). The calendar years begin by 16 July (2021). */
+    if (first_day < 203) return edition == 2016 && changing_rules ? SEASON_ARG_SHORT : SEASON_ARG_YEAR;
+    return edition == 2014 && clubs == 20 && changing_rules && start_year < 2014 ? SEASON_ARG_TRANS : SEASON_ARG_WINTER;
 }
 
 /* The windows of the dates: first and last day {day, month, day, month} of the rounds of the Primera's one table or
@@ -96,9 +96,9 @@ static int doy_of(int year, int month, int day)
     return before[month - 1] + day - 1 + (month > 2 && season_template_year_days(year) == 366);
 }
 
-int season_arg_cal_days(SeasonArgEdition e, int second, int half, int halves, int weekday, int *out, int max)
+int season_arg_cal_days(SeasonArgEdition e, int window, int second, int half, int halves, int weekday, int *out, int max)
 {
-    int at = -1, n = 0, year = e.edition > 2026 ? 2025 : e.edition;
+    int at = -1, n = 0, year = window > 2026 ? 2025 : window;
     if (e.mode == SEASON_ARG_WINTER) return 0;
     for (int i = 0; i < WINDOW_COUNT; i++)
         if (windows[i].edition <= year) at = i;

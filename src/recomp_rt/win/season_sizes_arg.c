@@ -1040,7 +1040,7 @@ void season_arg_report_places(uint32_t obj, int *up, int *po_up, int *po_down, i
             season_arg_down_places(row, &avg, &tab);
         }
         *down = avg + tab;
-        if (row <= SEASON_ARG_PROMO_LAST) *po_down = 2;
+        if (row <= SEASON_ARG_PROMO_LAST && row != SEASON_ARG_TRANSITION) *po_down = 2;
         return;
     }
     if (!readable(obj) || strcmp(season_change_file(obj), "arg_second")) return;
@@ -1056,8 +1056,8 @@ void season_arg_report_places(uint32_t obj, int *up, int *po_up, int *po_down, i
     if (season_arg_third_spec(obj)) *up = 3;
     int a, b, derbies;
     if (season_arg_second_zones_live(obj, n, &a, &b, &derbies)) {     /* item 291: the final's and the Reducido's winners, and the zones */
-        *up = 2;
-        *down = season_arg_second_row_down(season_arg_second_form_row(row));
+        *up = row == SEASON_ARG_TRANSITION ? 2 * SEASON_ARG_TRANS_UP : 2;
+        *down = row == SEASON_ARG_TRANSITION ? 0 : season_arg_second_row_down(season_arg_second_form_row(row));
     }
 }
 
