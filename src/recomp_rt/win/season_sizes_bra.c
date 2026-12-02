@@ -825,6 +825,10 @@ RT_WRAP(0042d0d0, bra_second_news)
 void o_00408eb0(void);
 RT_WRAP(00408eb0, staged_honours)
 {
+    uint32_t obj = cpu.ecx;
+    season_arg_second_averages_down(obj);           /* audit H of 0.7.4: before the second division's honours */
+    if (rt_unwinding) return;
+    cpu.ecx = obj;
     int k = playoff_now(cpu.ecx);
     uint32_t final = k == PO_TITLE8 ? season_po_stage_at(cpu.ecx, 2) : 0;
     if (final) {                        /* 0.7.4 slice 21: the final is stage 2 */

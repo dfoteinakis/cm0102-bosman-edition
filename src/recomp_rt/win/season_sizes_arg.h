@@ -75,6 +75,11 @@ void season_arg_step_order(uint32_t obj, uint32_t *club, int n);
  * original's empty records (0x406538..0x40654a); the block is the game's. */
 void season_arg_averages_fit(uint32_t self, int n, const char *file);
 void season_arg_averages_empty(uint32_t self, int n);
+/* A club of the second division that went up to the Primera keeps its record while it holds matches of the last three
+ * seasons, so a club that comes back after one season counts its season before (es.wikipedia Campeonato de Primera B
+ * Nacional 2007-08, 2009-10 and 2010-11, "se le contabilizaban los puntos obtenidos en su campana previa"; the tables of
+ * 2004-05 on). These records are put last (the averages screen leaves them out). Returns how many there are. */
+int season_arg_averages_absent(uint32_t self);
 
 /* tools/recomp/arg_prm.py: a constant of the class for 20 clubs plus (count - 20) in a season game. */
 uint32_t rt_arg_count(uint32_t original);

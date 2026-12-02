@@ -33,7 +33,8 @@ typedef struct {
     int groups[NL_MAX_LEAGUES]; /* groups in each league */
     /* Promotion and relegation into the next edition (the up and down columns of the row). */
     int up_winners;             /* 1: the group winners of each league below A go up one league */
-    int down_last[NL_MAX_LEAGUES];   /* 1: the last of each group of the league goes down one league */
+    int down_last[NL_MAX_LEAGUES];   /* 1: the last of each group of the league goes down one league; 5: the places from
+                                        5 on (League A of CONCACAF from 2023-24) */
     int down_lowest[NL_MAX_LEAGUES]; /* more nations of the league that go down: the lowest of the ranking */
     int up_second[NL_MAX_LEAGUES];   /* the best runners-up of the league by the ranking that go up too (the best
                                         League C runner-up of CONCACAF from 2023-24) */
@@ -41,7 +42,18 @@ typedef struct {
     SeasonNlDate md[6];         /* the first day of each of the six matchdays of the league phase */
     SeasonNlDate sf, final;     /* the semi-finals and the final of the finals of four */
     const char *row;            /* id of the rules table row */
+    /* 0.7.4 slice 28b (C32): League A of CONCACAF from 2023-24. byes 0: the finals of the League A group winners. */
+    int byes;                   /* the nations of League A that enter the quarter-finals */
+    SeasonNlDate qf[2], third;  /* the legs of the quarter-finals, the third place match */
+    int third_extra;            /* 1: extra time in the third place match */
 } SeasonNlEdition;
+
+/* C32: the matches of a League A group of n nations in pot order (6, 5 or 4): `days` match days of *each matches, with
+ * home[day][i] and away[day][i] from 0. A group of 6 plays the list that every edition played (W 2023-24, 2024-25 and
+ * 2026-27 CONCACAF Nations League A). A group of 5 or 4 (nations that the data cannot field) gives each nation its 4
+ * matches, two at home: a round robin of 5 on 5 days, or two opponents twice. Returns the days, 0 for another n. */
+#define NL_SWISS_DAYS 5
+int season_nl_swiss(int n, int *each, int8_t home[NL_SWISS_DAYS][3], int8_t away[NL_SWISS_DAYS][3]);
 
 /* The real league and group of a nation in an edition (the draw). */
 typedef struct {
@@ -51,6 +63,7 @@ typedef struct {
     int group;                  /* 1 to 4, 0 when the draw is not known */
     const char *nation;         /* names as the game's nation.dat writes them, "/" between other names */
     int out;                    /* 1: in the draw, but out before the first match (Russia in 2022-23) */
+    int pos;                    /* the pot of its draw position (C32), else 0 */
 } SeasonNlTier;
 
 /* The group matchdays of a qualifying with Nations League paths (Euro 2020, Euro 2024 and the 2022 World Cup):
@@ -180,6 +193,10 @@ void season_nl_league_round(uint32_t rec, int i, SeasonNlDate d, int year);
 /* The day of the year of a date (Date::Date 0x549f70, no weekday move), as the game compares dates. */
 int season_nl_day_of_year(int day, int month1, int year);
 
+/* C32: the fixed match list of a League A group of the CONCACAF draw that is being made, in the wrap of create_fixtures
+ * 0x6835c0 (season_uefa_league.c), or 0. Sets the matches of a nation (+0xa7). */
+uint32_t season_nl_fixtures(uint32_t league);
+
 /* The nation id of a team (club +0x53), or -1. */
 int season_nl_nation_of_club(uint32_t club);
 
@@ -193,6 +210,10 @@ int season_nl_nation_can_play(int id);
 /* The ranked results of the UEFA edition of year `year` (2018 for 2018-19) while the Nations League object
  * holds its tables (from its draw to the draw of the next edition), else 0. */
 int season_nl_held_results(int year, SeasonNlRow *rows);
+/* C33: the same for CONCACAF (the nations with byes first). winners: the winners of the quarter-finals, or none. */
+int season_nl_concacaf_results(int year, SeasonNlRow *rows, int winners[4], int *n_winners);
+/* The nation of a table name "Old/New" that can play, else any, else -1. */
+int season_nl_nation_by_name(const char *names);
 
 /* One round of a path play-off template (season_nl_euro.c): a cup round record of 0x68 bytes at rec + round *
  * 0x68, one match with extra time and penalties on day d (year offset from the campaign year), the final with
@@ -208,6 +229,8 @@ void season_nl_path_round(uint32_t rec, int round, SeasonNlDate d, int campaign,
 /* Part b (season_gold_cup.c): the CONCACAF Gold Cup and the Finalissima. */
 int season_gold_cup_of(uint32_t self);           /* 1 for the Gold Cup object (by its record) in a season game */
 int season_gold_cup_teams(uint32_t self);        /* its teams in the edition it holds (12 or 16), else 0 */
+int season_gold_cup_groups(uint32_t self);       /* its groups: 4 in 2002, 2003 and with 16 teams, else 3 */
+int season_gold_cup_third(uint32_t self);        /* 1 when its edition has a third place match */
 int season_gold_cup_date_shift(uint32_t self, int *shift);   /* 1 for the Gold Cup: *shift in days */
 /* 1 when the game has a Gold Cup object (or makes it now) and day doy of year y lies in its days
  * (season_intl_gold_busy). */

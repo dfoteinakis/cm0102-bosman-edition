@@ -34,6 +34,29 @@ int season_arg_halves_of(int row, int *reducido)
     return 1;
 }
 
+int season_arg_second_avg_of(int row) { return row < 2002 || row > 2011 ? 0 : row <= 2003 ? 2 : 1; }
+
+int season_arg_second_avg_pick(int mode, const int *direct, const int *skip, int n, int down, int *out)
+{
+    int got = 0, has[2] = {0, 0};
+    for (int k = 0; mode == 2 && k < n && got < down; k++)      /* the worst of each affiliation */
+        if (!skip[k] && !has[!!direct[k]]++) out[got++] = k;
+    for (int k = 0; k < n && got < down; k++) {
+        int in = skip[k];
+        for (int i = 0; i < got; i++) in |= out[i] == k;
+        if (!in) out[got++] = k;
+    }
+    return got;
+}
+
+int season_arg_direct(const char *zone, const char *club)
+{
+    static const char *const clubs[] = {"Rosario Central", "Newell's Old Boys", "Uni\363n de Santa F", "Col\363n de Santa F"};
+    for (unsigned i = 0; i < sizeof clubs / sizeof clubs[0]; i++)
+        if (!strncmp(club, clubs[i], strlen(clubs[i]))) return 1;
+    return !strcmp(zone, "Argentine Metropolitan Zone");
+}
+
 int season_arg_halves_stages(int reducido) { return 4 + (reducido ? reducido - 1 : 0); }
 
 int season_arg_halves_pick(int n, int ap, int cl, int reducido, SeasonArgHalves *out)
@@ -155,6 +178,7 @@ const char *season_arg_form_text(const char *file, int row, char *buf, int size)
             add(&out, t);
         }
         add(&out, red ? "17vR.2b,18vL.2b" : "17vNEXT.2b,18vL.2b");
+        add(&out, season_arg_second_avg_of(row) == 2 ? "downavg.affil" : "downavg");
         return buf;
     }
     if (row == 2013) {
@@ -162,7 +186,7 @@ const char *season_arg_form_text(const char *file, int row, char *buf, int size)
         return buf;
     }
     if (row >= SEASON_ARG_PROMO_FIRST && row <= SEASON_ARG_PROMO_LAST) {
-        add(&out, "17v4.2b,18v3.2b");
+        add(&out, "17v4.2b,18v3.2b,downavg");
         return buf;
     }
     SeasonArgReducido s;

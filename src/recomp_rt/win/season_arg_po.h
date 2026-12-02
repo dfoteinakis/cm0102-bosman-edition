@@ -128,4 +128,14 @@ void season_arg_second_go_down(uint32_t second, uint32_t club);
                                              * the second division's second final */
 #define SEASON_ARG_NAME_REDUCIDO 0x45a      /* the class's Reducido (ArgSecond::create_schedule 0x4078a7) */
 
+/* Pure: how a row of the second division relegates by its averages (audit H of 0.7.4): 0 no, 1 the worst averages, 2 the
+ * worst average of each affiliation (es.wikipedia Campeonato de Primera B Nacional 2002-03 to 2011-12). */
+int season_arg_second_avg_of(int row);
+/* Pure: the clubs that go down. Club k of n is in the order of the averages, the worst first; direct[k] 1 a club with
+ * direct affiliation to the AFA; skip[k] 1 a club that goes up or plays for it. The count in out (at most down). */
+int season_arg_second_avg_pick(int mode, const int *direct, const int *skip, int n, int down, int *out);
+/* Pure: 1 when a club has direct affiliation: its zone record, and the four clubs of Rosario and Santa Fe that the
+ * databases hold in the Interior Zone (es.wikipedia Anexo:Clubes directamente afiliados a la AFA). */
+int season_arg_direct(const char *zone, const char *club);
+
 #endif

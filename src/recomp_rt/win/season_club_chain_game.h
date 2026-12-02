@@ -15,6 +15,8 @@ const SeasonChain *season_chain_playing(uint32_t cup, const char *file);
 /* The row year of an object: +0x40, or the start year with changing rules off. */
 int season_chain_year(uint32_t cup);
 
+int season_chain_on(void);              /* the chains play in this game */
+
 /* At a set-up of the season's rounds: the stages of the chain (or none, count then gives the class's count). */
 void season_chain_set_up(uint32_t cup, const SeasonChain *c, int class_stages);
 /* Slot 10 (advance_stage) of a cup that plays its chain: draws the next phase when its day has come. */
@@ -33,6 +35,10 @@ int season_chain_result(uint32_t cup, const SeasonChain *c, int ph, int won, uin
 /* The losers of the two-legged ties of the first step of phase ph, the best record of the tie first: points, goal
  * difference, goals, away goals (W 2017 Copa Libertadores qualifying stages). */
 int season_chain_losers_ranked(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out, int max);
+/* Slice 28c: the same with the ties that have an empty place (L28), whose other club is through; and 1 when every tie of
+ * phase ph that is played has a winner. The winners are one a tie, 0 for a tie of two empty places. */
+int season_chain_through(uint32_t cup, const SeasonChain *c, int ph, int won, uint32_t *out, int max);
+int season_chain_decided(uint32_t cup, const SeasonChain *c, int ph);
 /* The club at a place (from 0) of group g of a step; 0 when there is none. */
 uint32_t season_chain_table_club(uint32_t cup, const ChainStep *s, int g, int place);
 

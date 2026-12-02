@@ -29,6 +29,9 @@
  * Finalissima. */
 extern const SeasonCompDef season_nl_comp, season_nl_concacaf_comp, season_gold_cup_comp, season_finalissima_comp;
 
+/* 0.7.4 slice 28c (season_nat_qual.c): the qualifying of the Gold Cup and of the OFC Nations Cup. */
+extern const SeasonCompDef season_goldcup_qual_comp, season_ofc_qual_comp;
+
 /* Test only (RECOMP_SEASON_COMPS_TEST=1, tests/seasons/season_comps_check.py): a new record "Test New Cup" with an
  * object of the Inter-American Cup class (Inter_Amer_Cup 0x632080, thiscall (year, record), ret 8, new 0xb2,
  * sweep-europe 2.1) in entry 2. It takes the rows of the Intercontinental Cup, so it is made in 2001/02 to
@@ -82,6 +85,7 @@ const SeasonCompDef *const season_comp_defs[] = {
     &season_nl_concacaf_comp,           /* slice 28 part b */
     &season_gold_cup_comp,              /* slice 28 part b */
     &season_finalissima_comp,           /* slice 28 part b */
+    &season_goldcup_qual_comp, &season_ofc_qual_comp,   /* 0.7.4 slice 28c */
     &season_div_gre_group,              /* slice 20d: the second group of the Greek second tier */
     /* slice 20e */
     &season_bra_state_ma, &season_bra_state_am, &season_bra_state_pi, &season_bra_state_ac, &season_bra_state_rn,
@@ -472,7 +476,7 @@ static uint32_t make(const SeasonCompDef *d, int i, int s, int loading)
  * there (item 145; before, the game first made the cup in 2010/11 and the list held it). */
 static const char *const played_before_table[] = {
     "new_recopa", "new_concacaf_gold_cup", "new_finalissima", "new_tur_super", "new_conf_cup", "gre_second",
-    "ita_ser_c2a", "new_ger_super", "new_bra_super", "new_cro_super", "new_den_super",
+    "new_goldcup_qual", "ita_ser_c2a", "new_ger_super", "new_bra_super", "new_cro_super", "new_den_super",
 };
 
 /* 1 when the competition of def `d` had a real edition before season s. */

@@ -2,6 +2,7 @@
 #include "season_swe_groups_plan.h"
 
 #include <stdio.h>
+#include <string.h>
 
 int season_swe_groups_plan(const char *split, int clubs, int up, int down, SweGroupsPlan *out)
 {
@@ -14,6 +15,12 @@ int season_swe_groups_plan(const char *split, int clubs, int up, int down, SweGr
     out->up = (up + 1) / 2;
     out->down = (down + 1) / 2;
     return 1;
+}
+
+void season_swe_groups_playoffs(const char *text, int *up, int *down)
+{
+    *up = text && strstr(text, "Runners-up play the Superettan 13th and 14th") != NULL;
+    *down = text && strstr(text, "of each group plays a relegation play-off") != NULL;
 }
 
 void season_swe_groups_deal(const int *north, int n, int size, int *group)
