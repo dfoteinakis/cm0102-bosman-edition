@@ -2,10 +2,12 @@
  *
  * Real life (the season pages of en.wikipedia.org "20xx-yy Eredivisie" and nl.wikipedia.org "Eredivisie 20xx/yy",
  * section play-offs; the KNVB rules of 1 August 2026, art. 2, for 2026/27):
- * - 2005/06 and 2006/07: places 2 to 5 played for a Champions League place, 6 to 9 for a UEFA Cup place and 10 to 13
- *   for an Intertoto Cup place, all ties two legs.
- * - 2007/08: places 2 to 5 for the Champions League place, then places 6 to 10 less the cup winner (Feyenoord, 6th) for
- *   the UEFA Cup and Intertoto places, two legs.
+ * - 2005/06 and 2006/07: places 2 to 5 played for a Champions League place (the losers took UEFA Cup places), 6 to 9
+ *   for a UEFA Cup place, and 10 to 13 in two rounds for a final against the loser of the UEFA Cup final, for an
+ *   Intertoto Cup place. All ties two legs. The cup winner (Ajax both years) played: no club was left out.
+ * - 2007/08: places 2 to 5 for the Champions League place; the two losing semi-finalists played for a UEFA Cup place
+ *   (Heerenveen beat NAC); places 6 to 10 less the cup winner (Feyenoord, 6th, not replaced) played two rounds, and their
+ *   winner (NEC) met the loser of the semi-finalists' tie (NAC) for the last UEFA Cup place. Two legs.
  * - 2008/09 to 2018/19: four clubs below the direct European places for one Europa League place (6 to 9, 5 to 8 or
  *   4 to 7 by season), semi-finals best v 4th and 2nd v 3rd, two legs, the better placed club at home in the second leg;
  *   a cup winner among them does not play and the next club does (2016/17: 4, 6, 8 and 9 played).
@@ -19,26 +21,48 @@
  * - From 2008/09 the first entrant is the club after the direct league places of the coming access list (first 0), so
  *   the play-off decides the Netherlands' last league place in the game's own access list: the real rule of every
  *   season, while the real places (5 to 8 or 6 to 9) moved with the real coefficient rank.
- * - 2005/06 to 2007/08 keep the real places. The cross-bracket ties of those seasons are not played: the UEFA Cup
- *   final's loser in the Intertoto bracket (2005/06, 2006/07) and the play-off of the two losing Champions League
- *   semi-finalists (2007/08); those clubs take the places of their table order. Each bracket is four clubs.
- * - The cup winner never plays in any season (2007/08 is the evidence for the early seasons). */
+ * - 2005/06 to 2007/08 keep the real places and ties. The seeding of those years is the original's (no access list), so
+ *   a bracket's winner takes the place that the original gives its best placed entrant: with the original's counts that
+ *   can be a lower competition than in real life, or none. */
 #include "season_europe_po.h"
+
+static SeasonEuropeBracket table4(int legs, int prize)
+{
+    return (SeasonEuropeBracket){4, legs, legs, !prize, {{SEASON_EUROPE_TABLE, 0}, {SEASON_EUROPE_TABLE, 0}}};
+}
+
+static SeasonEuropeBracket tie(int legs, SeasonEuropeFrom a, SeasonEuropeFrom b)
+{
+    return (SeasonEuropeBracket){2, 0, legs, 0, {a, b}};
+}
 
 static int ned_europe_form(int season, SeasonEuropeForm *f)
 {
     if (season < 2005 || season == 2019) return 0;
     *f = (SeasonEuropeForm){0};
-    f->skip_cup_winner = 1;
     int legs = season <= 2018 || season == 2021 || season == 2022 ? 2 : 1;
-    if (season <= 2007) {
-        f->brackets = season <= 2006 ? 3 : 2;
+    if (season <= 2006) {
+        f->brackets = 4;
         f->first = 2;
-    } else {
-        f->brackets = 1;
-        f->first = 0;
+        f->b[0] = table4(2, 1);                         /* 2 to 5: the Champions League place */
+        f->b[1] = table4(2, 1);                         /* 6 to 9: the UEFA Cup place */
+        f->b[2] = table4(2, 0);                         /* 10 to 13: two rounds */
+        f->b[3] = tie(2, (SeasonEuropeFrom){SEASON_EUROPE_WINNER, 2}, (SeasonEuropeFrom){SEASON_EUROPE_FINALIST, 1});
+        return 1;
     }
-    for (int b = 0; b < f->brackets; b++) f->b[b] = (SeasonEuropeBracket){4, legs, legs};
+    f->skip_cup_winner = 1;
+    if (season == 2007) {
+        f->brackets = 4;
+        f->first = 2;
+        f->b[0] = table4(2, 1);                         /* 2 to 5: the Champions League place */
+        f->b[1] = table4(2, 0);                         /* 6 to 10 less the cup winner: two rounds */
+        f->b[2] = tie(2, (SeasonEuropeFrom){SEASON_EUROPE_SEMI_LOSERS, 0}, (SeasonEuropeFrom){SEASON_EUROPE_TABLE, 0});
+        f->b[3] = tie(2, (SeasonEuropeFrom){SEASON_EUROPE_WINNER, 1}, (SeasonEuropeFrom){SEASON_EUROPE_FINALIST, 2});
+        return 1;
+    }
+    f->brackets = 1;
+    f->first = 0;
+    f->b[0] = table4(legs, 1);
     return 1;
 }
 

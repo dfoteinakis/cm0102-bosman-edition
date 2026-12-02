@@ -93,23 +93,26 @@ Rules for the slices:
     {
         if (season < 2008) return 0;                    /* no play-off that season */
         *f = (SeasonEuropeForm){0};
-        f->brackets = 1;                                /* 1 to 3 brackets; each takes the next clubs of the table */
-        f->b[0] = (SeasonEuropeBracket){4, 2, 1};       /* 4 clubs (or 2), semi-final legs, final legs */
+        f->brackets = 2;                                /* 1 to 4 brackets: the table brackets first */
+        f->b[0] = (SeasonEuropeBracket){4, 2, 1};       /* a table bracket: 4 clubs (or 2), semi-final legs, final legs */
+        f->b[1] = (SeasonEuropeBracket){2, 0, 2, 0,     /* a later bracket of 2 clubs: the winner of bracket 0 v place 3 */
+                  {{SEASON_EUROPE_WINNER, 0}, {SEASON_EUROPE_PLACE, 3}}};
+        f->b[0].no_prize = 1;                           /* bracket 0's winner only goes on */
         f->first = 0;                                   /* 0: after the direct places, or a table place from 1 */
         f->skip_cup_winner = 1;                         /* the cup winner never plays: the next club does */
         return 1;
     }
     SEASON_EUROPE_PO("hol_prm", my_form)
 
-The season is the start year of the rules row of the edition. The shape then does the rest:
+The season is the start year of the rules row of the edition. A table bracket takes the next clubs of the final table in turn. A later bracket takes two clubs: the winner (`SEASON_EUROPE_WINNER`) or the final's loser (`SEASON_EUROPE_FINALIST`) of an earlier bracket, both losing semi-finalists of an earlier bracket (`SEASON_EUROPE_SEMI_LOSERS`), or a table place (`SEASON_EUROPE_PLACE`). The shape then does the rest:
 
-- The rules step of each edition gives the league one stage per bracket and the note `europe:N`, N the clubs of all brackets.
-- On the day the table is complete, once this season's domestic cup final is played (at most 21 days), it draws one Cup_Stage per bracket. Four clubs play semi-finals 1st v 4th and 2nd v 3rd (the better placed club at home in the second leg, or at home in one match) and a drawn final. Two clubs play one tie.
-- With `first` 0 the first entrant is the club after the nation's direct league places in the coming access list (`season_uefa_league_places`), so the play-off decides the nation's last league place. A cup winner that holds a league place gives it on to the next club, as the seeding does. The seasons whose seeding has no access list (to 2008/09) need a fixed `first`.
-- The winner of each bracket takes the final place (club +0x5f) of the bracket's best placed entrant before the European places, so the seeding gives the winner that club's place. The table keeps its order.
+- The rules step of each edition gives the league one stage slot per bracket and the note `europe:N`, N the clubs that play.
+- On the day the table is complete, once this season's domestic cup final is played (at most 21 days), it draws one Cup_Stage per table bracket. Four clubs play semi-finals 1st v 4th and 2nd v 3rd (the better placed club at home in the second leg, or at home in one match) and a drawn final. Two clubs play one tie. Each later bracket is drawn once the brackets before it are complete.
+- With `first` 0 the first entrant is the club after the nation's direct league places in the coming access list (`season_uefa_league_places`), so the play-off decides the nation's last league place. A cup winner that holds a league place gives it on to the next club, as the seeding does. The seasons whose seeding has no access list (to 2008/09) need a fixed `first`, and their places are the original's.
+- The winner of each bracket with a prize takes the final place (club +0x5f) of the bracket's best placed entrant before the European places, so the seeding gives the winner that club's place. The table keeps its order.
 - The entry of the league waits for the brackets at the season change. A line after the seeding gives each winner's competition and entry code (`recomp: europe po: ... winner ...`).
 
-Limits: the league must be a plain league with no stages of its own and no other play-off kind in that season (not the Belgian First Division of `season_bel_playoffs.c`). A bracket has 2 or 4 clubs from consecutive table places. A tie between clubs of two brackets, a play-off group or a club from another division needs a change of the shape: tell the lead.
+Limits: the league must be a plain league with no stages of its own and no other play-off kind in that season. A split league qualifies (the split keeps no stage), so a bracket can take clubs of both sections from the final table, and a later bracket can bring in a club of the top section by its table place. The Belgian First Division keeps its own stages (`season_bel_playoffs.c`). A play-off group (Greece) is the group shape of slice 4. A club from another division needs a change of the shape: tell the lead.
 
 ## The items and the statuses
 

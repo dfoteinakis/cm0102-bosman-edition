@@ -10,31 +10,48 @@
  * season is the start year of the rules row that the league's edition plays (season_sizes_row_season). The league must
  * be a plain league: advance_stage (vtable +0x28) the empty 0x5a8f60 and the result handler (+0x44) the base 0x686940,
  * with no stages of its own and no other kind that gives it stages in that season (season_playoffs.c, the Belgian
- * stages). The shape then:
+ * stages). A split league qualifies: the split engine keeps no stage (season_split.c). The shape then:
  *   - in the rules step of each edition (season_sizes_rules): the stage count +0x2c (one stage per bracket) and the
- *     shape note europe:N (N the clubs of all brackets);
- *   - on the day the table is complete (advance_stage): the entrants and one Cup_Stage per bracket;
+ *     shape note europe:N (N the clubs that play);
+ *   - on the day the table is complete (advance_stage): the table brackets, one Cup_Stage each; then each later bracket
+ *     once the brackets before it are complete;
  *   - at the final places (record_final_positions 0x68aa30, before the European places): the winner of each bracket
- *     takes the final place of the bracket's best placed entrant and that club the winner's, so Uefa_Seeding gives the
- *     winner the place that the table gave the best placed entrant. The table keeps its order;
+ *     with a prize takes the final place of the bracket's best placed entrant and that club the winner's, so
+ *     Uefa_Seeding gives the winner that club's place. The table keeps its order;
  *   - the season change of the league's entry waits for the brackets (season_playoffs_hold). */
 #ifndef RECOMP_SEASON_EUROPE_PO_H
 #define RECOMP_SEASON_EUROPE_PO_H
 
 #include <stdint.h>
 
-#define SEASON_EUROPE_PO_MAX_BRACKETS 3
+#define SEASON_EUROPE_PO_MAX_BRACKETS 4
 #define SEASON_EUROPE_PO_MAX_CLUBS 4    /* the clubs of a bracket: 2 (a final) or 4 (semi-finals and a final) */
 #define SEASON_EUROPE_PO_MAX_ROWS 64
 
+/* Where the clubs of a later bracket come from. */
+enum {
+    SEASON_EUROPE_TABLE = 0,            /* a table bracket: the next clubs of the table */
+    SEASON_EUROPE_WINNER,               /* the winner of bracket n */
+    SEASON_EUROPE_FINALIST,             /* the loser of the last tie of bracket n */
+    SEASON_EUROPE_SEMI_LOSERS,          /* both losing semi-finalists of bracket n (a bracket of 4): both clubs */
+    SEASON_EUROPE_PLACE                 /* the club of table place n (from 1) */
+};
+
 typedef struct {
-    int clubs;                  /* 2 or 4 */
+    int what;                   /* SEASON_EUROPE_* */
+    int n;                      /* the bracket (from 0) or the table place (from 1) */
+} SeasonEuropeFrom;
+
+typedef struct {
+    int clubs;                  /* 2 or 4; a later bracket has 2 */
     int legs;                   /* the legs of each semi-final: 1 or 2 (a bracket of 2 has none) */
     int final_legs;             /* 1 or 2 */
+    int no_prize;               /* 1: the winner only goes on to a later bracket, and takes no place here */
+    SeasonEuropeFrom from[2];   /* a later bracket: its two clubs (SEMI_LOSERS gives both, from[1] is then TABLE) */
 } SeasonEuropeBracket;
 
 typedef struct {
-    int brackets;               /* 1 to SEASON_EUROPE_PO_MAX_BRACKETS; the brackets take the table's clubs in turn */
+    int brackets;               /* 1 to SEASON_EUROPE_PO_MAX_BRACKETS: the table brackets first, then the later ones */
     SeasonEuropeBracket b[SEASON_EUROPE_PO_MAX_BRACKETS];
     /* The table place (from 1) of the first entrant of bracket 0. 0: the place after the nation's direct league places
      * of the coming access list (season_uefa_league_places), so the play-off decides the nation's last league place. */
@@ -51,16 +68,19 @@ void season_europe_po_register(const char *file, SeasonEuropeFormFn fn);
 
 /* ---- The plan (pure, season_europe_po_plan.c) ---- */
 
-/* 1 when the form is one that the shape plays (bracket count, clubs and legs in range). */
+/* 1 when the form is one that the shape plays: counts and legs in range, the table brackets first, each later bracket of
+ * 2 clubs from brackets before it or table places. */
 int season_europe_po_valid(const SeasonEuropeForm *f);
-/* The clubs of all brackets. */
+/* The table brackets (the first ones). */
+int season_europe_po_tables(const SeasonEuropeForm *f);
+/* The clubs that play: those of the table brackets and the table places of the later brackets. */
 int season_europe_po_clubs(const SeasonEuropeForm *f);
 /* The row index (from 0) of the first entrant: the form's first place, or with first 0 the row after `direct` league
- * places (direct < 0: none known, no play-off). The cup winner's row (cup_row, -1 for none) takes no league place, so a
- * cup winner above that row moves it one down. -1 when there is no such row. */
+ * places (direct < 0: none known, no play-off). The cup place's club (cup_row, -1 for none) takes no league place, so
+ * one above that row moves it one down. -1 when there is no such row. */
 int season_europe_po_first_row(const SeasonEuropeForm *f, int direct, int cup_row, int rows);
-/* The entrants of each bracket as row indexes in table order, from row `first` on, the cup winner's row left out when
- * the form says so. out[b][k] is the k-th best placed club of bracket b. Returns 1 when every bracket fills. */
+/* The entrants of each table bracket as row indexes in table order, from row `first` on, the cup winner's row left out
+ * when the form says so. out[b][k] is the k-th best placed club of bracket b. Returns 1 when every table bracket fills. */
 int season_europe_po_pick(const SeasonEuropeForm *f, int first, int cup_row, int rows,
                           int out[SEASON_EUROPE_PO_MAX_BRACKETS][SEASON_EUROPE_PO_MAX_CLUBS]);
 /* The list order of a bracket's Cup_Stage, as indexes into its entrants (best placed first). With fixed pairs the
@@ -82,7 +102,7 @@ void season_europe_po_final_places(uint32_t obj);
 /* season_playoffs_hold: 0 when entry e holds no league of the shape that waits, 1 when all are complete, 2 when one is
  * not (*file gets its file). */
 int season_europe_po_unfinished(int e, int year, const char **file);
-/* 1 when obj is a league of the shape this edition (season_playoffs.c leaves it out of the net). */
+/* 1 when obj is a league of the shape this edition whose table is complete (season_playoffs.c leaves it out of the net). */
 int season_europe_po_holds(uint32_t obj);
 
 #endif

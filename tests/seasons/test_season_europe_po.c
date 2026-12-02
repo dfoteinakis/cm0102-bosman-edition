@@ -36,9 +36,21 @@ static void check_forms(void)
     CHECK(ned != NULL);
     if (!ned) return;
     CHECK(!ned(2001, &f) && !ned(2004, &f));                     /* the nacompetitie groups, no European play-off */
-    CHECK(ned(2005, &f) && f.brackets == 3 && f.first == 2 && f.b[2].legs == 2 && f.b[2].final_legs == 2);
-    CHECK(ned(2006, &f) && f.brackets == 3);
-    CHECK(ned(2007, &f) && f.brackets == 2 && f.first == 2);
+    /* 2005/06 and 2006/07: three table brackets, the third with no prize, then its winner v the UEFA Cup final's loser;
+     * the cup winner (Ajax) played. */
+    CHECK(ned(2005, &f) && f.brackets == 4 && f.first == 2 && !f.skip_cup_winner && season_europe_po_tables(&f) == 3);
+    CHECK(f.b[2].no_prize && !f.b[0].no_prize && !f.b[1].no_prize && f.b[2].legs == 2 && f.b[2].final_legs == 2);
+    CHECK(f.b[3].clubs == 2 && f.b[3].from[0].what == SEASON_EUROPE_WINNER && f.b[3].from[0].n == 2 &&
+          f.b[3].from[1].what == SEASON_EUROPE_FINALIST && f.b[3].from[1].n == 1 && !f.b[3].no_prize);
+    CHECK(season_europe_po_clubs(&f) == 12);
+    CHECK(ned(2006, &f) && f.brackets == 4 && !f.skip_cup_winner);
+    /* 2007/08: the losing Champions League semi-finalists play for a UEFA Cup place; its loser meets the winner of the
+     * second table bracket. */
+    CHECK(ned(2007, &f) && f.brackets == 4 && f.first == 2 && f.skip_cup_winner && season_europe_po_tables(&f) == 2);
+    CHECK(f.b[1].no_prize && f.b[2].from[0].what == SEASON_EUROPE_SEMI_LOSERS && f.b[2].from[0].n == 0);
+    CHECK(f.b[3].from[0].what == SEASON_EUROPE_WINNER && f.b[3].from[0].n == 1 &&
+          f.b[3].from[1].what == SEASON_EUROPE_FINALIST && f.b[3].from[1].n == 2);
+    CHECK(season_europe_po_clubs(&f) == 8);
     CHECK(ned(2008, &f) && f.brackets == 1 && f.first == 0 && f.b[0].legs == 2 && f.b[0].final_legs == 2);
     CHECK(ned(2018, &f) && f.b[0].legs == 2);
     CHECK(!ned(2019, &f));                                      /* abandoned */
@@ -47,8 +59,8 @@ static void check_forms(void)
     CHECK(ned(2023, &f) && f.b[0].legs == 1 && ned(2026, &f) && f.b[0].legs == 1 && ned(2030, &f));
     for (int s = 2005; s <= 2030; s++)
         if (ned(s, &f)) {
-            CHECK(season_europe_po_valid(&f) && f.skip_cup_winner);
-            CHECK(season_europe_po_clubs(&f) == 4 * f.brackets);
+            CHECK(season_europe_po_valid(&f));
+            if (s >= 2008) CHECK(f.brackets == 1 && f.skip_cup_winner && season_europe_po_clubs(&f) == 4);
         }
 }
 
@@ -57,11 +69,11 @@ static void check_places(void)
     SeasonEuropeForm f;
     int p[4];
     if (!ned) return;
-    /* 2005/06: 2 to 5, 6 to 9 and 10 to 13. */
+    /* 2005/06: 2 to 5, 6 to 9 and 10 to 13, the cup winner (Ajax, 4th) among them. */
     ned(2005, &f);
-    CHECK(places(&f, -1, -1, 18, 0, p) && same(p, 2, 3, 4, 5));
-    CHECK(places(&f, -1, -1, 18, 1, p) && same(p, 6, 7, 8, 9));
-    CHECK(places(&f, -1, -1, 18, 2, p) && same(p, 10, 11, 12, 13));
+    CHECK(places(&f, -1, 3, 18, 0, p) && same(p, 2, 3, 4, 5));
+    CHECK(places(&f, -1, 3, 18, 1, p) && same(p, 6, 7, 8, 9));
+    CHECK(places(&f, -1, 3, 18, 2, p) && same(p, 10, 11, 12, 13));
     /* 2007/08: the cup winner Feyenoord (6th) did not play: Groningen 7th, NEC 8th, Roda 9th and Utrecht 10th did. */
     ned(2007, &f);
     CHECK(places(&f, -1, 5, 18, 0, p) && same(p, 2, 3, 4, 5));
@@ -116,6 +128,23 @@ static void check_valid(void)
     CHECK(!season_europe_po_valid(&f));
     f.b[0].final_legs = 1;
     f.brackets = SEASON_EUROPE_PO_MAX_BRACKETS + 1;
+    CHECK(!season_europe_po_valid(&f));
+    /* A later bracket: two clubs from earlier brackets or table places, never a table bracket after it. */
+    f.brackets = 2;
+    f.b[0] = (SeasonEuropeBracket){4, 2, 2, 0, {{0, 0}, {0, 0}}};
+    f.b[1] = (SeasonEuropeBracket){2, 0, 1, 0, {{SEASON_EUROPE_WINNER, 0}, {SEASON_EUROPE_PLACE, 3}}};
+    CHECK(season_europe_po_valid(&f) && season_europe_po_tables(&f) == 1 && season_europe_po_clubs(&f) == 5);
+    f.b[1].from[0] = (SeasonEuropeFrom){SEASON_EUROPE_WINNER, 1};      /* itself */
+    CHECK(!season_europe_po_valid(&f));
+    f.b[1].from[0] = (SeasonEuropeFrom){SEASON_EUROPE_SEMI_LOSERS, 0};
+    CHECK(!season_europe_po_valid(&f));                                /* semi losers are both clubs */
+    f.b[1].from[1] = (SeasonEuropeFrom){SEASON_EUROPE_TABLE, 0};
+    CHECK(season_europe_po_valid(&f));
+    f.b[1].clubs = 4;
+    CHECK(!season_europe_po_valid(&f));
+    f.b[1].clubs = 2;
+    f.brackets = 3;
+    f.b[2] = (SeasonEuropeBracket){4, 2, 2, 0, {{0, 0}, {0, 0}}};      /* a table bracket after a later one */
     CHECK(!season_europe_po_valid(&f));
 }
 
