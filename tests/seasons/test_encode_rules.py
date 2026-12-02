@@ -97,6 +97,11 @@ check(foreign("Turkey", 2011, "Süper Lig: 6+2 in the matchday squad; no limit o
 # Issue 205: no limit of either kind lifts the signing caps too (POLAND_RULES sets 5 and 5).
 check(foreign("Poland", 2010, "Ekstraklasa: no limit on non-EU players; second tier: no quota")[:2]
       == ("ok", ("none", "none", "none", "none")), "Poland 2010: no limit at a signing")
+# Audit B, S10: the pitch limit of 2015/16 to 2018/19 in the match squad slot, as Turkey 2021/22.
+check(foreign("Poland", 2015, "Ekstraklasa: max 3 non-EU players on the pitch at once")[:2]
+      == ("ok", (3, "none", "none", "none")), "Poland 2015: 3 non-EU")
+check(foreign("Poland", 2018, "Ekstraklasa: max 2 non-EU players on the pitch at once")[:2]
+      == ("ok", (2, "none", "none", "none")), "Poland 2018: 2 non-EU")
 check(foreign("Poland", 2025, "Ekstraklasa: no non-EU limit; no youth-minutes penalty from 2025/26")[:2]
       == ("ok", ("none", "none", "none", "none")), "Poland 2025: no limit at a signing")
 check(foreign("Turkey", 2007, "Süper Lig: 6+1 at the start, 6+2 from the winter break; Goal adds a later 6+2+2")[0:3:2]

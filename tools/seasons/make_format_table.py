@@ -223,7 +223,15 @@ def shape_of(r, encoded):
         return league_shape(e, r)
     if r["tier"] in ("cup", "super_cup"):
         return cup_shape(r)
+    m = CHAIN_FORM.search(r.get("notes") or "")
+    if m:
+        return f"comp form:{m.group(1)}"
     return "comp"
+
+
+# 0.7.4 slice 27 (src/recomp_rt/win/season_club_chain.h): the whole form of an Asian or South American club cup, or of the
+# Copa Libertadores qualifying, in the notes of its row. The game notes the form that it built (season_shape_form).
+CHAIN_FORM = re.compile(r"Form \(0\.7\.4 slice 27\): (\S+?)\.(?:\s|$)")
 
 
 def cup_shape(r, cups=None):

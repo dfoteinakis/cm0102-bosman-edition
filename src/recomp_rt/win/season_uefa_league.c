@@ -115,6 +115,17 @@ static uint32_t pending_stage, pending_list;
 /* A load or a new game (season_change_reset): no list is pending (load sweep). */
 void season_uefa_league_reset(void) { pending_stage = pending_list = 0; }
 
+/* 0.7.4 slice 27 (season_club_chain_game.c): the match list of the stage that the caller makes next, and whether its
+ * create_fixtures took it (1) or not (0; the list is then the caller's again). */
+void season_uefa_league_fixed(uint32_t stage, uint32_t list) { pending_stage = stage, pending_list = list; }
+
+int season_uefa_league_fixed_taken(void)
+{
+    int taken = !pending_stage;
+    pending_stage = pending_list = 0;
+    return taken;
+}
+
 void o_006835c0(void);
 void season_fifa_stage_begin(uint32_t league);  /* season_friendly_dates.c */
 void season_fifa_stage_end(void);

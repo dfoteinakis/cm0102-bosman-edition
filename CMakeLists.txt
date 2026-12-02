@@ -583,6 +583,12 @@ if(NOT WIN32)
     target_include_directories(season_subs_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_subs COMMAND season_subs_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_subs PROPERTIES FIXTURES_REQUIRED rules_table)
+    # The chains of the Asian and South American club cups (0.7.4 slice 27).
+    add_executable(season_club_chain_test tests/seasons/test_season_club_chain.c
+        src/recomp_rt/win/season_club_chain.c src/recomp_rt/win/season_club_chain_rows.c
+        src/recomp_rt/win/season_uefa_days.c src/recomp_rt/win/season_fifa_days_table.c)
+    target_include_directories(season_club_chain_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_club_chain COMMAND season_club_chain_test)
     # The club cup editions after the rules table (0.6.2 slice 9a): every year to 2301, the Club World Cup every 4.
     add_executable(season_club_editions_test tests/seasons/test_season_club_editions.c
         src/recomp_rt/win/season_club_editions.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c
@@ -886,6 +892,12 @@ if(EXISTS "${CM0102_EXE}")
     target_include_directories(arg_prm_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME arg_prm_plan COMMAND arg_prm_plan_test)
     add_test(NAME arg_prm_zones COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_arg_prm_zones.py" --check)
+    # The play-offs of the Argentine leagues (0.7.4 slice 20), and the zones and derbies of the second division.
+    add_executable(arg_po_plan_test tests/seasons/test_arg_po_plan.c src/recomp_rt/win/season_arg_po_plan.c
+        src/recomp_rt/win/season_arg_plan.c src/recomp_rt/win/season_arg_second_table.c)
+    target_include_directories(arg_po_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME arg_po_plan COMMAND arg_po_plan_test)
+    add_test(NAME arg_second_zones COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_arg_second_zones.py" --check)
     # The checks of the size step runs (slice 3) and of the English exchange (slice 8, D15) on made-up logs.
     add_test(NAME size_step_run_self_test COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/size_step_run.py"
         --self-test)

@@ -57,6 +57,7 @@
 #include "season_names.h"
 #include "season_po_plan.h"
 #include "season_po_shapes.h"
+#include "season_arg_po.h"
 #include "season_rules.h"
 #include "season_shape.h"
 #include "season_sizes.h"
@@ -266,6 +267,11 @@ void o_00685d30(void);
 RT_WRAP(00685d30, league_add_result)
 {
     uint32_t self = cpu.ecx, match = rt_arg(0);
+    if (readable(self) && rd32(g_mem, self) == 0x009673d8u) {   /* 0.7.4 slice 20: ArgSecond (0x406e5e), its halves */
+        o_00685d30();
+        if (!rt_unwinding) season_arg_halves_result(self, match);
+        return;
+    }
     if (!live(self) || !readable(match) || g_mem[match + MATCH_STAGE] != 0xff) {
         o_00685d30();
         return;
