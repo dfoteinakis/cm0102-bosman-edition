@@ -62,6 +62,7 @@
 #include "season_po_plan.h"
 #include "season_po_shapes.h"
 #include "season_shape.h"
+#include "season_ita_c_playoff.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -579,6 +580,7 @@ static void tie_venue_draw_round(uint32_t cup)
 void season_playoffs_draw_round(uint32_t cup, int round)
 {
     if (season_ladder_draw_round(cup, round)) return;     /* 0.7.4 slice 2: a ladder or play-out stage */
+    if (season_ita_c_draw_round(cup, round)) return;      /* 0.7.4 slice 10: the Serie C play-offs */
     if (playoffs_on() && round == 0 && readable(cup) && (int16_t)rd16(g_mem, cup + 0x3c) == 1) {
         tie_venue_draw_round(cup);                        /* 0.7.4 slice 8: the tie of Germany and France */
         return;
@@ -2322,12 +2324,15 @@ static int entry_playoffs(int e, int year, const char **file)
     uint32_t buf[COMPS_MAX];
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
-        if ((!marked(buf[i]) && !season_ned_playoff_pending(buf[i])) || (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
+        /* 0.7.4 slice 10: the Serie C play-offs and play-outs (season_ita_c_playoff.c). */
+        int ita_c = season_ita_c_pending(buf[i]);
+        if ((!marked(buf[i]) && !season_ned_playoff_pending(buf[i]) && !ita_c) ||
+            (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
         /* A Scottish cross play-off is built only once the upper division is done (build_cross): until then the
          * entry waits for it, as for a stage that is not complete. */
         if ((int32_t)rd32(g_mem, buf[i] + COMP_STAGE_NOW) < 0) {
-            if (!cross_marked(buf[i])) continue;
+            if (!cross_marked(buf[i]) && !ita_c) continue;
             *file = season_change_file(buf[i]);
             return 2;
         }
