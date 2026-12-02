@@ -866,11 +866,22 @@ int season_spa_po_honours(uint32_t obj, uint32_t *saved, int max)
     Form f = form_now(obj);
     int first, count;
     if (!f.title || !ours(obj, &f, &first, &count)) return 0;
-    uint32_t t = slot(obj, f.form == FORM_P20 ? 5 : 3), win, lose;
-    if (!complete(t)) return 0;
-    tie_result(t, 0, 1, &win, &lose);
+    uint32_t final = slot(obj, f.form == FORM_P20 ? 5 : 3), win, lose;
+    if (!complete(final)) return 0;
+    tie_result(final, 0, 1, &win, &lose);
     if (!readable(win) || !readable(lose)) return 0;
-    fprintf(stderr, "recomp: spa playoffs: %d: %.40s wins the title final\n", (int16_t)rd16(g_mem, obj + OBJ_YEAR),
-            win_str(win + 4));
-    return season_po_rows_swap(obj, win, lose, saved, max);
+    /* The finalists can come from other groups than the object's own table (group 1), so season_po_rows_swap, which
+     * moves clubs of the table, cannot place them: the club pointers of the rows are written here, the winner and the
+     * finalist first and the table's other clubs after them in order, and season_po_rows_restore puts them back. */
+    uint32_t t = rd32(g_mem, obj + OBJ_TABLE);
+    int n = (int16_t)rd16(g_mem, obj + OBJ_CLUBS), k = 2;
+    if (!readable(t) || n < 3 || n > max) return 0;
+    for (int i = 0; i < n; i++) saved[i] = rd32(g_mem, t + (uint32_t)i * ROW_SIZE);
+    wr32(g_mem, t, win);
+    wr32(g_mem, t + ROW_SIZE, lose);
+    for (int i = 0; i < n && k < n; i++)
+        if (saved[i] != win && saved[i] != lose) wr32(g_mem, t + (uint32_t)k++ * ROW_SIZE, saved[i]);
+    fprintf(stderr, "recomp: spa playoffs: %d: %.40s wins the title final, the honours give it the title\n",
+            (int16_t)rd16(g_mem, obj + OBJ_YEAR), win_str(win + 4));
+    return n;
 }

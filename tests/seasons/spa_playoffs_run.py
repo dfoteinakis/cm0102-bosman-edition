@@ -10,9 +10,9 @@ middle of the play-off: after its first round is drawn and before the round whos
 program loads that save and plays on past the season change.
     p20  2010 (September 2010 database), save 314 game days after the start (May 2011). Before the save: the line of
          the group winners' ties and the route. After the load: round 2 and the title final drawn, round 3 drawn, two
-         more clubs go up (four in all)
+         more clubs go up (four in all), the title final's winner takes the honours
     p21one  2021 (one match at neutral grounds), save 309 game days after the start (May 2022). After the load: the
-         finals drawn, two clubs go up
+         finals drawn, two clubs go up, the title final's winner takes the honours
     p21  2025 (December 2025 database), save 311 game days after the start (May 2026). Before the save: the line of
          the cross-group play-off. After the load: the finals drawn, two clubs go up
 The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
@@ -33,11 +33,11 @@ CASES = {
     "p20": dict(year=2010, save=314, play=70,
                 first=[r"spa playoffs: 2010: group winners' ties and the route \(P20\)"],
                 after=[r"spa playoffs: 2010: round 2 drawn", r"spa playoffs: 2010: the title final drawn",
-                       r"spa playoffs: 2010: round 3 drawn"],
+                       r"spa playoffs: 2010: round 3 drawn", r"spa playoffs: 2010: .* wins the title final, the honours"],
                 up=4),
     "p21one": dict(year=2021, save=309, play=70,
                    first=[r"spa playoffs: 2021: cross-group play-off .* legs 1"],
-                   after=[r"spa playoffs: 2021: the finals drawn"],
+                   after=[r"spa playoffs: 2021: the finals drawn", r"spa playoffs: 2021: .* wins the title final, the honours"],
                    up=2),
     "p21": dict(year=2025, save=0, play=70,
                 first=[r"spa playoffs: 2025: cross-group play-off of the 2nd to 5th \(P21\)"],

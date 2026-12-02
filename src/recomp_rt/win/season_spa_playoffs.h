@@ -20,9 +20,9 @@ int season_spa_po_stage_count(uint32_t obj, int season);
 int season_spa_po_tie_result(uint32_t fixture);
 
 /* The wrap of League::record_season_honours 0x684640 (season_sizes_arg.c): in a season whose title final (P20, P21 to
- * 2024/25) is complete, its winner and finalist go to rows 0 and 1 of the third tier's table for the call
- * (season_po_rows_swap); saved gets the rows, the count is returned (0: nothing done). season_po_rows_restore puts them
- * back. */
+ * 2024/25) is complete, its winner and finalist go to rows 0 and 1 of the third tier's table for the call (the club
+ * pointers of the rows, whichever group the finalists come from); saved gets the rows, the count is returned (0:
+ * nothing done). season_po_rows_restore puts them back. */
 int season_spa_po_honours(uint32_t obj, uint32_t *saved, int max);
 
 /* The original reads stage slots 0 to 2 of the third tier as group tables (SpaFirst::resolve_b_team_clashes 0x850970
