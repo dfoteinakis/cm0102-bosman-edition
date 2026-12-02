@@ -423,7 +423,7 @@ static uint32_t best_free(const NationCups *k, const Picks *p, const Real *real,
         int away = 0;
         if (s->kind == 'F' && s->level) {
             int l = nation_level(&levels, c);
-            if (l == 1) continue;           /* the first division has its own places in every form with an F */
+            if (l == 1) continue;           /* a first division club enters by its own places only (T1.1-10 can leave one out) */
             away = l >= s->level ? 2 * (l - s->level) : 2 * (s->level - l) + 1;
         }
         if (best && (away > far || (away == far && season_cup_engine_strength(c, best) <= 0))) continue;

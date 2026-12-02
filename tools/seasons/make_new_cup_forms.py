@@ -176,12 +176,12 @@ def short_ok(nation, comp, season, game, start):
         want = [s[2] - c for s, c in zip(steps, full[0])]
         ok = min(new) >= 0 and abs(sum(new) - total) <= TOTAL_MARGIN[nation] and str(sum(got[1])) == pieces["rounds"]
         short = [i for i in range(len(steps)) if new[i] < want[i]]
-        for i in range(max(short, default=0)):
-            f = [x for x in steps[i][3] if x[0] == "F"]
-            ok = ok and (not f or new[i] - sum(x[0] in "DOTUR" for x in steps[i][3]) * 40 <=
-                         sum(names.get(x[3] or "-", 0) for x in f))
-        # A step with no F source gets its division's clubs, so it is never short of new ones.
-        ok = ok and all(any(x[0] == "F" for x in steps[i][3]) for i in short)
+        for i, step in enumerate(steps):
+            f = [x for x in step[3] if x[0] == "F"]
+            fixed = want[i] - sum(x[2] for x in f)          # the clubs of the divisions
+            ok = ok and fixed <= new[i] <= want[i]
+            if f and i < max(short, default=0):
+                ok = ok and new[i] - fixed <= sum(names.get(x[3] or "-", 0) for x in f)
         if ok:
             return True
     return False

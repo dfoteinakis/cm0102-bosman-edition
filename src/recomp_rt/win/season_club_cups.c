@@ -1506,15 +1506,20 @@ static void liber_log(uint32_t seeding, int y, uint32_t id, const int *places, c
             place_log("libertadores", y, nation_by_id(rd32(g_mem, seeding + 10u * (uint32_t)i)), "any", 0);
 }
 
-/* The last of the nation's marked clubs in the league order, without the clubs of keep, or 0. */
-static uint32_t last_of(uint32_t id, uint32_t nation, const uint32_t *keep, int kn)
+/* The last of the nation's marked clubs without the clubs of keep, or 0: in the order of the seeding's list (12-byte entries,
+ * +0 the club, sorted with 0x905ce0; the original takes a nation's clubs from its first entry on, 0x4c6778..0x4c67c7). A
+ * club that is not in the list took its place after those that are. The list and not the clubs' divisions: the seeding
+ * clears those of a nation whose byte +0x11c is 0 (0x4c63ca..0x4c63db). */
+static uint32_t last_of(uint32_t list, uint32_t count, uint32_t id, uint32_t nation, const uint32_t *keep, int kn)
 {
     uint32_t clubs = rd32(g_mem, CLUBS), last = 0;
-    int32_t total = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT);
+    int32_t total = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT), far = -1;
     for (int32_t i = 0; clubs && i < total; i++) {
         uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
         if (rd32(g_mem, c + CLUB_CONTINENTAL) != id || club_nation(c) != nation || listed(keep, kn, c)) continue;
-        if (!last || league_before(last, c)) last = c;
+        int32_t at = 0, n = (int16_t)count;
+        while (at < n && rd32(g_mem, list + 12u * (uint32_t)at) != c) at++;
+        if (at > far) far = at, last = c;
     }
     return last;
 }
@@ -1539,7 +1544,7 @@ static void top_up(uint32_t seeding, uint32_t list, uint32_t count, uint32_t id,
 /* After the original: exactly 32 places less the places of the qualifying, then the clubs of the qualifying. Each nation's
  * places (byte +8 of its seeding row) are filled from its own clubs: the original leaves a place free when 0x4c6730 gives
  * no club or one with a mark (0x4c66de, 0x4c66e7), and a holder can have taken one of them. A place that has no nation (no
- * holder in the history) goes by the seeding rows. With no rules table the bytes are the original's, and the free places go
+ * holder in the history, no club in a place of the Pre-Libertadores) goes by the seeding rows. With no rules table the bytes are the original's, and the free places go
  * by the rows, as in 0.7.3. */
 static void libertadores_top_up(uint32_t seeding, uint32_t list, uint32_t count, int y)
 {
@@ -1566,7 +1571,7 @@ static void libertadores_top_up(uint32_t seeding, uint32_t list, uint32_t count,
     if (!table) {
         top_up(seeding, list, count, id, want);
     } else {
-        for (int i = 0; i < holders; i++) spare += !special[i] || rd32(g_mem, special[i] + CLUB_CONTINENTAL) != id;
+        for (int i = 0; i < sn; i++) spare += !special[i] || rd32(g_mem, special[i] + CLUB_CONTINENTAL) != id;
         int n = marked_count(id);
         if (n < want) top_up(seeding, list, count, id, n + spare < want ? n + spare : want);
     }
@@ -1581,7 +1586,7 @@ static void libertadores_top_up(uint32_t seeding, uint32_t list, uint32_t count,
             int over = marked_of(id, rd32(g_mem, seeding + 10u * (uint32_t)i), special, sn) - places[i];
             if (over > most) most = over, at = i;
         }
-        uint32_t last = at < 0 ? 0 : last_of(id, nation_by_id(rd32(g_mem, seeding + 10u * (uint32_t)at)), special, sn + 2);
+        uint32_t last = at < 0 ? 0 : last_of(list, count, id, nation_by_id(rd32(g_mem, seeding + 10u * (uint32_t)at)), special, sn + 2);
         if (!last) {
             fprintf(stderr, "recomp: libertadores %d: %d clubs for %d places, no nation is over its count\n", y, n, want);
             break;
@@ -2011,7 +2016,7 @@ static void cups_before(const SeasonChange *c)
                 fprintf(stderr, "recomp: asian champions %d: winner %.50s\n", (int16_t)rd16(g_mem, c->comp + YEAR_AT),
                         win_str(rd32(g_mem, clubs + 6u * i) + 4));
     }
-    if (season_comps_on() && is_acl(c->comp) && c->started && !c->start && season_chain_waits(c->comp, "asia_club_champ")) {
+    if (season_chain_on() && is_acl(c->comp) && c->started && !c->start && season_chain_waits(c->comp, "asia_club_champ")) {
         season_change_skip();                                   /* 0.7.4 slice 27: it starts on its own day */
         return;
     }
@@ -2144,31 +2149,41 @@ RT_WRAP(004c3890, liber_rules)
 /* collect_entrants, thiscall () returns 1: exactly 32 clubs hold the mark (box at 0x4c3fe2). A qualifying that is not over
  * on this day leaves places, and so does one with empty ties (L28): its clubs that are still in take them, then its losers,
  * from the last round that gives none of them to the Sudamericana. A club that plays in no cup enters only when the
- * qualifying has no club left; its line ("none") fails conmebol_places_check.py. */
+ * qualifying has no club left. The line of a club that takes a nation's direct place, and that of a club of no cup, is
+ * "none": conmebol_places_check.py fails on it. */
 RT_WRAP(004c3f40, liber_entrants)
 {
     uint32_t q = season_comps_on() ? season_comps_object(LIBER_QUAL->def) : 0;
     if (season_comps_on() && (q || season_rules_count())) {
         uint32_t id = rd32(g_mem, KEY_LIBERTADORES), rec = q ? season_comps_record_of(LIBER_QUAL->def) : 0;
-        uint32_t clubs = rd32(g_mem, CLUBS), lost[CHAIN_CLUBS];
+        uint32_t qid = rec ? rd32(g_mem, rec) : 0xfffffffeu;
+        uint32_t clubs = rd32(g_mem, CLUBS), win[CHAIN_CLUBS], lost[4 * CHAIN_CLUBS];
         int32_t count = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT);
-        int n = marked_count(id), y = game_year();
-        if (n < LIBERTADORES_CLUBS)
+        int n = marked_count(id), y = game_year(), given = 0, through = 0, out = 0, from_qual = 0;
+        const SeasonChain *c = q && (int16_t)rd16(g_mem, q + YEAR_AT) == y ? season_chain_playing(q, LIBER_QUAL->def->file) : NULL;
+        if (n < LIBERTADORES_CLUBS) {
             fprintf(stderr, "recomp: libertadores: %d clubs hold a place on the day of the draw\n", n);
+            liber_qual(y, &given);
+            if (c && c->step[c->phases - 1][0].kind == 'K') through = season_chain_through(q, c, c->phases - 1, 1, win, CHAIN_CLUBS);
+            for (int i = 0; i < through; i++) from_qual += win[i] && rd32(g_mem, win[i] + CLUB_CONTINENTAL) == id;
+            /* The losers, the last round first; from 2017 those of the last stage play in the Sudamericana. */
+            for (int ph = !c ? -1 : season_rule_year(y) >= 2017 && c->phases > 1 ? c->phases - 2 : c->phases - 1; ph >= 0; ph--)
+                if (c->step[ph][0].kind == 'K' && out <= 3 * CHAIN_CLUBS)
+                    out += season_chain_through(q, c, ph, 0, lost + out, CHAIN_CLUBS);
+            if (rt_unwinding) return;
+        }
+        int direct = LIBERTADORES_CLUBS - given - (n - from_qual);      /* the nations' places that no club took */
         for (int32_t i = 0; rec && clubs && i < count && n < LIBERTADORES_CLUBS; i++) {
             uint32_t club = clubs + (uint32_t)i * CLUB_ROW;
-            if (rd32(g_mem, club + CLUB_CONTINENTAL) == rd32(g_mem, rec)) wr32(g_mem, club + CLUB_CONTINENTAL, id), n++;
+            if (rd32(g_mem, club + CLUB_CONTINENTAL) != qid || listed(lost, out, club)) continue;
+            wr32(g_mem, club + CLUB_CONTINENTAL, id), n++;
+            place_log("libertadores", y, 0, n > LIBERTADORES_CLUBS - direct ? "none" : "any", club);
         }
-        const SeasonChain *c = q && (int16_t)rd16(g_mem, q + YEAR_AT) == y ? season_chain_playing(q, LIBER_QUAL->def->file) : NULL;
-        int ph = !c ? -1 : season_rule_year(y) >= 2017 && c->phases > 1 ? c->phases - 2 : c->phases - 1;
-        for (; ph >= 0 && n < LIBERTADORES_CLUBS; ph--) {
-            int m = c->step[ph][0].kind == 'K' ? season_chain_through(q, c, ph, 0, lost, CHAIN_CLUBS) : 0;
-            if (rt_unwinding) return;
-            for (int i = 0; i < m && n < LIBERTADORES_CLUBS; i++) {
-                if (!lost[i] || (int32_t)rd32(g_mem, lost[i] + CLUB_CONTINENTAL) != -1) continue;
-                wr32(g_mem, lost[i] + CLUB_CONTINENTAL, id), n++;
-                place_log("libertadores", y, 0, "any", lost[i]);
-            }
+        for (int i = 0; i < out && n < LIBERTADORES_CLUBS; i++) {
+            uint32_t mark = lost[i] ? rd32(g_mem, lost[i] + CLUB_CONTINENTAL) : 0;
+            if (mark != 0xffffffffu && mark != qid) continue;
+            wr32(g_mem, lost[i] + CLUB_CONTINENTAL, id), n++;
+            place_log("libertadores", y, 0, n > LIBERTADORES_CLUBS - direct ? "none" : "any", lost[i]);
         }
         while (n < LIBERTADORES_CLUBS) {
             uint32_t club = free_top_club(NULL, 0);
