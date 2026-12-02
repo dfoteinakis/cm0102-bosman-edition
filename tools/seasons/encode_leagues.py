@@ -467,7 +467,7 @@ BY_HAND = {
     "top 8 of the single round robin to two-legged quarter-finals, semi-finals and final; finalists promoted":
         ("1-8", "-", "-", "ok"),
     "top 8 of the single round robin to two groups of 4 (home and away), top 2 of each to a final group of 4 "
-    "(home and away); top 2 promoted": ("1-8", "-", "-", "ok"),
+    "(home and away); top 2 promoted": ("1-8", "-", "final:4+group:4", "ok"),
     "3rd to 6th: two-legged ties 3rd v 6th and 4th v 5th, the two winners go up": ("3-6", "-", "-", "ok"),
     "3rd to 6th: two-legged ties 3rd v 6th and 4th v 5th, the two winners go up (inference: copies 2026)":
         ("3-6", "-", "-", "ok"),

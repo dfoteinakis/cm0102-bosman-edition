@@ -47,6 +47,8 @@ int season_sizes_on(void);
 /* The most earlier starts of 7 days of a file's date template: 13 for the Brazilian Série A and B, else
  * SEASON_TEMPLATE_EARLIER (season_sizes_bra.c). */
 int season_sizes_bra_earlier(const char *file);
+/* 0.7.4 slice 21: the dates that the template keeps free for a second stage after the table (0: none). */
+int season_sizes_bra_extra(uint32_t obj, const char *file);
 
 /* After the places of season_sizes_rules, with the size engine on: Série A and B with the row's two meetings play
  * no play-off (0.7.2 league sizes, slice 17, D11; season_sizes_bra.c). */

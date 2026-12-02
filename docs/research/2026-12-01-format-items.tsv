@@ -68,8 +68,8 @@ P66	20	open	arg_second	2002/03 to 2006/07	Primera B Nacional halves final
 P67	20	open	arg_prm	2012/13 to 2013/14	Primera Superfinal
 P68	20	open	arg_prm	2022/23	Primera relegation tie-breaker
 P69	20	open	arg_second	2007/08 to 2011/12	Primera B Nacional relegation play-offs
-P70	21	open	bra_nat_second	2025/26 to 2027/28	Série B promotion ties
-P71	21	open	bra_nat_first	2001/02	Série A knockout
+P70	21	done	bra_nat_second	2025/26 to 2027/28	Série B promotion ties
+P71	21	done	bra_nat_first	2001/02	Série A knockout
 P72	19	done	usa_mls	2001/02, 2022/23 to 2026/27	MLS Cup play-off series
 P73	19	done	aus_nsl	2005/06 to 2026/27	A-League finals series
 S01	16	open	fin_first	2002/03 to 2027/28	Ykkönen
@@ -86,7 +86,7 @@ S11	17	open	tur_second_b	2002/03 to 2026/27	TFF 2. Lig groups and play-offs
 S12	12	done	por_second_b	2007/08 to 2008/09, 2013/14 to 2016/17, 2021/22 to 2027/28	Third tier second stages
 S13	12	done	por_second_b	2005/06 to 2006/07, 2009/10 to 2011/12, 2017/18 to 2020/21	Third tier play-offs
 S14	11	open	spa_second_b	2020/21	Segunda División B subgroups
-S15	21	open	bra_nat_second	2002/03 to 2004/05	Série B group stages
+S15	21	done	bra_nat_second	2002/03 to 2004/05	Série B group stages
 S16	21	open	bra_nat_third	2001/02 to 2027/28	Série C stages
 S17	21	open	bra_reg_*;new state championships	2001/02 to 2027/28	State championships
 S18	20	open	arg_prm	2015/16	Primera 2016 tournament
