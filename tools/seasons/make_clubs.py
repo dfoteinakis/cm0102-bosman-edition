@@ -109,7 +109,7 @@ TARGETS = [
     ("hol-bel", r"Belgian Second Division|Belgian First Division B|Challenger Pro League", "Belgian Second Division"),
     ("hol-bel", r"Belgian Third Division A", "Belgian Third Division A"),
     ("hol-bel", r"Belgian Third Division B", "Belgian Third Division B"),
-    ("hol-bel", r"Belgian First Amateur Division|Belgian National Division 1", None, SKIP_EMPTY),
+    ("hol-bel", r"Belgian First Amateur Division|Belgian National Division 1", "Belgian Third Division A"),   # 13b
     ("hol-bel", r"Belgian Division 1 VV", "Belgian Third Division A"),
     ("hol-bel", r"Belgian Division 1 ACFF", "Belgian Third Division B"),
     ("ita", r"Serie A", "Italian Serie A"),

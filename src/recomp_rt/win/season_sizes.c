@@ -1,5 +1,6 @@
 /* League sizes, promotion and relegation in existing divisions (season_sizes.h). */
 #include "win.h"
+#include "season_bel_third.h"
 #include "../rt_host.h"
 #include "season.h"
 #include "season_change.h"
@@ -1627,6 +1628,7 @@ static int up_ok(uint32_t club, uint32_t rec)
     if (season_clubs_reserve_name(win_str(club + CLUB_NAME))) return 0;
     if (!strcmp(win_str(rec + CLUB_NAME), KOR_LEAGUE_RECORD) && !season_places_kor_club(win_str(club + CLUB_NAME))) return 0;
     if (season_second_barred(club, rec) || season_fin_barred(club, rec) || season_bel_barred(club, rec)) return 0;
+    if (!season_bel_third_takes(club, rec)) return 0;           /* 0.7.4 slice 13b: Fourth Division clubs only */
     return !season_esp_barred(club, rec, current_division);
 }
 
@@ -1670,7 +1672,7 @@ void season_sizes_step_bar(uint32_t club)
 static int pool_division(uint32_t c, uint32_t now)
 {
     return season_clubs_in_spare(c) || season_arg_third(now) || season_sizes_in_nation_lower(now) ||
-           season_sizes_gre_lower(now) ||
+           season_sizes_gre_lower(now) || season_bel_third_pool(now) ||
            /* X20: Sangmoo (Gwangju Sangmu from 2003) is in the Korean Amateur League of the base data */
            (!strcmp(win_str(now + CLUB_NAME), KOR_AMATEUR_RECORD) && season_places_kor_club(win_str(c + CLUB_NAME)));
 }
@@ -1913,7 +1915,9 @@ static void size_step_run(uint32_t trigger)
         uint32_t obj = step_seen[d].obj;
         const char *file = season_change_file(obj);
         int year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
-        div[d].want = step_seen[d].keep ? clubs_in_division(obj) : step_want(obj, file, step_seen[d].year + 1);
+        /* 0.7.4 slice 13b: the Belgian third tier has its own count from 2015/16 (season_bel_third.c). */
+        int bel = step_seen[d].keep ? season_bel_third_want(step_seen[d].rec, step_seen[d].year + 1) : -1;
+        div[d].want = bel >= 0 ? bel : step_seen[d].keep ? clubs_in_division(obj) : step_want(obj, file, step_seen[d].year + 1);
         div[d].started = obj != trigger && year != step_seen[d].year;
         div[d].nation = (int)(rd32(g_mem, step_seen[d].rec + REC_NATION) & 0x7fffffff);
         div[d].nlower = step_seen[d].nlower;
@@ -2093,6 +2097,8 @@ static void size_step_run(uint32_t trigger)
              * where the original keeps the nation's small clubs (season_sizes_nir.c). */
             if (!to && moves[i].from >= 0)
                 to = season_sizes_nation_lower(season_change_file(step_seen[moves[i].from].obj));
+            /* 0.7.4 slice 13b: the surplus of the Belgian third tier goes to a Fourth Division. */
+            if (!to && moves[i].from >= 0) to = season_bel_third_below(season_change_file(step_seen[moves[i].from].obj));
             wr32(g_mem, c + CLUB_LAST_DIVISION, old);
             wr32(g_mem, c + CLUB_DIVISION, to);
             uint32_t a[2] = {c, old};

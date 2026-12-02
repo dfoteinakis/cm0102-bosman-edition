@@ -96,3 +96,13 @@ cro_a2b	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croa
 cro_a2b	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
 cro_a2b	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
 cro_a2b	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)
+bel_third	2008	2008	B3vA3.2,T16vA1.2,T15vB1.2,T17vW.2,B2vA2.2,sf2.f2	https://www.rsssf.org/tablesb/belg09.html ; https://nl.wikipedia.org/wiki/Derde_klasse_2008-09_(voetbal_België)
+bel_third	2015	2015	3-6A.sf2.f2,3-6B.sf2.f2,LvL.2	https://en.wikipedia.org/wiki/2015–16_Belgian_Third_Division
+bel_third	2016	2016	1-4g4x2half,13+L3.sf2.f2	https://en.wikipedia.org/wiki/2016–17_Belgian_First_Amateur_Division ; https://en.wikipedia.org/wiki/2016–17_Belgian_Second_Amateur_Division
+bel_third	2017	2017	1-4g4x2half,14+L3.sf2.f2	https://en.wikipedia.org/wiki/2017–18_Belgian_First_Amateur_Division ; https://en.wikipedia.org/wiki/2017–18_Belgian_Second_Amateur_Division
+bel_third	2018	2018	1-4g4x2half,13+L3.sf2.f2	https://en.wikipedia.org/wiki/2018–19_Belgian_First_Amateur_Division ; https://en.wikipedia.org/wiki/2018–19_Belgian_Second_Amateur_Division
+bel_third	2021	2021	1-4g4x2half,14+L3.sf2.f2	https://en.wikipedia.org/wiki/2021–22_Belgian_National_Division_1 ; https://en.wikipedia.org/wiki/2021–22_Belgian_Division_2
+bel_third	2022	2022	17+L3.sf1.f1n	https://en.wikipedia.org/wiki/2022–23_Belgian_National_Division_1 ; https://en.wikipedia.org/wiki/2022–23_Belgian_Division_2
+bel_third	2024	2024	B1-6g6x2half.up1,B7-12g6x2half.down2	https://en.wikipedia.org/wiki/2024–25_Belgian_Division_1
+bel_third	2025	2025	B1-6g6x2half.up1,B7-12g6x2half.down3	https://en.wikipedia.org/wiki/2025–26_Belgian_Division_1
+bel_third	2026	2027	B1-6g6x2half.up1,B7-12g6x2half.down2	https://en.wikipedia.org/wiki/2026–27_Belgian_Division_1 (the relegation places: the rule of 2024/25)

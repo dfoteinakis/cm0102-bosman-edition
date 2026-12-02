@@ -44,6 +44,7 @@
 #include "win.h"
 #include "../rt_host.h"
 #include "season_bel_playoffs.h"
+#include "season_bel_third.h"
 #include "season_change.h"
 #include "season_league.h"
 #include "season_sizes.h"
@@ -780,5 +781,6 @@ RT_WRAP(006847c0, league_update_for_date)
     season_arg_update(self);                    /* 0.7.2 gap row 48: the Apertura's knockout */
     if (!rt_unwinding) season_subgroups_update(self);   /* 0.7.4 S14: phase 2 of a subgroups season */
     if (!rt_unwinding) season_bel_po_update(self);  /* issue 150: the groups of Play-off II */
+    if (!rt_unwinding) season_bel_third_update(self);   /* 0.7.4 slice 13b: the ACFF play-off groups */
     if (!rt_unwinding) cpu = saved;
 }

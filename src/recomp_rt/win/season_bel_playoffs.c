@@ -30,6 +30,7 @@
  * 0.7.4 slice 13: from 2020/21 to 2025/26 the first club of the one Europe play-off group plays the Europe match, the only
  * stage. The second division's own stages are in season_bel_second_po.c. */
 #include "win.h"
+#include "season_bel_third.h"
 #include "season_arg_po.h"
 #include "season.h"
 #include "season_bel_plan.h"
@@ -52,6 +53,7 @@
 #include <string.h>
 
 #define KEY_FIRST 0x9cf59cu
+#define KEY_THIRD 0x9cf7c4u
 #define KEY_SECOND 0x9cf5a0u
 #define LEAGUES 0xadadfcu
 #define GAME_DATE 0xae2c90u             /* s16 day of the year, +2 s16 year */
@@ -558,16 +560,18 @@ int season_bel_po_unfinished(int e, int year, const char **file)
     uint32_t first = league_of(KEY_FIRST), second = league_of(KEY_SECOND), buf[ENTRY_COMPS], a[2] = {1, 1};
     int row[2], season = first_season(first);
     SeasonBelForm f;
+    uint32_t third = league_of(KEY_THIRD);
+    int third_holds = season_bel_third_holds(third);             /* 0.7.4 slice 13b */
     if (!on() || !first || !second || (int16_t)rd16(g_mem, first + COMP_YEAR) >= year) return 0;
-    if (!live(first, &f) && !season_bel_second_holds(second) && !season_bel_top_entrants(season, row_count(first), row))
+    if (!live(first, &f) && !season_bel_second_holds(second) && !third_holds && !season_bel_top_entrants(season, row_count(first), row))
         return 0;
     int n = season_change_entry_comps(e, buf, ENTRY_COMPS), seen = 0;
     for (int i = 0; i < n; i++) seen |= buf[i] == first;
     if (!seen) return 0;
-    for (int k = 0; k < 2 && !rt_unwinding; k++) {
-        uint32_t lg = k ? second : first;
+    for (int k = 0; k < (third_holds ? 3 : 2) && !rt_unwinding; k++) {
+        uint32_t lg = k == 2 ? third : k ? second : first;
         if (!(call_this(rd32(g_mem, rd32(g_mem, lg) + 0x10), lg, 2, a) & 0xff)) {
-            *file = k ? "bel_second" : "bel_first";
+            *file = k == 2 ? "bel_third" : k ? "bel_second" : "bel_first";
             return 2;
         }
     }
@@ -586,6 +590,7 @@ RT_WRAP(0068aa30, league_final_places)
     if (!rt_unwinding) season_arg_po_final_places(self);        /* 0.7.4 slice 20: the Argentine Primera's play-offs */
     if (!rt_unwinding) season_uk_po_final_places(self);         /* 0.7.4 slice 18: Wales and Northern Ireland */
     if (!rt_unwinding) season_kor_stages_final_places(self);    /* 0.7.4 slice 4: the K League's champion first */
+    if (!rt_unwinding) season_bel_third_final_places(self);     /* 0.7.4 slice 13b */
     SeasonBelForm f;
     if (rt_unwinding || !live(self, &f)) return;
     int last = (int32_t)rd32(g_mem, self + COMP_STAGE_LAST);
