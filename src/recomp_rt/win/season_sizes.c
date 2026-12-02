@@ -8,6 +8,8 @@
 #include "season_sizes.h"
 #include "season_closed.h"
 #include "season_closed_step.h"
+#include "season_sizes_rus.h"
+#include "season_tur_groups.h"
 #include "season_sizes_ita.h"
 #include "season_ita_c_playoff.h"
 #include "season_ned_playoff.h"
@@ -30,7 +32,10 @@
 #include "season_calendar.h"
 #include "season_calendar_move.h"
 #include "season_sizes_arg_second.h"
+#include "season_den_playoffs.h"
 #include "season_europe_po.h"
+#include "season_uk_po.h"
+#include "season_gre_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -372,10 +377,10 @@ uint32_t rt_league_clubs(uint32_t obj, uint32_t original)
     else if (grown_of(file) && meet > 0)
         wr16(g_mem, obj + COMP_MATCHES, (uint16_t)((n - 1) * meet +
                                                    (kept_at(obj) ? 0 : season_split_matches(obj, file, n, meet))));
-    int za, zb;
-    if (season_arg_second_zones(obj, n, &za, &zb) ||     /* item 291: the matches of the smaller zone */
-        season_jap_vision_regions(obj, n, &za, &zb))     /* 0.7.4 slice 22: the regions of Japan 2026 */
-        wr16(g_mem, obj + COMP_MATCHES, (uint16_t)(2 * ((za < zb ? za : zb) - 1)));
+    int za, zb, zd = 0;
+    if (season_arg_second_zones(obj, n, &za, &zb, &zd) ||    /* item 291: the matches of the smaller zone */
+        season_jap_vision_regions(obj, n, &za, &zb))         /* 0.7.4 slice 22: the regions of Japan 2026 */
+        wr16(g_mem, obj + COMP_MATCHES, (uint16_t)(2 * ((za < zb ? za : zb) - 1 + (zd != 0))));
     return (uint32_t)n;
 }
 
@@ -584,11 +589,11 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
         }
     }
     int rounds = meetings * (n + (n & 1) - 1), base = (int16_t)rd16(g_mem, self + COMP_YEAR);
-    int zone_a, zone_b, zoned = !probe && (season_arg_second_zones(self, n, &zone_a, &zone_b) ||
-                                         season_jap_vision_regions(self, n, &zone_a, &zone_b));
+    int zone_a, zone_b, derbies = 0, zoned = !probe && (season_arg_second_zones(self, n, &zone_a, &zone_b, &derbies) ||
+                                                       season_jap_vision_regions(self, n, &zone_a, &zone_b));
     if (zoned) {        /* item 291: the rounds of the larger zone, a rest round for an odd zone */
         int ra = 2 * (zone_a + (zone_a & 1) - 1), rb = 2 * (zone_b + (zone_b & 1) - 1);
-        rounds = ra > rb ? ra : rb;
+        rounds = (ra > rb ? ra : rb) + (derbies == 2 ? 2 : 0);      /* 0.7.4 slice 20: the derby rounds */
     }
     /* A split (slice 7, D7): the template plans the rounds before the split and the most rounds of a section after
      * it. The table plays the first; the sections take the rest when the split comes (season_split.c), through
@@ -596,6 +601,9 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     SeasonSplit sp;
     int split = season_split_of(self, file, n, meetings, &sp), total = rounds + (split ? sp.rounds_max : 0);
     if (probe && !split) return;
+    /* 0.7.4 slice 21: a Brazilian second stage takes the dates after the table's (season_sizes_bra.c). */
+    int extra = split ? 0 : season_sizes_bra_extra(self, file);
+    total += extra;
     /* The mode of the row against the object's flags (+0xd9, league_next_schedule_round 0x68a030: 0x80 mirrored at
      * 0x68a090, 0x40 sequential). */
     int flags = rd16(g_mem, self + 0xd9u);
@@ -611,6 +619,11 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     /* The Irish calendar move (season_calendar.h, gap row 2): a calendar season moves the class's dates by whole weeks
      * (their records keep their weekday), the short season plans only from the class's dates before its cut. */
     int cal_cut = 0, cal = probe ? 0 : season_calendar_template(self, file, base, days, have, &cal_cut);
+    /* 0.7.4 slice 14: the groups of the Greek second tier end early when their second stage needs time. */
+    if (!probe && !cal) {
+        cal_cut = season_gre_po_cut(self, file, base);
+        cal = cal_cut > 0;
+    }
     /* A calendar move of the rules table (0.7.4 slice 6, season_calendar_move.h): the new calendar gives the plan the
      * class's days moved into its season (1), the long season gives the whole plan (2; -1: no room). It runs for the
      * probe of the split too, so the split's dates are the long season's. */
@@ -625,9 +638,9 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     }
     /* The matches of the count (rt_league_clubs writes the same when create_table runs after this), and those of
      * the largest section of a split. */
-    if (!probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)(zoned ? 2 * ((zone_a < zone_b ? zone_a : zone_b) - 1)
+    if (!probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)(zoned ? 2 * ((zone_a < zone_b ? zone_a : zone_b) - 1 + (derbies != 0))
                                                                   : (n - 1) * meetings + (split ? sp.matches_max : 0)));
-    if (total == have && !split && !cal && mv <= 0) return;
+    if (total == have && !split && !extra && !cal && mv <= 0) return;
     /* A class date on the day of an earlier one (NirPrm 2010/11: 15 January 2011 twice, a date that snaps to its
      * Saturday) is left out of the plan, which never puts two rounds on one day (season_template.c). Not for a
      * mirrored class: its halves are the halves of the class's dates. */
@@ -1232,6 +1245,7 @@ void season_sizes_rules(uint32_t obj)
     if (!rt_unwinding && readable(obj)) class_playoff_rules(obj, season_change_file(obj));
     if (!rt_unwinding) season_playoffs_rules(obj);   /* slice 19: a play-off in a league with none */
     if (!rt_unwinding) season_europe_po_rules(obj);  /* 0.7.4 slice 3: a European play-off (season_europe_po.h) */
+    if (!rt_unwinding) season_uk_po_rules(obj);      /* 0.7.4 slice 18: Wales and the two Irelands (season_uk_po.h) */
     if (!rt_unwinding) season_divisions_rules(obj);  /* slice 20: the places towards a new division */
     if (!rt_unwinding && readable(obj)) season_sizes_cro_rules(obj, season_change_file(obj));  /* items 281, 282 */
     if (!rt_unwinding && sizes_on()) season_sizes_bra_rules(obj, season_change_file(obj));  /* 0.7.2 slice 17 */
@@ -1245,6 +1259,7 @@ void season_sizes_rules(uint32_t obj)
     /* 0.7.4 slice 10: the places of the Serie C1 and Serie C play-offs (season_ita_c_playoff.c). */
     if (!rt_unwinding && sizes_on() && (!strcmp(f, "ita_ser_c1a") || !strcmp(f, "ita_ser_c1b")))
         season_ita_c_rules(obj);
+    if (!rt_unwinding) season_den_rules(obj);   /* 0.7.4 slice 15: the Superliga's play-offs */
 }
 
 /* ---- Promotion and relegation of a size change ---- */
@@ -1321,7 +1336,8 @@ RT_WRAP(00689c80, promote_relegate)
      * 0x42afe3); the Turkish chain 0x8fe2d4..0x8fe38b pushes 0 and the base chain 0x689c60 passes the class's flag.
      * After a load the set is empty, so the row is read again. */
     if (!ours && !pairwise && season_changing_rules() && !season_change_is_creating() &&
-        size_file(season_change_file(upper)) && !size_file(season_change_file(lower)) && outside_now(upper)) {
+        size_file(season_change_file(upper)) && !size_file(season_change_file(lower)) && outside_now(upper) &&
+        !season_tur_groups_single(upper, lower)) {       /* 0.7.4 slice 17b: its exchange brings the tier to its count */
         wr32(g_mem, cpu.esp + 4 + 12, 1);
         pairwise = 1;
         if (logging())
@@ -1662,11 +1678,14 @@ void season_sizes_step_bar(uint32_t club)
 /* 1 when the step counts the division now of club c as no division: a spare division (A Lower Division, A Premier
  * Division), the Argentine third division, or the lower division of a nation (season_sizes_nir.c: the Northern Irish
  * lower division, where the original keeps the clubs below the First Division). The Greek Lower Division (item 282) is
- * not in that table: GrePrm's exchange 0x5eb120 sends the relegated rows there itself, so lone_send must not. */
+ * not in that table: GrePrm's exchange 0x5eb120 sends the relegated rows there itself, so lone_send must not. The six
+ * zones of the Russian Second Division (0.7.4 slice 17b): no object plays them, and the zone exchange 0x7ebe20 moves only
+ * three clubs each way, so the First Division could not reach its row (18 of 20 in the long season from a 2001 start,
+ * where the data holds 108 clubs in the zones). */
 static int pool_division(uint32_t c, uint32_t now)
 {
     return season_clubs_in_spare(c) || season_arg_third(now) || season_sizes_in_nation_lower(now) ||
-           season_sizes_gre_lower(now) ||
+           season_sizes_gre_lower(now) || season_sizes_rus_zone(now) ||
            /* X20: Sangmoo (Gwangju Sangmu from 2003) is in the Korean Amateur League of the base data */
            (!strcmp(win_str(now + CLUB_NAME), KOR_AMATEUR_RECORD) && season_places_kor_club(win_str(c + CLUB_NAME)));
 }
@@ -1972,7 +1991,10 @@ static void size_step_run(uint32_t trigger)
         /* Item 282: a club that a relegation place (status 3) has just sent to the Greek Lower Division (GrePrm's
          * exchange 0x5eb25d..0x5eb28a) does not come back in the same change. The safe clubs of a second group that
          * ends also go there (gre_swap, season_divisions.c), and they can take a free place. */
-        int just_down = relegated[k] && season_sizes_gre_lower(now);
+        int just_down = (relegated[k] && season_sizes_gre_lower(now)) ||
+                        /* 0.7.4 slice 17b: a club of the last table that the zone exchange 0x7ebe20 (0x7ec100) has just
+                         * sent to a zone, whatever its row's status */
+                        (k < from_tables && season_sizes_rus_zone(now));
         if (now && pool_division(c, now)) now = 0;
         club[k].div = now || just_down ? -3 : STEP_NONE;     /* -3: a division outside the step */
         for (int d = 0; d < ndiv; d++)
@@ -2119,6 +2141,8 @@ done:
     nlone_down = 0;
     step_running = 0;
 }
+
+void season_sizes_step_now(uint32_t trigger) { size_step_run(trigger); }
 
 /* ---- News (rule kind "sizes") ---- */
 

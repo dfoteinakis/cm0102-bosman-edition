@@ -271,7 +271,8 @@ int season_move_template(uint32_t obj, const char *file, int base, const int *da
     if (state != SEASON_MOVE_LONG) return 0;
     if (!probe) note_transition(obj, file, base);
     char why[160];
-    int got = season_move_long_days(m, base, days, n, rounds, more, mode, earlier, plan, why, sizeof why);
+    int got = season_move_real_days(file, base, days, n, rounds, more, plan);
+    if (!got) got = season_move_long_days(m, base, days, n, rounds, more, mode, earlier, plan, why, sizeof why);
     if (!got) {
         if (!probe)
             fprintf(stderr, "recomp: calendar: %s %d: no room for the long season of %d and %d rounds: %s; the class's "

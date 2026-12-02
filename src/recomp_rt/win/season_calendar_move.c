@@ -185,6 +185,60 @@ int season_move_long_days(const SeasonMove *m, int base, const int *days, int n,
     return rounds + more;
 }
 
+/* The real dates of a long season (0.7.4 slice 7b, audit A, S3), month, day and year after the edition: for each round
+ * the day on which most of its matches were played (the earlier of two), both groups of the second stage together.
+ * Source: RSSSF "Russia 2011/12" (tablesr/rus2012.html), which gives each match of both leagues. Rounds 31 and 32 of the
+ * Premier League were played in November 2011, its other rounds from 3 March to 13 May 2012. The FNL's second stage ran
+ * from 12 March to 12 May 2012 (its relegation group to 27 May on dates of its own: the game has one date a round for
+ * both groups, so it takes the first 11 of the promotion group's). */
+typedef struct {
+    const char *file;
+    int edition, rounds, more;
+    int8_t day[52][3];
+} RealDates;
+
+static const RealDates real_dates[] = {
+    {"rus_prm", 2011, 30, 14, {
+    {3, 12, 0}, {3, 20, 0}, {4, 2, 0}, {4, 10, 0}, {4, 17, 0}, {4, 24, 0}, {5, 1, 0}, {5, 7, 0}, {5, 14, 0},
+    {5, 21, 0}, {5, 29, 0}, {6, 10, 0}, {6, 14, 0}, {6, 18, 0}, {6, 22, 0}, {6, 26, 0}, {7, 24, 0}, {7, 31, 0},
+    {8, 6, 0}, {8, 13, 0}, {8, 20, 0}, {8, 28, 0}, {9, 11, 0}, {9, 18, 0}, {9, 25, 0}, {10, 1, 0}, {10, 15, 0},
+    {10, 22, 0}, {10, 29, 0}, {11, 5, 0}, {11, 19, 0}, {11, 26, 0}, {3, 3, 1}, {3, 11, 1}, {3, 18, 1},
+    {3, 25, 1}, {3, 31, 1}, {4, 7, 1}, {4, 14, 1}, {4, 21, 1}, {4, 27, 1}, {5, 2, 1}, {5, 6, 1}, {5, 13, 1},
+    }},
+    {"rus_first", 2011, 38, 14, {
+    {4, 4, 0}, {4, 7, 0}, {4, 15, 0}, {4, 18, 0}, {4, 25, 0}, {4, 28, 0}, {5, 4, 0}, {5, 7, 0}, {5, 15, 0},
+    {5, 18, 0}, {5, 24, 0}, {5, 27, 0}, {6, 4, 0}, {6, 7, 0}, {6, 14, 0}, {6, 17, 0}, {6, 24, 0}, {6, 27, 0},
+    {7, 11, 0}, {8, 9, 0}, {8, 12, 0}, {8, 19, 0}, {8, 22, 0}, {8, 29, 0}, {9, 1, 0}, {9, 6, 0}, {9, 12, 0},
+    {9, 15, 0}, {9, 22, 0}, {9, 25, 0}, {10, 3, 0}, {10, 6, 0}, {10, 14, 0}, {10, 17, 0}, {10, 24, 0},
+    {10, 27, 0}, {11, 4, 0}, {11, 7, 0}, {3, 12, 1}, {3, 16, 1}, {3, 20, 1}, {3, 27, 1}, {3, 31, 1}, {4, 4, 1},
+    {4, 11, 1}, {4, 15, 1}, {4, 19, 1}, {4, 25, 1}, {4, 29, 1}, {5, 3, 1}, {5, 8, 1}, {5, 12, 1},
+    }},
+};
+
+int season_move_real_days(const char *file, int base, const int *days, int n, int rounds, int more,
+                          SeasonTemplateDate *out)
+{
+    for (size_t i = 0; file && n > 0 && i < sizeof real_dates / sizeof real_dates[0]; i++) {
+        const RealDates *d = &real_dates[i];
+        if (strcmp(d->file, file) || d->edition != base || d->rounds != rounds || d->more != more) continue;
+        for (int k = 0; k < rounds + more; k++) {
+            int day = season_move_day(base, base + d->day[k][2], d->day[k][0], d->day[k][1]);
+            int weekday = season_template_weekday(base, day), best = 0, best_far = -1, same = 0;
+            /* The class record that the round copies (its kick-off slots): the nearest of the same weekday, else the
+             * nearest. A date of the spring after is 52 weeks from the class's. */
+            for (int c = 0; c < n; c++) {
+                int far = day - days[c], w = season_template_weekday(base, days[c]) == weekday;
+                if (d->day[k][2]) far -= WEEKS_52;
+                if (far < 0) far = -far;
+                if (best_far < 0 || (w && !same) || (w == same && far < best_far)) best = c, best_far = far, same = w;
+            }
+            out[k] = (SeasonTemplateDate){day, best, !same};
+        }
+        return rounds + more;
+    }
+    return 0;
+}
+
 int season_move_entry(const SeasonMove *m, int state, int y, int game_year, int creating, int *update_doy,
                       SeasonMoveDate *start, SeasonMoveDate *end)
 {

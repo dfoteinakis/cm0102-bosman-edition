@@ -93,7 +93,7 @@ Slice 2 owns `ladder:N` and `playout:N`. The code is `src/recomp_rt/win/season_l
 
 A ladder is a promotion play-off of 2 to 8 clubs in places in a row. The lower places play one-match preliminary ties at the higher place. The higher places have byes to the semi-finals. The semi-finals have one or two legs, and the final is at a neutral ground, at the higher or the lower place, or over two legs. In each round seed i plays seed 2k - 1 - i. In a fixed bracket a preliminary winner takes the seed of the higher club of its tie: with 6 clubs (3rd to 8th) that is 5th v 8th and 6th v 7th, then the 3rd v the winner of 6th v 7th and the 4th v the winner of 5th v 8th. With re-seeding every club keeps its own place, so the 3rd plays the lowest place left (the Championship from 2026/27). A two-leg tie has its second leg at the higher place. A level tie goes to extra time and penalties (`LADDER_PENALTIES`), to the higher place with no extra time and no away goals (`LADDER_HIGHER_PLACE`), or to extra time and then the higher place (`LADDER_ET_HIGHER`). Two rules of points can apply. With the gap rule, the ladder is not held when the first club leads the second by more than N points, and the first club goes up. With the window rule, only the clubs within N points of the first club play (2 to the clubs of the row).
 
-A play-out is a two-leg tie of the two places just above the direct relegation places. Its loser goes down, and the higher place stays on a level aggregate. It can have a gap rule too: when the higher place leads by more than N points, the lower place goes down with no tie.
+A play-out is a two-leg tie of the two places just above the direct relegation places. Its loser goes down, and the higher place stays on a level aggregate. It can have a gap rule too: when the higher place leads by more than N points, the lower place goes down with no tie. A two-leg round of the higher place's rule sets 0x800 in +0x0f and writes the list bytes +4 of both sides (apply_round_rules 0x521d60 reads them; with equal bytes the tie goes to penalties).
 
 The rule of level points (slice 9b, Serie B from 2015/16): a two-leg final or play-out whose two clubs ended level on points goes to extra time and penalties, with no away goals. Two clubs apart on points keep the row's level rule. The game decides it at the draw of the final or the play-out, from the table's points.
 
@@ -176,7 +176,7 @@ The game side, for a nation slice:
 | A promotion play-off group of the 4 places below the direct places, in a plain league (advance_stage 0x5a8f60, result 0x686940) | Nothing but the row's text: `season_playoffs.c` plays a row whose text has "promotion play-off group" as a group (two meetings, weekly from the table's end), notes `group:4`, and sends the winner up. Start points by season: a line in `divisors` of `season_po_plan.c`. |
 | Any other group after the season (other places, other counts, a play-out group) | `season_po_group_make(league, index, clubs, n, start, &days)` (two meetings at the clubs' grounds), or `season_po_group_make_at(..., meetings, venue, &days)` for one meeting or a neutral venue (`SEASON_PO_VENUE_NEUTRAL`, slice 12b), in the league's advance_stage step, `season_po_order(stage, ...)` when it is complete, then the note: `season_shape_group` for a promotion group, `season_shape_playout` for a play-out group. |
 | Stages with a table each, fed by the league's own matches | `season_po_table_make(league, index, name, matches)` at the first result of the stage, `season_po_table_add(league, match, index)` for each result. |
-| A final or a knockout of 2 or 4 clubs after the stages | `season_po_knockout_make(league, index, clubs, n, semi_legs, final_legs, name)` (or `season_po_knockout_make_at(..., final_venue)` for a final at a neutral ground; the final is drawn the day after the semi-finals' last match, `season_po_knockout_round_days`, and `season_po_knockout_days` gives the total), `season_po_knockout_winners(stage, ...)`; the honours and the continental places with `season_po_rows_swap` and `season_po_final_places`. Note `season_shape_structure(..., "stages")` and `season_shape_title(league, season, n)`. |
+| A final or a knockout of 2 or 4 clubs after the stages | `season_po_knockout_make(league, index, clubs, n, semi_legs, final_legs, name)` (or `season_po_knockout_make_at(..., final_venue)` for a final at a neutral ground, or `season_po_knockout_make_rules(..., final_venue, away_off)` for a season whose tie rule has no away goals; the final is drawn the day after the semi-finals' last match, `season_po_knockout_round_days`, and `season_po_knockout_days` gives the total), `season_po_knockout_winners(stage, ...)`; the honours and the continental places with `season_po_rows_swap` and `season_po_final_places`. Note `season_shape_structure(..., "stages")` and `season_shape_title(league, season, n)`. |
 
 `season_kor_stages.c` is the worked example of the last three rows (S02): the stage count +0x2c, the stage tables, the championship in the last slot, the result codes, the honours and the AFC places. Every builder puts its stage in the stage array before +0x30 counts it, so the save holds it.
 
@@ -191,6 +191,8 @@ The game side, for a nation slice:
 | MLS | `season_mls_form` (`season_mls_plan.h`): the counts, the legs of each round, `fixed` or `reseed`, `top` for one bracket, `pts` for points series, `n` for a neutral final |
 
 The note is written at the set-up from the plan that the game builds its ties from (the end line of a calendar-year league comes before its play-off is drawn). A season whose finals are not played drops it, so the check fails.
+
+Slice 14 adds the Greek and Croatian play-offs: `gre_prm` 2007 to 2016, `gre_second` 2009, 2013, 2014 and 2021 (`season_gre_po_plan.c`) and `cro_a2a` and `cro_a2b` 2001 to 2005 (`season_cro_po_plan.c`). The terms are in `2026-12-02-greece-croatia.md`.
 
 ## A split with fewer clubs (slice 19b, X20, L28)
 
@@ -324,3 +326,11 @@ Each row keeps its id of 0.7.3. The part of the id (`hol-bel` of `hol-bel-12`) i
 The cup table is one file per nation in `tools/seasons/cup_formats/` (`eng.tsv` holds the cups of eng_ files). `make_cups_table.py` reads every file, so `season_cups_table.c` stays the same.
 
 The club lists (`<part>-clubs.tsv`) keep their parts. `make_clubs.py` reads the rules rows by group.
+
+## The play-offs of Wales and the two Irelands (slice 18)
+
+A shape of these nations' own (L7): `season_uk_po_plan.c` (the forms and their sources, ctest `season_uk_po_plan`) and `season_uk_po.c` (the game). Each tie is a knockout of two clubs (`season_finals_build`), one stage each.
+
+- The European play-off of `wel_first` and `nir_prm`: 2 to 6 clubs. Their number comes from the league places of the coming access list, the club with the cup's place and the last place that plays (7th, 8th in Wales to 2012/13). From 2025/26 the Northern Irish League Cup winner goes to the final. `europe:N` and `form:` are noted when the ties are drawn.
+- The ties of `ire_first` and `nir_first` with the division above (`ladder:N`) and the play-out of `ire_prm` (`playout:2`). Seed 1 of a tie form is the upper division's club, seed 2 the first play-off place.
+- `play_off_forms.tsv`: a form of `1of:a|b` is a list of every form that the season's rules allow. The game notes the one that it plays, and the check asks that it is in the list.

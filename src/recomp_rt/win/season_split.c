@@ -45,6 +45,7 @@
 #include "../rt_host.h"
 #include "season_bel_playoffs.h"
 #include "season_change.h"
+#include "season_den_playoffs.h"
 #include "season_league.h"
 #include "season_sizes.h"
 #include "season_split.h"
@@ -113,7 +114,7 @@ static const char *record_name(uint32_t obj)
  * place after match N}. The Superliga 2016/17 to 2019/20: the top 6 in the championship round, then two
  * qualification groups of the 7th, 10th, 11th, 14th and of the 8th, 9th, 12th, 13th, each a double round robin, the
  * points kept (Wikipedia 2016-17 to 2019-20_Danish_Superliga, checked 15 November 2026). The play-offs after the
- * groups (Europe and relegation, with First Division clubs) are not played (D2: the nearest form). The table keeps
+ * groups (Europe and relegation, with First Division clubs) are in season_den_playoffs.c (0.7.4 slice 15). The table keeps
  * section 2 above section 3. tests/seasons/league_size_run.py GROUPS holds the same. */
 /* Gap 34: the Pro League 2009/10 to 2018/19 (16 clubs): Play-off I of the top 6 (points halved), Play-off II from 0
  * points in two groups, the 7th, 9th, 12th, 14th and the 8th, 10th, 11th, 13th (2016/17 to 2018/19: the 15th in the
@@ -595,6 +596,25 @@ static void split(uint32_t obj, const SeasonSplit *sp)
             fprintf(stderr, "recomp: league sizes: %s split %d: made on day %d, after its first section date (day "
                             "%d): the section dates move on %d days (%.50s)\n", file, year, today, first, shift,
                     record_name(obj));
+        } else if (first_year < last_year && (first_year < this_year || (first_year == this_year && first <= today))) {
+            /* A block over the winter (the Russian second stage of 2011/12: two rounds in November, the rest from
+             * March): its dates up to today move on, 3 days apart, also into the next year. The later dates stay. */
+            int at = season_template_day(first_year, this_year - first_year, today) - 2, moved = 0;
+            for (int k = 0; k < days; k++) {
+                uint32_t d = dates + (uint32_t)k * DATE_SIZE;
+                int day = season_template_day(first_year, (int16_t)rd16(g_mem, d + 2u) - first_year,
+                                              (int16_t)rd16(g_mem, d));
+                if (moved ? day > at : day > at + 2) break;
+                int yoff, doy;
+                at += 3;
+                season_template_split(first_year, at, &yoff, &doy);
+                wr16(g_mem, d, (uint16_t)doy);
+                wr16(g_mem, d + 2u, (uint16_t)(first_year + yoff));
+                moved++;
+            }
+            fprintf(stderr, "recomp: league sizes: %s split %d: made on day %d of %d, after its first section date (day "
+                            "%d of %d): %d section dates move on (%.50s)\n", file, year, today, this_year, first,
+                    first_year, moved, record_name(obj));
         }
     }
     for (int k = 0; k < sp->parts; k++) {
@@ -762,6 +782,7 @@ RT_WRAP(006847c0, league_update_for_date)
     if (rt_unwinding) return;
     season_arg_update(self);                    /* 0.7.2 gap row 48: the Apertura's knockout */
     if (!rt_unwinding) season_subgroups_update(self);   /* 0.7.4 S14: phase 2 of a subgroups season */
+    if (!rt_unwinding) season_den_update(self);     /* 0.7.4 slice 15: the Superliga's play-offs */
     if (!rt_unwinding) season_bel_po_update(self);  /* issue 150: the groups of Play-off II */
     if (!rt_unwinding) cpu = saved;
 }
