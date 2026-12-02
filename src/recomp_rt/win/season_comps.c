@@ -46,7 +46,7 @@ extern const SeasonCompDef season_def_ger_super, season_def_bra_super, season_de
 
 /* Slice 26c: the new club cups (season_club_cups.c). */
 extern const SeasonCompDef season_cup_sudamericana, season_cup_recopa, season_cup_suruga_bank,
-    season_cup_intercontinental, season_cup_acl_two;
+    season_cup_intercontinental, season_cup_acl_two, season_cup_liber_qual;
 
 /* Slice 20d (season_divisions.c): the second group of the Greek second tier, a GreSecond object. */
 extern const SeasonCompDef season_div_gre_group;
@@ -75,7 +75,7 @@ const SeasonCompDef *const season_comp_defs[] = {
     &test_new_cup,                      /* test only, see above */
     /* slice 26c */
     &season_cup_sudamericana, &season_cup_recopa, &season_cup_suruga_bank, &season_cup_intercontinental,
-    &season_cup_acl_two,
+    &season_cup_acl_two, &season_cup_liber_qual,
     &conference_league,                 /* slice 24 */
     &season_nl_comp,                    /* slice 28 */
     &season_nl_concacaf_comp,           /* slice 28 part b */
@@ -534,8 +534,9 @@ static void comps_after(const SeasonChange *c)
 
 const SeasonRuleKind season_kind_comps = {"comps", NULL, NULL, NULL, comps_entry, NULL, comps_after};
 
+void season_bra_champ_reset(void);     /* 0.7.4 slice 21c */
 void season_bra_states_reset(void);    /* slice 20e: season_bra_states.h */
-void season_comps_reset(void) { reset(); season_bra_states_reset(); }
+void season_comps_reset(void) { reset(); season_bra_states_reset(); season_bra_champ_reset(); }
 
 /* ---- The load: build_comp_object_table 0x8386f0 ---- */
 
