@@ -93,15 +93,20 @@ static int on(uint32_t obj) { return (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT
 /* The qualifiers and the plan: club[i] the club of q[i]. Returns the clubs, 0 when a half has no table. */
 static int plan(uint32_t obj, FinPlan *p, uint32_t *club)
 {
-    uint32_t order[TABLE_MAX], h1[TABLE_MAX], h2[TABLE_MAX];
+    uint32_t order[TABLE_MAX], w[HALVES];
     int n = season_po_order(obj, order, TABLE_MAX);
-    int n1 = season_po_order(season_po_stage_at(obj, 0), h1, TABLE_MAX);
-    int n2 = season_po_order(season_po_stage_at(obj, 1), h2, TABLE_MAX);
-    if (rt_unwinding || n < 3 || !n1 || !n2) return 0;
+    if (rt_unwinding || n < 3) return 0;
+    /* The half winners as the class takes them: row 0 of each half's table, unsorted (its final reads them so,
+     * 0x663ab2..0x663ad6, and so does its double-winner test, 0x663e54..0x663e65). */
+    for (int h = 0; h < HALVES; h++) {
+        uint32_t st = season_po_stage_at(obj, h), rows = readable(st) ? rd32(g_mem, st + COMP_TABLE) : 0;
+        if (!readable(rows)) return 0;
+        w[h] = rd32(g_mem, rows);
+    }
     int p1 = -1, p2 = -1, q[5];
     for (int i = 0; i < n; i++) {
-        if (order[i] == h1[0]) p1 = i;
-        if (order[i] == h2[0]) p2 = i;
+        if (order[i] == w[0]) p1 = i;
+        if (order[i] == w[1]) p2 = i;
     }
     if (p1 < 0 || p2 < 0) return 0;
     int k = fin_plan_j1(p1, p2, q, p);
