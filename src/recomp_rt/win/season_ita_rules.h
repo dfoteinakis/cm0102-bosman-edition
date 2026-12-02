@@ -110,8 +110,8 @@ int ita_serie_a_tiebreak_form(int year, int title, ItaTiebreakForm *f);
  * update_for_date 0x6429d9..0x6429ed, create_tiebreak_playoffs 0x641bba..0x641bbe). From 2026/27, when a finalist's
  * row has a zone other than that of an adjacent row of the block (it would play a tie-break), every row of the block
  * takes the zone of its first row: no pair of the block then differs, so no tie-break is held and the table's
- * head-to-head order stands, for two finalists too. Waiving only the finalist's pair could pair its neighbour with the
- * next row (the 1st, the 2nd a finalist, the 3rd level: the 2nd v the 3rd). A finalist with no line next to it waives
+ * head-to-head order stands, for two finalists too. A fix that gave the finalist alone the zone of its partner would
+ * make a new pair (the 1st, the 2nd a finalist, the 3rd level: the 2nd with zone 1 v the 3rd with zone 0). A finalist with no line next to it waives
  * nothing (the 3rd a finalist level with a title pair of the 1st and the 2nd). Else zone[k]. */
 int ita_serie_a_final_zone(int year, int m, const int *zone, const int *finalist, int k);
 

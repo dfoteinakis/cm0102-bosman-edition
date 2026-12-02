@@ -187,8 +187,8 @@ int main(void)
     check((int)f.decide, 5, "relegation: penalties, no extra time, no away goals");
 
     /* From 2026/27 no tie-break when a club in it is a UEFA club competition finalist (FIGC C.U. 244/A of 27 May
-     * 2026, point iv): every row of a level block with a finalist takes the zone of the block's first row, so no pair
-     * of the block has two zones. */
+     * 2026, point iv): when a finalist would play a tie-break, every row of its level block takes the zone of the
+     * block's first row, so no pair of the block has two zones; a finalist that would not play waives nothing. */
     {
         const int title[2] = {1, 0}, fin1[2] = {1, 0}, fin0[2] = {0, 0}, both[2] = {1, 1};
         check(ita_serie_a_final_zone(2025, 2, title, fin1, 1), 0, "2025/26: the title tie-break of a finalist stays");
