@@ -12,8 +12,7 @@ A key is one structure word, then pieces in name order, each a word or `word:N`.
 |---|---|---|---|
 | `table` | structure | one table (a league) | |
 | `split:A+B[+C]` | structure | the table splits into sections of A, B (and C) clubs | split engine (0.7.2) |
-| `halves` | structure | two halves of one season, each a table | |
-| `stages` | structure | a season of two or more stages that are not halves | |
+| `stages` | structure | a season of two or more stages or tournaments (Apertura and Clausura) | |
 | `zones` | structure | zones of one division | |
 | `groups` | structure | groups of one division | |
 | `cup` | structure | a cup | |
@@ -37,6 +36,8 @@ The table side has three more structure words. `gap` is a split text that the en
 
 - A league row (a numbered tier and a league file of `tools/seasons/encode_leagues.py`) takes its structure from the encoded split: `-` is `table`, `after N: A+B, ...` is `split:A+B`, and `stages`, `zones`, `groups` and `gap` stay. The encoded play-off places give `ladder:N` (po_up) and `playout:N` (po_down). po_other gives `title`, `europe` and `tiebreak`. A row of the calendar `transition` gets the piece `transition`.
 - A play-off text that the encoder reads only in part (po_status not ok) gives `ladder` or `playout` with no count. The check then compares only that the division has such places, as the rules report does.
+- A play-off or play-out that only the up or down text names ("3: last direct + two play-out losers") gives `ladder` or `playout` with no count. In a split season a section of the split plays it, so the text adds nothing there.
+- A play-off text that the encoder cannot read (po_status gap), or reads in part with no places, gives the piece `unread`: the check compares no play-off piece of that row.
 - A cup row (tier cup or super cup) is `cup`. Any other row is `comp`.
 - A row that is not held is `not_held`. A row whose notes say "not played in the game" (Q336) is `not_played`.
 
@@ -64,7 +65,7 @@ The code that sets up a shape calls one function of `season_shape.h` when it set
 
 | Call | Gives |
 |---|---|
-| `season_shape_structure(comp, season, "halves")` | replaces the structure word (halves, stages, zones, groups, split:A+B) |
+| `season_shape_structure(comp, season, "stages")` | replaces the structure word (stages, zones, groups, split:A+B) |
 | `season_shape_ladder(comp, season, clubs)` | `ladder:N`, in place of the places piece |
 | `season_shape_playout(comp, season, clubs)` | `playout:N`, in place of the places piece |
 | `season_shape_europe(comp, season, clubs)` | `europe:N` |
@@ -79,13 +80,14 @@ A second call of one word for the same object and season replaces the first. The
 
 Rules for the slices:
 
+- The calls of 0.7.4 slice 1: the Dutch play-off (`season_ned_second.c`, the Eerste Divisie clubs of the play-off), the MLS play-off (`season_mls.c`, title), the Argentine Primera (`season_sizes_arg.c`, stages or zones) and the Argentine second division in zones (`season_sizes_arg_second.c`).
 - A shape slice (2 to 6) owns its words. It calls its function where its code sets up the shape, and it sets its proof items to done.
 - A nation or cup slice calls a shape. It does not change one (build brief). When a shape needs a change, it tells the lead.
 - A shape that the table cannot give yet (`rounds:N` of a cup needs the round table of slice 5) is added to the table side by the slice that brings it, in `make_format_table.py`, with the rows that it covers.
 
 ## The items and the statuses
 
-`docs/research/2026-12-01-format-items.tsv` holds the 145 in-scope items of the item list of 19 November 2026 (L1, O15 to O30 left out). Columns: item, slice, status, comp_files, seasons, competition. An item covers the rows of its files in its seasons. `bra_reg_*` is a file prefix. `new (X)` names the rows of comp_file `new` whose comp is X, or whose nation and comp are X. An item with no row is a format row of its own, with the shape `new`.
+`docs/research/2026-12-01-format-items.tsv` holds the 145 in-scope items of the item list of 19 November 2026 (L1, O15 to O30 left out), and the items X01 on that the format-row check found (lead decision of slice 1): a real format that the game does not show in its key, given to the nation slice, with the shape slice that it needs. Columns: item, slice, status, comp_files, seasons, competition. An item covers the rows of its files in its seasons. `bra_reg_*` is a file prefix. `new (X)` names the rows of comp_file `new` whose comp is X, or whose nation and comp are X. An item with no row is a format row of its own, with the shape `new`.
 
 | Status | The check |
 |---|---|

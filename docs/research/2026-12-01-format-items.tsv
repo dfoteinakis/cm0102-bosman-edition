@@ -144,3 +144,12 @@ O14	25	open	new	2005/06 to 2013/14	Supercoppa di Lega di Seconda Divisione
 O31	6,22	open	ire_prm;ire_first;rus_prm;rus_first;arg_prm;jap_j1;jap_j2;usa_mls	2002/03, 2010/11 to 2011/12, 2014/15, 2016/17, 2020/21, 2025/26 to 2026/27	Calendar moves
 P74	16	open	swe_second	2015/16, 2017/18 to 2027/28	Division 1 relegation play-off
 O32	21	open	new state championships	2016/17 to 2017/18, 2025/26 to 2026/27	Acriano, Piauiense and Tocantinense championships
+X01	13	open	bel_third	2024/25 to 2026/27	Belgian Division 1 ACFF/FFA promotion and relegation play-offs (found by the format-row check; the up and down texts give them, the playoffs column does not)
+X02	4,20	open	arg_prm	2024/25, 2027/28	Primera stages with a final of the stage winners (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X03	20	open	arg_second	2001/02	Primera B Nacional Apertura and Clausura in zones (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X04	4,19	open	aus_nsl	2001/02 to 2003/04	NSL finals series (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X05	3,13	open	bel_second	2016/17 to 2018/19	First Division B European play-off (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X06	16	open	fin_first;fin_prm	2001/02	Ykkönen zones and Veikkausliiga groups of 2002 (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X07	4,19	open	jap_j1	2001/02, 2003/04	J1 two stages and championship (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X08	16	open	swe_second	2001/02 to 2004/05, 2006/07	Division 2 regional groups (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X09	17	open	tur_second_b	2001/02	TFF 2. Lig groups of 2001/02 (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)

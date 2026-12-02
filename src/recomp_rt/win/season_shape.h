@@ -7,8 +7,7 @@
  *
  *   structure   table          one table (a league), cup (a cup), comp (another competition)
  *               split:A+B[+C]  a split of the table into sections of A, B (and C) clubs
- *               halves         two halves of one season (Apertura and Clausura), each a table
- *               stages         a season of two or more stages that are not halves
+ *               stages         a season of two or more stages or tournaments (Apertura and Clausura)
  *               zones          zones of one division
  *               groups         groups of one division
  *   pieces      ladder:N       a promotion play-off of N clubs of the division (slice 2)
@@ -38,7 +37,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-void season_shape_structure(uint32_t comp, int season, const char *word);   /* halves, stages, zones, groups, split:A+B */
+void season_shape_structure(uint32_t comp, int season, const char *word);   /* stages, zones, groups, split:A+B */
 void season_shape_ladder(uint32_t comp, int season, int clubs);
 void season_shape_playout(uint32_t comp, int season, int clubs);
 void season_shape_europe(uint32_t comp, int season, int clubs);

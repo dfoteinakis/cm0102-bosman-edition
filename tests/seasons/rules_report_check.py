@@ -875,6 +875,8 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
         pick = next((x for x in both if real.isdigit() and x["year"] == int(real)), None)
         if file in CALENDAR_START_FILES:
             pick = next((x for x in both if x["year"] == r["season"]), pick)
+        if pick is None and real.isdigit() and file not in CALENDAR_START_FILES:
+            continue                                   # the edition of a calendar row is not in the report (yet)
         pick = pick or phases.get("end") or phases["start"]
         line = keys.get((season, pick["phase"], slot))
         game = line["key"] if line else "(no format line)"

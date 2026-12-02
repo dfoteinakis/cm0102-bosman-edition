@@ -16,15 +16,18 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  each play-off: ladder:N (the promotion play-off places of the division), playout:N (its relegation
                  play-off places), title, europe, tiebreak (po_other), transition (a calendar row of another length).
                  A play-off text that the encoder reads only in part (po_status not ok) gives "ladder" or "playout"
-                 with no count: the check then compares only that the division has such places
+                 with no count: the check then compares only that the division has such places. A play-off that only
+                 the up or down text names gives the word with no count (not in a split season, TEXT_PLAYOFF). A text
+                 that the encoder cannot read, or reads in part with no places, gives "unread": no play-off piece
+                 of the row is compared
     cup row      (tier cup or super cup) cup
     other row    comp
     not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
                  not_played
 The items (docs/research/2026-12-01-format-items.tsv) are the 145 in-scope formats of the item list of 19 November
-2026 that 0.7.4 brings (L1): item, slice (the slices that do it), status, comp_files, seasons, competition. An item
-covers the rows of its files in its seasons ("bra_reg_*" is a file prefix; "new (X)" the rows of comp_file new whose
-comp or name holds X). An item with no row (a cup that the table does not hold yet) is a format row of its own, with
+2026 that 0.7.4 brings (L1), and X01 on that the format-row check found: item, slice (the slices that do it),
+status, comp_files, seasons, competition. An item covers the rows of its files in its seasons ("bra_reg_*" is a file
+prefix; "new (X)" the rows of comp_file new whose comp is X, or whose nation and comp are X). An item with no row (a cup that the table does not hold yet) is a format row of its own, with
 the shape "new". The status of a row is that of the item that covers it, else "check":
     open                         the slice has not brought it: the check lists the row and does not fail on it
     accepted: outside the game: <division>
@@ -51,7 +54,7 @@ ITEMS = os.path.join(ROOT, "docs", "research", "2026-12-01-format-items.tsv")
 ITEM_COLUMNS = ["item", "slice", "status", "comp_files", "seasons", "competition"]
 OUT_COLUMNS = ["row", "season", "nation", "comp_file", "kind", "shape", "item", "slice", "status"]
 NOT_PLAYED = "not played in the game"          # the notes mark of tests/seasons/rules_report_check.py not_played
-STRUCTURES = {"table", "split", "cup", "comp", "halves", "stages", "zones", "groups", "gap", "not_held", "not_played", "new"}
+STRUCTURES = {"table", "split", "cup", "comp", "stages", "zones", "groups", "gap", "not_held", "not_played", "new"}
 PIECES = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "transition", "rounds", "cupgroups",
           "unread"}
 # The play-off words: a row with "unread" (the encoder cannot read its play-off text) compares none of them.
@@ -123,7 +126,13 @@ def count(places):
     return encode_leagues.count(places)
 
 
-def league_shape(e):
+# A play-off or play-out that the up or down text names, where the playoffs column gives none ("3: last direct + two
+# play-out losers"): the row then has that piece with no count. Not in a split season: there a section of the split
+# plays it (the relegation play-off of the Pro League, encode_leagues.py SPLIT_FORM_BY_HAND).
+TEXT_PLAYOFF = re.compile(r"play-?offs?|play-?outs?|promoci[oó]n|barrage|test match", re.I)
+
+
+def league_shape(e, r=None):
     split = e["split"]
     if split == "-":
         structure = "table"
@@ -136,11 +145,14 @@ def league_shape(e):
         structure = "gap"
     exact = e["po_status"] == "ok"
     pieces = []
-    if e["po_status"].startswith("gap"):
-        pieces.append("unread")        # the encoder cannot read the play-off text: no play-off piece is compared
-    for word, places in (("ladder", e["po_up"]), ("playout", e["po_down"])):
+    # The encoder cannot read the play-off text, or reads it only in part with no places: no play-off piece is compared.
+    if e["po_status"].startswith("gap") or (not exact and e["po_up"] == "-" and e["po_down"] == "-"):
+        pieces.append("unread")
+    for word, places, text in (("ladder", e["po_up"], "up_text"), ("playout", e["po_down"], "down_text")):
         if places != "-":
             pieces.append(f"{word}:{count(places)}" if exact else word)
+        elif r is not None and not structure.startswith("split") and TEXT_PLAYOFF.search(r.get(text) or ""):
+            pieces.append(word)
     if e["po_other"] != "-":
         pieces += e["po_other"].split("+")
     if e["calendar"] == "transition":
@@ -155,7 +167,7 @@ def shape_of(r, encoded):
         return "not_played"
     e = encoded.get(r["id"])
     if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
-        return league_shape(e)
+        return league_shape(e, r)
     if r["tier"] in ("cup", "super_cup"):
         return "cup"
     return "comp"

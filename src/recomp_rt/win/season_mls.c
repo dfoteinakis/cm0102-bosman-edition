@@ -31,6 +31,7 @@
 #include "season_rules.h"
 #include "season_sizes.h"
 #include "season_template.h"
+#include "season_shape.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -562,6 +563,8 @@ static int make_season(uint32_t obj)
     for (int i = 0; i < n; i++) ne0 += plan.conf[i] == MLS_EAST;
     int bracket[2], targets[4];
     int count = 3 + season_mls_playoff_rounds(season_mls_playoff(season), ne0, n - ne0, bracket, targets);
+    /* 0.7.4 slice 1: the shape, a title play-off of the clubs of both brackets (season_shape.h). */
+    if (season_mls_playoff(season)) season_shape_title(obj, season_sizes_row_season(obj, "usa_mls"), bracket[0] + bracket[1]);
     if ((int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) < count) {
         uint32_t arr = game_malloc(4u * MLS_STAGES), old_arr = rd32(g_mem, obj + COMP_STAGES);
         if (!arr) return 0;
