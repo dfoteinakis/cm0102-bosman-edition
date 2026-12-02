@@ -476,11 +476,17 @@ static void source_clubs(const SuperSource *s, int edition, uint32_t *win, uint3
         return;
     }
     if (s->kind == SUPER_DEF) {
-        /* A new cup of this module: no stale winner of an edition two or more seasons back. */
+        /* A new cup of this module: no stale winner of an edition two or more seasons back. The history row's year
+         * (+8) is the game year when the cup ended (comp_util_add_history_record 0x4afce0), the year of its final:
+         * for edition E - 1 that is E - 1 plus the year offset of the final in its format (the Trofeo de Campeones
+         * of edition E - 1 ends in March of E). A source with no format here (a cup of another module) counts from
+         * E - 1. */
         uint32_t rec = season_comps_record_of(def_of_file(s->def));
+        const SeasonNewCup *sf = season_new_cup(s->def, edition - 1);
+        int lo = edition - 1 + (sf && sf->clubs >= 0 ? sf->round[0].year : 0);
         *win = history_place(rec, 0, 0, &year);
         *ru = history_place(rec, 0, 1, &year);
-        if (year < edition - 1) *win = *ru = 0;
+        if (year < lo) *win = *ru = 0;
         return;
     }
     uint32_t rec = key_record(s->key);
