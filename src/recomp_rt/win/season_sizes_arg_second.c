@@ -335,8 +335,10 @@ static int clubs_up(uint32_t self, uint8_t rec[MAX_UP][AVG_SIZE])
     int32_t key = (int32_t)rd32(g_mem, KEY_PRM);
     if (readable(objects) && key >= 0) prm = rd32(g_mem, objects + 4u * (uint32_t)key);
     if (!readable(prm) || !readable(rows) || (int16_t)rd16(g_mem, self + COMP_YEAR) > SEASON_ARG_PROMO_LAST) return 0;
+    /* The season's points in the records. The class did it when its zones ended (0x408655), and a second call sums its
+     * stages again in the new order (0x409e24 takes the record index as the stage). */
     uint32_t a0[1] = {0};
-    call_this(rd32(g_mem, rd32(g_mem, self) + 0x34), self, 1, a0);      /* the season's points in the records */
+    if (playing_one_table(self)) call_this(rd32(g_mem, rd32(g_mem, self) + 0x34), self, 1, a0);
     if (rt_unwinding) return 0;
     int n = (int16_t)rd16(g_mem, self + COMP_CLUBS), got = 0;
     for (int r = 0; r < n && got < MAX_UP; r++) {
@@ -418,17 +420,30 @@ int season_arg_second_averages_mode(uint32_t obj)
 /* ArgSecond::create_promotion_cup_stage 0x408630 sends the class's two worst averages down (0x408666..0x4086f5); one
  * table does it here, when its season ends. A club that goes up, or that plays the promoción, does not go down. Level
  * averages: the worse place of the table goes first (real life played a match, 2004/05: not built). */
+static int averages_down(uint32_t obj, int mode, int *want_out);
 void season_arg_second_averages_down(uint32_t obj)
 {
-    int mode = is_second(obj) ? season_arg_second_averages_mode(obj) : 0;
+    int mode = is_second(obj) ? season_arg_second_averages_mode(obj) : 0, want = 0;
     if (!mode) return;
+    int nd = averages_down(obj, mode, &want);
+    if (rt_unwinding || (nd == want && want > 0)) return;
+    /* Not the row's relegation: the form note goes, so the format-row check fails on the season. */
+    season_shape_form(obj, season_sizes_row_season(obj, FILE_SECOND), NULL);
+    fprintf(stderr, "recomp: league sizes: arg_second %d: %d of %d clubs go down by the averages\n",
+            (int16_t)rd16(g_mem, obj + COMP_YEAR), nd, want);
+}
+
+static int averages_down(uint32_t obj, int mode, int *want_out)
+{
     uint32_t a0[1] = {0}, t[SEASON_ARG_MAX_CLUBS], promo[2] = {0, 0}, clubs = rd32(g_mem, CLUBS);
     call_this(rd32(g_mem, rd32(g_mem, obj) + 0x34), obj, 1, a0);
-    int n = rt_unwinding ? 0 : season_po_order(obj, t, SEASON_ARG_MAX_CLUBS), red, want, k = 0;
-    if (rt_unwinding || !readable(clubs)) return;
+    int n = rt_unwinding ? 0 : season_po_order(obj, t, SEASON_ARG_MAX_CLUBS), red, k = 0;
+    int want = season_arg_second_row_down(season_sizes_row_season(obj, FILE_SECOND));
+    *want_out = want;
+    if (rt_unwinding || !readable(clubs)) return 0;
     int halves = season_arg_halves_spec(obj, &red), up = halves ? 0 : (int8_t)g_mem[obj + COMP_UP] + 2;
     if (halves) season_arg_halves_promo(obj, promo);
-    if (rt_unwinding) return;
+    if (rt_unwinding) return 0;
     uint32_t rows = rd32(g_mem, obj + COMP_TABLE), recs = rd32(g_mem, obj + AVERAGES);
     int have = (int16_t)rd16(g_mem, obj + AVERAGE_COUNT);
     int32_t id[SEASON_ARG_MAX_CLUBS];
@@ -454,7 +469,6 @@ void season_arg_second_averages_down(uint32_t obj)
         /* 0 and 5 go up (0x40683c, 0x406840) */
         skip[j] = status == 0 || status == 5 || p < up || club == promo[0] || club == promo[1];
     }
-    want = season_arg_second_row_down(season_sizes_row_season(obj, FILE_SECOND));
     int nd = season_arg_second_avg_pick(mode, direct, skip, k, want < 0 ? 0 : want > 8 ? 8 : want, out);
     for (int i = 0; i < nd; i++) {
         uint32_t club = clubs + (uint32_t)id[out[i]] * CLUB_SIZE;
@@ -462,8 +476,9 @@ void season_arg_second_averages_down(uint32_t obj)
                 (int16_t)rd16(g_mem, obj + COMP_YEAR), win_str(club + 4), (double)av[out[i]],
                 direct[out[i]] ? "direct" : "indirect", pos[out[i]] + 1, n);
         season_arg_second_go_down(obj, club);
-        if (rt_unwinding) return;
+        if (rt_unwinding) return 0;
     }
+    return nd;
 }
 
 /* ArgSecond::set_predicted_positions 0x409fe0 (thiscall, no argument): a block of 25 pointers (push 0x64 at 0x40a022),
