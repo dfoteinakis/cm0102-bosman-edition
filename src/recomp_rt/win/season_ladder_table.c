@@ -42,7 +42,9 @@ const SeasonLadder season_ladder_rows[] = {
      * place (the rows' text; the 2016 final was at Cerezo Osaka, 4th, against Fagiano Okayama, 6th). */
     {"jap_j2", 2015, 2016, "3rd to 6th: single-match semi-finals", 4, 3, 1, LADDER_AT_HIGHER, HIGH, HIGH, HIGH, 0, 0,
      0, NULL, -1, 0},
-    /* P53. J2 2023 (row aus-jap-kor-238, season 2022/23): the final at Japan National Stadium ("2023 J2 League"). */
+    /* J2 2023 (row aus-jap-kor-238, season 2022/23): the final at Japan National Stadium ("2023 J2 League"). Not played
+     * yet (item X19): J1 sends 1 down and takes 3 up that year (it grows to 20), and season_ladder_rules acts only when
+     * the division above relegates the direct places and one more, so the game plays the play-off of four. */
     {"jap_j2", 2022, 2022, "a final at a neutral ground", 4, 3, 1, LADDER_NEUTRAL, HIGH, HIGH, HIGH, 0, 0, 0, NULL, -1,
      0},
     /* P53. J2 2024, 2025 and 2026/27 (rows aus-jap-kor-239, -240, -242): the final at the higher place (2024 Okayama,

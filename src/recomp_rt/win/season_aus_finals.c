@@ -118,6 +118,9 @@ void season_aus_finals_rules(uint32_t obj)
              * needs its 2. */
             uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
             if (!readable(arr) || count < CLASS_STAGES) {
+                /* League::load makes the array with malloc 0x944e46 (0x688e53), the class frees +0xc with free
+                 * 0x9452ca (AusNsl::~AusNsl 0x4110e0): the same pair here. */
+                if (readable(arr)) season_sizes_game_free(arr);
                 arr = season_sizes_game_malloc(4u * CLASS_STAGES);
                 if (!arr) return;
                 wr32(g_mem, obj + COMP_STAGES, arr);
