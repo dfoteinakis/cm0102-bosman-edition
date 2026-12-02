@@ -241,17 +241,19 @@ RT_WRAP(007e9530, cups_rus_cup)
 void o_0063ec50(void);
 RT_WRAP(0063ec50, cups_ita_cup)
 {
-    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
     o_0063ec50();
     if (!rt_unwinding) table_made_stage(self, stage, count, 7u);
+    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);  /* 0.7.4 slice 5 */
 }
 
 void o_005f36e0(void);
 RT_WRAP(005f36e0, cups_hol_cup)
 {
-    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
     o_005f36e0();
     if (!rt_unwinding) table_made_stage(self, stage, count, 0x13u);
+    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);  /* 0.7.4 slice 5 */
 }
 
 /* ---- The Russian Cup's new edition after a late final (O151, gate (a) pre-run on 53fba30a, 2008 start) ----

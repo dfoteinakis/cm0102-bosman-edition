@@ -48,7 +48,7 @@ Every season: single matches with extra time and penalties, except the two-leg f
 
 ## Belgian Cup (`bel_fa_cup`, C04)
 
-The real cup holds 286 to 356 clubs, 140 to 224 of them from the provincial divisions (item C04). The game holds no provincial division: `BelFaCup::collect_entrants` 0x41d8d0 fills 112 places from the Belgian divisions and a pool of lower clubs (at most 150, 0x41d9be). So the engine keeps the 112 clubs and plays the real rounds: the round count, the round in which the top flight enters and the type of each round. The real entrant count needs the provincial divisions, which are out of scope (L1, items O15 to O30: no new divisions). Lead decision of slice 5, as L5 for a tie against a division that the game does not hold.
+The real cup holds 286 to 356 clubs, 140 to 224 of them from the provincial divisions (item C04). The game holds no provincial division: `BelFaCup::collect_entrants` 0x41d8d0 fills 112 places from the Belgian divisions and a pool of lower clubs (at most 150, 0x41d9be). So the engine keeps the 112 clubs and plays the real rounds: the round count, the round in which the top flight enters and the type of each round. The real entrant count needs the provincial divisions, which are out of scope (L1, items O15 to O30: no new divisions). So item C04 has the status "accepted: outside the game" (L5), with the provincial divisions named, and so has C02 for the Dutch amateur clubs. The check still compares their rounds: a row whose rounds match counts as ok, and only a difference is listed as accepted.
 
 | Row | Rules rows | Text | Rounds | Entry |
 |---|---|---|---|---|

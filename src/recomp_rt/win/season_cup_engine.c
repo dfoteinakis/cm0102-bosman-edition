@@ -528,6 +528,39 @@ RT_WRAP(005f4220, engine_hol_group_stage)
     o_005f4220();
 }
 
+/* Comp::build_match_date_list 0x48d500 (the Schedule tab, scout duty) asks create_schedule (vtable +0x3c) for each
+ * stage from -1 to +0x2c - 1 (0x48d5b0..0x48d9cb) and reads a table of match days (*out not 0) or of rounds (*out 0,
+ * 0x48d5d3), skipping a count of 0 (0x48d5e3). In the engine's knockout season +0x2c is 1, so it asks -1 (the own
+ * group's match days) and 0, for which the class gives a group table (stage below 7, 0x63ec5a). Here stage -1 gives no
+ * match day, and stage 0 a copy of the knockout's rounds (the stage's +0xa3, +0x3c rounds). set_up_rules (0x63f38b,
+ * 0x5f3eb6) asks -1 with the count at +0xa9 before the season's groups or knockout are made, so it keeps its table. */
+void season_cup_engine_schedule(uint32_t self, uint32_t stage, uint32_t count_ptr, uint32_t first_ptr,
+                                uint32_t out_ptr)
+{
+    if (!ko_layout(self) || !readable(count_ptr) || count_ptr == self + 0xa9u) return;
+    /* HolCup between its season start and its draw: start_new_season deleted the knockout of slot 0 and set +0x30 to
+     * -1 (0x5f3f75..0x5f3f95), and a load in that gap leaves slot 0 unset (0x688e53). No stage to read then. */
+    if ((int32_t)rd32(g_mem, self + COMP_STAGE_NOW) < 0) return;
+    uint32_t stages = rd32(g_mem, self + COMP_STAGES), ko = readable(stages) ? rd32(g_mem, stages) : 0;
+    if (stage == 0xffu) {
+        wr16(g_mem, count_ptr, 0);
+        return;
+    }
+    if (stage != 0 || !readable(ko)) return;
+    int n = (int16_t)rd16(g_mem, ko + CUP_ROUND_COUNT);
+    uint32_t from = rd32(g_mem, ko + 0xa3u), was = cpu.eax;
+    if (n < 1 || n > SEASON_CUP_ENGINE_MAX || !readable(from)) return;
+    uint32_t t = game_malloc((uint32_t)n * ROUND_SIZE);
+    if (!t || rt_unwinding) return;
+    memcpy(g_mem + t, g_mem + from, (size_t)n * ROUND_SIZE);
+    game_free(was);
+    if (rt_unwinding) return;
+    cpu.eax = t;
+    wr16(g_mem, count_ptr, (uint16_t)n);
+    if (readable(first_ptr)) wr16(g_mem, first_ptr, 0);
+    if (readable(out_ptr)) wr32(g_mem, out_ptr, 0);
+}
+
 /* The class's functions with a stage argument tell a group (below the knockout slot) from the knockout: the fate news
  * (ItaCup 0x63f130, HolCup 0x5f3c50; stage at [esp+0xc], 0x63f134), the staff records (0x63ff00, 0x5f4d40; 0x63ff05)
  * and the club progress (0x640480, 0x5f5390; [esp+0xc] after one push, 0x64048e). In the engine's knockout season the
@@ -598,7 +631,17 @@ static void after_constructor(uint32_t self)
     wr32(g_mem, big + 4u * (uint32_t)k->ko_slot, ko);
     wr32(g_mem, self + COMP_STAGES, big);
     game_free(old);
-    if (!rt_unwinding) cpu.eax = eax;
+    if (rt_unwinding) return;
+    /* The load makes no own table for a League of no club (+0x3e 0 at 0x6889e2: +0xb1 = 0 at 0x688e06), and
+     * League::update_for_date 0x6847c0 then only updates the stages (its +0xb1 read at 0x684837): the season would
+     * never end after a load (run save3 of tests/seasons/cup_engine_run.py, the 2026/27 editions never started). The
+     * empty own table again, as build_ko makes it. */
+    if (!readable(rd32(g_mem, self + LEAGUE_TABLE))) {
+        uint32_t table = game_malloc(LEAGUE_TABLE_SIZE);
+        if (rt_unwinding) return;
+        if (table) wr32(g_mem, self + LEAGUE_TABLE, table);
+    }
+    cpu.eax = eax;
 }
 
 void o_0063e900(void);

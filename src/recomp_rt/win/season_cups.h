@@ -108,6 +108,11 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
 int season_cup_engine_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow *row);
 /* Before Cup::map_fixture_tree 0x518790 (season_uefa_qual.c): an engine table's clubs, the weakest first. */
 void season_cup_engine_order(uint32_t cup);
+/* After create_schedule of ItaCup or HolCup (season_kind_cups.c; the table in cpu.eax): in the engine's knockout
+ * season a read of the dates (Comp::build_match_date_list 0x48d500) gets the knockout's rounds for stage 0 and no
+ * group match day for stage -1. */
+void season_cup_engine_schedule(uint32_t self, uint32_t stage, uint32_t count_ptr, uint32_t first_ptr,
+                                uint32_t out_ptr);
 /* League::create_fixtures 0x6835c0 of the Coppa Italia or the KNVB Cup in a knockout season makes no fixture
  * (season_uefa_league.c): 1 for such an object. */
 int season_cup_engine_no_fixtures(uint32_t league);
