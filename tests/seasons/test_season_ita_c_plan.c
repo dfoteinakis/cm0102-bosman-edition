@@ -106,15 +106,21 @@ int main(void)
         check(pair[3][0] * 10 + pair[3][1], 34, "2014 seed 4 v seed 5");
     }
 
-    /* The cup's final (real dates): over before the groups end, in every season. */
+    /* The cup's semi-finals and final (real dates): the draw after the semi-finals, the final after the draw, all over by 8
+     * May, when the groups end. */
     for (int y = 2015; y < 2028; y++) {
-        int d = 0, m = 0, gap = 0, ok = ita_c_cup_final(y, &d, &m, &gap);
-        check(ok, y >= 2016, "cup final dates");
+        ItaCCupDates d = {0};
+        int ok = ita_c_cup_dates(y, &d);
+        check(ok, y >= 2016, "cup dates");
         if (!ok) continue;
-        int last = (m - 3) * 31 + d + gap;                     /* days from 1 March, at most one too many */
-        check(last <= 31 + 31 + 8, 1, "cup final over by 8 May");
-        if (y == 2018) check(d * 10000 + m * 100 + gap, 240414, "2018/19: 24 April and 8 May");
-        if (y == 2025) check(d * 10000 + m * 100 + gap, 180314, "2025/26: 18 March and 1 April");
+        static const int before[6] = {0, 0, 31, 59, 90, 120};
+        int semi = before[d.semi_month] + d.semi_day, draw = before[d.draw_month] + d.draw_day, fin = before[d.month] + d.day;
+        check(draw - semi - d.semi_gap, 3, "the draw 3 days after the semi-finals");
+        check(fin - draw >= 2, 1, "the final after its draw");
+        check(fin + d.gap <= before[5] + 8, 1, "cup final over by 8 May");
+        if (y == 2018) check(d.day * 10000 + d.month * 100 + d.gap, 240414, "2018/19: 24 April and 8 May");
+        if (y == 2025) check(d.day * 10000 + d.month * 100 + d.gap, 180314, "2025/26: 18 March and 1 April");
+        if (y == 2025) check(d.semi_day * 10000 + d.semi_month * 100 + d.semi_gap, 140114, "2025/26: 14 and 28 January");
     }
 
     /* P15: 2017/18, 28 clubs, cup winner 7th of group B. */

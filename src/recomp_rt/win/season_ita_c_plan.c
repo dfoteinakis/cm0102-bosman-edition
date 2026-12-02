@@ -13,13 +13,20 @@ int ita_c_form(int year, const char *text)
     return ITA_C_NONE;
 }
 
-int ita_c_cup_final(int year, int *day, int *month, int *gap)
+int ita_c_cup_dates(int year, ItaCCupDates *d)
 {
-    static const int dates[][3] = {{29, 3, 28}, {11, 4, 14}, {24, 4, 14}, {8, 4, 14}, {8, 4, 14},
-                                   {9, 3, 28},  {2, 3, 40},  {19, 3, 14}, {25, 3, 14}, {18, 3, 14}};
+    /* The semi-finals' first leg (day, month) and gap, the final's first leg and gap, from 2016/17. */
+    static const int dates[][6] = {
+        {22, 2, 14, 29, 3, 28}, {21, 2, 13, 11, 4, 14}, {27, 3, 14, 24, 4, 14}, {29, 1, 14, 8, 4, 14},
+        {29, 1, 14, 8, 4, 14},  {19, 1, 42, 9, 3, 28},  {18, 1, 28, 2, 3, 40},  {24, 1, 35, 19, 3, 14},
+        {22, 1, 21, 25, 3, 14}, {14, 1, 14, 18, 3, 14}};
+    static const int len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
     if (year < 2016) return 0;
-    const int *d = dates[year > 2025 ? 9 : year - 2016];
-    *day = d[0], *month = d[1], *gap = d[2];
+    const int *x = dates[year > 2025 ? 9 : year - 2016];
+    d->semi_day = x[0], d->semi_month = x[1], d->semi_gap = x[2];
+    d->day = x[3], d->month = x[4], d->gap = x[5];
+    d->draw_day = x[0] + x[2] + 3, d->draw_month = x[1];
+    while (d->draw_day > len[d->draw_month - 1]) d->draw_day -= len[d->draw_month - 1], d->draw_month++;
     return 1;
 }
 

@@ -100,13 +100,17 @@ typedef struct { int group, place; } ItaCCupClub;
 /* The form of the rules row of season `year` (its start year) and playoffs text, and the plan's fixed parts. */
 int ita_c_form(int year, const char *playoffs_text);
 
-/* The Coppa Italia Serie C final of the season from `year`: the day and month (1 to 12) of the first leg and the days to
- * the second. The original's dates (about 9 and 16 May) come after the last round of the groups, so the winner was not
+/* The Coppa Italia Serie C semi-finals and final of the season from `year`, in the spring of year + 1: the day and month
+ * (1 to 12) of the first legs, the days to the second legs, and the day of the final's draw (3 days after the semi-finals).
+ * The original's dates (semi-finals 11 and 25 April, final about 9 and 16 May) end after the groups, so the winner was not
  * known when the play-off was drawn. Real dates, it.wikipedia "Coppa Italia Lega Pro 2016-2017", "Coppa Italia Serie C
- * 2017-2018", "2018-2019", "2021-2022" to "2025-2026" ("La finale si disputa in gara doppia"). 2019/20 (the final of one
- * match on 27 June 2020, after the stop) takes the week of 2017/18, and 2026/27 on the dates of 2025/26 (inference). 0
- * before 2016. */
-int ita_c_cup_final(int year, int *day, int *month, int *gap);
+ * 2017-2018" to "2025-2026" (one date for both semi-finals; 2017/18 had 21 February and 6 March). The final of 2019/20 (one
+ * match on 27 June 2020, after the stop) takes 8 and 22 April, and 2026/27 on the dates of 2025/26 (inference). 0 before
+ * 2016. */
+typedef struct {
+    int semi_day, semi_month, semi_gap, draw_day, draw_month, day, month, gap;
+} ItaCCupDates;
+int ita_c_cup_dates(int year, ItaCCupDates *d);
 
 /* The plan of the season: GROUP8 takes groups 1 (the host group's table as g[0]), the others 3. Returns 0 when the play-off
  * is not held: no form, or a group too small for its places. */

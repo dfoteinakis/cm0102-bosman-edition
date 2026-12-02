@@ -303,31 +303,37 @@ static int cup_pending(int year)
     return 1;
 }
 
-/* ItaCCup::create_schedule 0x63cf90, thiscall (stage, &rounds, &name, flag) ret 0x10: stage 15 is the knockout (5 rounds,
- * the final the fifth: draw 0x63d40c, first leg 0x63d424, the days to the second +0x22 0x63d487). In the Serie C era the
- * final takes its real dates (ita_c_cup_final), the draw 14 days before. */
+/* ItaCCup::create_schedule 0x63cf90, thiscall (stage, &rounds, &name, flag) ret 0x10: stage 15 is the knockout (5 rounds:
+ * the semi-finals the fourth, matches 0x63d380, days to the second leg +0x22 0x63d3de, the final the fifth, draw 0x63d40c,
+ * first leg 0x63d424, days 0x63d487). In the Serie C era both take their real dates (ita_c_cup_dates). The semi-finals keep
+ * their draw of 30 November (0x63d36a). */
+static void cup_match_date(uint32_t table, uint32_t round, int day, int month, int gap, uint32_t year)
+{
+    uint32_t m[9] = {table, round, (uint32_t)day, (uint32_t)(month - 1), 1, 0xffffffffu, 2, year, 0};
+    call_cdecl(F_MATCH_DATE, 9, m);
+    if (!rt_unwinding) g_mem[table + round * ROUND_SIZE + 0x22u] = (uint8_t)gap;
+}
+
 void o_0063cf90(void);
 RT_WRAP(0063cf90, ita_c_cup_schedule)
 {
     uint32_t self = cpu.ecx, count_at = rd32(g_mem, cpu.esp + 8);
-    int stage = (int8_t)g_mem[cpu.esp + 4], day, month, gap;
+    int stage = (int8_t)g_mem[cpu.esp + 4];
     o_0063cf90();
     if (rt_unwinding || stage < 15 || !on() || !readable(cpu.eax) || !readable(count_at) ||
         (int16_t)rd16(g_mem, count_at) != 5)
         return;
     uint32_t table = cpu.eax, year = (uint32_t)(int16_t)rd16(g_mem, self + COMP_YEAR);
-    if (!ita_c_cup_final((int)year, &day, &month, &gap)) return;
-    static const int len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
-    int dday = day - 14, dmonth = month;
-    if (dday < 1) dmonth--, dday += len[dmonth - 1];
+    ItaCCupDates d;
+    if (!ita_c_cup_dates((int)year, &d)) return;
     Cpu saved = cpu;
-    uint32_t d[7] = {table, 4, (uint32_t)dday, (uint32_t)(dmonth - 1), 1, 0xffffffffu, year};
-    call_cdecl(F_DRAW_DATE, 7, d);
+    cup_match_date(table, 3, d.semi_day, d.semi_month, d.semi_gap, year);
     if (rt_unwinding) return;
-    uint32_t m[9] = {table, 4, (uint32_t)day, (uint32_t)(month - 1), 1, 0xffffffffu, 2, year, 0};
-    call_cdecl(F_MATCH_DATE, 9, m);
+    uint32_t a[7] = {table, 4, (uint32_t)d.draw_day, (uint32_t)(d.draw_month - 1), 1, 0xffffffffu, year};
+    call_cdecl(F_DRAW_DATE, 7, a);
     if (rt_unwinding) return;
-    g_mem[table + 4u * ROUND_SIZE + 0x22u] = (uint8_t)gap;
+    cup_match_date(table, 4, d.day, d.month, d.gap, year);
+    if (rt_unwinding) return;
     cpu = saved;
 }
 
