@@ -423,6 +423,7 @@ static uint32_t best_free(const NationCups *k, const Picks *p, const Real *real,
         int away = 0;
         if (s->kind == 'F' && s->level) {
             int l = nation_level(&levels, c);
+            if (l == 1) continue;           /* the first division has its own places in every form with an F */
             away = l >= s->level ? 2 * (l - s->level) : 2 * (s->level - l) + 1;
         }
         if (best && (away > far || (away == far && season_cup_engine_strength(c, best) <= 0))) continue;
@@ -440,8 +441,9 @@ static uint32_t fill_club(const NationCups *k, const Picks *p, const Real *real,
 
 /* Takes the real clubs of a source: in the order of the page, for N the strongest first (the CBF ranking, whose places
  * these are, is not in the game). */
-static int take_real(Picks *p, const Real *real, const CupFormSrc *s, int step, int got)
+static int take_real(const NationCups *k, Picks *p, const Real *real, const CupFormSrc *s, int step, int got)
 {
+    Levels levels = levels_of(k);
     int names[CUP_FORM_CLUBS];
     uint32_t list[CUP_FORM_CLUBS];
     int n = season_cup_form_named(real->file, real->edition, s->label, names, CUP_FORM_CLUBS), m = 0;
@@ -450,7 +452,7 @@ static int take_real(Picks *p, const Real *real, const CupFormSrc *s, int step, 
         const char *group = season_cup_form_clubs[names[i]].group;
         int in = !s->state_count;
         for (int x = 0; x < s->state_count && !in; x++) in = !strcmp(group, s->states[x]);
-        if (!c || !in || picked(p, c)) continue;
+        if (!c || !in || picked(p, c) || (s->kind == 'F' && nation_level(&levels, c) == 1)) continue;
         int at = m++;
         while (s->kind == 'N' && at > 0 && season_cup_engine_strength(list[at - 1], c) < 0) list[at] = list[at - 1], at--;
         list[at] = c;
@@ -525,9 +527,9 @@ static int pick(const char *file, int year, const CupForm *f, uint32_t rec, Pick
                         if (!s->from || (c + 1 >= s->from && c + 1 <= s->to)) take(p, d[c], i);
                     break;
                 case 'S':
-                    if (!earned) got = take_real(p, real, s, i, got);
+                    if (!earned) got = take_real(k, p, real, s, i, got);
                     for (int place = 0; place < 2 && got < s->count; place++) got += take(p, state_place(s, place), i);
-                    if (earned) got = take_real(p, real, s, i, got);
+                    if (earned) got = take_real(k, p, real, s, i, got);
                     for (uint32_t c; got < s->count && !rt_unwinding && (c = fill_club(k, p, real, s)) != 0;)
                         got += take(p, c, i);
                     break;
@@ -536,7 +538,7 @@ static int pick(const char *file, int year, const CupForm *f, uint32_t rec, Pick
                     break;
                 default:
                     if (pass == 2) {
-                        p->got[i][x] = (int16_t)take_real(p, real, s, i, 0);
+                        p->got[i][x] = (int16_t)take_real(k, p, real, s, i, 0);
                         break;
                     }
                     got = p->got[i][x];
@@ -977,8 +979,8 @@ static void pairs(const CupFormStep *s, Entrant *e, int n)
 /* The results of a club in the knockout rounds before a step (the Copa do Nordeste of 2003: its final went to the club
  * with the better record of the rounds before, rsssf.org): points a match, goal difference, goals. A stage keeps its ties
  * at +0xad, one array of 0x35 bytes a round (Cup::process_fixture 0x51a150: 0x51a3b4..0x51a3c8): the places of the clubs
- * in the list at +0 and +2, the goals of the first match at +0x14 and +0x15 (0x51a44c) and of the second, whose home club
- * is the one at +2, at +0x1e and +0x1f (0x51a440; the aggregate of 0x51f69e..0x51f6c8 adds them so). */
+ * in the list at +0 and +2, the goals of the first match at +0x14 and +0x15 (the result block +0x43 of the fixture,
+ * 0x51a449..0x51a453) and of the second, whose home club is the one at +2, at +0x1e and +0x1f (0x51a43d..0x51a440). */
 static double knockout_score(uint32_t cup, const CupForm *f, int step, const CupFormPlan *skip, uint32_t club)
 {
     int played = 0, points = 0, gf = 0, ga = 0;
@@ -1384,9 +1386,22 @@ static int waits_for_cup(uint32_t cup, const CupFormStep *s)
     return 0;
 }
 
-/* The sources with an "n" (<T1.1-8n) of the steps from `step` on, at the draw of `step`: the clubs of the division in
- * these steps' places of the list go, and those of the day take them. The other clubs keep their places (the stages hold
- * their own lists, and nothing but this module reads the cup's). Only the first division has such a source. */
+/* 1 when the first table row of the division has played: a table of a season that runs or has ended. */
+static int table_played(const NationCups *k, const CupFormSrc *s)
+{
+    uint32_t objects = rd32(g_mem, 0xadadfcu), rec = season_comps_record(k->division[s->step - 1][0]);
+    uint32_t league = rec && rd(objects) ? rd32(g_mem, objects + 4u * rd32(g_mem, rec)) : 0;
+    uint32_t row = rd(league) ? table_row(league, 0) : 0;
+    return !rt_unwinding && row && (int8_t)g_mem[row + 0x11] > 0;
+}
+
+/* The sources with an "n" (<T1.1-8n), at the draw of `step`, as long as no step with one is drawn: the clubs of the
+ * division in these steps' places of the list go, and those of the day take them. The other clubs keep their places (the
+ * stages hold their own lists, and nothing but this module reads the cup's). Only the first division has such a source.
+ * The places of the A-League are those of its table (T): the league's class writes no last place (club +0x5f) at its
+ * season change (AusNsl::start_new_season 0x411de0..0x411f6c; KorLeague's does, 0x66bd71), so D would give the places of
+ * the database for ever. The table is the one of the last draw before the league's own change (20 July, entry 9): an
+ * unplayed table changes nothing. */
 static void refresh(uint32_t cup, const CupForm *f, int step)
 {
     const char *file = season_change_file(cup);
@@ -1395,6 +1410,12 @@ static void refresh(uint32_t cup, const CupForm *f, int step)
     int count = (int16_t)rd16(g_mem, cup + CUP_TEAMS), any = 0;
     for (int i = step; i < f->steps; i++)
         for (int x = 0; x < f->step[i].srcs; x++) any |= f->step[i].src[x].now;
+    for (int i = 0; i < f->steps; i++)
+        for (int x = 0; x < f->step[i].srcs; x++) {
+            const CupFormSrc *s = &f->step[i].src[x];
+            if (s->now && (i < step || (k && s->kind == 'T' && !table_played(k, s)))) any = 0;
+            if (rt_unwinding) return;
+        }
     if (!any || !k || !rd(list) || count < 1 || count > CUP_FORM_CLUBS) return;
     static Picks p;
     Levels levels = levels_of(k);
@@ -1413,7 +1434,7 @@ static void refresh(uint32_t cup, const CupForm *f, int step)
             for (int x = 0; x < f->step[i].srcs && !rt_unwinding; x++) {
                 const CupFormSrc *s = &f->step[i].src[x];
                 uint32_t d[96];
-                if (!s->now || !s->from != pass) continue;
+                if (!s->now || (s->from ? 0 : 1) != pass) continue;
                 int n = division_by(k, s, d, 96);
                 for (int c = 0; c < n; c++)
                     if (!s->from || (c + 1 >= s->from && c + 1 <= s->to)) take(&p, d[c], i);
