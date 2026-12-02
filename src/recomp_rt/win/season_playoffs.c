@@ -553,9 +553,33 @@ static void tie_ladder_draw_round(uint32_t cup, uint32_t league, uint32_t arr, i
     if (swap) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
 }
 
+static int tie_upper_first(uint32_t league);
+static int in_table(uint32_t obj, uint32_t club);
+
+/* The one tie of a pair with real venues (TIE_VENUES, build_tie): the club that hosts the first leg is side 0. */
+static void tie_venue_draw_round(uint32_t cup)
+{
+    uint32_t arr = rd32(g_mem, cup + 0xad), rec = rd32(g_mem, cup + COMP_RECORD), objects = rd32(g_mem, 0x00adadfcu);
+    if (!readable(arr) || !readable(rec) || !readable(objects)) return;
+    int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, 0x00adadf8u);
+    uint32_t league = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    int upper_first = readable(league) ? tie_upper_first(league) : -1;
+    uint32_t t0 = rd32(g_mem, arr), list = rd32(g_mem, cup + 0xa7);
+    if (upper_first < 0 || !readable(t0) || !readable(list) || g_mem[t0 + 0x34]) return;
+    SixSide a, b;
+    six_side_get(t0, 0, &a), six_side_get(t0, 1, &b);
+    if (a.slot < 0 || a.slot > 1 || b.slot < 0 || b.slot > 1) return;
+    int a_lower = in_table(league, rd32(g_mem, list + 6u * (uint32_t)a.slot));
+    if (a_lower == upper_first) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
+}
+
 void season_playoffs_draw_round(uint32_t cup, int round)
 {
     if (season_ladder_draw_round(cup, round)) return;     /* 0.7.4 slice 2: a ladder or play-out stage */
+    if (playoffs_on() && round == 0 && readable(cup) && (int16_t)rd16(g_mem, cup + 0x3c) == 1) {
+        tie_venue_draw_round(cup);                        /* 0.7.4 slice 8: the tie of Germany and France */
+        return;
+    }
     if (!playoffs_on() || round < 0 || round > 2 || !readable(cup) || (int16_t)rd16(g_mem, cup + 0x3c) != 3) return;
     uint32_t rounds = rd32(g_mem, cup + 0xa3), arr = rd32(g_mem, cup + 0xad), rec = rd32(g_mem, cup + COMP_RECORD);
     uint32_t objects = rd32(g_mem, 0x00adadfcu);
@@ -1251,9 +1275,14 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * GerFirst (vtable 0x96b0e4), GerSecond (0x96b304), GerRegional (0x96b250), FraFirst (0x96aa24), FraSecond (0x96ac2c)
  * and FraThird (0x96ad80) are plain leagues: advance_stage (+0x28) 0x5a8f60 and result (+0x44) 0x686940, read from
  * their vtables. A division can be the lower division of one pair and the upper division of the next (the 2.
- * Bundesliga, Ligue 2): tie_rules sets both places. */
+ * Bundesliga, Ligue 2): tie_rules sets both places.
+ * The venues (TIE_VENUES): the Bundesliga's club hosts the first leg of its tie (2019/20: Werder Bremen v 1. FC
+ * Heidenheim, 2 July 2020; 2022/23: VfB Stuttgart v Hamburger SV, 1 June 2023); in the other three the lower division's
+ * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). */
 #define TIE_LINKED 1                    /* the upper division's +0x20 must name the lower one */
 #define TIE_LADDER 2                    /* the lower division can play a ladder of three before the tie */
+#define TIE_VENUES 4                    /* the real venues: the lower division's club hosts the first leg */
+#define TIE_UPPER_FIRST 8               /* with TIE_VENUES: the upper division's club hosts the first leg */
 #define LADDER_SPAN 14                  /* days from the table to the second leg of the tie */
 
 typedef struct {
@@ -1265,10 +1294,10 @@ static const TiePair TIE_PAIRS[] = {
     {"por_second", "por_prm", 0},
     {"gre_second", "gre_prm", 0},
     {"cro_a2a", "cro_a1", 0},
-    {"ger_second", "ger_first", 0},
-    {"ger_regional", "ger_second", TIE_LINKED},
-    {"fra_second", "fra_first", TIE_LADDER},
-    {"fra_third", "fra_second", 0},
+    {"ger_second", "ger_first", TIE_VENUES | TIE_UPPER_FIRST},
+    {"ger_regional", "ger_second", TIE_LINKED | TIE_VENUES},
+    {"fra_second", "fra_first", TIE_LADDER | TIE_VENUES},
+    {"fra_third", "fra_second", TIE_VENUES},
 };
 
 static const TiePair *tie_pair_of(const char *lower)
@@ -1298,6 +1327,15 @@ static int tie_ladder_file(const char *f)
 {
     const TiePair *p = tie_pair_of(f);
     return p && (p->flags & TIE_LADDER);
+}
+
+/* The host of the first leg of the one tie of a marked lower division with real venues: 1 the upper division's club,
+ * 0 the lower division's club, -1 not such a tie. */
+static int tie_upper_first(uint32_t league)
+{
+    const TiePair *p = tie_pair_of(season_change_file(league));
+    if (!p || !(p->flags & TIE_VENUES) || !cross_marked(league) || (int8_t)g_mem[league + UP_PLAYOFF] != 1) return -1;
+    return (p->flags & TIE_UPPER_FIRST) != 0;
 }
 
 /* 1 when a second group of the tier plays this season. The second gre_second object is that group or waits for it. */
@@ -1443,7 +1481,7 @@ static int tie_rules(uint32_t obj, const char *file)
     }
     int form = tie_form(obj, season, &upper);
     if (!form) {
-        if (!cross_marked(obj)) return 0;
+        if (!cross_marked(obj)) return upper_want;
         drop_stage(obj);
         wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
         g_mem[obj + UP_PLAYOFF] = 0;
@@ -1771,7 +1809,6 @@ static void build_tie(uint32_t obj)
         build_tie_ladder(obj, up);
         return;
     }
-    if (shape && time && !upper_done(up)) return;   /* the next day again, as build_cross */
     int urow = shape ? upper_row(up) : -1;
     uint32_t u = urow >= 0 ? row_club(up, urow) : 0, l = shape ? tie_club(obj) : 0;
     if (rt_unwinding) return;
@@ -1800,6 +1837,13 @@ static void build_tie(uint32_t obj)
     wr16(g_mem, table + 0x1a, 1);
     wr16(g_mem, table + 0x1c, TIE_CLUBS);
     wr16(g_mem, table + 0x1e, 0);
+    /* A pair with real venues (TIE_VENUES): fixed pairs and no home swap, so the sides that tie_venue_draw_round sets
+     * keep their grounds (as build_six). The others keep the drawn first leg. */
+    const TiePair *p = tie_pair_of(file);
+    if (p && (p->flags & TIE_VENUES)) {
+        wr16(g_mem, table + 0x0d, rd16(g_mem, table + 0x0d) | 0x200u);
+        g_mem[table + 0x0b] &= (uint8_t)~0x09u;
+    }
     game_free(eng);
     set_dates(table, 0, 1, 3, 2, 0, (uint32_t)year);
     uint32_t list = rt_unwinding ? 0 : game_malloc(4 * TIE_CLUBS);

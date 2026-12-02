@@ -331,7 +331,9 @@ RT_WRAP(005dd9f0, ger_regional_rules)
 
 /* GerRegional's South group (create_south_stage 0x5ddc50, thiscall (slot), ret 4): no group in the 3. Liga. The
  * stage slot is cleared, +0x30 stays -1 and +0x2c is 0, so the save, the load and the destructor (0x5dce80) see no
- * stage and the season ends as a league's with no stages. */
+ * stage and the season ends as a league's with no stages. In a season of the tie with the 2. Bundesliga (0.7.4 slice
+ * 8) the set_up_rules that follows sets +0x2c to 1 again (liga3_places), and the tie's Cup_Stage takes the slot when
+ * the table is complete (+0x30 0). */
 void o_005ddc50(void);
 RT_WRAP(005ddc50, ger_regional_south)
 {
@@ -352,7 +354,8 @@ RT_WRAP(005ddc50, ger_regional_south)
 }
 
 /* After League::load 0x687b10 of a GerRegional object (vtable 0x96b250, set at 0x5dcc17 before the load call at
- * 0x5dcc25) that holds the 3. Liga: the save keeps +0x2c 0, so the load makes no stage array (0x688e49) and +0xc
+ * 0x5dcc25) that holds the 3. Liga: a save of a season with no tie keeps +0x2c 0 (a season of the tie keeps 1, and
+ * the load makes its array and its Cup_Stage, type 1), so the load makes no stage array (0x688e49) and +0xc
  * stays 0, where a new game has the constructor's one slot (0x5dcc44) cleared above. GerFirst's season start
  * reads that slot with no test (0x5dbf7f..0x5dbf82, called at 0x5db4c1). A cleared slot again (load sweep). */
 void season_divisions_loaded(uint32_t obj)
