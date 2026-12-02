@@ -31,6 +31,7 @@
 #include "win.h"
 #include "season.h"
 #include "season_bra_states.h"
+#include "season_bra_champ.h"
 #include "season_change.h"
 #include "season_comps.h"
 #include "season_rules.h"
@@ -320,6 +321,13 @@ static int state_clubs(const State *st, uint32_t self, uint32_t *out, int max)
     return n < max ? n : max;
 }
 
+int season_bra_states_clubs(uint32_t obj, uint32_t *out, int max)
+{
+    const State *st = state_of(obj);
+    if (!st || (st - STATES < 3 && keeps_region((int)(st - STATES)))) return 0;
+    return state_clubs(st, obj, out, max);
+}
+
 /* ---- The count (Q601) ---- */
 
 /* The club count of the object's row: the start season at a new game and with changing rules off (Q232), else the
@@ -483,7 +491,7 @@ RT_WRAP(00435d80, bra_north_create_table)
 RT_WRAP(00436d90, bra_northeast_create_table)
 {
     uint32_t obj = cpu.ecx;
-    if (!pick(obj, &NORTHEAST)) o_00436d90(), log_region(obj);
+    if (!season_bra_champ_create(obj) && !pick(obj, &NORTHEAST)) o_00436d90(), log_region(obj);
 }
 RT_WRAP(00430ef0, bra_central_create_table)
 {

@@ -1,0 +1,178 @@
+#!/usr/bin/env python3
+"""The table of the Brazilian state championship forms (0.7.4 slice 21c): docs/research/bra-states to
+src/recomp_rt/win/season_bra_form_table.c (the interface: season_bra_form.h).
+
+Usage: make_bra_formats.py [--check]
+--check: exit 1 when the table file is not the one that the rows give. A row that the checker refuses stops the run. A row
+that the engine does not play (not_played below) is left out, so the game plays the form of 0.7.3: the script lists them.
+"""
+import os
+import sys
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import check_bra_states as rows  # noqa: E402
+
+OUT = os.path.join(HERE, "..", "..", "src", "recomp_rt", "win", "season_bra_form_table.c")
+PAIR = {"listed": "BRA_PAIR_LISTED", "best": "BRA_PAIR_BEST"}
+HOME = {h: f"BRA_HOME_{h.upper()}" for h in rows.HOME}
+LEVEL = {v: "BRA_LV_" + v.upper().replace("-", "_") for v in rows.LEVEL}
+
+
+def ref(text, index):
+    m = rows.REF.match(text)
+    stage = {"*": "BRA_ALL", "@": "BRA_FIELD"}.get(m.group(1), None) or str(index[m.group(1)])
+    if m.group(2):
+        what = ("BRA_WIN" if m.group(2) == "w" else "BRA_LOSE", int(m.group(3)) - 1, 0)
+    elif m.group(4):
+        what = ("BRA_GROUP", ord(m.group(4)) - 97, int(m.group(5)))
+    elif m.group(6):
+        what = ("BRA_PLACE", int(m.group(6)), 0)
+    elif m.group(7):
+        what = ("BRA_RANKED", int(m.group(7)), int(m.group(8)))
+    elif m.group(9):
+        what = ("BRA_NEXT", 0, 0)
+    else:
+        what = ("BRA_LAST", int(m.group(11) or 1), 0)
+    return f"{{{stage}, {what[0]}, {what[1]}, {what[2]}}}"
+
+
+def mask(text, index):
+    return 0 if text in ("-", "*", "") else sum(1 << index[x] for x in text.split("+"))
+
+
+def not_played(row, stages):
+    """Why the engine does not play a row that the checker accepts, or None."""
+    ties_before = False
+    for s in stages:
+        refs = rows.expand(s["from"]) if s["from"] != "all" else []
+        if s["carry"] != "-" or s["bonus"] != "-":
+            return f"{s['stage']}: carry and bonus points"
+        overall = any(x.startswith("*") for x in refs) or s["kind"] == "ties" and (
+            s["rank"] in ("*", "-") and (s["pair"] == "best" or s["home"] == "better" or "better" in s["level"]))
+        if overall and ties_before:
+            return f"{s['stage']}: '*' counts knockout matches"
+        if s["kind"] == "ties":
+            ties_before = True
+            if s["level"] in ("et-better", "away-better"):
+                return f"{s['stage']}: level {s['level']}"
+            if s["legs"] == "2" and s["level"] == "better" and s["home"] != "better":
+                return f"{s['stage']}: the better ranked club through with the second leg away"
+    for x in rows.expand(row["champion"]) + (rows.expand(row["down"]) if row["down"] != "-" else []):
+        if x.startswith("*") and ties_before:
+            return f"{x} counts knockout matches"
+    if row["down"] != "-" and len(rows.expand(row["down"])) > 8:
+        return "more than 8 clubs down"
+    return None
+
+
+def stage_text(s, index):
+    f = [f'.name = "{s["stage"]}"', f".kind = BRA_{s['kind'].upper()}"]
+    if s["from"] == "all":
+        f.append(".all = 1")
+    else:
+        r = rows.expand(s["from"])
+        f += [f".from_count = {len(r)}", ".from = {" + ", ".join(ref(x, index) for x in r) + "}"]
+    if s["when"] != "-":
+        op = "!=" if "!=" in s["when"] else "=="
+        a, b = s["when"].split(op)
+        f += [f".when = {1 if op == '!=' else 2}", f".when_a = {ref(a, index)}", f".when_b = {ref(b, index)}"]
+    if s["kind"] == "table":
+        g = rows.group_sizes(s["groups"])
+        f += [f".groups = {len(g)}", ".size = {" + ", ".join(map(str, g)) + "}", f".in = {s['in']}", f".out = {s['out']}"]
+    else:
+        f += [f".legs = {s['legs']}", f".pair = {PAIR[s['pair']]}", f".home = {HOME[s['home']]}",
+              f".level = {LEVEL[s['level']]}", f".rank = {mask(s['rank'], index)}"]
+    return "{" + ", ".join(f) + "}"
+
+
+WORD2 = {"better": 0x804, "pens": 5, "et-pens": 7, "away-pens": 1, "usual": 3}     # season_bra_champ.c make_ties
+WORD1 = {"better": 0xa00, "pens": 0x201, "et-pens": 0x203, "usual": 0x203}
+
+
+def shape(stages):
+    """The text of the piece form: of the edition (season_bra_champ.c note_shape): a table's clubs and matches, a round's
+    ties, legs and level word. A stage with a condition is there or not: the keys of both, joined by "/"."""
+    out = [""]
+    for s in stages:
+        n = s["n"]
+        if s["kind"] == "ties":
+            w = (WORD2 if s["legs"] == "2" else WORD1)[s["level"]]
+            piece = f"t{n // 2}x{s['legs']}w{w:x}"
+        else:
+            g = rows.group_sizes(s["groups"])
+            m = sum(x * (x - 1) // 2 for x in g) * int(s["in"])
+            m += sum(g[i] * g[j] for i in range(len(g)) for j in range(i)) * int(s["out"])
+            piece = f"g{n}m{m}"
+        more = [f"{x}-{piece}" if x else piece for x in out]
+        out = more + out if s["when"] != "-" else more
+    return "/".join(out)
+
+
+def played_rows():
+    """(uf, row, stages) of each row that the game plays; and the rows left out."""
+    good, left = [], []
+    for uf in rows.STATES:
+        got, faults = rows.check_state(uf)
+        if faults:
+            sys.exit("\n".join(faults))
+        all_stages = rows.read(os.path.join(rows.FOLDER, f"{uf}-stages.tsv"), rows.STAGE_COLUMNS)
+        for r in got:
+            if r["status"] == "open":
+                continue
+            st = [dict(s) for s in all_stages if s["year"] == r["year"]]
+            for s in st:
+                s["n"] = int(r["clubs"]) if s["from"] == "all" else len(rows.expand(s["from"]))
+            why = not_played(r, st)
+            (left.append((uf, r, why)) if why else good.append((uf, r, st)))
+    return good, left
+
+
+def text():
+    good, left = played_rows()
+    out = ["/* Made by tools/seasons/make_bra_formats.py from docs/research/bra-states: do not edit by hand. */",
+           '#include "season_bra_form.h"', "", "#include <string.h>", "", "const BraForm season_bra_forms[] = {"]
+    for uf, r, st in good:
+        index = {s["stage"]: i for i, s in enumerate(st)}
+        champ = rows.expand(r["champion"])
+        down = rows.expand(r["down"]) if r["down"] != "-" else []
+        f = [f'.uf = "{uf}"', f".season = {int(r['year']) - 1}", f".clubs = {r['clubs']}", f".stages = {len(st)}",
+             f".champions = {len(champ)}", ".champion = {" + ", ".join(ref(x, index) for x in champ) + "}"]
+        if down:
+            f += [f".downs = {len(down)}", ".down = {" + ", ".join(ref(x, index) for x in down) + "}"]
+        if r["status"] == "level":
+            f.append(".usual = 1")
+        out += ["    {" + ", ".join(f) + ",", "     .stage = {"]
+        out += [f"         {stage_text(s, index)}," for s in st]
+        out.append("     }},")
+    if not good:
+        out.append('    {.uf = "", .season = 0},')
+    out += ["};", f"const int season_bra_form_count = {len(good)};", "",
+            "const BraForm *season_bra_form_find(const char *uf, int season)", "{",
+            "    for (int i = 0; i < season_bra_form_count; i++)",
+            "        if (season_bra_forms[i].season == season && !strcmp(season_bra_forms[i].uf, uf)) return &season_bra_forms[i];",
+            "    return NULL;", "}", ""]
+    return "\n".join(out), left, len(good)
+
+
+def keys():
+    """{row id: key} of the rows that the game plays."""
+    return {r["row"]: "table form:" + shape(st) for uf, r, st in played_rows()[0]}
+
+
+def main():
+    new, left, n = text()
+    if "--check" in sys.argv:
+        with open(OUT, encoding="utf-8") as f:
+            if f.read() != new:
+                sys.exit("season_bra_form_table.c is not made from the rows: run make_bra_formats.py")
+        return
+    with open(OUT, "w", encoding="utf-8") as f:
+        f.write(new)
+    for uf, r, why in left:
+        print(f"{uf} {r['year']}: not played by the engine: {why}")
+    print(f"{n} forms, {len(left)} rows that the engine does not play")
+
+
+if __name__ == "__main__":
+    main()

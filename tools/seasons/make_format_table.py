@@ -48,6 +48,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 sys.path.insert(0, HERE)
 import make_rules  # noqa: E402
+import make_bra_formats  # noqa: E402
 import encode_leagues  # noqa: E402
 import make_cups_table  # noqa: E402
 
@@ -106,6 +107,9 @@ def read_items(path=ITEMS):
         it["files"] = [f.strip() for f in it["comp_files"].split(";") if f.strip()]
         out.append(it)
     return out
+
+
+BRA_KEYS = make_bra_formats.keys()      # {row id: key} of the state championship forms
 
 
 def covers(item, row):
@@ -212,6 +216,8 @@ def shape_of(r, encoded):
         return "not_held"
     if NOT_PLAYED in (r.get("notes") or ""):
         return "not_played"
+    if r["id"] in BRA_KEYS:             # a state championship by its real form (0.7.4 slice 21c)
+        return BRA_KEYS[r["id"]]
     e = encoded.get(r["id"])
     if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
         return league_shape(e, r)
@@ -262,6 +268,8 @@ def format_rows(rows=None, items=None):
         statuses = [x["status"] for x in mine]
         status = ("open" if "open" in statuses else
                   "; ".join(s for s in statuses if s.startswith("accepted")) or "done" if statuses else "check")
+        if r["id"] in BRA_KEYS:         # S17 is done row by row: a row that the form table holds is compared
+            status = "done"
         slices = sorted({s for x in mine for s in x["slice"].split(",")}, key=int)
         out.append({"row": r["id"], "season": r["season"], "nation": r["nation"], "comp_file": r["comp_file"],
                     "kind": kind_of(r, encoded), "shape": shape_of(r, encoded),
@@ -304,7 +312,7 @@ def same(table, game):
         gp = {w: n for w, n in gp.items() if w not in PLAYOFF_WORDS}
     if set(tp) != set(gp):
         return False
-    return all(tp[w] is None or tp[w] == gp[w] or 
+    return all(tp[w] is None or tp[w] == gp[w] or (w == "form" and gp[w] in tp[w].split("/")) or
                (w == "form" and gp[w] is not None and set(gp[w].split("|")) == set(tp[w].split("|"))) for w in tp)
 
 
