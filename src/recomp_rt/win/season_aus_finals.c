@@ -6,17 +6,21 @@
  *   two legs, the minor semi-final of the elimination winners (one match), the preliminary final of the major's loser
  *   and the minor's winner, the grand final at the major's winner (Perth 1st hosted, Olympic 3rd won).
  * - NSL 2002/03: a home-and-away series of the top six, then the grand final of its top two: the class's own form.
- * - NSL 2003/04: as 2001/02, the minor semi-final of two legs too (the row's text); the 3rd and 4th had the first leg.
+ * - The legs of the NSL: 2001/02 the 5th and 6th had the first leg of the elimination finals, the 1st of the major
+ *   semi-final. 2003/04 (the same form): the 3rd, the 4th and the 2nd had the first leg. 2003/04 has golden goals and
+ *   away goals (tools/seasons/tie_rules.tsv; Adelaide went through on them).
  * - A-League 2005/06 to 2008/09: the Page system of four: two-leg semi-finals 1st v 2nd and 3rd v 4th, the
  *   preliminary final at the major semi-final's loser, the grand final at its winner (2005/06: Central Coast won at
- *   Adelaide, Sydney won the grand final at home).
+ *   Adelaide, Sydney won the grand final at home). The better place has the second leg, but not in the major
+ *   semi-final of 2005/06 and the minor of 2007/08.
  * - 2009/10 to 2011/12: top six, the double chance (as the NSL, with one-match elimination finals).
  * - 2012/13 to 2020/21: top six; one-match elimination finals 3rd v 6th and 4th v 5th, the semi-finals of the 1st v
- *   the worse placed winner and the 2nd v the other, one match each, the grand final at the better placed finalist.
+ *   the worse placed winner and the 2nd v the other, one match each, the grand final at the better placed finalist. (2019/20: all finals were at one Sydney ground,
+ *   COVID; played at the clubs' grounds, L22.)
  * - From 2021/22: the same with two-leg semi-finals (2021/22: Western United, 3rd, won the grand final at City, 1st).
- * The plans are fin_plan_aus of season_finals_plan.c. Where a page gives no host of a two-leg tie, the better place has
- * the second leg (inference). Level ties: extra time and penalties in the deciding match, the cup round default for
- * away goals (season_po_knockout_make).
+ *   The 2022/23 grand final was at a neutral ground.
+ * The plans are fin_plan_aus of season_finals_plan.c. Level ties: extra time and penalties in the deciding match; away
+ * goals by season from tools/seasons/tie_rules.tsv (the page of 2005/06 names them, none names them from 2021/22).
  *
  * The original. AusNsl (vtable 0x967768) has two stages after the table (the constructor's +0x2c 2):
  * AusNsl::advance_stage 0x411f70 moves +0x30 on and builds the finals series, a League_Stage of rows 0 to 5
@@ -81,7 +85,7 @@ static int plan_of(int season, FinPlan *p)
         const SeasonRule *r = season_rules_row_of("aus_nsl", s);
         if (!r || !r->playoffs_text) return 0;
         if (!strncmp(r->playoffs_text, "unknown", 7)) continue;
-        return fin_plan_aus(r->playoffs_text, p);
+        return fin_plan_aus(r->playoffs_text, season, p);
     }
     return 0;
 }
@@ -129,6 +133,7 @@ void season_aus_finals_rules(uint32_t obj)
             wr32(g_mem, obj + COMP_STAGE_COUNT, CLASS_STAGES);
         }
         if (season >= 0) season_shape_title(obj, season, 6);
+        if (season >= 0) season_shape_form(obj, season, "series6+final");
         return;
     }
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
@@ -145,6 +150,7 @@ void season_aus_finals_rules(uint32_t obj)
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)p.n);
     wr32(g_mem, obj + COMP_STAGE_LAST, 0xffffffffu);
     season_shape_title(obj, season, p.clubs);
+    season_finals_form(obj, season, &p);
     fprintf(stderr, "recomp: aus finals: row %d (edition %d): a finals series of %d clubs in %d ties\n", season,
             (int16_t)rd16(g_mem, obj + COMP_YEAR), p.clubs, p.n);
 }
@@ -156,6 +162,7 @@ static void no_finals(uint32_t obj, const char *why)
 {
     uint32_t top[TABLE_MAX];
     season_shape_title(obj, season_sizes_row_season(obj, "aus_nsl"), 0);
+    season_finals_form(obj, season_sizes_row_season(obj, "aus_nsl"), NULL);
     int n = season_po_order(obj, top, TABLE_MAX);
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1));
     if (rt_unwinding || !n) return;

@@ -91,6 +91,34 @@ static void test_long(void)
     CHECK(got == 0 && why[0], "rus_first long season of 60 more rounds: %d dates, want none and a reason", got);
 }
 
+/* The real dates of 2011-12 (RSSSF rus2012): Premier League 12 March 2011 to 13 May 2012, rounds 31 and 32 in November
+ * 2011, none from December to February; the FNL 4 April 2011 to 12 May 2012, its second stage from 12 March. */
+static void test_real(void)
+{
+    int days[64];
+    SeasonTemplateDate out[SEASON_TEMPLATE_MAX];
+    int n = days_of(PRM_2010, 30, 2011, days);
+    int got = season_move_real_days("rus_prm", 2011, days, n, 30, 14, out);
+    CHECK(got == 44, "rus_prm real dates: %d, want 44", got);
+    CHECK(out[0].day == season_move_day(2011, 2011, 3, 12), "rus_prm starts on 12 March 2011");
+    CHECK(out[29].day == season_move_day(2011, 2011, 11, 5), "rus_prm round 30 on 5 November 2011");
+    CHECK(out[30].day == season_move_day(2011, 2011, 11, 19) && out[31].day == season_move_day(2011, 2011, 11, 26),
+          "rus_prm rounds 31 and 32 in November 2011");
+    CHECK(out[32].day == season_move_day(2011, 2012, 3, 3) && out[43].day == season_move_day(2011, 2012, 5, 13),
+          "rus_prm rounds 33 to 44 from 3 March to 13 May 2012");
+    for (int k = 1; k < got; k++) CHECK(out[k].day > out[k - 1].day, "rus_prm real date %d not after the one before", k);
+    for (int k = 0; k < got; k++) CHECK(out[k].from >= 0 && out[k].from < n, "rus_prm real date %d record", k);
+    n = days_of(FIRST_2010, 36, 2011, days);
+    got = season_move_real_days("rus_first", 2011, days, n, 38, 14, out);
+    CHECK(got == 52, "rus_first real dates: %d, want 52", got);
+    CHECK(out[0].day == season_move_day(2011, 2011, 4, 4) && out[37].day == season_move_day(2011, 2011, 11, 7) &&
+          out[38].day == season_move_day(2011, 2012, 3, 12) && out[51].day == season_move_day(2011, 2012, 5, 12),
+          "rus_first real dates");
+    for (int k = 1; k < got; k++) CHECK(out[k].day > out[k - 1].day, "rus_first real date %d not after the one before", k);
+    CHECK(!season_move_real_days("rus_prm", 2010, days, n, 30, 14, out), "no real dates of another edition");
+    CHECK(!season_move_real_days("rus_prm", 2011, days, n, 34, 14, out), "no real dates of another size");
+}
+
 /* The new calendar: the class's dates before 1 July move 52 weeks on; those after 31 May of the next year go. */
 static void test_after(void)
 {
@@ -153,6 +181,7 @@ int main(void)
     test_state();
     test_table();
     test_long();
+    test_real();
     test_after();
     test_entry();
     if (failures) {

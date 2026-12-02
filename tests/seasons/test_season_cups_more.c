@@ -363,6 +363,27 @@ static void super_cups(void)
     f = season_new_cup("new_ger_super", 2010);
     CHECK(f && !(f->extra & (NEW_CUP_DOUBLE_CUP_RU | NEW_CUP_DOUBLE_NOT_PLAYED)) && f->round[0].flags == CUP_PENALTIES,
           "DFL-Supercup 2010: league runner-up on a double, penalties after 90 minutes");
+    /* Slice 7b: the home sides, the golden goal of 2002 and the real dates. */
+    f = season_new_cup("new_ger_super", 2010);
+    CHECK(f && (f->extra & NEW_CUP_NEUTRAL), "DFL-Supercup 2010: at Augsburg");
+    f = season_new_cup("new_ger_super", 2023);
+    CHECK(f && (f->extra & NEW_CUP_HOME_FIRST), "DFL-Supercup 2023: at the champion");
+    f = season_new_cup("new_ger_super", 2025);
+    CHECK(f && (f->extra & NEW_CUP_HOME_SECOND), "DFL-Supercup 2025: at the cup winner");
+    for (int e = 2007; e <= 2015; e++) {
+        f = season_new_cup("new_swe_super", e);
+        CHECK(f && (f->extra & NEW_CUP_HOME_FIRST), "Svenska Supercupen %d: at the champion", e);
+    }
+    f = season_new_cup("new_cro_super", 2002);
+    CHECK(f && f->round[0].flags == 0x83, "Croatian Super Cup 2002: golden goal");
+    f = season_new_cup("new_cro_super", 2003);
+    CHECK(f && f->round[0].flags == 0x03, "Croatian Super Cup 2003: no golden goal");
+    f = season_new_cup("new_cro_super", 2014);
+    CHECK(f && (f->extra & NEW_CUP_HOME_SECOND), "Croatian Super Cup 2014: at the cup winner");
+    f = season_new_cup("new_bra_super", 2021);
+    CHECK(f && f->round[0].day == 11 && f->round[0].month == 3, "Supercopa do Brasil: 11 April 2021");
+    f = season_new_cup("new_ita_c2_super", 2012);
+    CHECK(f && f->round[0].day == 19 && f->round[0].month == 4 && f->round[0].gap == 6, "19 and 25 May 2013");
     f = season_new_cup("new_cro_super", 2023);
     CHECK(f && (f->extra & NEW_CUP_DOUBLE_NOT_PLAYED), "Croatian Super Cup 2023: not played on a double");
     const SeasonCupGroups *g = season_cup_groups("new_ita_c2_super", 2008);

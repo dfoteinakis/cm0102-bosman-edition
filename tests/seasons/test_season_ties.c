@@ -45,6 +45,11 @@ int main(void)
     CHECK(season_tie_away("bel_fa_cup", 2020) == SEASON_TIE_AWAY_YES, "Belgian Cup 2020");
     CHECK(season_tie_away("bel_fa_cup", 2021) == SEASON_TIE_AWAY_NO, "Belgian Cup 2021");
     CHECK(season_tie_away("bel_fa_cup", 2040) == SEASON_TIE_AWAY_NO, "Belgian Cup 2040 (the last row stays)");
+    /* The Segunda's promotion play-off (0.7.4 item P18): away goals 2010/11 to 2020/21, none from 2021/22. */
+    CHECK(season_tie_away("spa_second", 2009) == SEASON_TIE_KEEP, "Segunda 2009");
+    CHECK(season_tie_away("spa_second", 2010) == SEASON_TIE_AWAY_YES, "Segunda 2010");
+    CHECK(season_tie_away("spa_second", 2020) == SEASON_TIE_AWAY_YES, "Segunda 2020");
+    CHECK(season_tie_away("spa_second", 2021) == SEASON_TIE_AWAY_NO, "Segunda 2021");
     /* The Libertadores object holds edition Y as year Y - 1 (its constructor takes the game year, 0x831a96). */
     CHECK(season_tie_away("conmebol_liber", 2003) == SEASON_TIE_AWAY_NO, "Libertadores 2003");
     CHECK(season_tie_away("conmebol_liber", 2004) == SEASON_TIE_AWAY_YES, "Libertadores 2004 (the 2005 edition)");
@@ -54,6 +59,30 @@ int main(void)
     CHECK(season_tie_away("new_sudamericana", 2004) == SEASON_TIE_AWAY_NO, "Sudamericana 2004");
     CHECK(season_tie_away("new_sudamericana", 2005) == SEASON_TIE_AWAY_YES, "Sudamericana 2005");
     CHECK(season_tie_away("new_sudamericana", 2022) == SEASON_TIE_AWAY_NO, "Sudamericana 2022");
+    /* Audit A, M8: the finals of two legs. */
+    CHECK(season_tie_final("conmebol_liber", 2003) == SEASON_TIE_FINAL_AS_ROUNDS, "Libertadores final 2004 edition");
+    CHECK(season_tie_final("conmebol_liber", 2004) == SEASON_TIE_FINAL_NO_AWAY, "Libertadores final 2005 edition");
+    CHECK(season_tie_final("conmebol_liber", 2007) == SEASON_TIE_FINAL_NO_AWAY_ET, "Libertadores final 2008 edition");
+    CHECK(season_tie_final("conmebol_liber", 2017) == SEASON_TIE_FINAL_NO_AWAY_ET, "Libertadores final 2018 edition");
+    CHECK(season_tie_final("new_sudamericana", 2005) == SEASON_TIE_FINAL_AS_ROUNDS, "Sudamericana final 2005");
+    CHECK(season_tie_final("new_sudamericana", 2006) == SEASON_TIE_FINAL_NO_AWAY_ET, "Sudamericana final 2006");
+    CHECK(season_tie_final("new_sudamericana", 2007) == SEASON_TIE_FINAL_AS_ROUNDS, "Sudamericana final 2007 (away goals)");
+    CHECK(season_tie_final("new_sudamericana", 2009) == SEASON_TIE_FINAL_NO_AWAY_ET, "Sudamericana final 2009");
+    CHECK(season_tie_final("bra_cup", 2014) == SEASON_TIE_FINAL_AS_ROUNDS, "Copa do Brasil final 2014");
+    CHECK(season_tie_final("bra_cup", 2016) == SEASON_TIE_FINAL_NO_AWAY, "Copa do Brasil final 2016");
+    CHECK(season_tie_final("bra_cup", 2018) == SEASON_TIE_FINAL_AS_ROUNDS, "Copa do Brasil final 2018");
+    CHECK(season_tie_final("ita_cup", 2006) == SEASON_TIE_FINAL_AS_ROUNDS, "Coppa Italia final: no exception");
+    for (int rule = 0; rule <= 2; rule++) {
+        int away = SEASON_TIE_AWAY_YES;
+        uint16_t a = 0x4, b = 0x1, c = 0;           /* the Libertadores final, 0004 0001 */
+        season_tie_final_rule(rule, &away, &b);
+        season_tie_round(SEASON_TIE_KEEP, away, 2, 0, &a, &b, &c);
+        CHECK(a == (rule ? 0x4 : 0x0) && b == (rule == 0 ? 0x1 : rule == 1 ? 0x5 : 0x7), "final rule %d: %04x %04x", rule, a, b);
+    }
+    CHECK(season_tie_final("new_sudamericana", 2008) == SEASON_TIE_FINAL_NO_AWAY_ET, "Sudamericana final 2008");
+    /* World Cup qualifying, not the club cups of the same confederations. */
+    CHECK(season_tie_away("wc_concacaf_cup", 2004) == SEASON_TIE_AWAY_YES, "CONCACAF qualifying, 2006 cycle");
+    CHECK(season_tie_away("wc_concacaf_cup", 2024) == SEASON_TIE_AWAY_NO, "CONCACAF qualifying, 2026 cycle");
     /* Issue 224: the Belgian Cup bench and substitutes. */
     int used = -1, bench = -1, uf = -1, bf = -1;
     int m = season_tie_counts("bel_fa_cup", 2026, &used, &bench, &uf, &bf);

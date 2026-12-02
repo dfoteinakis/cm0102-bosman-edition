@@ -19,4 +19,8 @@ int season_jap_title_result(uint32_t obj, uint32_t club, int code, int stage, ui
  * recorded here, 2 when there was no championship stage (the caller takes the League's honours), 0 otherwise. */
 int season_jap_title_honours(uint32_t obj);
 
+/* Notes the forms of a season of the championship stage (season_shape_form, fin_plan_j1_forms) at its set-up: the end
+ * line of the rules report comes before the stage is drawn. */
+void season_jap_title_form(uint32_t obj, int season);
+
 #endif

@@ -291,10 +291,18 @@ if(NOT WIN32)
     set_tests_properties(season_playoff_winners PROPERTIES FIXTURES_REQUIRED rules_table)
     # The play-off ladder's plan and rows (0.7.4 slice 2).
     add_executable(season_ladder_test tests/seasons/test_season_ladder.c src/recomp_rt/win/season_ladder_plan.c
-        src/recomp_rt/win/season_ladder_table.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+        src/recomp_rt/win/season_ladder_table.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c
+        src/recomp_rt/win/season_tie_rules.c src/recomp_rt/win/season_tie_table.c)
     target_include_directories(season_ladder_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_ladder COMMAND season_ladder_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_ladder PROPERTIES FIXTURES_REQUIRED rules_table)
+    # The subgroups shape's rows and match plans (0.7.4 slice 11, S14).
+    add_executable(season_subgroups_test tests/seasons/test_season_subgroups.c src/recomp_rt/win/season_subgroups_plan.c
+                   src/recomp_rt/win/season_spa_groups_table.c
+        src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+    target_include_directories(season_subgroups_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_subgroups COMMAND season_subgroups_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
+    set_tests_properties(season_subgroups PROPERTIES FIXTURES_REQUIRED rules_table)
     # The league structure of the rules table: meetings, halves, zones, periods, splits (0.7.2 league sizes, slice 1).
     add_executable(season_league_test tests/seasons/test_season_league.c src/recomp_rt/win/season_league.c
         src/recomp_rt/win/season_rules.c src/recomp_rt/win/season_league_table.c src/recomp_rt/host/posix.c)
@@ -332,6 +340,11 @@ if(NOT WIN32)
     add_executable(season_ned_playoff_test tests/seasons/test_season_ned_playoff.c src/recomp_rt/win/season_ned_playoff_plan.c)
     target_include_directories(season_ned_playoff_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_ned_playoff COMMAND season_ned_playoff_test)
+    # The European play-off shape and the Eredivisie's forms (0.7.4 slice 3, item P26).
+    add_executable(season_europe_po_test tests/seasons/test_season_europe_po.c src/recomp_rt/win/season_europe_po_plan.c
+        src/recomp_rt/win/season_ned_europe.c)
+    target_include_directories(season_europe_po_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_europe_po COMMAND season_europe_po_test)
     add_executable(season_bel_plan_test tests/seasons/test_season_bel_plan.c src/recomp_rt/win/season_bel_plan.c)
     target_include_directories(season_bel_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_bel_plan COMMAND season_bel_plan_test)
@@ -395,6 +408,10 @@ if(NOT WIN32)
     add_executable(season_finals_plan_test tests/seasons/test_season_finals_plan.c src/recomp_rt/win/season_finals_plan.c)
     target_include_directories(season_finals_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_finals_plan COMMAND season_finals_plan_test)
+    # The proportional split of the K League (0.7.4 slice 19b, X20).
+    add_executable(season_split_share_test tests/seasons/test_season_split_share.c src/recomp_rt/win/season_split_share.c)
+    target_include_directories(season_split_share_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_split_share COMMAND season_split_share_test)
     add_test(NAME season_por_third_run_self COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/por_third_run.py"
              --self-test)
     # The cups of eastern Europe and Asia follow the divisions (0.7.2 league sizes, slice 6).
