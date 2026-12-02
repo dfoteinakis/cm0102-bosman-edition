@@ -582,8 +582,10 @@ static void tie_venue_draw_round(uint32_t cup)
     if (a_lower == upper_first) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
 }
 
-/* Norway, rows 2011 to 2017: the final of the lower division at the better placed winner (en.wikipedia "2018 Norwegian
- * First Division"; Jerv at home to Kongsvinger in 2016, Mjøndalen to Ranheim in 2017). */
+static int nor_now(uint32_t obj, NorPlan *p);
+
+/* Norway, rows 2011 to 2017: the final of the lower division at the winner of the first tie, or in row 2017 at the
+ * better placed winner (season_nor_plan.h). */
 static void nor_final_draw_round(uint32_t cup, uint32_t league, uint32_t arr)
 {
     uint32_t t0 = rd32(g_mem, arr + 4u);
@@ -591,10 +593,11 @@ static void nor_final_draw_round(uint32_t cup, uint32_t league, uint32_t arr)
     SixSide a, b;
     six_side_get(t0, 0, &a), six_side_get(t0, 1, &b);
     int pa = six_place(cup, league, a.slot), pb = six_place(cup, league, b.slot);
-    if (pa && pb && pa > pb) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
+    NorPlan p;
+    if (!nor_now(league, &p)) return;
+    int swap = p.final_better ? pa && pb && pa > pb : a.tie == 1 && b.tie == 0;
+    if (swap) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
 }
-
-static int nor_now(uint32_t obj, NorPlan *p);
 
 /* Norway's ladder (build_nor_ladder): round 1 at the higher place, rounds 2 and 3 at the new club, the side that came
  * from no tie. The last tie's first leg is drawn (it was at either club from 2012 to 2025). */
@@ -2067,7 +2070,7 @@ static void build_nor_three(uint32_t obj, const int rows[], uint32_t u)
             win_str(club[2] + 4), win_str(club[3] + 4), (int16_t)rd16(g_mem, GAME_DATE));
 }
 
-/* Norway, rows 2018 on (X18-s15): the 5th at home to the 6th, the 4th at home to that winner, the 3rd at home to the
+/* Norway, rows 2018 on (X55): the 5th at home to the 6th, the 4th at home to that winner, the 3rd at home to the
  * next, one match each, then the winner against the 14th of the Eliteserien. Four rounds of one tie, as build_tie_ladder:
  * matches on days 3, 7, 11 and 15 (the second leg on day 19). */
 static void build_nor_ladder(uint32_t obj, const NorPlan *p, const int rows[], uint32_t u)

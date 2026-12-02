@@ -31,30 +31,35 @@ typedef struct {
 
 static unsigned m_club(void *c, int src) { return ((Model *)c)->src[src]; }
 static int m_out(void *c, unsigned club) { return ((Model *)c)->cup == club; }
-static int m_made(void *c, int slot, unsigned a, unsigned b)
+static int m_at(void *c, int slot, unsigned *a, unsigned *b)
 {
     Model *m = c;
-    return slot < m->made && m->pair[slot][0] == a && m->pair[slot][1] == b;
+    if (slot >= m->made) return 0;
+    *a = m->pair[slot][0], *b = m->pair[slot][1];
+    return 1;
 }
 static int m_result(void *c, int slot, unsigned *w, unsigned *l)
 {
     Model *m = c;
     if (slot >= m->played) return 0;
+    unsigned a = m->pair[slot][0], b = m->pair[slot][1];
     for (int i = 0; i < m->nwins; i++)
-        if (m->wins[i] == 100 * (unsigned)slot + m->pair[slot][0] || m->wins[i] == 100 * (unsigned)slot + m->pair[slot][1]) {
-            *w = m->wins[i] % 100;
-            *l = m->pair[slot][0] == *w ? m->pair[slot][1] : m->pair[slot][0];
+        if (m->wins[i] == 100 * a + b || m->wins[i] == 100 * b + a) {
+            *w = m->wins[i] / 100;
+            *l = m->wins[i] % 100;
             return 1;
         }
+    fprintf(stderr, "FAIL no result of %u v %u\n", a, b);
+    failed = 1;
     return 0;
 }
 
 static void play(const DenPlan *p, Model *m, DenState *st)
 {
-    DenSide s = {m, m_club, m_out, m_made, m_result};
+    DenSide s = {m, m_club, m_out, m_at, m_result};
     for (int guard = 0; guard < 30; guard++) {
         season_den_walk(p, &s, st);
-        if (st->next < p->n && st->a && st->b) {
+        if (st->next >= 0) {
             m->pair[m->made][0] = st->a, m->pair[m->made++][1] = st->b;
         } else if (m->played < m->made) {
             m->played++;
@@ -74,7 +79,15 @@ static Model model(void)
     return m;
 }
 
-static void win(Model *m, int slot, unsigned club) { m->wins[m->nwins++] = 100u * (unsigned)slot + club; }
+static void win(Model *m, unsigned winner, unsigned loser) { m->wins[m->nwins++] = 100u * winner + loser; }
+
+/* 1 when the tie of the two clubs is made, a at home first. */
+static int tie(const Model *m, unsigned a, unsigned b)
+{
+    for (int i = 0; i < m->made; i++)
+        if (m->pair[i][0] == a && m->pair[i][1] == b) return 1;
+    return 0;
+}
 
 static void season_2016(void)
 {
@@ -83,19 +96,27 @@ static void season_2016(void)
     is("2016 plan", season_den_plan(2016, 14, &p), 1);
     Model m = model();
     /* A: Randers, OB, Horsens, Esbjerg; B: Silkeborg, AaB, AGF, Viborg; X Midtjylland; Vendsyssel 2nd, Helsingør 3rd. */
-    win(&m, 0, 10), win(&m, 1, 11), win(&m, 2, 22), win(&m, 3, 23);  /* Randers, OB, AGF, Viborg */
-    win(&m, 4, 10), win(&m, 5, 22), win(&m, 6, 12);                  /* Randers, AGF, Horsens */
-    win(&m, 7, 30), win(&m, 8, 43), win(&m, 9, 12);                  /* Midtjylland, Helsingør, Horsens */
+    win(&m, 10, 21), win(&m, 11, 20), win(&m, 22, 13), win(&m, 23, 12);     /* Randers, OB, AGF, Viborg */
+    win(&m, 10, 11), win(&m, 22, 23), win(&m, 12, 13);                      /* Randers, AGF, Horsens */
+    win(&m, 30, 10), win(&m, 43, 23), win(&m, 12, 42);                      /* Midtjylland, Helsingør, Horsens */
+    m.src[DEN_X] = 0;                                                       /* the cup final comes late */
+    play(&p, &m, &st);
+    is("2016 without X yet", m.made, 9);
+    is("2016 X open", st.open, 1);
+    m.src[DEN_X] = 30;
     play(&p, &m, &st);
     is("2016 ties", m.made, 10);
-    is("2016 R1 home first Esbjerg", m.pair[2][0], 13);
-    is("2016 AGF v Viborg", m.pair[5][0] + m.pair[5][1], 45);
-    is("2016 Midtjylland at home", m.pair[7][0], 30);
-    is("2016 Helsingør at home first", m.pair[8][0], 43);
-    is("2016 v Viborg", m.pair[8][1], 23);
-    is("2016 Horsens at home first", m.pair[9][0], 12);
-    is("2016 v Vendsyssel", m.pair[9][1], 42);
-    DenSide s = {&m, m_club, m_out, m_made, m_result};
+    is("2016 open", st.open, 0);
+    is("2016 Esbjerg v AGF", tie(&m, 13, 22), 1);
+    is("2016 Midtjylland v Randers", tie(&m, 30, 10), 1);
+    is("2016 Helsingør v Viborg", tie(&m, 43, 23), 1);
+    is("2016 Horsens v Vendsyssel", tie(&m, 12, 42), 1);
+    DenSide s = {&m, m_club, m_out, m_at, m_result};
+    /* The European rank, the cup and the 1st Division's order can read otherwise later: the made ties stand. */
+    m.src[DEN_X] = 35, m.src[DEN_F2] = 45, m.src[DEN_F3] = 46, m.cup = 30;
+    season_den_walk(&p, &s, &st);
+    is("2016 a later X", st.open * 100 + st.slots, 10);
+    is("2016 the final's winner", st.win[p.final], 30);
     is("2016 down 1 Esbjerg", season_den_source(&s, &st, p.down[0]), 13);
     is("2016 down 2 Viborg", season_den_source(&s, &st, p.down[1]), 23);
     is("2016 down 3 Vendsyssel stays", season_den_source(&s, &st, p.down[2]), 42);
@@ -108,13 +129,13 @@ static void season_2018(void)
     is("2018 plan", season_den_plan(2018, 14, &p), 1);
     Model m = model();
     /* A: AGF, SønderjyskE, Horsens, Vejle; B: Randers, AaB, Vendsyssel, Hobro; Viborg 2nd, Lyngby 3rd. */
-    win(&m, 0, 10), win(&m, 1, 20), win(&m, 2, 12), win(&m, 3, 23), win(&m, 4, 20), win(&m, 5, 30);
-    win(&m, 6, 43), win(&m, 7, 23);
+    win(&m, 10, 21), win(&m, 20, 11), win(&m, 12, 22), win(&m, 23, 13), win(&m, 20, 10), win(&m, 30, 20);
+    win(&m, 43, 22), win(&m, 23, 42);
     play(&p, &m, &st);
-    DenSide s = {&m, m_club, m_out, m_made, m_result};
+    DenSide s = {&m, m_club, m_out, m_at, m_result};
     is("2018 ties", m.made, 8);
-    is("2018 Lyngby v Vendsyssel", m.pair[6][0] * 100 + m.pair[6][1], 4322);
-    is("2018 Hobro v Viborg", m.pair[7][0] * 100 + m.pair[7][1], 2342);
+    is("2018 Lyngby v Vendsyssel", tie(&m, 43, 22), 1);
+    is("2018 Hobro v Viborg", tie(&m, 23, 42), 1);
     is("2018 down Vejle", season_den_source(&s, &st, p.down[0]), 13);
     is("2018 down Vendsyssel", season_den_source(&s, &st, p.down[1]), 22);
 }
@@ -127,12 +148,12 @@ static void season_2019(void)
     Model m = model();
     /* A: OB, SønderjyskE (cup winner), Lyngby, Silkeborg; B: Horsens, Randers, Hobro, Esbjerg. Horsens goes on. */
     m.cup = 11;
-    win(&m, 0, 10), win(&m, 1, 12), win(&m, 2, 10), win(&m, 3, 30);
+    win(&m, 10, 21), win(&m, 12, 22), win(&m, 10, 20), win(&m, 30, 10);
     play(&p, &m, &st);
-    DenSide s = {&m, m_club, m_out, m_made, m_result};
+    DenSide s = {&m, m_club, m_out, m_at, m_result};
     is("2019 ties (one not played)", m.made, 4);
     is("2019 no match", st.slot[1], -2);
-    is("2019 OB v Horsens", m.pair[2][0] + m.pair[2][1], 30);
+    is("2019 OB v Horsens", tie(&m, 10, 20), 1);
     is("2019 Silkeborg down", season_den_source(&s, &st, p.down[0]), 13);
     is("2019 Esbjerg down", season_den_source(&s, &st, p.down[1]), 23);
     is("2019 Hobro down", season_den_source(&s, &st, p.down[2]), 22);
@@ -164,10 +185,21 @@ int main(void)
         Model m = model();
         DenState st;
         m.src[DEN_X] = DEN_NONE;
-        win(&m, 0, 10), win(&m, 1, 20), win(&m, 2, 12), win(&m, 3, 23), win(&m, 4, 20), win(&m, 5, 43), win(&m, 6, 23);
+        win(&m, 10, 21), win(&m, 20, 11), win(&m, 12, 22), win(&m, 23, 13), win(&m, 20, 10), win(&m, 43, 22), win(&m, 23, 42);
         play(&p, &m, &st);
         is("no X: the other ties", m.made, 7);
-        is("no X: all resolved", st.next, p.n);
+        is("no X: all resolved", st.open, 0);
+    }
+    {
+        season_den_plan(2020, 12, &p);
+        Model m = model();
+        DenState st;
+        win(&m, 31, 30);
+        play(&p, &m, &st);
+        m.src[DEN_X] = 33, m.src[DEN_P7] = 34, m.cup = 31;
+        DenSide s = {&m, m_club, m_out, m_at, m_result};
+        season_den_walk(&p, &s, &st);
+        is("2020 a later X", (long)st.win[0] * 10 + st.open, 310);
     }
     {
         season_den_plan(2020, 12, &p);
@@ -175,7 +207,7 @@ int main(void)
         DenState st;
         m.src[DEN_X] = DEN_NONE;
         play(&p, &m, &st);
-        is("2020 no X", m.made * 10 + st.next, 1);
+        is("2020 no X", m.made * 10 + st.open, 0);
     }
     NorPlan n;
     is("Norway 2007", season_nor_plan(2007, &n), 0);
@@ -193,6 +225,8 @@ int main(void)
     }
     season_nor_plan(2009, &n);
     text("Norway 2009", season_nor_text(&n, 0, buf, sizeof buf), "Uv5.1a,3v4.1a,W0vW1.2a");
+    season_nor_plan(2012, &n);
+    text("Norway 2012", season_nor_text(&n, 0, buf, sizeof buf), "3v6.1a,4v5.1a,W0vW1.1a,W2vU.2d");
     season_nor_plan(2019, &n);
     text("Norway 2019", season_nor_text(&n, 1, buf, sizeof buf), "5v6.1a,4vW0.1a,3vW1.1a,W2vU.1n");
     return failed;

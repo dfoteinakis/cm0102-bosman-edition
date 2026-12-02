@@ -172,7 +172,8 @@ nir_cup	2027	keep	keep	5	7	https://www.irishfa.com/media/62769/clearer-water-iri
 nir_lge_cup	2001	keep	keep	unknown	unknown	none found	no source found for this season
 nir_lge_cup	2021	keep	keep	unknown	unknown	none found	no source found for this season
 nir_lge_cup	2025	keep	keep	unknown	unknown	none found	no source found for this season
-nor_first	2018	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2019_Eliteserien	The last tie of the play-off: Lillestrom lost on away goals after 5-5 (real 2019). No source for the end of the rule: the value holds.
+nor_first	2018	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2019_Eliteserien	The last tie of the play-off: Lillestrom lost on away goals after 5-5 (real 2019). From row 2021 unknown (no source).
+nor_first	2021	keep	unknown	keep	keep	https://en.wikipedia.org/wiki/2022_Eliteserien	No source names away goals for the last tie from real 2022 (two legs again after one neutral match in 2020 and 2021).
 oceania_club_champ	2001	unknown	keep	keep	keep	https://en.wikipedia.org/wiki/Golden_goal	No season page found for the 2001 or 2005 editions.
 oceania_club_champ	2004	none	keep	keep	keep	https://en.wikipedia.org/wiki/Golden_goal	IFAB removed golden goal in 2004.
 pol_cup	2005	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2017–18_Polish_Cup	Away goals in two-leg ties from 2005-06 to at least 2017-18 (Arka v Korona); later status not found.

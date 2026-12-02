@@ -52,13 +52,13 @@ const char *season_den_text(const DenPlan *p, char *out, size_t size);
 int season_den_clubs(const DenPlan *p, int kind);
 
 /* What the walk over the ties asks: the club of a source other than DEN_W and DEN_L (0 not known yet, DEN_NONE never),
- * 1 when a club leaves the European play-offs (the cup winner), 1 when the stage in slot holds the two clubs, 1 when that
- * stage is complete (with its winner and loser). */
+ * 1 when a club leaves the European play-offs (the cup winner), the clubs of the stage in slot (0 for no such stage), 1
+ * when that stage is complete (with its winner and loser). */
 typedef struct {
     void *ctx;
     unsigned (*club)(void *ctx, int src);
     int (*out)(void *ctx, unsigned club);
-    int (*made)(void *ctx, int slot, unsigned a, unsigned b);
+    int (*at)(void *ctx, int slot, unsigned *a, unsigned *b);
     int (*result)(void *ctx, int slot, unsigned *w, unsigned *l);
 } DenSide;
 
@@ -66,10 +66,14 @@ typedef struct {
     int slot[DEN_TIES_MAX];         /* the stage slot, -1 not made, -2 no match */
     unsigned win[DEN_TIES_MAX], lose[DEN_TIES_MAX];
     int slots;                      /* the stages made */
-    int next;                       /* the first tie that is not made and not skipped, or the count of the ties */
-    unsigned a, b;                  /* the clubs of tie next (0: not known yet) */
+    int open;                       /* the ties that are not made and not skipped */
+    int next;                       /* the first of them whose clubs are known, or -1 */
+    unsigned a, b;                  /* the clubs of tie next */
 } DenState;
 
+/* A tie is made when a stage holds its clubs. The places that a later day can read anew (DEN_X, DEN_P7, the 1st
+ * Division's clubs) are not asked of a made tie: its other club, or for DEN_X v DEN_P7 the one stage, names it. So the
+ * walk gives the same stages on every day and after a load, whatever the European ranks and the cup say by then. */
 void season_den_walk(const DenPlan *p, const DenSide *s, DenState *st);
 
 /* The club of a source after the walk (0 when not known). */

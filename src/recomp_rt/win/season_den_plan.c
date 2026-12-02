@@ -9,7 +9,7 @@
 #define X1(b) {DEN_X, (b), 1, 0, DEN_EUROPE}
 
 /* A tie stands after the ties that it needs, and the ties that the end of the groups starts stand first: the game makes
- * the stages in this order. The ties that need the championship round or the 1st Division stand last. */
+ * a stage as soon as its clubs are known, so a tie does not wait for one that it does not need. */
 static const DenPlan PLAN_2016 = {                                  /* 2016/17 and 2017/18 */
     10,
     {E2(DEN_B + 1, DEN_A + 0, 0), E2(DEN_A + 1, DEN_B + 0, 0),      /* 0, 1: the runner-up at home first */
@@ -101,19 +101,42 @@ static int never(const DenState *st, int src, unsigned club)
     return club == DEN_NONE || (t >= 0 && st->slot[t] == -2 && !club);
 }
 
+/* 1 for a source whose club never changes once it is known: a place of a group, or the result of a tie. */
+static int fixed(int src) { return src < DEN_X || src >= DEN_W; }
+
+/* The slot of the stage of tie k, not taken yet, or -1. */
+static int made_slot(const DenSide *s, const DenTie *k, unsigned a, unsigned b, const char *taken)
+{
+    int fa = fixed(k->first), fb = fixed(k->second);
+    if ((fa && !a) || (fb && !b)) return -1;
+    for (int slot = 0; slot < DEN_TIES_MAX; slot++) {
+        unsigned x, y;
+        if (taken[slot] || !s->at(s->ctx, slot, &x, &y)) continue;
+        if ((!fa || a == x || a == y) && (!fb || b == x || b == y)) return slot;
+    }
+    return -1;
+}
+
 void season_den_walk(const DenPlan *p, const DenSide *s, DenState *st)
 {
+    char taken[DEN_TIES_MAX] = {0};
     memset(st, 0, sizeof *st);
-    st->next = p->n;
+    st->next = -1;
     for (int t = 0; t < p->n; t++) st->slot[t] = -1;
     for (int t = 0; t < p->n; t++) {
         const DenTie *k = &p->t[t];
-        unsigned a = season_den_source(s, st, k->first), b = season_den_source(s, st, k->second);
-        if (a && b && s->made(s->ctx, st->slots, a, b)) {
-            st->slot[t] = st->slots++;
-            if (!s->result(s->ctx, st->slot[t], &st->win[t], &st->lose[t])) st->win[t] = st->lose[t] = 0;
+        unsigned a = fixed(k->first) ? season_den_source(s, st, k->first) : 0;
+        unsigned b = fixed(k->second) ? season_den_source(s, st, k->second) : 0;
+        int slot = made_slot(s, k, a, b, taken);
+        if (slot >= 0) {
+            taken[slot] = 1;
+            st->slot[t] = slot;
+            st->slots++;
+            if (!s->result(s->ctx, slot, &st->win[t], &st->lose[t])) st->win[t] = st->lose[t] = 0;
             continue;
         }
+        if (!fixed(k->first)) a = s->club(s->ctx, k->first);
+        if (!fixed(k->second)) b = s->club(s->ctx, k->second);
         if (never(st, k->first, a) || never(st, k->second, b)) {
             st->slot[t] = -2;
             continue;
@@ -126,9 +149,7 @@ void season_den_walk(const DenPlan *p, const DenSide *s, DenState *st)
             st->lose[t] = first_out ? a : b;
             continue;
         }
-        st->next = t;
-        st->a = a;
-        st->b = b;
-        return;
+        st->open++;
+        if (st->next < 0 && a && b) st->next = t, st->a = a, st->b = b;
     }
 }

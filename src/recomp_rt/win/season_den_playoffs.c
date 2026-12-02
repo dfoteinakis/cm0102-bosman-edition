@@ -27,9 +27,9 @@
  * (+0xbe to +0xc1 at 0x553a49..0x553a5b and 0x5523f8..0x55240a), so a season with no play-off needs no reset of them.
  * Each tie is a Cup_Stage of two clubs in the Superliga's stage array (season_po_knockout_make), also a tie with a 1st
  * Division club (as season_playoffs.c does for its ties between divisions). +0x2c is the count of the ties, +0x30 the
- * last one made. The day's update (after League::update_for_date 0x6847c0) makes each tie whose clubs are known, in the
- * plan's order: the first ties start when the two groups are complete, while the championship round still plays, as in
- * real life (a stage beside a live table: season_arg_stages.c). +0x2c comes down to the made stages once no tie is left
+ * last one made. The day's update (after League::update_for_date 0x6847c0) makes each tie whose clubs are known:
+ * the first ties start when the two groups are complete, while the championship round still plays, as in real life (a
+ * stage beside a live table: season_arg_stages.c). +0x2c comes down to the made stages once no tie is left
  * to make. Nothing is kept outside the save: season_den_walk reads the stages and their clubs again each time.
  *
  * The places of 2016/17 to 2019/20: +0xc1 is 0, because the last rows of the table are not the clubs that go down, and
@@ -281,12 +281,12 @@ static uint32_t stage_at(uint32_t obj, int slot)
     return readable(s) ? s : 0;
 }
 
-static int den_made(void *ctx, int slot, unsigned a, unsigned b)
+static int den_at(void *ctx, int slot, unsigned *a, unsigned *b)
 {
     uint32_t s = stage_at(((Den *)ctx)->obj, slot), list = s ? rd32(g_mem, s + CUP_LIST) : 0;
     if (!readable(list)) return 0;
-    uint32_t c0 = rd32(g_mem, list), c1 = rd32(g_mem, list + 6);
-    return (c0 == a && c1 == b) || (c0 == b && c1 == a);
+    *a = rd32(g_mem, list), *b = rd32(g_mem, list + 6);
+    return 1;
 }
 
 static int den_result(void *ctx, int slot, unsigned *w, unsigned *l)
@@ -297,7 +297,7 @@ static int den_result(void *ctx, int slot, unsigned *w, unsigned *l)
     return 1;
 }
 
-static DenSide side_of(Den *d) { return (DenSide){d, den_club, den_out, den_made, den_result}; }
+static DenSide side_of(Den *d) { return (DenSide){d, den_club, den_out, den_at, den_result}; }
 
 /* ---- The ties ---- */
 
@@ -328,7 +328,7 @@ static int in_list(uint32_t club, const uint32_t *list, int n)
 
 /* The statuses once the table is complete: status 3 for the clubs that the ties send down, status 0 for a 1st Division
  * club that won its tie. */
-static void apply(uint32_t obj, const DenPlan *p, const DenSide *s, const DenState *st, const Den *d)
+static void apply(uint32_t obj, const DenPlan *p, const DenSide *s, const DenState *st, const Den *d, int forced)
 {
     if (!p->ndown || !d->table_done) return;
     uint32_t down[5], up[2], first = st_league_of(KEY_FIRST);
@@ -337,6 +337,10 @@ static void apply(uint32_t obj, const DenPlan *p, const DenSide *s, const DenSta
         uint32_t c = season_den_source(s, st, p->down[k]);
         if (readable(c)) down[nd++] = c;
     }
+    /* The season change came with ties open (the wait of 60 days ran out): the lowest places, as the row's count. */
+    const SeasonRule *r = season_rules_row_of("den_prm", season_sizes_row_season(obj, "den_prm"));
+    for (int i = d->n - 1; forced && r && i >= TOP && nd < r->down && nd < 5; i--)
+        if (!in_list(d->order[i], down, nd)) down[nd++] = d->order[i];
     for (int t = 0; t < p->n && nu < 2; t++)
         if ((p->t[t].first == DEN_F3 || p->t[t].second == DEN_F2) && readable(st->win[t])) up[nu++] = st->win[t];
     for (int i = 0; i < d->n; i++) {
@@ -362,14 +366,15 @@ static void step(uint32_t obj, const DenPlan *p)
         DenSide s = side_of(&d);
         season_den_walk(p, &s, &st);
         if (rt_unwinding) return;
-        apply(obj, p, &s, &st, &d);
-        if (st.next >= p->n) {
+        apply(obj, p, &s, &st, &d, 0);
+        if (!st.open) {
             /* Every tie is made or not played: the season closes after the stages that stand (0x6849aa..0x6849cf). */
             if ((int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) != st.slots)
                 wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)st.slots);
             return;
         }
-        if (!st.a || !st.b) return;
+        /* A stage that the walk gives to no tie (a save of another plan): no tie goes over it. */
+        if (st.next < 0 || st.slots != (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW) + 1) return;
         const DenTie *t = &p->t[st.next];
         uint32_t club[2] = {st.a, st.b};
         if (t->better_second && better(obj, st.a, st.b)) club[0] = st.b, club[1] = st.a;
@@ -418,7 +423,9 @@ void season_den_final_places(uint32_t obj)
     DenSide s = side_of(&d);
     season_den_walk(&p, &s, &st);
     if (rt_unwinding) return;
-    apply(obj, &p, &s, &st, &d);        /* the chain 0x689c20 calls this before it moves the clubs */
+    int forced = st.open;
+    for (int t = 0; t < p.n; t++) forced += st.slot[t] >= 0 && !st.win[t];
+    apply(obj, &p, &s, &st, &d, forced > 0);    /* the chain 0x689c20 calls this before it moves the clubs */
     if (season_europe_po_seeded_already(obj) || st.slot[p.final] < 0 || !readable(st.win[p.final])) return;
     uint32_t win = st.win[p.final], lose = st.lose[p.final];
     int wp = (int8_t)g_mem[win + CLUB_LAST_PLACE], lp = (int8_t)g_mem[lose + CLUB_LAST_PLACE];
