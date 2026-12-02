@@ -8,11 +8,11 @@ arg-usa-6	2006	arg_prm	1	20	-	17-18	-	partial: the places of the table of averag
 arg-usa-7	2007	arg_prm	1	20	-	17-18	-	partial: the places of the table of averages, not of the season table	stages	split	1	1	-	0	0	-	19
 arg-usa-8	2008	arg_prm	1	20	-	17-18	-	partial: the places of the table of averages, not of the season table	stages	split	1	1	-	0	0	-	19
 arg-usa-9	2009	arg_prm	1	20	-	17-18	-	partial: the places of the table of averages, not of the season table	stages	split	1	1	-	0	0	-	19
-arg-usa-10	2010	arg_prm	1	20	-	17-18	-	partial: the places of the table of averages, not of the season table	stages	split	1	1	-	0	0	-	19
+arg-usa-10	2010	arg_prm	1	20	-	17-18	tiebreak	partial: the places of the table of averages, not of the season table	stages	split	1	1	-	0	0	-	19
 arg-usa-11	2011	arg_prm	1	20	-	17-18	-	partial: the places of the table of averages, not of the season table	stages	split	1	1	-	0	0	-	19
-arg-usa-12	2012	arg_prm	1	20	-	-	-	ok	stages	split	1	1	-	0	0	-	19
-arg-usa-13	2013	arg_prm	1	20	-	-	-	ok	stages	split	1	1	-	0	0	-	19
-arg-usa-14	2014	arg_prm	1	30	-	-	europe	ok	-	calendar	1	0	-	1	0	-	30
+arg-usa-12	2012	arg_prm	1	20	-	-	title	ok	stages	split	1	1	-	0	0	-	19
+arg-usa-13	2013	arg_prm	1	20	-	-	title+tiebreak	ok	stages	split	1	1	-	0	0	-	19
+arg-usa-14	2014	arg_prm	1	30	-	-	europe+tiebreak	ok	-	calendar	1	0	-	1	0	-	30
 arg-usa-15	2015	arg_prm	1	30	-	-	title+europe	ok	zones	calendar	1	0	15+15	2	0	-	16
 arg-usa-16	2016	arg_prm	1	30	-	-	-	ok	-	split	1	0	-	1	0	-	30
 arg-usa-17	2017	arg_prm	1	28	-	-	-	ok	-	split	1	0	-	0	0	-	27
@@ -22,16 +22,16 @@ arg-usa-20	2020	arg_prm	1	26	-	-	-	ok	-	calendar	1	0	-	0	0	-	25
 arg-usa-21	2021	arg_prm	1	28	-	-	-	ok	-	calendar	1	0	-	0	0	-	27
 arg-usa-22	2022	arg_prm	1	28	-	-	tiebreak	ok	-	calendar	1	0	-	0	0	-	27
 arg-usa-23	2023	arg_prm	1	28	-	-	-	ok	-	calendar	1	0	-	0	0	-	27
-arg-usa-24	2024	arg_prm	1	30	-	-	title	ok	stages	calendar	1	1	15+15	2	0	-	16
-arg-usa-25	2025	arg_prm	1	30	-	-	title	ok	stages	calendar	1	1	15+15	2	0	-	16
-arg-usa-26	2026	arg_prm	1	30	-	-	title	ok	stages	calendar	1	1	-	1	0	-	30
-arg-usa-27	2027	arg_prm	1	30	-	-	title	ok	stages	calendar	1	1	-	1	0	-	30
+arg-usa-24	2024	arg_prm	1	30	-	-	title+tiebreak	ok	stages	calendar	1	1	15+15	2	0	-	16
+arg-usa-25	2025	arg_prm	1	30	-	-	title+tiebreak	ok	stages	calendar	1	1	15+15	2	0	-	16
+arg-usa-26	2026	arg_prm	1	30	-	-	title+tiebreak	ok	stages	calendar	1	1	-	1	0	-	30
+arg-usa-27	2027	arg_prm	1	30	-	-	title+tiebreak	ok	stages	calendar	1	1	-	1	0	-	30
 arg-usa-28	2001	arg_second	2	25	-	-	-	partial: a final of the tournament winners (stages)	stages	split	1	1	gap	0	0	-	-
-arg-usa-29	2002	arg_second	2	20	-	-	-	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
-arg-usa-30	2003	arg_second	2	20	-	-	-	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
-arg-usa-31	2004	arg_second	2	20	4-7	-	-	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
-arg-usa-32	2005	arg_second	2	20	3-6	-	-	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
-arg-usa-33	2006	arg_second	2	20	4-7	-	-	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
+arg-usa-29	2002	arg_second	2	20	-	-	title	partial: the play-off places are not given in the row	stages	split	1	1	-	0	0	-	19
+arg-usa-30	2003	arg_second	2	20	-	-	title	partial: the play-off places are not given in the row	stages	split	1	1	-	0	0	-	19
+arg-usa-31	2004	arg_second	2	20	4-7	-	title	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
+arg-usa-32	2005	arg_second	2	20	3-6	-	title	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
+arg-usa-33	2006	arg_second	2	20	4-7	-	title	partial: a final of the tournament winners (stages)	stages	split	1	1	-	0	0	-	19
 arg-usa-34	2007	arg_second	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 arg-usa-35	2008	arg_second	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
 arg-usa-36	2009	arg_second	2	20	3-4	-	-	ok	-	split	2	0	-	0	0	-	38
@@ -44,13 +44,13 @@ arg-usa-42	2015	arg_second	2	22	-	-	-	ok	-	calendar	1	0	-	0	0	-	21
 arg-usa-43	2016	arg_second	2	23	-	-	-	ok	-	split	2	0	-	0	0	-	46
 arg-usa-44	2017	arg_second	2	25	2-9	-	-	ok	-	split	1	0	-	0	0	-	25
 arg-usa-45	2018	arg_second	2	25	2-9	-	-	ok	-	split	1	0	-	0	0	-	25
-arg-usa-46	2019	arg_second	2	32	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	zones	split	2	0	16+16	0	0	-	30
-arg-usa-47	2020	arg_second	2	35	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	zones	calendar	2	0	17+18	0	0	-	34
+arg-usa-46	2019	arg_second	2	32	-	-	title	partial: the play-off places are not given in the row	zones	split	2	0	16+16	0	0	-	30
+arg-usa-47	2020	arg_second	2	35	-	-	title	partial: the play-off places are not given in the row	zones	calendar	2	0	17+18	0	0	-	34
 arg-usa-48	2021	arg_second	2	37	2-13	-	-	ok	-	calendar	1	0	-	0	0	-	37
-arg-usa-49	2022	arg_second	2	37	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	zones	calendar	2	0	19+18	0	0	-	38
-arg-usa-50	2023	arg_second	2	38	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	zones	calendar	2	0	19+19	2	0	-	38
-arg-usa-51	2024	arg_second	2	36	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	zones	calendar	2	0	18+18	0	0	-	34
-arg-usa-52	2025	arg_second	2	36	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	zones	calendar	2	0	18+18	?	0	-	-
+arg-usa-49	2022	arg_second	2	37	-	-	title	partial: the play-off places are not given in the row	zones	calendar	2	0	19+18	0	0	-	38
+arg-usa-50	2023	arg_second	2	38	-	-	title	partial: the play-off places are not given in the row	zones	calendar	2	0	19+19	2	0	-	38
+arg-usa-51	2024	arg_second	2	36	-	-	title	partial: the play-off places are not given in the row	zones	calendar	2	0	18+18	0	0	-	34
+arg-usa-52	2025	arg_second	2	36	-	-	title	partial: the play-off places are not given in the row	zones	calendar	2	0	18+18	?	0	-	-
 arg-usa-53	2026	arg_second	2	-1	-	-	-	ok	-	calendar	-	?	?	?	?	-	-
 arg-usa-54	2027	arg_second	2	-1	-	-	-	ok	-	calendar	-	?	?	?	?	-	-
 arg-usa-190	2001	argentina_rules	0	-1	-	-	-	ok	-	split	-	-	-	-	-	-	-
@@ -2401,7 +2401,7 @@ wal-nir-irl-167	2007	ire_first	2	10	-	10	-	ok	-	calendar	4	0	-	0	0	-	36
 wal-nir-irl-179	2008	wel_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 wal-nir-irl-185	2008	nir_prm	1	12	-	11	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
 wal-nir-irl-186	2008	nir_first	2	17	2	-	-	ok	-	split	2	0	-	0	0	-	34
-wal-nir-irl-191	2008	ire_prm	1	10	-	9	-	ok	-	calendar	4	0	-	0	0	-	36
+wal-nir-irl-191	2008	ire_prm	1	10	-	8-9	-	ok	-	calendar	4	0	-	0	0	-	36
 wal-nir-irl-192	2008	ire_first	2	12	2-3	12	-	ok	-	calendar	3	0	-	0	0	-	33
 wal-nir-irl-204	2009	wel_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 wal-nir-irl-210	2009	nir_prm	1	12	-	11	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
@@ -2454,8 +2454,8 @@ wal-nir-irl-436	2018	nir_first	2	12	2-3	11	-	ok	after 22: 6+6, points kept	split
 wal-nir-irl-441	2018	ire_prm	1	10	-	9	-	ok	-	calendar	4	0	-	0	0	-	36
 wal-nir-irl-442	2018	ire_first	2	10	2-4	-	-	ok	-	calendar	3	0	-	0	0	-	27
 wal-nir-irl-454	2019	wel_first	1	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
-wal-nir-irl-460	2019	nir_prm	1	12	-	11	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
-wal-nir-irl-461	2019	nir_first	2	12	2	11	-	ok	after 22: 6+6, points unknown	split	2	0	-	0	0	2+2	22
+wal-nir-irl-460	2019	nir_prm	1	12	-	-	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
+wal-nir-irl-461	2019	nir_first	2	12	-	-	-	ok	after 22: 6+6, points unknown	split	2	0	-	0	0	2+2	22
 wal-nir-irl-466	2019	ire_prm	1	10	-	9	-	ok	-	calendar	4	0	-	0	0	-	36
 wal-nir-irl-467	2019	ire_first	2	10	2-5	-	-	ok	-	calendar	3	0	-	0	0	-	27
 wal-nir-irl-479	2020	wel_first	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22

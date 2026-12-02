@@ -11,7 +11,7 @@
 
 #define NOTES_MAX 4096
 #define WORD_MAX 24
-#define PIECE_MAX 840              /* "form:" and the form of a club cup chain */
+#define PIECE_MAX 840              /* "form:" and a text: slice 19b, and the form of a club cup chain (27b) */
 #define PIECES_MAX 16
 
 typedef struct {

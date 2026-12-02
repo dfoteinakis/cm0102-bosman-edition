@@ -40,6 +40,7 @@
 #include "season_uefa_days.h"
 #include "season_playoffs.h"
 #include "season_europe_po.h"
+#include "season_uk_po.h"
 #include "season_load.h"
 
 #include <stdio.h>
@@ -1044,6 +1045,10 @@ RT_WRAP(005a8f60, empty_or_uc_advance)
         return;
     }
     if (season_europe_po_advance(uc)) {              /* 0.7.4 slice 3: a European play-off (season_europe_po.c) */
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    if (season_uk_po_advance(uc)) {                  /* 0.7.4 slice 18: Wales, Northern Ireland, the Irish play-out */
         if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
         return;
     }

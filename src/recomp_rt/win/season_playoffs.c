@@ -57,6 +57,7 @@
 #include "season_ofc_first.h"
 #include "season_bel_playoffs.h"
 #include "season_europe_po.h"
+#include "season_uk_po.h"
 #include "season_ladder.h"
 #include "season_kor_stages.h"
 #include "season_por_third.h"
@@ -1032,6 +1033,11 @@ RT_WRAP(00686940, playoff_result)
         rt_ret_stdcall(0, 6);
         return;
     }
+    /* 0.7.4 slice 18: the European play-offs of Wales and Northern Ireland and the Irish play-out (season_uk_po.c). */
+    if (season_uk_po_result(cpu.ecx, rd32(g_mem, cpu.esp + 4), (int8_t)g_mem[cpu.esp + 8], g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
     /* 0.7.4 slice 12: the second stage of Portugal's third tier (its settle reads the stages). */
     if (season_por_third_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
         rt_ret_stdcall(0, 6);
@@ -1308,8 +1314,11 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * Bundesliga, Ligue 2): tie_rules sets both places.
  * The venues (TIE_VENUES): the Bundesliga's club hosts the first leg of its tie (2019/20: Werder Bremen v 1. FC
  * Heidenheim, 2 July 2020; 2022/23: VfB Stuttgart v Hamburger SV, 1 June 2023); in the other three the lower division's
- * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The order of the
- * Ligue 2 v National tie is an inference from the Ligue 1 v Ligue 2 tie (no match of it was checked).
+ * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The LFP rules
+ * say so for both French ties (lfp.fr, "24_25 Reglement Competitions", barrages: "le match aller a lieu sur le terrain de
+ * l'équipe évoluant dans la division inférieure").
+ * The away goals rule by season and Ligue 2's one-match rounds without extra time: season_ties.c, tie_rules.tsv (ger_second,
+ * ger_regional, fra_second, fra_third) and season_tie_single_no_et.
  * Serie B and Serie A (TIE_BY_LADDER): see the Italy paragraph above. */
 #define TIE_LINKED 1                    /* the upper division's +0x20 must name the lower one */
 #define TIE_LADDER 2                    /* the lower division can play a ladder of three before the tie */
@@ -2278,6 +2287,10 @@ RT_WRAP(00635cf0, ire_first_advance)
         if (!rt_unwinding) rt_ret_cdecl(0);
         return;
     }
+    if (season_uk_po_tie_advance(cpu.ecx)) {     /* 0.7.4 slice 18: the ties of 2 to 4 clubs (season_uk_po.c) */
+        if (!rt_unwinding) rt_ret_cdecl(0);
+        return;
+    }
     o_00635cf0();
 }
 
@@ -2298,6 +2311,17 @@ RT_WRAP(00636020, ire_first_result)
     if (over_marked(cpu.ecx) && playoffs_on() && g_mem[cpu.esp + 0xc] != 0xff) {
         cross_result(cpu.ecx);
         if (!rt_unwinding) rt_jump(F_ENG_RESULT);
+        return;
+    }
+    int uk = season_uk_po_tie_result(cpu.ecx, rd32(g_mem, cpu.esp + 4), (int8_t)g_mem[cpu.esp + 8],
+                                     g_mem[cpu.esp + 0xc]);      /* 0.7.4 slice 18 */
+    if (rt_unwinding) return;
+    if (uk == 1) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
+    if (uk == 2) {
+        rt_jump(F_ENG_RESULT);
         return;
     }
     o_00636020();
@@ -2368,6 +2392,7 @@ static int entry_unfinished(int e, int year, const char **file)
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
         if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_europe_po_holds(buf[i]) ||
+            season_uk_po_holds(buf[i]) ||
             season_por_third_live(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
@@ -2436,6 +2461,13 @@ int season_playoffs_hold(void)
             const char *f5 = "";
             int q = season_europe_po_unfinished(e, year, &f5);
             if (q == 2) p = 2, file = f5;
+            else if (q && !p) p = 1;
+        }
+        /* 0.7.4 slice 18: the play-offs of Wales and the two Irelands (season_uk_po.c). */
+        if (p != 2) {
+            const char *f7 = "";
+            int q = season_uk_po_unfinished(e, year, &f7);
+            if (q == 2) p = 2, file = f7;
             else if (q && !p) p = 1;
         }
         /* 0.7.4 slice 12: the second stage of Portugal's third tier. */
