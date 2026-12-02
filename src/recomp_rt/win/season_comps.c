@@ -75,7 +75,7 @@ const SeasonCompDef *const season_comp_defs[] = {
     &test_new_cup,                      /* test only, see above */
     /* slice 26c */
     &season_cup_sudamericana, &season_cup_recopa, &season_cup_suruga_bank, &season_cup_intercontinental,
-    &season_cup_acl_two,
+    &season_cup_acl_two, &season_cup_liber_qual,
     &conference_league,                 /* slice 24 */
     &season_nl_comp,                    /* slice 28 */
     &season_nl_concacaf_comp,           /* slice 28 part b */

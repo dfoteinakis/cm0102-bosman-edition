@@ -47,7 +47,10 @@ void season_shape_final(uint32_t comp, int season, int clubs);
 void season_shape_title(uint32_t comp, int season, int clubs);
 void season_shape_tiebreak(uint32_t comp, int season);
 void season_shape_transition(uint32_t comp, int season);
-void season_shape_cup(uint32_t comp, int season, int rounds, int groups);   /* groups 0: no group stage */
+void season_shape_cup(uint32_t comp, int season, int rounds, int groups);
+/* 0.7.4 slice 27: the whole form of a club cup chain (season_club_chain_form), as the piece form:TEXT, which the
+ * check compares as it is. */
+void season_shape_form(uint32_t comp, int season, const char *form);   /* groups 0: no group stage */
 
 /* The notes that were not kept (more than the cap) and the keys that were cut short: season_report.c writes a
  * "formatlost" line while it is not 0, and the format-row check fails on it. */

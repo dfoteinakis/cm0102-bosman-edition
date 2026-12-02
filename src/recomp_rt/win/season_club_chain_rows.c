@@ -1,0 +1,245 @@
+/* The rows of the club cup chains (season_club_chain.h): the form and the dates of every edition, each with the pages
+ * that give them. W is en.wikipedia.org (the page of the edition), R is rsssf.org. Where a page gives two or three
+ * days for a round, the row takes the first. A sourced day of a longer range is taken when the round's days overlap
+ * the round before. Year of a row: the object's +0x40 (the AFC Champions League and ACL Two: the start year of the
+ * season; the Copa Sudamericana and the Libertadores qualifying: the calendar year). */
+#include "season_club_chain.h"
+
+#define ACL "asia_club_champ"
+#define AC2 "new_acl_two"
+#define SUD "new_sudamericana"
+#define LQ "new_liber_qual"
+
+const SeasonChainRow season_chain_rows[] = {
+    /* AFC Champions League. 2001/02 keeps the original's zones (the last Asian Club Championship). */
+    {ACL, 2002, "K3/0 @13.8,28.8 | K8/2 @11.9,25.9 | K8/8 @9.10,23.10 | K4/4 @13.11,27.11 | "
+     "G2/2x4 m1 @9.3+,12.3+,15.3+ | K2 x @9.4+,23.4+ <g4.1 | K1 @3.10+,11.10+",
+     "W 2002-03 AFC Champions League (and its qualification page); R ascup03 (dates)"},
+    {ACL, 2003, "G4/3x4 @11.2+,25.2+,6.4+,20.4+,5.5+,19.5+ | K4 n @14.9+,21.9+ <g0.1 <H1 | K2 @19.10+,26.10+ | "
+     "K1 @24.11+,1.12+", "W 2004 AFC Champions League; R ascup04 (group days)"},
+    {ACL, 2004, "G4/3x4 @9.3+,16.3+,6.4+,20.4+,11.5+,25.5+ | K4 n @14.9+,21.9+ <g0.1 <H1 | K2 @28.9+,12.10+ | "
+     "K1 @26.10+,5.11+", "W 2005 AFC Champions League"},
+    {ACL, 2005, "G4/3x4 sz4,4,4,4,4,2,2 @8.3+,22.3+,12.4+,26.4+,3.5+,17.5+ | K4 n @13.9+,20.9+ <g0.1 <H1 | "
+     "K2 @27.9+,18.10+ | K1 @1.11+,8.11+",
+     "W 2006 AFC Champions League (groups F and G of two clubs after the disqualifications)"},
+    {ACL, 2006, "G4/3x4 sz4,3,4,4,4,4,4 @7.3+,21.3+,11.4+,25.4+,9.5+,23.5+ | K4 n @19.9+,26.9+ <g0.1 <H1 | "
+     "K2 @3.10+,24.10+ | K1 @7.11+,14.11+",
+     "W 2007 AFC Champions League (28 entered the groups, group B was reduced to three, and the holder)"},
+    {ACL, 2007, "G4/3x4 @12.3+,19.3+,9.4+,23.4+,8.5+,21.5+ | K4 n @17.9+,24.9+ <g0.1 <H1 | K2 @8.10+,22.10+ | "
+     "K1 @5.11+,12.11+", "W 2008 AFC Champions League"},
+    {ACL, 2008, "K0/1 @18.2+ | K1/1 @25.2+ | G4/4x4 @10.3+,17.3+,7.4+,21.4+,5.5+,19.5+ | KW4 s @27.5+ <g2.1 <g2.2 | "
+     "KE4 s @24.6+ <g2.1 <g2.2 | K4 n @23.9+,30.9+ <w3 <w4 | K2 @21.10+,28.10+ | K1 neu @7.11+",
+     "W 2009 AFC Champions League, and its qualifying play-off"},
+    {ACL, 2009, "K1/2 @30.1+ | K1/1 @6.2+ | G4/4x4 @23.2+,9.3+,23.3+,30.3+,13.4+,27.4+ | K4/4 s @11.5+ <g2.1 <g2.2 | "
+     "K4 n @15.9+,22.9+ | K2 @6.10+,20.10+ | K1 neu @13.11+", "W 2010 AFC Champions League"},
+    {ACL, 2010, "K1/1 @12.2+ | K1/1 @19.2+ | G4/4x4 @1.3+,15.3+,5.4+,19.4+,3.5+,10.5+ | K4/4 s @24.5+ <g2.1 <g2.2 | "
+     "K4 n @14.9+,27.9+ | K2 @19.10+,26.10+ | K1 @5.11+", "W 2011 AFC Champions League"},
+    {ACL, 2011, "K2/0 @10.2+ | K1/2 @18.2+ | G4/4x4 @6.3+,20.3+,3.4+,17.4+,1.5+,15.5+ | KW4 s @22.5+ <g2.1 <g2.2 | "
+     "KE4 s @29.5+ <g2.1 <g2.2 | K4 n @19.9+,2.10+ <w3 <w4 | K2 @24.10+,31.10+ | K1 @10.11+",
+     "W 2012 AFC Champions League"},
+    {ACL, 2012, "K2/1 @9.2+ | G4/4x4 @26.2+,12.3+,2.4+,9.4+,23.4+,30.4+ | K4/4 s @14.5+,21.5+ <g1.1 <g1.2 | "
+     "K4 n @21.8+,18.9+ | K2 @25.9+,2.10+ | K1 @26.10+,9.11+", "W 2013 AFC Champions League"},
+    {ACL, 2013, "K3/2 @2.2+ | K4/2 @8.2+ | K2/2 @15.2+ | G4/4x4 @25.2+,11.3+,18.3+,1.4+,15.4+,22.4+ | "
+     "K4/4 s @6.5+,13.5+ <g3.1 <g3.2 | K2/2 @19.8+,26.8+ | K1/1 @16.9+,30.9+ | K1 x @25.10+,1.11+",
+     "W 2014 AFC Champions League"},
+    {ACL, 2014, "K0/2 @4.2+ | K3/4 @10.2+ | K4/4 @17.2+ | G4/4x4 @24.2+,3.3+,17.3+,7.4+,21.4+,5.5+ | "
+     "K4/4 s @19.5+,26.5+ <g3.1 <g3.2 | K2/2 @25.8+,15.9+ | K1/1 @29.9+,20.10+ | K1 x @7.11+,21.11+",
+     "W 2015 AFC Champions League, and its qualifying play-off"},
+    {ACL, 2015, "K0/1 @27.1+ | K0/4 @2.2+ | K4/4 @9.2+ | G4/4x4 @23.2+,1.3+,15.3+,5.4+,19.4+,3.5+ | "
+     "K4/4 s @17.5+,24.5+ <g3.1 <g3.2 | K2/2 @23.8+,13.9+ | K1/1 @27.9+,18.10+ | K1 x @19.11+,26.11+",
+     "W 2016 AFC Champions League, and its qualifying play-off"},
+    {ACL, 2016, "K0/1 @24.1+ | K2/4 @31.1+ | K4/4 @7.2+ | G4/4x4 @20.2+,27.2+,13.3+,10.4+,24.4+,8.5+ | "
+     "K4/4 s @22.5+,29.5+ <g3.1 <g3.2 | K2/2 @21.8+,11.9+ | K1/1 @26.9+,17.10+ | K1 x @18.11+,25.11+",
+     "W 2017 AFC Champions League, and its qualifying play-offs"},
+    {ACL, 2017, "K0/2 @16.1+ | K0/4 @23.1+ | K4/4 @30.1+ | G4/4x4 @12.2+,19.2+,5.3+,12.3+,2.4+,16.4+ | "
+     "K4/4 s @7.5+,14.5+ <g3.1 <g3.2 | K2/2 @27.8+,17.9+ | K1/1 @2.10+,23.10+ | K1 x @3.11+,10.11+",
+     "W 2018 AFC Champions League, and its qualifying play-offs"},
+    {ACL, 2018, "K1/2 @5.2+ | K4/4 @12.2+ | K4/4 @19.2+ | G4/4x4 @4.3+,11.3+,8.4+,22.4+,6.5+,20.5+ | "
+     "KE4 s @18.6+,25.6+ <g3.1 <g3.2 | KW4 s @5.8+,12.8+ <g3.1 <g3.2 | K2/2 @26.8+,16.9+ <w4 <w5 | "
+     "K1/1 @1.10+,22.10+ | K1 x @9.11+,24.11+", "W 2019 AFC Champions League, and its qualifying play-offs"},
+    /* Q277: the original schedule of 2020, the single matches of the real knockout. */
+    {ACL, 2019, "K2/2 @14.1+ | K4/4 @21.1+ | K4/4 @28.1+ | G4/4x4 @10.2+,17.2+,2.3+,6.4+,20.4+,4.5+ | "
+     "KW4 s @18.5+ <g3.1 <g3.2 | KE4 s @26.5+ <g3.1 <g3.2 | K2/2 @24.8+ <w4 <w5 | K1/1 @29.9+ | K1 x neu @19.12+",
+     "W 2020 AFC Champions League (the original schedule and the knockout), and its qualifying play-offs"},
+    {ACL, 2020, "KW4 @7.4+ | GW5x4 @14.4+,17.4+,20.4+,23.4+,26.4+,29.4+ | KE2 @20.6+ | KE4 @23.6+ | "
+     "GE5x4 @26.6+,29.6+,2.7+,5.7+,8.7+,11.7+ | K4/4 s @14.9+ <g1.1 <g4.1 <b1.2x3 <b4.2x3 | K2/2 @16.10+ | "
+     "K1/1 @19.10+ | K1 x @23.11+", "W 2021 AFC Champions League, its qualifying play-offs and its group stage"},
+    {ACL, 2021, "KE2 @8.3+ | K3/4 @15.3+ | G5/5x4 @7.4+,10.4+,14.4+,18.4+,22.4+,26.4+ "
+     "@E:15.4+,18.4+,21.4+,24.4+,27.4+,30.4+ | KE4 s @18.8+ <g2.1 <b2.2x3 | KE2 @22.8+ | KE1 @25.8+ | "
+     "KW4 s @19.2++ <g2.1 <b2.2x3 | KW2 @23.2++ | KW1 @26.2++ | K1 x @29.4++,6.5++ <w5 <w8",
+     "W 2022 AFC Champions League, its qualifying play-offs and its group stage"},
+    {ACL, 2022, NULL, "no edition starts in 2022/23"},
+    {ACL, 2023, "K3/2 @15.8 | K4/4 @22.8 | G5/5x4 @18.9,2.10,23.10,6.11,27.11,4.12 | "
+     "K4/4 s @13.2+,20.2+ <g2.1 <b2.2x3 | K2/2 @4.3+,11.3+ | K1/1 @17.4+,24.4+ | K1 x @11.5+,25.5+",
+     "W 2023-24 AFC Champions League, its qualifying play-offs and its group stage"},
+    {ACL, 2024, "KW1 @6.8 | K1/1 @13.8 <w <f | L3x4 @16.9,30.9,21.10,4.11,25.11,2.12,3.2+,17.2+ "
+     "@E:17.9,1.10,22.10,5.11,26.11,3.12,11.2+,18.2+ | K4/4 t @3.3+,10.3+ <t2.8 | K4 x neu @25.4+ | K2 neu @29.4+ | "
+     "K1 neu @3.5+", "W 2024-25 AFC Champions League Elite, its league stage and its knockout stage"},
+    {ACL, 2025, "K1/1 @12.8 | L3x4 @15.9,29.9,20.10,3.11,24.11,22.12,9.2+,16.2+ "
+     "@E:16.9,30.9,21.10,4.11,25.11,9.12,10.2+,17.2+ | KE4 t @3.3+,10.3+ <t1.8 | KW4 t @13.4+ <t1.8 | "
+     "K4 x neu @16.4+ <w2 <w3 | K2 neu @20.4+ | K1 neu @25.4+", "W 2025-26 AFC Champions League Elite, its league stage"},
+    /* The page gives 23 to 30 April for the quarter-finals and semi-finals. */
+    {ACL, 2026, "K2/2 @11.8 | L4x4 @14.9,12.10,26.10,2.11,23.11,7.12,8.2+,15.2+ "
+     "@E:15.9,13.10,27.10,3.11,24.11,1.12,9.2+,16.2+ | K4/4 t @9.3+,16.3+ <t1.8 | K4 x neu @23.4+ | K2 neu @27.4+ | "
+     "K1 neu @1.5+", "W 2026-27 AFC Champions League Elite, its league stage"},
+
+    /* AFC Champions League Two. */
+    {AC2, 2024, "KW2 @14.8 | G4/4x4 @17.9,1.10,22.10,5.11,26.11,3.12 @E:18.9,2.10,23.10,6.11,27.11,4.12 <w <A2 | "
+     "K4/4 s @11.2+,18.2+ <g1.1 <g1.2 | K2/2 @4.3+,11.3+ | K1/1 @8.4+,15.4+ | K1 x neu @18.5+",
+     "W 2024-25 AFC Champions League Two; the two losers of the Elite play-off round: W 2024-25 AFC Champions League "
+     "Elite"},
+    {AC2, 2025, "K2/1 @13.8 | G4/4x4 @16.9,30.9,21.10,4.11,25.11,23.12 @E:17.9,1.10,22.10,5.11,26.11,10.12 <w <A2 | "
+     "K4/4 s @10.2+,17.2+ <g1.1 <g1.2 | KE2 @4.3+,11.3+ | KE1 @8.4+,15.4+ | KW2 @19.4+ <w2 | KW1 @22.4+ | "
+     "K1 x neu @16.5+ <w4 <w6", "W 2025-26 AFC Champions League Two"},
+    {AC2, 2026, "KW2 @12.8 | KE1 @31.8 <f | G4/4x4 @15.9,13.10,27.10,3.11,24.11,8.12 "
+     "@E:16.9,14.10,28.10,4.11,25.11,2.12 <w0 <w1 <A4 | K4/4 s @9.2+,16.2+ <g2.1 <g2.2 | K2/2 @2.3+,16.3+ | "
+     "K1/1 @6.4+,13.4+ | K1 x neu @15.5+", "W 2026-27 AFC Champions League Two"},
+
+    /* Copa Sudamericana (edition year). */
+    {SUD, 2002, "K5 b @28.8,6.9 <VEN2 <ECU2 <PER2 <BOL2 <PAR2 | "
+     "K8 b @11.9,18.9 <ARG4 <URU2 <CHI2 <COL2 <w0.1 <w0.2 <w0.3 <w0.4 <w0.0 <ARG1 | K4 @1.10,22.10 | K2 @5.11,13.11 | "
+     "K1 @27.11,11.12", "W 2002 Copa Sudamericana; R sudamcup02 (dates)"},
+    {SUD, 2003, "K1 b @31.7,5.8 <VEN2 | G4x3 m1 @13.8,27.8,3.9 <BRA12 & "
+     "K10 b @12.8,28.8 <ARG4 <CHI2 <PER2 <COL2 <ECU2 <PAR2 <URU2 <BOL2 <w0.0 <ARG1 | "
+     "K8 b @17.9,1.10 <w1.0 <ARG1 <w1.1 <ARG1 <g1.1 <w1.9 <w1.8 <w1.2 <w1.3 <w1.4 <w1.5 <w1.6 <w1.7 | "
+     "K4 @22.10,5.11 | K2 @26.11,3.12 | K1 @10.12,19.12", "W 2003 Copa Sudamericana; R sudamcup03 (dates)"},
+    {SUD, 2004, "K1 b @12.8,17.8 <VEN2 | "
+     "K14 b @25.8,4.9 <ARG4 <BRA8 <w0.0 <PER1 <ECU2 <CHI2 <BOL2 <COL2 <PER2 <PAR2 <URU2 | "
+     "K6 b @15.9,22.9 <w1.0 <ARG1 <w1.1 <ARG1 <w1.2 <BRA1 <w1.3 <BRA1 <w1.4 <BRA1 <w1.5 <BRA1 | "
+     "K6 b @10.10,20.10 <w2.2 <w2.3 <w2.4 <w2.5 <w1.6 <w1.7 <w1.8 <w1.9 <w1.10 <w1.11 <w1.12 <w1.13 | "
+     "K4 @3.11,10.11 <w2.0 <w2.1 <w3 | K2 @24.11,1.12 | K1 @8.12,17.12",
+     "W 2004 Copa Sudamericana; R sudamcup04 (dates)"},
+    {SUD, 2005, "K8 b @11.8,25.8 <CHI2 <PER2 <BOL2 <ECU2 <PAR2 <URU2 <COL2 <VEN2 & K6 b @10.8,25.8 <ARG4 <BRA8 | "
+     "K4 b @30.8,7.9 <w0.0 <w0.1 <w0.2 <w0.3 <w0.4 <w0.5 <w0.6 <w0.7 | "
+     "K8 @14.9,28.9 <w1 <w0.8 <w0.9 <w0.10 <w0.11 <w0.12 <w0.13 <H1 <ARG2 <MEX2 <USA1 | K4 @19.10,9.11 | "
+     "K2 @24.11,1.12 | K1 @6.12,18.12", "W 2005 Copa Sudamericana; R sudamcup05 (dates and the second phase)"},
+    {SUD, 2006, "K8 b @24.8,31.8 <CHI2 <PER2 <BOL2 <ECU2 <PAR2 <URU2 <COL2 <VEN2 | "
+     "K4 b @12.9,19.9 <w0 & K6 b @7.9,14.9 <ARG4 <BRA8 | K8 @26.9,10.10 <w1 <H1 <ARG2 <MEX2 <CRC1 | K4 @19.10,26.10 | "
+     "K2 @15.11,22.11 | K1 @30.11,13.12", "W 2006 Copa Sudamericana; R sudamcup06 (dates)"},
+    {SUD, 2007, "K8 b @2.8,9.8 <CHI1 <BOL2 <CHI1 <ECU1 <VEN2 <ECU1 <COL1 <PER2 <COL1 <URU1 <PAR2 <URU1 | "
+     "K4 b @4.9,11.9 <w0 & K6 b @16.8,22.8 <ARG4 <BRA8 | K8 @19.9,26.9 <w1 <ARG2 <MEX3 <USA1 | K4 @10.10,24.10 | "
+     "K2 @7.11,13.11 | K1 @30.11,5.12", "W 2007 Copa Sudamericana; R sudamcup07 (dates)"},
+    {SUD, 2008, "K4 b @31.7,7.8 <URU1 <CHI1 <VEN1 <COL1 <PER1 <ECU1 <PAR1 <BOL1 | "
+     "K7 b @13.8,28.8 <ARG4 <H1 <HON1 <BRA8 & K7 n @13.8,28.8 <w0 <URU1 <PAR1 <ECU1 <BOL1 <COL1 <CHI1 <PER1 <VEN1 <MEX2 | "
+     "K8 @24.9,1.10 <w1 <ARG2 | K4 @22.10,5.11 | K2 @12.11,19.11 | K1 @26.11,3.12",
+     "W 2008 Copa Sudamericana; R sudamcup08 (dates)"},
+    {SUD, 2009, "K7 b @12.8,26.8 <ARG6 <BRA8 & K8 n @12.8,26.8 <BOL2 <CHI2 <COL2 <ECU2 <PAR2 <PER2 <URU2 <VEN2 | "
+     "K8 @23.9,30.9 <w0 <H1 | K4 @21.10,4.11 | K2 @11.11,18.11 | K1 @25.11,2.12",
+     "W 2009 Copa Sudamericana; R sudamcup09 (dates)"},
+    {SUD, 2010, "K4 n @4.8,10.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @4.8,10.8 <ECU2 <PER2 <VEN2 <COL2 | "
+     "K7 b @12.8,18.8 <ARG6 <BRA8 & K8 n @12.8,18.8 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | "
+     "K8 @29.9,12.10 <w1 <H1 | K4 @27.10,11.11 | K2 @17.11,25.11 | K1 @1.12,8.12",
+     "W 2010 Copa Sudamericana; R sudamcup2010 (dates)"},
+    {SUD, 2011, "K4 n @10.8,17.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @10.8,17.8 <ECU2 <PER2 <VEN2 <COL2 | "
+     "K7 b @31.8,14.9 <ARG6 <BRA8 & K8 n @31.8,14.9 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | "
+     "K8 @28.9,12.10 <w1 <H1 | K4 @2.11,9.11 | K2 @23.11,30.11 | K1 @8.12,14.12", "W 2011 Copa Sudamericana"},
+    {SUD, 2012, "K8 n @25.7,8.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @25.7,8.8 <ECU4 <PER4 <VEN4 <COL4 | "
+     "K7 b @15.8,29.8 <ARG6 <BRA8 & K8 n @15.8,29.8 <w0 | K8 @26.9,24.10 <w1 <H1 | K4 @31.10,7.11 | K2 @21.11,28.11 | "
+     "K1 @5.12,12.12", "W 2012 Copa Sudamericana"},
+    {SUD, 2013, "K8 n @31.7,7.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @31.7,7.8 <ECU4 <PER4 <VEN4 <COL4 | "
+     "K7 b @14.8,28.8 <ARG6 <BRA8 & K8 n @14.8,28.8 <w0 | K8 @18.9,25.9 <w1 <H1 | K4 @30.10,6.11 | K2 @20.11,27.11 | "
+     "K1 @4.12,11.12", "W 2013 Copa Sudamericana"},
+    {SUD, 2014, "K8 n @20.8,27.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @20.8,27.8 <ECU4 <PER4 <VEN4 <COL4 | "
+     "K7 b @3.9,17.9 <ARG6 <BRA8 & K8 n @3.9,17.9 <w0 | K8 @1.10,15.10 <w1 <H1 | K4 @29.10,5.11 | K2 @19.11,26.11 | "
+     "K1 @3.12,10.12", "W 2014 Copa Sudamericana"},
+    {SUD, 2015, "K8 n @12.8,19.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @12.8,19.8 <ECU4 <PER4 <VEN4 <COL4 | "
+     "K7 b @26.8,16.9 <ARG6 <BRA8 & K8 n @26.8,16.9 <w0 | K8 @23.9,30.9 <w1 <H1 | K4 @21.10,28.10 | K2 @4.11,25.11 | "
+     "K1 @2.12,9.12", "W 2015 Copa Sudamericana"},
+    {SUD, 2016, "K8 n @10.8,17.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @10.8,17.8 <ECU4 <PER4 <VEN4 <COL4 | "
+     "K7 b @24.8,14.9 <ARG6 <BRA8 & K8 n @24.8,14.9 <w0 | K8 @21.9,28.9 <w1 <H1 | K4 @19.10,26.10 | K2 @2.11,23.11 | "
+     "K1 @30.11,7.12", "W 2016 Copa Sudamericana (the final's planned days)"},
+    {SUD, 2017, "K22 n @28.2,9.5 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "K16 n @27.6,25.7 <w0 <X8 <Q2 | K8 @22.8,12.9 | K4 @24.10,31.10 | K2 @21.11,28.11 | K1 @6.12,13.12",
+     "W 2017 Copa Sudamericana"},
+    {SUD, 2018, "K22 n @13.2,6.3 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "K16 n @17.7,31.7 <w0 <X8 <Q2 | K8 @21.8,18.9 | K4 @23.10,30.10 | K2 @7.11,28.11 | K1 @5.12,12.12",
+     "W 2018 Copa Sudamericana"},
+    {SUD, 2019, "K22 n @5.2,19.2 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "K16 n @21.5,28.5 <w0 <X8 <Q2 | K8 @23.7,30.7 | K4 @20.8,27.8 | K2 @18.9,25.9 | K1 neu @9.11",
+     "W 2019 Copa Sudamericana"},
+    {SUD, 2020, "K22 n @4.2,18.2 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "K16 n @19.5,26.5 <w0 <X8 <Q2 | K8 @21.7,28.7 | K4 @18.8,25.8 | K2 @22.9,29.9 | K1 neu @7.11",
+     "W 2020 Copa Sudamericana (the original days, Q277)"},
+    {SUD, 2021, "K16 N @16.3,6.4 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "G8x4 @20.4,27.4,4.5,11.5,18.5,25.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @13.7,20.7 <g1.1 <X8 | K4 @10.8,17.8 | "
+     "K2 @22.9,29.9 | K1 neu @20.11", "W 2021 Copa Sudamericana"},
+    {SUD, 2022, "K16 N @8.3,15.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "G8x4 @5.4,12.4,26.4,3.5,17.5,24.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @28.6,5.7 <g1.1 <X8 | K4 @2.8,9.8 | "
+     "K2 @31.8,7.9 | K1 neu @1.10", "W 2022 Copa Sudamericana"},
+    {SUD, 2023, "K16 N @7.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "G8x4 @4.4,18.4,2.5,23.5,6.6,27.6 <w0 <ARG6 <BRA6 <Q4 | K8 s @11.7,18.7 <g1.2 <X8 | K8 s @1.8,8.8 <g1.1 <w2 | "
+     "K4 @22.8,29.8 | K2 @26.9,3.10 | K1 neu @28.10", "W 2023 Copa Sudamericana"},
+    {SUD, 2024, "K16 N @5.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "G8x4 @2.4,9.4,23.4,7.5,14.5,28.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @16.7,23.7 <g1.2 <X8 | K8 s @13.8,20.8 <g1.1 <w2 | "
+     "K4 @17.9,24.9 | K2 @23.10,30.10 | K1 neu @23.11", "W 2024 Copa Sudamericana"},
+    {SUD, 2025, "K16 N @4.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "G8x4 @1.4,8.4,22.4,6.5,13.5,27.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @15.7,22.7 <g1.2 <X8 | K8 s @12.8,19.8 <g1.1 <w2 | "
+     "K4 @16.9,23.9 | K2 @21.10,28.10 | K1 neu @22.11", "W 2025 Copa Sudamericana"},
+    {SUD, 2026, "K16 N @3.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "G8x4 @7.4,14.4,28.4,5.5,19.5,26.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @21.7,28.7 <g1.2 <X8 | K8 s @11.8,18.8 <g1.1 <w2 | "
+     "K4 @8.9,15.9 | K2 @13.10,20.10 | K1 neu @21.11", "W 2026 Copa Sudamericana"},
+    {SUD, 2027, "K16 N @2.3,9.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
+     "G8x4 @6.4,13.4,27.4,4.5,18.5,25.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @20.7,27.7 <g1.2 <X8 | K8 s @10.8,17.8 <g1.1 <w2 | "
+     "K4 @7.9,14.9 | K2 @12.10,19.10 | K1 neu @20.11", "W 2027 Copa Sudamericana"},
+
+    /* Copa Libertadores qualifying (C26). The row of 2002 is the Pre-Libertadores of October and November 2002, whose
+     * first two clubs play the 2003 edition (seven seasons of other clubs enter the groups directly). */
+    {LQ, 2002, "G1x4 @22.10,29.10,6.11,12.11,19.11,28.11 <MEX2 <VEN2", "W 2003 Copa Libertadores (Pre-Libertadores)"},
+    {LQ, 2003, NULL, "no qualifying in 2004 (W 2004 Copa Libertadores)"},
+    {LQ, 2005, "K6 n @1.2,8.2 <f", "R copa05"},
+    {LQ, 2006, "K6 n @25.1,1.2 <f", "W 2006 Copa Libertadores; R copa06"},
+    {LQ, 2007, "K6 n @30.1,6.2 <f", "R copa07"},
+    {LQ, 2008, "K6 n @30.1,6.2 <f", "W 2008 Copa Libertadores; R copa08"},
+    {LQ, 2009, "K6 n @28.1,4.2 <f", "W 2009 Copa Libertadores; R copa09"},
+    {LQ, 2010, "K6 n @26.1,2.2 <f", "W 2010 Copa Libertadores"},
+    {LQ, 2011, "K6 n @26.1,2.2 <f", "W 2011 Copa Libertadores"},
+    {LQ, 2012, "K6 n @25.1,1.2 <f", "W 2012 Copa Libertadores"},
+    {LQ, 2013, "K6 n @23.1,30.1 <f", "W 2013 Copa Libertadores"},
+    {LQ, 2014, "K6 n @29.1,5.2 <f", "W 2014 Copa Libertadores"},
+    {LQ, 2015, "K6 n @4.2,11.2 <f", "W 2015 Copa Libertadores"},
+    {LQ, 2016, "K6 n @3.2,10.2 <f", "W 2016 Copa Libertadores"},
+#define STAGES(a, b, c, d, e, f)                                                                                      \
+    "K3 n @" a "," b " <BOL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | K8 n @" c "," d " <w0 <f | K4 @" e "," f
+    {LQ, 2017, STAGES("23.1", "27.1", "31.1", "7.2", "14.2", "21.2"), "W 2017 Copa Libertadores"},
+    {LQ, 2018, STAGES("22.1", "26.1", "30.1", "6.2", "13.2", "20.2"), "W 2018 Copa Libertadores"},
+    {LQ, 2019, STAGES("22.1", "29.1", "5.2", "12.2", "19.2", "26.2"), "W 2019 Copa Libertadores"},
+    {LQ, 2020, STAGES("21.1", "28.1", "4.2", "11.2", "18.2", "25.2"), "W 2020 Copa Libertadores"},
+    {LQ, 2021, STAGES("23.2", "2.3", "9.3", "16.3", "6.4", "13.4"), "W 2021 Copa Libertadores"},
+    {LQ, 2022, STAGES("8.2", "15.2", "22.2", "1.3", "8.3", "15.3"), "W 2022 Copa Libertadores"},
+    {LQ, 2023, STAGES("7.2", "14.2", "21.2", "28.2", "8.3", "15.3"), "W 2023 Copa Libertadores"},
+    {LQ, 2024, STAGES("6.2", "13.2", "20.2", "27.2", "5.3", "12.3"), "W 2024 Copa Libertadores"},
+    {LQ, 2025, STAGES("4.2", "11.2", "18.2", "25.2", "4.3", "11.3"), "W 2025 Copa Libertadores"},
+    {LQ, 2026, STAGES("3.2", "10.2", "17.2", "24.2", "3.3", "10.3"), "W 2026 Copa Libertadores"},
+    {LQ, 2027, STAGES("2.2", "9.2", "16.2", "23.2", "2.3", "9.3"), "W 2027 Copa Libertadores"},
+};
+const int season_chain_row_count = (int)(sizeof season_chain_rows / sizeof season_chain_rows[0]);
+
+/* The days of the Copa Libertadores: the six group days, then the two legs of the round of 16, quarter-finals,
+ * semi-finals and final (one leg from 2019). Before 2005 the original's days stay. */
+const SeasonLiberDates season_liber_rows[] = {
+    {2005, "16.2,23.2,16.3,13.4,20.4,11.5 18.5,25.5 1.6,15.6 22.6,29.6 6.7,14.7", "R copa05"},
+    {2006, "15.2,22.2,15.3,22.3,11.4,19.4 26.4,3.5 10.5,19.7 26.7,2.8 9.8,16.8", "R copa06"},
+    {2007, "14.2,21.2,14.3,21.3,11.4,25.4 2.5,9.5 16.5,23.5 30.5,6.6 13.6,20.6", "R copa07"},
+    {2008, "13.2,20.2,27.2,12.3,26.3,16.4 30.4,7.5 14.5,21.5 27.5,3.6 25.6,2.7", "R copa08"},
+    {2009, "11.2,18.2,11.3,18.3,15.4,22.4 6.5,13.5 27.5,17.6 24.6,2.7 8.7,15.7", "R copa09"},
+    {2010, "10.2,24.2,10.3,17.3,31.3,21.4 27.4,4.5 12.5,20.5 28.7,4.8 11.8,18.8", "W 2010 Copa Libertadores; R copa2010"},
+    {2011, "9.2,23.2,9.3,23.3,6.4,20.4 27.4,4.5 11.5,18.5 25.5,1.6 15.6,22.6", "W 2011 Copa Libertadores"},
+    {2012, "8.2,22.2,14.3,28.3,11.4,18.4 2.5,9.5 16.5,23.5 13.6,20.6 27.6,4.7", "W 2012 Copa Libertadores"},
+    {2013, "13.2,27.2,13.3,3.4,10.4,17.4 1.5,15.5 22.5,29.5 3.7,10.7 17.7,24.7", "W 2013 Copa Libertadores"},
+    {2014, "12.2,26.2,12.3,26.3,2.4,9.4 16.4,23.4 7.5,14.5 23.7,30.7 6.8,13.8", "W 2014 Copa Libertadores"},
+    {2015, "18.2,4.3,18.3,1.4,15.4,22.4 6.5,13.5 20.5,27.5 15.7,22.7 29.7,5.8", "W 2015 Copa Libertadores"},
+    {2016, "17.2,2.3,16.3,6.4,13.4,20.4 27.4,4.5 11.5,18.5 6.7,13.7 20.7,27.7", "W 2016 Copa Libertadores"},
+    {2017, "7.3,14.3,11.4,18.4,25.4,2.5 4.7,8.8 12.9,19.9 24.10,31.10 22.11,29.11", "W 2017 Copa Libertadores"},
+    {2018, "27.2,13.3,3.4,17.4,24.4,1.5 7.8,28.8 18.9,2.10 23.10,30.10 11.11,9.12", "W 2018 Copa Libertadores"},
+    {2019, "5.3,12.3,2.4,9.4,23.4,7.5 23.7,30.7 20.8,27.8 1.10,22.10 23.11", "W 2019 Copa Libertadores"},
+    {2020, "3.3,10.3,17.3,7.4,21.4,5.5 21.7,28.7 18.8,25.8 22.9,29.9 21.11",
+     "W 2020 Copa Libertadores (the original days, Q277)"},
+    {2021, "20.4,27.4,4.5,11.5,18.5,25.5 13.7,20.7 10.8,17.8 21.9,28.9 27.11", "W 2021 Copa Libertadores"},
+    {2022, "5.4,12.4,26.4,3.5,17.5,24.5 28.6,5.7 2.8,9.8 30.8,6.9 29.10", "W 2022 Copa Libertadores"},
+    {2023, "4.4,18.4,2.5,23.5,6.6,27.6 1.8,8.8 22.8,29.8 27.9,4.10 4.11", "W 2023 Copa Libertadores"},
+    {2024, "2.4,9.4,23.4,7.5,14.5,28.5 13.8,20.8 17.9,24.9 22.10,29.10 30.11", "W 2024 Copa Libertadores"},
+    {2025, "1.4,8.4,22.4,6.5,13.5,27.5 12.8,19.8 16.9,23.9 21.10,28.10 29.11", "W 2025 Copa Libertadores"},
+    {2026, "7.4,14.4,28.4,5.5,19.5,26.5 11.8,18.8 8.9,15.9 14.10,21.10 28.11", "W 2026 Copa Libertadores"},
+    {2027, "6.4,13.4,27.4,4.5,18.5,25.5 10.8,17.8 7.9,14.9 12.10,19.10 27.11", "W 2027 Copa Libertadores"},
+};
+const int season_liber_row_count = (int)(sizeof season_liber_rows / sizeof season_liber_rows[0]);

@@ -38,7 +38,6 @@
 #include "season_cups.h"
 #include "season_pol_first.h"
 #include "season_intl.h"
-#include "season_club_groups.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -264,8 +263,7 @@ void season_cup_groups_table(uint32_t cup, uint32_t stage, uint32_t count_ptr)
 {
     if (stage != 0xffu || count_ptr != cup + CUP_ROUND_COUNT || !season_game() || !readable(cup)) return;
     const SeasonCupGroups *g = format_at(cup, cup_season(cup));
-    int32_t had = (int32_t)rd32(g_mem, cup + CUP_STAGE_COUNT);
-    int32_t class_count = is_auto_cup(cup) ? 2 : !strcmp(season_change_file(cup), "asia_club_champ") ? 4 : 0;   /* ctor 0x40aae0 */
+    int32_t had = (int32_t)rd32(g_mem, cup + CUP_STAGE_COUNT), class_count = is_auto_cup(cup) ? 2 : 0;
     Cpu saved = cpu;
     if (!g) {
         /* A season with no groups after one with groups: the class's stages again. */
@@ -326,32 +324,8 @@ static void mark_later_slots(uint32_t cup)
 
 /* ---- The groups ---- */
 
-/* 0.7.4 slice 27: the holder of the cup (the last winner in the history rows of its record), the bye of the AFC
- * Champions League of 2004 to 2008 (season_club_groups.h). History rows (comp_util_add_history_record 0x4afce0,
- * 0x4afd51..0x4afd7b): 0x1a bytes at [0xae23d4], count [0xae237c]; +4 the record, +8 the year, +0xa the winner. */
-uint32_t season_club_groups_holder(uint32_t cup)
+static int is_bye(uint32_t club)
 {
-    uint32_t rows = rd32(g_mem, 0xae23d4u), rec = rd32(g_mem, cup + 4), best = 0;
-    int32_t count = (int32_t)rd32(g_mem, 0xae237cu);
-    int best_year = -100000;
-    for (int32_t i = 0; readable(rows) && rec && i < count; i++) {
-        uint32_t row = rows + (uint32_t)i * 0x1au;
-        int year = (int16_t)rd16(g_mem, row + 8);
-        if (rd32(g_mem, row + 4) != rec || year < best_year) continue;
-        best = rd32(g_mem, row + 0xa), best_year = year;
-    }
-    return readable(best) ? best : 0;
-}
-
-int season_club_groups_is_holder(uint32_t cup, uint32_t club)
-{
-    uint32_t h = season_club_groups_holder(cup);
-    return h && h == club;
-}
-
-static int is_bye(uint32_t cup, const SeasonCupGroups *g, uint32_t club)
-{
-    if (g->bye_kind == CLUB_GROUPS_BYE_HOLDER) return season_club_groups_is_holder(cup, club);
     int32_t e = (int32_t)rd32(g_mem, club + CLUB_EUROPE);
     return e >= 0 && (e == (int32_t)rd32(g_mem, KEY_CL) || e == (int32_t)rd32(g_mem, KEY_UC));
 }
@@ -411,7 +385,7 @@ static void draw_groups(uint32_t cup, const SeasonCupGroups *g)
      * +0xb0), whose League::record_final_positions 0x68aa30 writes club +0x5b and +0x5f (0x68aa5d), in a later
      * entry. So the pick of the season change saw the Irish League of the season before, with no last division. */
     const char *file = season_change_file(cup);
-    if (file && !strncmp(file, "new_", 4) && !season_club_groups_file(file)) {   /* not the club cups of slice 27 */
+    if (file && !strncmp(file, "new_", 4)) {
         Cpu saved = cpu;
         season_new_cups_teams(cup, file);
         if (rt_unwinding) return;
@@ -426,7 +400,7 @@ static void draw_groups(uint32_t cup, const SeasonCupGroups *g)
         uint32_t club = rd32(g_mem, list + 6u * (uint32_t)i);
         if (!readable(club)) continue;
         int in = g->base_rounds == 0 || i >= from || g_mem[list + 6u * (uint32_t)i + 5] == 1;
-        if (in && !(g->byes && is_bye(cup, g, club))) clubs[n++] = club;
+        if (in && !(g->byes && is_bye(club))) clubs[n++] = club;
     }
     int sizes[MAX_GROUPS];
     if (!season_cup_group_sizes(n, g->groups, sizes)) {
@@ -461,19 +435,6 @@ static void draw_groups(uint32_t cup, const SeasonCupGroups *g)
             int cand[MAX_GROUPS], c = 0;
             for (int x = 0; x < g->groups; x++)
                 if (!used[x] && filled[x] < sizes[x]) cand[c++] = x;
-            /* 0.7.4 slice 27: in a continental club cup two clubs of one nation do not meet in a group, as the real
-             * draws (the club's nation +0x53), when a group without its nation is free. */
-            if (c > 1 && season_club_groups_file(format_file(cup))) {
-                uint32_t nat = rd32(g_mem, clubs[p * g->groups + k] + 0x53u);
-                int keep[MAX_GROUPS], kc = 0;
-                for (int j = 0; j < c; j++) {
-                    int same = 0;
-                    for (int q = 0; q < filled[cand[j]] && !same; q++)
-                        same = rd32(g_mem, members[cand[j]][q] + 0x53u) == nat;
-                    if (!same) keep[kc++] = cand[j];
-                }
-                if (kc) memcpy(cand, keep, sizeof keep[0] * (size_t)kc), c = kc;
-            }
             if (!c) break;
             int x = cand[random_below(c)];
             if (rt_unwinding) return;
@@ -653,16 +614,6 @@ static void draw_knockout(uint32_t cup, const SeasonCupGroups *g)
         uint32_t club = rd32(g_mem, list + 6u * (uint32_t)i);
         if (readable(club) && !in_groups(cup, g, club)) order[n] = club, group_of[n++] = -1;
         if (rt_unwinding) return;
-    }
-    /* 0.7.4 slice 27: the clubs of another competition that join the knockout after the group winners (the third
-     * places of the Copa Libertadores groups in the Copa Sudamericana). */
-    if (g->extra_kind && n < MAX_CLUBS) {
-        uint32_t extra[MAX_CLUBS];
-        int m = season_club_groups_extra(cup, g->extra_kind, extra, MAX_CLUBS - n);
-        if (rt_unwinding) return;
-        for (int i = 0; i < m; i++) order[n] = extra[i], group_of[n++] = -1;
-        fprintf(stderr, "recomp: cup groups: %s: %d clubs join the knockout from another competition\n",
-                format_file(cup), m);
     }
     for (int place = 1; place < 10; place++)
         for (int x = 0; x < g->groups; x++) {
