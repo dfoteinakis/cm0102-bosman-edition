@@ -44,6 +44,8 @@
 #include "../rt_host.h"
 #include "season.h"
 #include "season_tur_groups.h"
+#include "season_rules.h"
+#include "season_shape.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -512,12 +514,40 @@ RT_WRAP(00900780, tur_group_stage)
 /* set_up_rules 0x900460 (thiscall): the class sets 0 up, 2 to the promotion group (+0xbf) and 0 down
  * (0x9004a0..0x9004b4). A group of the form: the winner up, two down. */
 void o_00900460(void);
+static void note_shape(uint32_t self);
 RT_WRAP(00900460, tur_group_rules)
 {
     uint32_t self = cpu.ecx;
     o_00900460();
-    if (rt_unwinding || !form(self)) return;
+    if (rt_unwinding) return;
+    note_shape(self);
+    if (!form(self)) return;
     set_places(self);
+}
+
+/* 0.7.4 slice 17, item X09: the notes of the format-row check (season_shape.h) where the class plays the season's real
+ * kind, in a season game with changing rules on. The class's form is the real one of the rows whose format names a
+ * promotion group (2001/02, 2005/06 to 2009/10): first-stage groups, a promotion group and classification groups, and a
+ * knockout play-off of 8 for one more place, which TurSecondB::create_play_off_stage 0x901040 makes of the promotion
+ * group's rows of status 1 (at most 8, 0x901095) and the first row of each of the five classification groups (slots 5
+ * to 9, 0x901115..0x9011a4): a Cup_Stage of 8 (push 8 at 0x901202) in slot 10 (+0x28 at 0x90121e). Its +0xbf of 2 is the
+ * two clubs of each group that go to the promotion group (0x9004a0..0x9004b4), not a play-off, so the ladder note
+ * replaces it. The three-group form plays the rows of three regional groups (2002/03 to 2004/05: the group winners go
+ * up, no play-off): zones. Any other season keeps no note: the class's form is not the real one (item S11). */
+static void note_shape(uint32_t self)
+{
+    if (!season_shape_on() || !season_changing_rules() || !readable(self) || rd32(g_mem, self) != TSB_VTABLE) return;
+    int year = (int16_t)rd16(g_mem, self + 0x40), s = season_rules_last_season(year, "tur_second_b");
+    const SeasonRule *r = s ? season_rules_find(s, "tur_second_b", 0) : NULL;
+    const char *f = r ? r->format_text : NULL;
+    if (!f) return;
+    if (form(self)) {
+        if (strstr(f, "group winners promoted") && !strstr(f, "play-off")) season_shape_structure(self, s, "zones");
+        return;
+    }
+    if (!strstr(f, "promotion group")) return;
+    season_shape_structure(self, s, "groups");
+    season_shape_ladder(self, s, 8);
 }
 
 /* create_schedule 0x8ff7e0 (thiscall (stage, &count, &code, &flag), ret 0x10): stage -1 (the own table, 18 dates

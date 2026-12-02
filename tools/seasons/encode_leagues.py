@@ -287,6 +287,10 @@ BY_HAND = {
     "promotion play-off winner plays the top-flight last place": ("-", "-", "-",
                                                                   "partial: the play-off places are not given"),
     "promotion play-offs": ("-", "-", "-", "partial: the play-off places are not given"),
+    # Turkey, the third tier in first-stage groups, a promotion group and classification groups (2001/02, 2005/06 to
+    # 2009/10; 0.7.4 slice 17, item X09): clubs of several groups play one knockout for one more place.
+    "promotion group and classification group clubs play a knockout play-off for one more place, see format":
+        ("-", "-", "-", "partial: the play-off places are not given (places of several groups)"),
     "promotion rounds to the First Amateur Division": ("-", "-", "-", "partial: the play-off places are not given"),
     "top four promotion play-offs": ("1-4", "-", "-", "ok"),
     # Turkey 2005/06 to 2008/09: two ties between places of the one division, the winners play one match for one

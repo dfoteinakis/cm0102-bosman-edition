@@ -2018,7 +2018,7 @@ rus-tur-194	2005	tur_second	2	18	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-195	2006	tur_second	2	18	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-196	2007	tur_second	2	18	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-197	2008	tur_second	2	18	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
-rus-tur-198	2009	tur_second	2	18	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
+rus-tur-198	2009	tur_second	2	18	3-6	-	group	ok	-	split	2	0	-	0	0	-	34
 rus-tur-199	2010	tur_second	2	17	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-200	2011	tur_second	2	18	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-201	2012	tur_second	2	18	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
@@ -2037,15 +2037,15 @@ rus-tur-213	2024	tur_second	2	20	3-7	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-214	2025	tur_second	2	20	3-7	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-215	2026	tur_second	2	20	3-7	-	-	ok	-	split	2	0	-	0	0	-	38
 rus-tur-216	2027	tur_second	2	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-
-rus-tur-217	2001	tur_second_b	3	50	-	-	-	ok	groups	split	2	0	-	0	0	-	-
+rus-tur-217	2001	tur_second_b	3	50	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
 rus-tur-218	2002	tur_second_b	3	52	-	-	-	ok	zones	split	2	0	-	0	0	-	-
 rus-tur-219	2003	tur_second_b	3	51	-	-	-	ok	zones	split	2	0	-	0	0	-	-
 rus-tur-220	2004	tur_second_b	3	51	-	-	-	ok	zones	split	2	0	-	0	0	-	-
-rus-tur-221	2005	tur_second_b	3	51	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-222	2006	tur_second_b	3	50	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-223	2007	tur_second_b	3	50	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-224	2008	tur_second_b	3	54	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-225	2009	tur_second_b	3	45	-	-	-	ok	groups	split	2	0	-	0	0	-	-
+rus-tur-221	2005	tur_second_b	3	51	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
+rus-tur-222	2006	tur_second_b	3	50	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
+rus-tur-223	2007	tur_second_b	3	50	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
+rus-tur-224	2008	tur_second_b	3	54	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
+rus-tur-225	2009	tur_second_b	3	45	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
 rus-tur-226	2010	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 rus-tur-227	2011	tur_second_b	3	34	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 rus-tur-228	2012	tur_second_b	3	34	-	-	-	ok	groups	split	2	0	-	0	0	-	-

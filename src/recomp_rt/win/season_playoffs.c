@@ -106,6 +106,8 @@
 #define PLAYOFF_CLUBS 4
 #define GROUP_STAGES 2                  /* a play-off group: the group, then the step that reads it (slice 4) */
 #define SIX_CLUBS 6                     /* the Conference from 2017/18: 2nd to 7th (six_form) */
+#define FIVE_CLUBS 5                    /* the TFF 1. Lig from 2022/23: 3rd to 7th (five_form, 0.7.4 slice 17) */
+#define FIVE_SPAN 18                    /* days from the table to the final of five_form (build_five) */
 #define ROUND_SIZE 0x68u
 #define PLAYOFF_DAYS 12                 /* the last match on day 11 after the table is complete */
 #define FINAL_LEG_DAYS 3                /* a two-leg final: the second leg 3 days after the first (0x425f99) */
@@ -181,7 +183,8 @@ static int group_form(uint32_t obj);
 static int marked(uint32_t obj)
 {
     int places = (int8_t)g_mem[obj + UP_PLAYOFF], count = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT);
-    return (plain_league(obj) && count == 1 && (places == PLAYOFF_CLUBS || places == SIX_CLUBS)) ||
+    return (plain_league(obj) && count == 1 &&
+            (places == PLAYOFF_CLUBS || places == SIX_CLUBS || places == FIVE_CLUBS)) ||
            (count == GROUP_STAGES && places == PLAYOFF_CLUBS && plain_league(obj) && group_form(obj)) ||
            cross_marked(obj) || season_ladder_marked(obj);
 }
@@ -208,6 +211,15 @@ static int six_form(const SeasonRule *r, const SeasonLeagueRule *e)
     return e->po_up == SIX_CLUBS && r->playoffs_text && strstr(r->playoffs_text, "4v7 and 5v6") != NULL;
 }
 
+/* 1 when the row's play-off is the TFF 1. Lig's of 2022/23 on (item P42): 3rd to 7th, one-match ties 4th v 7th and 5th
+ * v 6th at the 4th and the 5th, a two-legged round of their winners, then a one-match final at a neutral ground against
+ * the 3rd, who goes straight to it (rows rus-tur-211 to rus-tur-215, "3rd goes straight to the play-off final"). */
+static int five_form(const SeasonRule *r, const SeasonLeagueRule *e)
+{
+    return e->po_up == FIVE_CLUBS && r->playoffs_text &&
+           strstr(r->playoffs_text, "3rd goes straight to the play-off final") != NULL;
+}
+
 /* The clubs of the play-off of a row that this kind plays (4, or 6 for six_form), else 0: places in a row, directly
  * below the direct places of the row. The up column counts the play-off winner in most parts ("2 direct + 1 via
  * play-offs": the first play-off place is up) and only the direct places in the English part (the Conference 2002/03:
@@ -218,7 +230,8 @@ static int shape_clubs(const char *file, int season, int *direct)
     const SeasonLeagueRule *e = !r ? NULL : season_rules_moved(file) ? season_league_rule_of(file, r)
                                                                       : league_rule(file, r->season);
     if (!e || r->up < 0) return 0;
-    int clubs = e->po_up == PLAYOFF_CLUBS ? PLAYOFF_CLUBS : six_form(r, e) ? SIX_CLUBS : 0;
+    int clubs = e->po_up == PLAYOFF_CLUBS ? PLAYOFF_CLUBS : six_form(r, e) ? SIX_CLUBS
+                                                           : five_form(r, e) ? FIVE_CLUBS : 0;
     if (!clubs) return 0;
     /* Two ties whose winners both go up (Série B from 2025) are not one play-off for one place. The test is wider than
      * season_playoffs_winners_up ("the two winners go up"): the rows of Belgium and Portugal 2008/09 say "two
@@ -538,7 +551,10 @@ void season_playoffs_draw_round(uint32_t cup, int round)
     if (!readable(rounds) || !readable(arr) || !readable(rec) || !readable(objects)) return;
     int32_t over_id = (int32_t)rd32(g_mem, rec), over_slots = (int32_t)rd32(g_mem, 0x00adadf8u);
     uint32_t over = over_id >= 0 && over_id < over_slots ? rd32(g_mem, objects + 4u * (uint32_t)over_id) : 0;
-    if (readable(over) && over_marked(over) && rd16(g_mem, rounds + ROUND_SIZE + 0x1c) == 0 &&
+    /* The play-off of five (build_five) has the rounds of the play-off over four: the higher place at home in its
+     * first round, and its neutral final keeps its sides. */
+    int five = readable(over) && plain_league(over) && marked(over) && (int8_t)g_mem[over + UP_PLAYOFF] == FIVE_CLUBS;
+    if (readable(over) && (over_marked(over) || five) && rd16(g_mem, rounds + ROUND_SIZE + 0x1c) == 0 &&
         rd16(g_mem, rounds + 2 * ROUND_SIZE + 0x1c) == 1) {
         if (round != 1) over_draw_round(cup, over, arr, round);
         return;
@@ -582,6 +598,80 @@ void season_playoffs_draw_round(uint32_t cup, int round)
         memcpy(s, n, sizeof s);
     }
     six_side_set(t0, 0, &s[0]), six_side_set(t0, 1, &s[1]), six_side_set(t1, 0, &s[2]), six_side_set(t1, 1, &s[3]);
+}
+
+/* The play-off of five (five_form, item P42): three rounds of the stage, as the play-off over four (build_over) with
+ * the division's own 3rd as the club of the last round. Round 1: 4 new clubs, 2 ties of one match, fixed pairs, 4th v
+ * 7th and 5th v 6th at the higher place (over_draw_round, no home swap). Round 2: the two winners over two legs
+ * (EngFirst's semi-final round, 0x572af3..0x572b20). Round 3: its winner and 1 new club, the 3rd (list slot 4), one
+ * match at a neutral ground (venue 4) from EngFirst's final round (flags 3: extra time and penalties, 0x572b78). The
+ * last round's id is 150 (the final), so its winner gets result code 1 and the English handler 0x576c50 gives it status
+ * 0 (0x576d9e): it goes up. Returns 0 when it did not build (the caller then sends the 3rd up). */
+static int build_five(uint32_t obj, int rows[FIVE_CLUBS])
+{
+    const char *file = season_change_file(obj);
+    uint32_t year = (uint32_t)(int16_t)rd16(g_mem, obj + COMP_YEAR);
+    uint32_t outs = game_malloc(8);
+    if (!outs) return 0;
+    uint32_t ra[4] = {0, outs, outs + 4, 0};
+    uint32_t eng = call_this(F_ENG_ROUNDS, obj, 4, ra);
+    int eng_rounds = (int16_t)rd16(g_mem, outs);
+    game_free(outs);
+    if (rt_unwinding) return 0;
+    uint32_t table = readable(eng) && eng_rounds == 2 ? game_malloc(3 * ROUND_SIZE) : 0;
+    if (!table) {
+        game_free(eng);
+        return 0;
+    }
+    static const uint16_t id[3] = {120, 130, 150}, clubs[3] = {4, 2, 2}, ties[3] = {2, 1, 1}, add[3] = {4, 0, 1},
+                          from[3] = {0, 0, 4}, legs[3] = {1, 2, 1};
+    for (int r = 0; r < 3; r++) {
+        uint32_t t = table + (uint32_t)r * ROUND_SIZE;
+        memcpy(g_mem + t, g_mem + eng + (legs[r] == 2 ? 0 : ROUND_SIZE), ROUND_SIZE);
+        wr16(g_mem, t + 0x07, id[r]);
+        wr16(g_mem, t + 0x09, (uint16_t)r);
+        wr16(g_mem, t + 0x18, clubs[r]);
+        wr16(g_mem, t + 0x1a, ties[r]);
+        wr16(g_mem, t + 0x1c, add[r]);
+        wr16(g_mem, t + 0x1e, from[r]);
+        uint16_t flags = rd16(g_mem, t + 0x0d) & ~0x200u;
+        wr16(g_mem, t + 0x0d, r == 0 ? flags | 0x200u : flags);
+        if (r == 0) g_mem[t + 0x0b] &= (uint8_t)~0x09u;    /* no home swap, as build_six */
+    }
+    game_free(eng);
+    for (int r = 0; r < 3 && !rt_unwinding; r++)
+        set_dates(table, r, 1 + 7 * r, 3 + 7 * r, r == 2 ? 2 : 1, r == 2 ? 4 : 0, year);
+    if (rt_unwinding) return 0;
+    /* The list: 4th v 7th and 5th v 6th (list 0 v 1, 2 v 3), then the 3rd. */
+    int order[FIVE_CLUBS] = {rows[1], rows[4], rows[2], rows[3], rows[0]};
+    uint32_t list = game_malloc(4 * FIVE_CLUBS);
+    if (!list) {
+        game_free(table);
+        return 0;
+    }
+    for (int i = 0; i < FIVE_CLUBS; i++) wr32(g_mem, list + 4u * (uint32_t)i, row_club(obj, order[i]));
+    uint32_t sz[1] = {0xb2};
+    uint32_t stage = call_cdecl(F_NEW, 1, sz);
+    if (rt_unwinding || !readable(stage)) {
+        game_free(list);
+        game_free(table);
+        return 0;
+    }
+    uint32_t args[15] = {obj, FIVE_CLUBS, list, 3, rd32(g_mem, obj + COMP_RECORD), table, year, 0, 1, 0xa0, 0x14,
+                         0, 0, 0, 0};                /* as build_stage */
+    call_this(F_CUP_STAGE, stage, 15, args);
+    if (rt_unwinding) return 1;
+    wr32(g_mem, rd32(g_mem, obj + COMP_STAGES), stage);
+    game_free(list);
+    game_free(table);
+    uint32_t r0[1] = {0};
+    call_this(F_SET_UP_ROUND, stage, 1, r0);
+    if (rt_unwinding) return 1;
+    wr32(g_mem, obj + COMP_STAGE_NOW, 0);
+    fprintf(stderr, "recomp: playoffs: %s %u: play-off of places %d to %d drawn on day %d: %d v %d and %d v %d, a "
+                    "two-legged round, a neutral final with place %d\n", file, year, rows[0] + 1, rows[4] + 1,
+            (int16_t)rd16(g_mem, GAME_DATE), rows[1] + 1, rows[4] + 1, rows[2] + 1, rows[3] + 1, rows[0] + 1);
+    return 1;
 }
 
 /* The play-off of six (six_form, item 273): three rounds of the stage, all single matches. The rounds start from
@@ -776,6 +866,17 @@ static void build_stage(uint32_t obj)
     uint32_t year = (uint32_t)(int16_t)rd16(g_mem, obj + COMP_YEAR);
     if ((int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == GROUP_STAGES) {
         build_group(obj, first);
+        return;
+    }
+    if ((int8_t)g_mem[obj + UP_PLAYOFF] == FIVE_CLUBS) {
+        int rows[FIVE_CLUBS], left = days_to_change(obj);
+        int found = playoff_rows(obj, first, rows, FIVE_CLUBS);
+        if (rt_unwinding) return;
+        if (found == FIVE_CLUBS && left >= 0 && FIVE_SPAN <= left + WAIT_DAYS && build_five(obj, rows)) return;
+        if (rt_unwinding) return;
+        fprintf(stderr, "recomp: playoffs: %s %u: no play-off of five (%d days to the season change), place %d goes "
+                        "up\n", file, year, left, (found ? rows[0] : first) + 1);
+        promote_first(obj, found ? rows[0] : first);
         return;
     }
     if ((int8_t)g_mem[obj + UP_PLAYOFF] == SIX_CLUBS) {
@@ -1060,7 +1161,10 @@ void season_playoffs_rules(uint32_t obj)
      * step moves each club on its own (season_sizes.c promote_relegate). */
     int want = clubs && (balanced(obj, direct) || (!strcmp(file, "jap_j2") && season_changing_rules() &&
                                                   season_places_jap_grows(season, direct)) ||
-                         (group && season_changing_rules()));
+                         (group && season_changing_rules()) ||
+                         /* Slice 17: the play-off of five of the TFF 1. Lig, whose Süper Lig grew and shrank in
+                          * 2022/23 to 2024/25 (2, 4 and 4 down against 3 up), as the group above. */
+                         (clubs == FIVE_CLUBS && season_changing_rules()));
     int have = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1;
     if (!want) {
         /* The class set_up_rules rewrites +0xbf (ScoFirst 0x7eee9a), so after a cross season the mark can be gone
@@ -1203,23 +1307,54 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
 #define COMP_CLOSED 0x4cu               /* s32: not 0 keeps League::update_for_date from closing the season (0x6849e8) */
 #define COMP_TIE_FLAG 0xe6u             /* s32: a tie-break of level clubs is still open (0x516394, 0x684a1e) */
 
-static const char *const TIE_PAIRS[][2] = {
-    {"por_second", "por_prm"}, {"gre_second", "gre_prm"}, {"cro_a2a", "cro_a1"},
+/* Russia (0.7.4 slice 17, item P41) plays two such ties at once: the rows of rus_prm and rus_first from 2011/12 (rus-tur-11
+ * to rus-tur-26, rus-tur-38 to rus-tur-53) give the Premier League's 13th and 14th against the First League's 4th and 3rd
+ * over two legs, the 14th against the 3rd (po_down 13-14, po_up 3-4). RusFirst (vtable 0x96f1c4) is a plain league
+ * (advance_stage 0x5a8f60, result 0x686940). RusPrm (vtable 0x96f278) has its own advance_stage 0x7eba00 and result
+ * 0x7ebc40, but as the upper division it plays no stage of the ties: it only marks its two places (+0xc0). */
+typedef struct {
+    const char *lower, *upper;
+    int ties;                           /* the ties of a season: the places of each division that play (po_up, po_down) */
+} TiePair;
+
+static const TiePair TIE_PAIRS[] = {
+    {"por_second", "por_prm", 1}, {"gre_second", "gre_prm", 1}, {"cro_a2a", "cro_a1", 1}, {"rus_first", "rus_prm", 2},
 };
+
+static const TiePair *tie_pair_of(const char *lower)
+{
+    for (unsigned i = 0; lower && i < sizeof TIE_PAIRS / sizeof TIE_PAIRS[0]; i++)
+        if (!strcmp(lower, TIE_PAIRS[i].lower)) return &TIE_PAIRS[i];
+    return NULL;
+}
 
 static const char *tie_upper_of(const char *lower)
 {
-    for (unsigned i = 0; lower && i < sizeof TIE_PAIRS / sizeof TIE_PAIRS[0]; i++)
-        if (!strcmp(lower, TIE_PAIRS[i][0])) return TIE_PAIRS[i][1];
-    return NULL;
+    const TiePair *p = tie_pair_of(lower);
+    return p ? p->upper : NULL;
 }
 
 static int tie_lower(const char *f) { return tie_upper_of(f) != NULL; }
 
+/* The ties of the pair of a lower division file (1 or 2), 0 for none. */
+static int tie_count(const char *lower)
+{
+    const TiePair *p = tie_pair_of(lower);
+    return p ? p->ties : 0;
+}
+
 static int tie_upper(const char *f)
 {
     for (unsigned i = 0; f && i < sizeof TIE_PAIRS / sizeof TIE_PAIRS[0]; i++)
-        if (!strcmp(f, TIE_PAIRS[i][1])) return 1;
+        if (!strcmp(f, TIE_PAIRS[i].upper)) return 1;
+    return 0;
+}
+
+/* The ties of the pair whose upper division file is f, 0 for none. */
+static int tie_count_upper(const char *f)
+{
+    for (unsigned i = 0; f && i < sizeof TIE_PAIRS / sizeof TIE_PAIRS[0]; i++)
+        if (!strcmp(f, TIE_PAIRS[i].upper)) return TIE_PAIRS[i].ties;
     return 0;
 }
 
@@ -1245,7 +1380,7 @@ static int tie_shape(uint32_t lower, int season, uint32_t *upper)
     const SeasonRule *lr = row_of_season(lf, season), *ur = row_of_season(uf, season);
     const SeasonLeagueRule *le = lr ? league_rule(lf, lr->season) : NULL, *ue = ur ? league_rule(uf, ur->season) : NULL;
     if (!le || !ue) return 0;
-    if (!season_tie_played(le->po_up, ue->po_down, tie_two_groups(lower, lf, season), 1)) return 0;
+    if (!season_ties_played(tie_count(lf), le->po_up, ue->po_down, tie_two_groups(lower, lf, season), 1)) return 0;
     if (upper) *upper = up;
     return 1;
 }
@@ -1328,7 +1463,7 @@ static int cross_marked(uint32_t obj)
     const char *f = season_change_file(obj);
     if (over_marked(obj)) return 1;
     if ((int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) != 1) return 0;
-    if (tie_lower(f)) return (int8_t)g_mem[obj + UP_PLAYOFF] == 1;
+    if (tie_lower(f)) return (int8_t)g_mem[obj + UP_PLAYOFF] == tie_count(f);
     if (jap_lower(f)) return (int8_t)g_mem[obj + UP_PLAYOFF] == CROSS_JAPAN;
     return sco_division(f) && strcmp(f, "sco_prm") && (int8_t)g_mem[obj + UP_PLAYOFF] == CROSS_LOWER;
 }
@@ -1340,12 +1475,17 @@ static int tie_rules(uint32_t obj, const char *file)
     int season = season_now(obj, file);
     uint32_t upper = 0, below = league_below(obj);
     if (tie_upper(file)) {
-        int want = below && tie_shape(below, season, &upper) && upper == obj;
-        if (want && (int8_t)g_mem[obj + DOWN_PLAYOFF] != 1) {
-            g_mem[obj + DOWN_PLAYOFF] = 1;
-            fprintf(stderr, "recomp: playoffs: %s %d: place %d plays off with %s\n", file, season,
-                    (int16_t)rd16(g_mem, obj + COMP_CLUBS) - (int8_t)g_mem[obj + DOWN], season_change_file(below));
-        } else if (!want && (int8_t)g_mem[obj + DOWN_PLAYOFF] == 1) {
+        int want = below && tie_shape(below, season, &upper) && upper == obj, k = tie_count_upper(file);
+        if (want && (int8_t)g_mem[obj + DOWN_PLAYOFF] != k) {
+            g_mem[obj + DOWN_PLAYOFF] = (uint8_t)k;
+            int last = (int16_t)rd16(g_mem, obj + COMP_CLUBS) - (int8_t)g_mem[obj + DOWN];
+            if (k == 1)
+                fprintf(stderr, "recomp: playoffs: %s %d: place %d plays off with %s\n", file, season, last,
+                        season_change_file(below));
+            else
+                fprintf(stderr, "recomp: playoffs: %s %d: places %d to %d play off with %s\n", file, season,
+                        last - k + 1, last, season_change_file(below));
+        } else if (!want && (int8_t)g_mem[obj + DOWN_PLAYOFF] == k) {
             g_mem[obj + DOWN_PLAYOFF] = 0;
         }
         return want;
@@ -1364,7 +1504,7 @@ static int tie_rules(uint32_t obj, const char *file)
     }
     drop_stage(obj);
     wr32(g_mem, obj + COMP_STAGE_COUNT, 1);
-    g_mem[obj + UP_PLAYOFF] = 1;
+    g_mem[obj + UP_PLAYOFF] = (uint8_t)tie_count(file);
     /* CroA2a holds its season open for its tie-break: start_new_season sets +0x4c (0x515f01), set_up_rules sets +0xe6
      * (0x515e80), and only 0x516360 clears them, with stage count 0 (0x516385). The tie's count of 1 skips that code, so
      * the season closes as a plain league's does (League::update_for_date 0x6849e8, 0x684a1e). */
@@ -1372,7 +1512,11 @@ static int tie_rules(uint32_t obj, const char *file)
         wr32(g_mem, obj + COMP_CLOSED, 0);
         wr32(g_mem, obj + COMP_TIE_FLAG, 0);
     }
-    fprintf(stderr, "recomp: playoffs: %s %d: one place plays off with %s\n", file, season, season_change_file(upper));
+    if (tie_count(file) == 1)
+        fprintf(stderr, "recomp: playoffs: %s %d: one place plays off with %s\n", file, season, season_change_file(upper));
+    else
+        fprintf(stderr, "recomp: playoffs: %s %d: %d places play off with %s\n", file, season, tie_count(file),
+                season_change_file(upper));
     return 1;
 }
 
@@ -1493,6 +1637,21 @@ static int upper_done(uint32_t up)
     return 1;
 }
 
+/* The upper division's play-off clubs of k ties (0.7.4 slice 17): its rows of status 2 in table order, else the k
+ * places above its direct relegation places. row[] gets k rows, the lowest place last; 0 when there are not k. */
+static int upper_rows(uint32_t up, int k, int *row)
+{
+    uint32_t table = rd32(g_mem, up + COMP_TABLE);
+    int n = (int16_t)rd16(g_mem, up + COMP_CLUBS), got = 0;
+    if (!readable(table) || n <= 0 || n > 64 || k < 1 || k > 2) return 0;
+    for (int i = 0; i < n && got < k; i++)
+        if (g_mem[table + (uint32_t)i * ROW_SIZE + ROW_STATUS] == STATUS_PLAYOFF_DOWN) row[got++] = i;
+    if (got == k) return 1;
+    int last = n - (int8_t)g_mem[up + DOWN] - 1;
+    for (int j = 0; j < k; j++) row[j] = last - (k - 1) + j;
+    return row[0] >= 0 && last < n;
+}
+
 /* The upper division's play-off club: its row of status 2, else the place above its direct relegation places. -1 for
  * none. */
 static int upper_row(uint32_t up)
@@ -1525,23 +1684,26 @@ static int tie_skip(const char *file, int season, int direct)
     return season_tie_skip(le && strcmp(file, "por_second") ? le->po_up_first : 0, direct);
 }
 
-static uint32_t tie_club(uint32_t obj)
+/* The k lower clubs of the ties (k 1 or 2) in table order: the clubs after the skipped places that are not barred.
+ * Returns the count found. */
+static int tie_clubs(uint32_t obj, int k, uint32_t *out)
 {
     const char *file = season_change_file(obj);
-    int n = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
+    int n = (int16_t)rd16(g_mem, obj + COMP_CLUBS), got = 0;
     int skip = tie_skip(file, season_now(obj, file), (int8_t)g_mem[obj + UP]);
-    for (int i = 0; i < n && i < 64 && !rt_unwinding; i++) {
+    for (int i = 0; i < n && i < 64 && got < k && !rt_unwinding; i++) {
         uint32_t c = row_club(obj, i);
         if (!readable(c) || barred(obj, c)) continue;
-        if (skip-- <= 0) return c;
+        if (skip-- <= 0) out[got++] = c;
     }
-    return 0;
+    return got;
 }
 
 uint32_t season_playoffs_tie_club(uint32_t lower, int edition, const uint32_t *club, int n)
 {
     const char *file = readable(lower) ? season_change_file(lower) : NULL;
-    if (!playoffs_on() || !tie_shape(lower, edition, NULL)) return 0;
+    /* One tie only (issue 154, Portugal): the Russian Premier League of two ties never changes its size. */
+    if (!playoffs_on() || tie_count(file) != 1 || !tie_shape(lower, edition, NULL)) return 0;
     const SeasonRule *r = row_of_season(file, edition);
     int skip = tie_skip(file, edition, r && r->up > 0 ? r->up : 0);    /* the club that tie_club picks */
     for (int i = 0; i < n && !rt_unwinding; i++) {
@@ -1551,19 +1713,26 @@ uint32_t season_playoffs_tie_club(uint32_t lower, int edition, const uint32_t *c
     return 0;
 }
 
-/* One round of two clubs over two legs: EngFirst's semi-final round (two legs, extra time and penalties in the second
- * leg, 0x572af3..0x572b20) with the final's id 150 (+0x07, 0x572b6e), so that the winner gets result code 1. */
+/* One round of the pair's ties (1 or 2) over two legs: EngFirst's semi-final round (two legs, extra time and penalties
+ * in the second leg, fixed pairs, 0x572af3..0x572b20) with the final's id 150 (+0x07, 0x572b6e), so that each winner
+ * gets result code 1. Tie i is the i-th lower club in table order, at home in the first leg, against the upper club i
+ * places from the bottom of the play-off places: Russia's 3rd v 14th and 4th v 13th. */
 static void build_tie(uint32_t obj)
 {
     const char *file = season_change_file(obj);
-    int year = (int16_t)rd16(g_mem, obj + COMP_YEAR), left = days_to_change(obj);
+    int year = (int16_t)rd16(g_mem, obj + COMP_YEAR), left = days_to_change(obj), k = tie_count(file);
     uint32_t up = 0;
     int shape = tie_shape(obj, season_now(obj, file), &up), time = left >= 0 && TIE_SPAN <= left + WAIT_DAYS;
     if (shape && time && !upper_done(up)) return;   /* the next day again, as build_cross */
-    int urow = shape ? upper_row(up) : -1;
-    uint32_t u = urow >= 0 ? row_club(up, urow) : 0, l = shape ? tie_club(obj) : 0;
+    int urows[2] = {-1, -1};
+    uint32_t u[2] = {0, 0}, l[2] = {0, 0};
+    int found = shape && upper_rows(up, k, urows) && tie_clubs(obj, k, l) == k;
+    for (int i = 0; found && i < k; i++) {
+        u[i] = row_club(up, urows[k - 1 - i]);
+        found = readable(u[i]) && readable(l[i]);
+    }
     if (rt_unwinding) return;
-    if (!shape || !time || !readable(u) || !readable(l)) {
+    if (!shape || !time || !found) {
         fprintf(stderr, "recomp: playoffs: %s %d: no cross play-off (%d days to the season change)\n", file, year, left);
         wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
         return;
@@ -1584,19 +1753,21 @@ static void build_tie(uint32_t obj)
     memcpy(g_mem + table, g_mem + eng, ROUND_SIZE);
     wr16(g_mem, table + 0x07, rd16(g_mem, eng + ROUND_SIZE + 0x07));
     wr16(g_mem, table + 0x09, 0);
-    wr16(g_mem, table + 0x18, TIE_CLUBS);
-    wr16(g_mem, table + 0x1a, 1);
-    wr16(g_mem, table + 0x1c, TIE_CLUBS);
+    wr16(g_mem, table + 0x18, (uint16_t)(TIE_CLUBS * k));
+    wr16(g_mem, table + 0x1a, (uint16_t)k);
+    wr16(g_mem, table + 0x1c, (uint16_t)(TIE_CLUBS * k));
     wr16(g_mem, table + 0x1e, 0);
     game_free(eng);
     set_dates(table, 0, 1, 3, 2, 0, (uint32_t)year);
-    uint32_t list = rt_unwinding ? 0 : game_malloc(4 * TIE_CLUBS);
+    uint32_t list = rt_unwinding ? 0 : game_malloc(4u * TIE_CLUBS * (uint32_t)k);
     if (!list) {
         game_free(table);
         return;
     }
-    wr32(g_mem, list, l);
-    wr32(g_mem, list + 4, u);
+    for (int i = 0; i < k; i++) {
+        wr32(g_mem, list + 8u * (uint32_t)i, l[i]);
+        wr32(g_mem, list + 8u * (uint32_t)i + 4, u[i]);
+    }
     uint32_t sz[1] = {0xb2};
     uint32_t stage = call_cdecl(F_NEW, 1, sz);
     if (rt_unwinding || !readable(stage)) {
@@ -1604,7 +1775,7 @@ static void build_tie(uint32_t obj)
         game_free(table);
         return;
     }
-    uint32_t args[15] = {obj, TIE_CLUBS, list, 1, rd32(g_mem, obj + COMP_RECORD), table,
+    uint32_t args[15] = {obj, (uint32_t)(TIE_CLUBS * k), list, 1, rd32(g_mem, obj + COMP_RECORD), table,
                          (uint32_t)year, 0, 1, 0xa0, 0x14, 0, 0, 0, 0};    /* as build_stage, 0x573180..0x573189 */
     call_this(F_CUP_STAGE, stage, 15, args);
     if (rt_unwinding) return;
@@ -1615,8 +1786,31 @@ static void build_tie(uint32_t obj)
     call_this(F_SET_UP_ROUND, stage, 1, r0);
     if (rt_unwinding) return;
     wr32(g_mem, obj + COMP_STAGE_NOW, 0);
-    fprintf(stderr, "recomp: playoffs: cross\t%s\t%d\tdrawn\t%.51s\t%.51s\ttie\tday %d\n", file, year, win_str(l + 4),
-            win_str(u + 4), (int16_t)rd16(g_mem, GAME_DATE));
+    for (int i = 0; i < k; i++)
+        fprintf(stderr, "recomp: playoffs: cross\t%s\t%d\tdrawn\t%.51s\t%.51s\ttie\tday %d\n", file, year,
+                win_str(l[i] + 4), win_str(u[i] + 4), (int16_t)rd16(g_mem, GAME_DATE));
+}
+
+/* The club that `club` met in the ties of a lower division's tie stage (round 0 of stages[0]), or 0. The stage holds its
+ * ties at +0xad (one block per round, 0x35 bytes a tie), the home and away slots at +0 and +2, each slot a 6-byte entry
+ * of the list +0xa7 whose +0 is the club (as log_ties). */
+static uint32_t tie_opponent(uint32_t obj, uint32_t club)
+{
+    uint32_t arr = rd32(g_mem, obj + COMP_STAGES), stage = readable(arr) ? rd32(g_mem, arr) : 0;
+    if (!readable(stage)) return 0;
+    uint32_t ties = rd32(g_mem, stage + 0xad), slots = rd32(g_mem, stage + 0xa7), rounds = rd32(g_mem, stage + 0xa3);
+    if (!readable(ties) || !readable(slots) || !readable(rounds)) return 0;
+    uint32_t block = rd32(g_mem, ties);
+    int n = (int16_t)rd16(g_mem, rounds + 0x1a);
+    for (int t = 0; t < n && t < 2 && readable(block); t++) {
+        uint32_t tie = block + 0x35u * (uint32_t)t;
+        int16_t h = (int16_t)rd16(g_mem, tie), a = (int16_t)rd16(g_mem, tie + 2);
+        uint32_t hc = h >= 0 ? rd32(g_mem, slots + 6u * (uint32_t)h) : 0;
+        uint32_t ac = a >= 0 ? rd32(g_mem, slots + 6u * (uint32_t)a) : 0;
+        if (hc == club) return ac;
+        if (ac == club) return hc;
+    }
+    return 0;
 }
 
 /* The stage of a play-off over a play-off of four: three rounds of the stage. Semi-finals of 4 new clubs in fixed pairs,
@@ -1842,6 +2036,19 @@ static void cross_result(uint32_t obj)
     if (!cross_marked(obj) || (int8_t)g_mem[cpu.esp + 8] != 1) return;
     uint32_t club = rd32(g_mem, cpu.esp + 4), up = league_above(obj);
     int urow = up ? upper_row(up) : -1;
+    /* Two ties (Russia): the upper club of the winner's own tie. */
+    if (up && tie_count(season_change_file(obj)) > 1) {
+        uint32_t other = readable(club) ? tie_opponent(obj, club) : 0;
+        int n = (int16_t)rd16(g_mem, up + COMP_CLUBS);
+        urow = -1;
+        for (int i = 0; other && i < n && i < 64 && urow < 0; i++)
+            if (row_club(up, i) == other) urow = i;
+        if (urow < 0 && in_table(up, club)) {          /* the upper club won: it stays, nothing to mark */
+            fprintf(stderr, "recomp: playoffs: cross\t%s\t%d\tfinal\t%.51s\t%s\n", season_change_file(obj),
+                    (int16_t)rd16(g_mem, obj + COMP_YEAR), win_str(club + 4), season_change_file(up));
+            return;
+        }
+    }
     if (!readable(club) || urow < 0) return;
     uint32_t uclub = row_club(up, urow);
     int lower_won = in_table(obj, club);
