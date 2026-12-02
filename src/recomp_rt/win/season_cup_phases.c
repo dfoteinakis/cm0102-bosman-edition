@@ -583,20 +583,39 @@ int season_cup_phases_advance(uint32_t obj)
 /* The entrant list of the row: the class's clubs and more of the nation, the strongest `want`, weakest first. With
  * fewer the first round of the first knockout is smaller (two fewer and one more in the second, as
  * season_cup_engine_fit). Writes clubs[] and entry[] and returns the count, or 0. */
-static int entrants(const Layout *L, uint32_t *clubs, int have, int16_t *entry)
+/* The entries of a row for `have` clubs: the row's, or with fewer clubs a smaller first knockout. First its earlier
+ * rounds give up clubs and its last round keeps its size (season_cup_engine_shrink, as season_cup_engine_fit); then
+ * its last round takes fewer new clubs, so the group stage after it draws fewer clubs, as long as the groups can be
+ * played (season_cup_phases). The phases after the first keep their new clubs, so the places of the list stay
+ * (layout_of counts them back from its end). A row that starts with a group stage keeps its count. Writes entry[] and
+ * returns the clubs of the list, or 0 when the row cannot be played with `have` clubs. */
+static int fit_entry(const Layout *L, int have, int16_t *entry)
 {
     const SeasonCupRow *row = L->row;
     int want = season_cup_engine_entrants(row);
     for (int w = 0; w < SEASON_CUP_ENGINE_MAX; w++) entry[w] = row->entry[w];
-    int n = have;
-    if (n < want) {
-        /* Only a first knockout of two rounds or more can lose clubs: its last round keeps its size, so the phases
-         * after it keep theirs (season_cup_engine_shrink, as season_cup_engine_fit). */
-        if (L->ph[0].kind != 'K' || L->ph[0].rounds < 2 || season_cup_engine_shrink(entry, L->ph[0].rounds, want - n))
-            return 0;
-        want = n;
+    if (have >= want) return want;
+    if (L->ph[0].kind != 'K') return 0;
+    int need = season_cup_engine_shrink(entry, L->ph[0].rounds, want - have), last = L->ph[0].word + L->ph[0].rounds - 1;
+    SeasonCupRow fitted = *row;
+    SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
+    while (need > 0 && entry[last] >= 2) {
+        for (int w = 0; w < SEASON_CUP_ENGINE_MAX; w++) fitted.entry[w] = entry[w];
+        fitted.entry[last] = (int16_t)(entry[last] - 2);
+        if (!season_cup_phases(&fitted, ph)) break;
+        entry[last] = fitted.entry[last];
+        need -= 2;
     }
-    season_cup_engine_sort(clubs, n, 1);
+    if (need > 0) return 0;
+    for (int w = 0; w < SEASON_CUP_ENGINE_MAX; w++) fitted.entry[w] = entry[w];
+    return season_cup_engine_entrants(&fitted);
+}
+
+static int entrants(const Layout *L, uint32_t *clubs, int have, int16_t *entry)
+{
+    int want = fit_entry(L, have, entry);
+    if (!want) return 0;
+    season_cup_engine_sort(clubs, have, 1);
     season_cup_engine_sort(clubs, want, 0);
     return want;
 }
@@ -684,9 +703,7 @@ int season_cup_phases_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow
         /* A read of the dates (Comp::build_match_date_list 0x48d500): the season's list is made. */
         n = (int16_t)rd16(g_mem, cup + CUP_TEAMS);
         if (!layout_of(cup, row, n, &L)) return 0;
-        for (int w = 0; w < SEASON_CUP_ENGINE_MAX; w++) entry[w] = row->entry[w];
-        if (L.ph[0].kind == 'K' && want > n)        /* the first rounds as the list holds them */
-            season_cup_engine_shrink(entry, L.ph[0].rounds, want - n);
+        if (!fit_entry(&L, n, entry)) return 0;     /* the first rounds as the list holds them */
     }
     Plan *P = malloc(sizeof *P);
     if (!P) return 0;
