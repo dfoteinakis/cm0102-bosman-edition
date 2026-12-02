@@ -26,17 +26,17 @@ P24	12	done	por_second_b	2001/02 to 2003/04	Segunda Divisão B relegation
 P25	12	accepted: outside the game: Terceira Divisão, Açores series (the Açores champion of the tier below)	por_second_b	2004/05	Segunda Divisão B Açores tie
 P26	3,13	done	hol_prm	2005/06 to 2018/19, 2020/21 to 2026/27	Eredivisie European play-offs
 P27	14	open	gre_prm	2007/08 to 2016/17	Super League European play-offs
-P28	15	open	den_prm	2016/17 to 2027/28	Superliga European play-off
+P28	15	done	den_prm	2016/17 to 2027/28	Superliga European play-off
 P29	18	open	wel_first	2010/11 to 2018/19, 2020/21 to 2027/28	Cymru Premier European play-off
 P30	18	open	nir_prm	2015/16 to 2026/27	Premiership European play-off
 P31	16	open	fin_prm	2018/19 to 2019/20	Veikkausliiga European play-off
 P32	13	open	bel_first	2020/21 to 2025/26	Pro League European test match
 P33	20	open	arg_prm	2014/15	Primera continental play-offs
-P34	15	open	den_prm;den_first	2016/17 to 2018/19	Superliga and 1st Division relegation play-offs
-P35	15	open	den_prm	2019/20	Superliga relegation round play-off
+P34	15	done	den_prm;den_first	2016/17 to 2018/19	Superliga and 1st Division relegation play-offs
+P35	15	done	den_prm	2019/20	Superliga relegation round play-off
 P36	15	open	den_second	2005/06 to 2012/13, 2014/15	2nd Divisions promotion and relegation games
-P37	15	open	nor_first;nor_prm	2008/09 to 2009/10	1. divisjon play-off
-P38	15	open	nor_first	2016/17 to 2027/28	1. divisjon relegation play-off
+P37	15	done	nor_first;nor_prm	2008/09 to 2009/10	1. divisjon play-off
+P38	15	accepted: outside the game: Norwegian 2. divisjon (the 14th plays the winner of its play-off)	nor_first	2016/17 to 2027/28	1. divisjon relegation play-off
 P39	16	open	swe_first;swe_second	2005/06, 2007/08 to 2027/28	Superettan and Division 1 relegation play-off
 P40	16	open	swe_first;swe_prm	2025/26 to 2027/28	Superettan promotion play-off
 P41	17	open	rus_prm;rus_first	2011/12 to 2019/20, 2021/22 to 2026/27	Premier League and First League play-off
@@ -163,3 +163,4 @@ X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation 
 X18	19	accepted: outside the game: Japan Football League	jap_j2	2012/13	J2 22nd v the JFL runner-up, the play-off of 2012 (row aus-jap-kor-228; found by slice 19: the JFL is not in the game)
 X19	2,19	done	jap_j2	2022/23	J2 promotion play-off of 2023 as the ladder of P53 (one-match semi-finals at the higher place, a neutral final): J1 sends 1 down and takes 3 up that year, and season_ladder_rules needs a balanced division above (found by slice 19; the game plays the play-off of four)
 X20	19	accepted: outside the game: K League clubs that the database does not hold (2001 start: 11 clubs, 2005 start: 14 clubs)	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (2001 start: the 10 clubs and Sangmoo; Daegu, Incheon, Gyeongnam, Gangwon and Gwangju FC are not in its data. 2005 start: 14 from 2006 with Gyeongnam FC; Gangwon and Gwangju FC are not in its data): the split plays in the row's proportions (7+6 of 13, season_split_share); every other start is compared as any row (found by slice 19, built by slice 19b)
+X55	15	done	nor_first	2018/19 to 2027/28	1. divisjon promotion play-off: 5th v 6th, then the 4th and the 3rd at home to the winner (the game played semi-finals of 3rd v 6th and 4th v 5th; found by slice 15, X18-s15)

@@ -32,3 +32,12 @@ usa_mls	2020	2021	7+7+0.0111.fixed	https://en.wikipedia.org/wiki/2021_MLS_Cup_pl
 usa_mls	2022	2025	9+9+0.1311.fixed	https://en.wikipedia.org/wiki/2023_MLS_Cup_playoffs ; MLS_Cup_playoffs (no re-seeding in any round)
 usa_mls	2026	2026	8+8+0.0111.fixed	https://en.wikipedia.org/wiki/2027_Major_League_Soccer_season
 usa_mls	2027	2027	9+9+0.1311.fixed	no source (row arg-usa-243: size unknown): the form of 2026 stays (Q248)
+den_prm	2016	2017	0=B2vA1.2,1=A2vB1.2,2=A4vB3.2,3=B4vA3.2,4=W0vW1.2s,5=W2vW3.2s,6=L2vL3.2s,7=XvW4.1,8=F3vL5.2,9=W6vF2.2	https://en.wikipedia.org/wiki/2016–17_Danish_Superliga ; https://en.wikipedia.org/wiki/2017–18_Danish_Superliga ; https://da.wikipedia.org/wiki/Superligaen_2017-18 (first side at home first, s the better club at home second, X the championship-round club, F the 1st Division)
+den_prm	2018	2018	0=B2vA1.2,1=A2vB1.2,2=B3vA3.2s,3=B4vA4.2s,4=W0vW1.2s,5=XvW4.1,6=F3vL2.2,7=W3vF2.2	https://en.wikipedia.org/wiki/2018–19_Danish_Superliga
+den_prm	2019	2019	0=B2vA1.2,1=A2vB1.2,2=B3vA3.2s,3=W0vW1.2s,4=XvW3.1	https://en.wikipedia.org/wiki/2019–20_Danish_Superliga
+den_prm	2020	2027	0=Xv7.1	https://en.wikipedia.org/wiki/2020–21_Danish_Superliga ; https://en.wikipedia.org/wiki/2025–26_Danish_Superliga ; https://en.wikipedia.org/wiki/2026–27_Danish_Superliga (2027/28: no page yet)
+nor_first	2008	2009	Uv5.1a,3v4.1a,W0vW1.2a	https://en.wikipedia.org/wiki/2009_Eliteserien_promotion/relegation_play-offs ; https://en.wikipedia.org/wiki/2010_Eliteserien_promotion/relegation_play-offs (U the 14th of the Tippeligaen)
+nor_first	2011	2017	3v6.1a,4v5.1a,W0vW1.1h,W2vU.2d	https://en.wikipedia.org/wiki/2016_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2017_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2018_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2012_Tippeligaen (first leg of the last tie at either club, so drawn)
+nor_first	2018	2018	5v6.1a,4vW0.1a,3vW1.1a,W2vU.2d	https://en.wikipedia.org/wiki/2019_Norwegian_First_Division
+nor_first	2019	2020	5v6.1a,4vW0.1a,3vW1.1a,W2vU.1n	https://en.wikipedia.org/wiki/2020_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2021_Norwegian_First_Division
+nor_first	2021	2027	5v6.1a,4vW0.1a,3vW1.1a,W2vU.2d	https://en.wikipedia.org/wiki/2022_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2025_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2026_Norwegian_First_Division (2027: no page yet)

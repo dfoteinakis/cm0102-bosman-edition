@@ -392,6 +392,11 @@ if(NOT WIN32)
                    src/recomp_rt/win/season_cro_gre_places.c)
     target_include_directories(season_cro_gre_places_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cro_gre_places COMMAND season_cro_gre_places_test)
+    # The Superliga's play-offs after its split and Norway's play-off by season (0.7.4 slice 15).
+    add_executable(season_den_plan_test tests/seasons/test_season_den_plan.c src/recomp_rt/win/season_den_plan.c
+                   src/recomp_rt/win/season_nor_plan.c)
+    target_include_directories(season_den_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_den_plan COMMAND season_den_plan_test)
     # The play-off group and the stage final (0.7.4 slice 4).
     add_executable(season_po_plan_test tests/seasons/test_season_po_plan.c src/recomp_rt/win/season_po_plan.c)
     target_include_directories(season_po_plan_test PRIVATE src/recomp_rt/win)

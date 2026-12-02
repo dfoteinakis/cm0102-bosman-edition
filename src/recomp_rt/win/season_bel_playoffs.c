@@ -30,6 +30,7 @@
 #include "season.h"
 #include "season_bel_plan.h"
 #include "season_bel_playoffs.h"
+#include "season_den_playoffs.h"
 #include "season_europe_po.h"
 #include "season_kor_stages.h"
 #include "season_change.h"
@@ -547,6 +548,7 @@ RT_WRAP(0068aa30, league_final_places)
     uint32_t self = cpu.ecx;
     o_0068aa30();
     if (!rt_unwinding) season_europe_po_final_places(self);    /* 0.7.4 slice 3 (season_europe_po.c) */
+    if (!rt_unwinding) season_den_final_places(self);           /* 0.7.4 slice 15: the Superliga */
     if (!rt_unwinding) season_kor_stages_final_places(self);    /* 0.7.4 slice 4: the K League's champion first */
     SeasonBelForm f;
     if (rt_unwinding || !live(self, &f)) return;

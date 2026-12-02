@@ -51,11 +51,13 @@
 #include "season_sizes.h"
 #include "season_playoffs.h"
 #include "season_ned_playoff.h"
+#include "season_nor_plan.h"
 #include "season_pol_playoff.h"
 #include "season_cup_third_place.h"
 #include "season_second_teams.h"
 #include "season_ofc_first.h"
 #include "season_bel_playoffs.h"
+#include "season_den_playoffs.h"
 #include "season_europe_po.h"
 #include "season_ladder.h"
 #include "season_kor_stages.h"
@@ -580,12 +582,49 @@ static void tie_venue_draw_round(uint32_t cup)
     if (a_lower == upper_first) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
 }
 
+/* Norway, rows 2011 to 2017: the final of the lower division at the better placed winner (en.wikipedia "2018 Norwegian
+ * First Division"; Jerv at home to Kongsvinger in 2016, Mjøndalen to Ranheim in 2017). */
+static void nor_final_draw_round(uint32_t cup, uint32_t league, uint32_t arr)
+{
+    uint32_t t0 = rd32(g_mem, arr + 4u);
+    if (!readable(t0) || g_mem[t0 + 0x34]) return;
+    SixSide a, b;
+    six_side_get(t0, 0, &a), six_side_get(t0, 1, &b);
+    int pa = six_place(cup, league, a.slot), pb = six_place(cup, league, b.slot);
+    if (pa && pb && pa > pb) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
+}
+
+static int nor_now(uint32_t obj, NorPlan *p);
+
+/* Norway's ladder (build_nor_ladder): round 1 at the higher place, rounds 2 and 3 at the new club, the side that came
+ * from no tie. The last tie's first leg is drawn (it was at either club from 2012 to 2025). */
+static void nor_ladder_draw_round(uint32_t cup, int round)
+{
+    uint32_t arr = rd32(g_mem, cup + 0xad), rec = rd32(g_mem, cup + COMP_RECORD), objects = rd32(g_mem, 0x00adadfcu);
+    if (!readable(arr) || !readable(rec) || !readable(objects)) return;
+    int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, 0x00adadf8u);
+    uint32_t league = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    NorPlan p;
+    if (!readable(league) || !nor_now(league, &p) || p.form != NOR_LADDER || !over_marked(league)) return;
+    uint32_t t0 = rd32(g_mem, arr + 4u * (uint32_t)round);
+    if (!readable(t0) || g_mem[t0 + 0x34]) return;           /* a round already built */
+    SixSide a, b;
+    six_side_get(t0, 0, &a), six_side_get(t0, 1, &b);
+    int pa = six_place(cup, league, a.slot), pb = six_place(cup, league, b.slot);
+    int swap = round == 0 ? pa && pb && pa > pb : a.tie >= 0 && b.tie < 0;
+    if (swap) six_side_set(t0, 0, &b), six_side_set(t0, 1, &a);
+}
+
 void season_playoffs_draw_round(uint32_t cup, int round)
 {
     if (season_ladder_draw_round(cup, round)) return;     /* 0.7.4 slice 2: a ladder or play-out stage */
     if (season_ita_c_draw_round(cup, round)) return;      /* 0.7.4 slice 10: the Serie C play-offs */
     if (playoffs_on() && round == 0 && readable(cup) && (int16_t)rd16(g_mem, cup + 0x3c) == 1) {
         tie_venue_draw_round(cup);                        /* 0.7.4 slice 8: the tie of Germany and France */
+        return;
+    }
+    if (playoffs_on() && round >= 0 && round < 3 && readable(cup) && (int16_t)rd16(g_mem, cup + 0x3c) == 4) {
+        nor_ladder_draw_round(cup, round);                /* 0.7.4 slice 15: Norway from the row 2018 */
         return;
     }
     if (!playoffs_on() || round < 0 || round > 2 || !readable(cup) || (int16_t)rd16(g_mem, cup + 0x3c) != 3) return;
@@ -605,6 +644,7 @@ void season_playoffs_draw_round(uint32_t cup, int round)
     if (readable(over) && over_marked(over) && rd16(g_mem, rounds + ROUND_SIZE + 0x1c) == 0 &&
         rd16(g_mem, rounds + 2 * ROUND_SIZE + 0x1c) == 1) {
         if (round != 1) over_draw_round(cup, over, arr, round);
+        else if (!strcmp(season_change_file(over), "nor_first")) nor_final_draw_round(cup, over, arr);
         return;
     }
     if (round == 2) return;
@@ -1032,6 +1072,11 @@ RT_WRAP(00686940, playoff_result)
         rt_ret_stdcall(0, 6);
         return;
     }
+    /* 0.7.4 slice 15: the Superliga's play-offs (their day's update reads the stages). */
+    if (season_den_result(cpu.ecx, (int8_t)g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
     /* 0.7.4 slice 12: the second stage of Portugal's third tier (its settle reads the stages). */
     if (season_por_third_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
         rt_ret_stdcall(0, 6);
@@ -1452,6 +1497,13 @@ static const OverFour *over_pair(const char *file, int upper)
     return NULL;
 }
 
+/* The play-off places of the lower division: 4, or Norway's of its season (season_nor_plan.h: 3 in rows 2008 and 2009). */
+static int over_lower(const char *file, int season)
+{
+    NorPlan p;
+    return !strcmp(file, "nor_first") && season_nor_plan(season, &p) ? p.lower : OVER_LOWER;
+}
+
 /* 1 when the rows of season give the lower division and the division above it this play-off. Both rows are read for
  * one season, as cross_shape. *direct gets the lower division's direct places. Only with changing rules on (issue 160,
  * spec L2): with them off the game plays as 0.7.2. J2's other forms need other rows: the tie of its 3rd has po_up 1
@@ -1466,7 +1518,8 @@ static int over_shape(uint32_t lower, int season, uint32_t *upper, int *direct)
     const SeasonRule *lr = row_of_season(lf, season), *ur = row_of_season(o->upper, season);
     const SeasonLeagueRule *le = lr ? league_rule(lf, lr->season) : NULL;
     const SeasonLeagueRule *ue = ur ? league_rule(o->upper, ur->season) : NULL;
-    if (!le || !ue || lr->up < 0 || le->po_up != OVER_LOWER || le->po_up_first != lr->up + 1 || ue->po_down != 1)
+    if (!le || !ue || lr->up < 0 || le->po_up != over_lower(lf, season) || le->po_up_first != lr->up + 1 ||
+        ue->po_down != 1)
         return 0;
     if (upper) *upper = up;
     if (direct) *direct = lr->up;
@@ -1477,8 +1530,17 @@ static int over_shape(uint32_t lower, int season, uint32_t *upper, int *direct)
 static int over_marked(uint32_t obj)
 {
     if (!readable(obj) || !over_pair(season_change_file(obj), 0)) return 0;
-    return (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1 && (int8_t)g_mem[obj + UP_PLAYOFF] == OVER_LOWER &&
-           over_shape(obj, season_now(obj, season_change_file(obj)), NULL, NULL);
+    int season = season_now(obj, season_change_file(obj));
+    return (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1 &&
+           (int8_t)g_mem[obj + UP_PLAYOFF] == over_lower(season_change_file(obj), season) &&
+           over_shape(obj, season, NULL, NULL);
+}
+
+/* Norway's plan of the season, or 0 (another division, or a season of the plain form over four). */
+static int nor_now(uint32_t obj, NorPlan *p)
+{
+    const char *f = readable(obj) ? season_change_file(obj) : NULL;
+    return f && !strcmp(f, "nor_first") && season_nor_plan(season_now(obj, f), p);
 }
 
 /* 1 when the last tie of the league's pair is one match at the clubs' grounds (J2: the J1 club is at home). */
@@ -1574,9 +1636,18 @@ static int over_rules(uint32_t obj, const char *file)
     drop_stage(obj);
     wr32(g_mem, obj + COMP_STAGE_COUNT, 1);
     g_mem[obj + UP] = (uint8_t)direct;
-    g_mem[obj + UP_PLAYOFF] = OVER_LOWER;
+    int lower = over_lower(file, season);
+    g_mem[obj + UP_PLAYOFF] = (uint8_t)lower;
+    NorPlan np;
+    if (nor_now(obj, &np)) {                     /* 0.7.4 slice 15: the ties for the format-row check */
+        const SeasonRule *nr = row_of_season(file, season);
+        char form[80];
+        season_shape_form(obj, season_sizes_row_season(obj, file),
+                          season_nor_text(&np, nr && nr->playoffs_text && strstr(nr->playoffs_text, NOR_NEUTRAL_TEXT),
+                                          form, sizeof form));
+    }
     fprintf(stderr, "recomp: playoffs: %s %d: places %d to %d play off, the winner meets the play-off club of %s\n",
-            file, season, direct + 1, direct + OVER_LOWER, over_pair(file, 0)->upper);
+            file, season, direct + 1, direct + lower, over_pair(file, 0)->upper);
     return 1;
 }
 
@@ -1980,6 +2051,92 @@ static void build_tie(uint32_t obj)
  * +0x18 clubs, +0x1a ties, +0x1c new clubs and +0x1e the first new entrant, as the ladder of build_cross). A round of two
  * legs starts from EngFirst's semi-final (0x572af3..0x572b20), a round of one match from its final (flags 3 in +0x0d,
  * 0x572b78), as build_six. With no time or no clubs the direct places alone move. */
+/* Norway, rows 2008 and 2009 (P37): the 14th of the Tippeligaen at home to the 5th and the 3rd at home to the 4th, one
+ * match each, and a final of two legs, the first at the winner of the first (2009 Sarpsborg 08, 2010 Hønefoss). The
+ * knockout of 4 in the tree mode of season_po_shapes.c: list order, semi-finals on day 4, the final's legs on days 8
+ * and 12. The result codes are the stage's, as the play-off over four (cross_result). */
+static void build_nor_three(uint32_t obj, const int rows[], uint32_t u)
+{
+    uint32_t club[4] = {u, row_club(obj, rows[2]), row_club(obj, rows[0]), row_club(obj, rows[1])};
+    if (!season_po_knockout_make(obj, 0, club, 4, 1, 2, SEASON_PO_NAME_PLAYOFF)) {
+        if (!rt_unwinding) wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
+        return;
+    }
+    fprintf(stderr, "recomp: playoffs: cross\t%s\t%d\tdrawn\t%.51s\t%.51s\t%.51s\t%.51s\tover three\tday %d\n",
+            season_change_file(obj), (int16_t)rd16(g_mem, obj + COMP_YEAR), win_str(club[0] + 4), win_str(club[1] + 4),
+            win_str(club[2] + 4), win_str(club[3] + 4), (int16_t)rd16(g_mem, GAME_DATE));
+}
+
+/* Norway, rows 2018 on (X18-s15): the 5th at home to the 6th, the 4th at home to that winner, the 3rd at home to the
+ * next, one match each, then the winner against the 14th of the Eliteserien. Four rounds of one tie, as build_tie_ladder:
+ * matches on days 3, 7, 11 and 15 (the second leg on day 19). */
+static void build_nor_ladder(uint32_t obj, const NorPlan *p, const int rows[], uint32_t u)
+{
+    const char *file = season_change_file(obj);
+    uint32_t year = (uint32_t)(int16_t)rd16(g_mem, obj + COMP_YEAR);
+    const SeasonRule *row = row_of_season(file, season_now(obj, file));
+    int neutral = row && row->playoffs_text && strstr(row->playoffs_text, NOR_NEUTRAL_TEXT);
+    uint32_t outs = game_malloc(8);
+    if (!outs) return;
+    uint32_t ra[4] = {0, outs, outs + 4, 0};
+    uint32_t eng = call_this(F_ENG_ROUNDS, obj, 4, ra);
+    int eng_rounds = (int16_t)rd16(g_mem, outs);
+    game_free(outs);
+    if (rt_unwinding) return;
+    uint32_t table = readable(eng) && eng_rounds == 2 ? game_malloc(4 * ROUND_SIZE) : 0;
+    if (!table) {
+        game_free(eng);
+        wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
+        return;
+    }
+    static const uint16_t id[4] = {110, 120, 130, 150};
+    for (int r = 0; r < 4; r++) {
+        uint32_t t = table + (uint32_t)r * ROUND_SIZE;
+        int last = r == 3, two = last && !neutral;
+        memcpy(g_mem + t, g_mem + eng + (two ? 0 : ROUND_SIZE), ROUND_SIZE);
+        wr16(g_mem, t + 0x07, id[r]);
+        wr16(g_mem, t + 0x09, (uint16_t)r);
+        wr16(g_mem, t + 0x18, p->clubs[r]);
+        wr16(g_mem, t + 0x1a, p->ties[r]);
+        wr16(g_mem, t + 0x1c, p->add[r]);
+        wr16(g_mem, t + 0x1e, p->from[r]);
+        uint16_t flags = rd16(g_mem, t + 0x0d) & ~0x200u;
+        wr16(g_mem, t + 0x0d, last ? flags : flags | 0x200u);
+        if (!last) g_mem[t + 0x0b] &= (uint8_t)~0x09u;       /* no home swap: nor_ladder_draw_round sets the sides */
+    }
+    game_free(eng);
+    for (int r = 0; r < 4 && !rt_unwinding; r++)
+        set_dates(table, r, 1 + 4 * r, 3 + 4 * r, r == 3 ? 2 : 1, r == 3 && neutral ? 4u : 0u, year);
+    if (rt_unwinding) return;
+    uint32_t order[5] = {row_club(obj, rows[2]), row_club(obj, rows[3]), row_club(obj, rows[1]), row_club(obj, rows[0]), u};
+    uint32_t list = game_malloc(4 * 5);
+    if (!list) {
+        game_free(table);
+        return;
+    }
+    for (int i = 0; i < 5; i++) wr32(g_mem, list + 4u * (uint32_t)i, order[i]);
+    uint32_t sz[1] = {0xb2};
+    uint32_t stage = call_cdecl(F_NEW, 1, sz);
+    if (rt_unwinding || !readable(stage)) {
+        game_free(list);
+        game_free(table);
+        return;
+    }
+    uint32_t args[15] = {obj, 5, list, 4, rd32(g_mem, obj + COMP_RECORD), table, year, 0, 1, 0xa0, 0x14, 0, 0, 0, 0};
+    call_this(F_CUP_STAGE, stage, 15, args);
+    if (rt_unwinding) return;
+    wr32(g_mem, rd32(g_mem, obj + COMP_STAGES), stage);
+    game_free(list);
+    game_free(table);
+    uint32_t r0[1] = {0};
+    call_this(F_SET_UP_ROUND, stage, 1, r0);
+    if (rt_unwinding) return;
+    wr32(g_mem, obj + COMP_STAGE_NOW, 0);
+    fprintf(stderr, "recomp: playoffs: cross\t%s\t%u\tdrawn\t%.51s\t%.51s\t%.51s\t%.51s\t%.51s\tladder\tday %d\n", file, year,
+            win_str(order[0] + 4), win_str(order[1] + 4), win_str(order[2] + 4), win_str(order[3] + 4),
+            win_str(order[4] + 4), (int16_t)rd16(g_mem, GAME_DATE));
+}
+
 static void build_over(uint32_t obj, const OverFour *o)
 {
     const char *file = season_change_file(obj);
@@ -1989,14 +2146,24 @@ static void build_over(uint32_t obj, const OverFour *o)
      * end before the change. */
     int time = left >= 0 && CROSS_SPAN <= left + (change_is_late(obj) ? 0 : WAIT_DAYS);
     if (shape && time && !upper_done(up)) return;   /* the next day again while the upper division plays */
-    int rows[OVER_LOWER], found = shape ? playoff_rows(obj, (int8_t)g_mem[obj + UP], rows, OVER_LOWER) : 0;
+    NorPlan np;
+    int nor = nor_now(obj, &np), lower = nor ? np.lower : OVER_LOWER;
+    int rows[OVER_LOWER], found = shape ? playoff_rows(obj, (int8_t)g_mem[obj + UP], rows, lower) : 0;
     if (rt_unwinding) return;
     int urow = shape ? upper_row(up) : -1;
     uint32_t u = urow >= 0 ? row_club(up, urow) : 0;
-    if (!shape || !time || found < OVER_LOWER || !readable(u)) {
+    if (!shape || !time || found < lower || !readable(u)) {
         fprintf(stderr, "recomp: playoffs: %s %u: no play-off over the four (%d days to the season change)\n", file,
                 year, left);
         wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
+        return;
+    }
+    if (nor && np.form == NOR_THREE) {
+        build_nor_three(obj, rows, u);
+        return;
+    }
+    if (nor && np.form == NOR_LADDER) {
+        build_nor_ladder(obj, &np, rows, u);
         return;
     }
     uint32_t outs = game_malloc(8);
@@ -2016,7 +2183,7 @@ static void build_over(uint32_t obj, const OverFour *o)
                           from[3] = {0, 0, 4};
     /* A row can name one match on neutral ground for the last tie (Norway, rows nor-fin-183 and nor-fin-193). */
     const SeasonRule *row = row_of_season(file, season_now(obj, file));
-    int neutral = row && row->playoffs_text && strstr(row->playoffs_text, "one match on neutral ground");
+    int neutral = row && row->playoffs_text && strstr(row->playoffs_text, NOR_NEUTRAL_TEXT);
     int last_legs = neutral ? 1 : o->legs[2], last_venue = neutral ? 4 : o->last_venue;
     for (int r = 0; r < 3; r++) {
         uint32_t t = table + (uint32_t)r * ROUND_SIZE;
@@ -2029,7 +2196,7 @@ static void build_over(uint32_t obj, const OverFour *o)
         wr16(g_mem, t + 0x1e, from[r]);
         /* Fixed pairs keep the sides that over_draw_round sets: without bit 0x200 the draw 0x51e220 runs after the
          * hook (0x51c5e4..0x51c5f1) and can swap them. */
-        int fixed = r == 0 || (r == 2 && last_legs == 1 && last_venue == 0);
+        int fixed = r == 0 || (r == 1 && nor) || (r == 2 && last_legs == 1 && last_venue == 0);
         uint16_t flags = rd16(g_mem, t + 0x0d) & ~0x200u;
         wr16(g_mem, t + 0x0d, fixed ? flags | 0x200u : flags);
         if (fixed) g_mem[t + 0x0b] &= (uint8_t)~0x09u;    /* no home swap, as build_six */
@@ -2368,6 +2535,7 @@ static int entry_unfinished(int e, int year, const char **file)
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
         if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_europe_po_holds(buf[i]) ||
+            season_den_holds(buf[i]) ||
             season_por_third_live(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
@@ -2436,6 +2604,13 @@ int season_playoffs_hold(void)
             const char *f5 = "";
             int q = season_europe_po_unfinished(e, year, &f5);
             if (q == 2) p = 2, file = f5;
+            else if (q && !p) p = 1;
+        }
+        /* 0.7.4 slice 15: the Superliga's play-offs. */
+        if (p != 2) {
+            const char *f7 = "";
+            int q = season_den_unfinished(e, year, &f7);
+            if (q == 2) p = 2, file = f7;
             else if (q && !p) p = 1;
         }
         /* 0.7.4 slice 12: the second stage of Portugal's third tier. */

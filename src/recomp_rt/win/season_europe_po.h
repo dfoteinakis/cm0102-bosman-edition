@@ -131,6 +131,8 @@ int season_europe_po_advance(uint32_t obj);
 int season_europe_po_result(uint32_t obj, int stage, uint32_t club, int code);
 /* The wrap of 0x68aa30 (season_bel_playoffs.c), after the original: the winners take their places. */
 void season_europe_po_final_places(uint32_t obj);
+/* 1 when the seeding that the places of obj's edition are for has run already (also for season_den_playoffs.c). */
+int season_europe_po_seeded_already(uint32_t obj);
 /* season_playoffs_hold: 0 when entry e holds no league of the shape that waits, 1 when all are complete, 2 when one is
  * not (*file gets its file). */
 int season_europe_po_unfinished(int e, int year, const char **file);
