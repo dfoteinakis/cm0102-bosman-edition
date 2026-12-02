@@ -14,9 +14,10 @@
  *
  * database_pick_second_name_for_nation 0x53a1b0 uses the nation's own rows only with more than 100 of them. With
  * fewer it follows the language group at nation +0x77 (the nations of a group are found by a jump table at
- * 0x53a528, Poland is group 18 and the only nation of it), finds no other nation of the group in 40 tries and takes
- * the surname of a nation at random (0x53a455..0x53a4f9). The first name picks the same way (0x539c60). So the
- * Polish new players of that database have surnames of any nation. The base game reads the same code: the base
+ * 0x53a528, Poland is group 18 and the only nation of it), finds no other nation of the group in 40 tries (the test
+ * at 0x53a497 reads the first name count at +0x18) and takes a random row of the whole surname table (0x53a4bc), or
+ * a surname of the last nation tried (0x53a4f9). The first name picks the same way (0x539c60, own rows over 100 at
+ * +0x18). So the Polish new players of that database have surnames of any nation. The base game reads the same code: the base
  * 3.9.68 data is sorted, so nothing shows there.
  *
  * The fix gives each nation the longest of its runs. It acts in a season game only (L3): the base game keeps the
@@ -53,7 +54,10 @@ RT_WRAP(00539750, name_index_build)
     if (rt_unwinding || !season_game_changes()) return;
     int nations = (int)rd32(g_mem, NATION_COUNT);
     uint32_t index = rd32(g_mem, INDEX);
-    if (!index || nations <= 0 || nations > MAX_NATIONS) return;
+    if (!index || nations <= 0 || nations > MAX_NATIONS) {
+        fprintf(stderr, "recomp: name index: %d nations, the index of the original stays\n", nations);
+        return;
+    }
     static NameRun best[MAX_NATIONS];
     for (unsigned t = 0; t < sizeof tables / sizeof tables[0]; t++) {
         const Table *tb = &tables[t];
