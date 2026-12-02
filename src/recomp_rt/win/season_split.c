@@ -143,7 +143,7 @@ int season_split_of(uint32_t obj, const char *file, int n, int meetings, SeasonS
     const SeasonLeagueRule *r = season < 0 ? NULL : season_league_row(file, season);
     if (!r || r->split_after <= 0) return 0;
     /* X20 (0.7.4 slice 19b): a K League with fewer clubs than its row, in a start whose database holds no other Korean
-     * club (10 clubs in 2001, 13 in 2005), splits in the row's proportions after the same meetings of all its clubs. */
+     * club (11 clubs in a 2001 start, 14 in a 2005 start), splits in the row's proportions after the same meetings of all its clubs. */
     int rows = 0, share[SEASON_LEAGUE_PARTS] = {0}, want[SEASON_LEAGUE_PARTS] = {0}, parts = 0;
     for (; parts < SEASON_LEAGUE_PARTS && r->split_size[parts] > 0; parts++) {
         want[parts] = r->split_size[parts];

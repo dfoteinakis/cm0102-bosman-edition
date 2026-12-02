@@ -1187,6 +1187,25 @@ def format_self_test():
                            ("table", "table title:8", False), ("split:6+6", "table", False)):
         if make_format_table.same(want, game) != ok:
             bad.append(f"same({want!r}, {game!r}) is not {ok}")
+    for want, game, ok in (("table form:a|b title", "table form:b|a title:8", True),
+                           ("table form:a|b title", "table form:b title:8", False),
+                           ("table form:a title", "table form:b title:8", False),
+                           ("table form:a title", "table title:8", False)):
+        if make_format_table.same(want, game) != ok:
+            bad.append(f"same({want!r}, {game!r}) is not {ok}")
+    x20 = "accepted: outside the game: clubs (2001 start: 11 clubs, 2005 start: 13 clubs)"
+    p54 = "accepted: outside the game: K League 2"
+    for st, want, game, start, ok in (
+            (x20, "split:8+8", "split:7+6", 2005, True), (x20, "split:8+8", "split:7+6", 2010, False),
+            (x20, "split:8+8", "split:5+5", 2001, False), (x20, "split:8+8", "split:6+5", 2001, True),
+            (x20, "split:8+8", "table", 2005, False), (x20, "split:8+8", "split:6+7", 2005, False),
+            (x20, "split:8+8 title", "split:7+6", 2005, False), (p54, "split:6+6 playout", "table", 2016, False),
+            (p54, "split:6+6 playout", "split:6+6", 2016, True),
+            (p54 + "; " + x20, "split:7+7 playout", "split:7+6", 2005, True),
+            (p54 + "; " + x20, "split:7+7 playout", "split:7+6 title:6", 2005, False),
+            (p54 + "; " + x20, "split:7+7 playout", "table", 2005, False)):
+        if make_format_table.accepts(st, want, game, start) != ok:
+            bad.append(f"accepts({st!r}, {want!r}, {game!r}, {start}) is not {ok}")
     for text in bad:
         print("FAIL  " + text)
     print("PASS" if not bad else f"FAILED: {len(bad)}")

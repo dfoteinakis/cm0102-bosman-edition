@@ -88,8 +88,6 @@
 #define ROW_STATUS 0x37u
 #define ST_CHAMPION 5
 
-#define KOR_STAGE_FORM "S1vX2.1a,S2vX1.1a,W1vW2.2f"    /* the better stage winner S1 v the lower X2 of the best others, the other
-                                         * S2 v X1, at the stage winners; final of two legs, the first at W1 */
 #define KOR_STAGES 3                    /* the two stage tables and the championship */
 #define CHAMPIONSHIP 2
 #define TABLE_MAX 64
@@ -185,6 +183,23 @@ static int played(uint32_t obj)
     return 0;
 }
 
+/* The form note of a stage season (play_off_forms.tsv), from season_po_stage_four for both orders of the stage winners
+ * in the overall table (the end line of the rules report comes before the championship is drawn): A the first stage's
+ * winner and B the other at home, each with its rank of the two, v the better (X1) or the lower (X2) of the others. */
+static void stage_form(uint32_t obj, int season)
+{
+    char form[80] = "";
+    int at = 0;
+    for (int first = 0; first < 2; first++) {
+        int order[6] = {0, 1, 2, 3, 4, 5}, tree[4];
+        if (!season_po_stage_four(order, 6, first ? 3 : 1, first ? 1 : 3, tree)) return;
+        at += snprintf(form + at, sizeof form - (size_t)at, "%sA%dvX%d.1a,B%dvX%d.1a,W1vW2.2f", first ? "|" : "",
+                       tree[0] < tree[2] ? 1 : 2, tree[1] < tree[3] ? 1 : 2, tree[2] < tree[0] ? 1 : 2,
+                       tree[3] < tree[1] ? 1 : 2);
+    }
+    season_shape_form(obj, season, form);
+}
+
 void season_kor_stages_rules(uint32_t obj)
 {
     if (!readable(obj) || rd32(g_mem, obj) != VT_KOR_LEAGUE) return;
@@ -235,7 +250,7 @@ void season_kor_stages_rules(uint32_t obj)
     wr16(g_mem, obj + RULE_FLAGS, (uint16_t)((flags | FLAG_IN_ORDER) & ~FLAG_CHAMPION));
     season_shape_structure(obj, season, "stages");
     season_shape_title(obj, season, 4);
-    season_shape_form(obj, season, KOR_STAGE_FORM);
+    stage_form(obj, season);
     fprintf(stderr, "recomp: kor stages: row %d (edition %d): two stages and a championship of 4\n", season,
             (int16_t)rd16(g_mem, obj + COMP_YEAR));
 }

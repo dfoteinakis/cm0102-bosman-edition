@@ -11,7 +11,7 @@ aus_nsl	2012	2020	3v6.1a,4v5.1a,1vB12.1a,2vH12.1a,W3vW4.1h	https://en.wikipedia.
 aus_nsl	2021	2021	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1h	https://en.wikipedia.org/wiki/2021–22_A-League_Men
 aus_nsl	2022	2022	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1n	https://en.wikipedia.org/wiki/2023_A-League_Men_Grand_Final (CommBank Stadium, City 1st v Mariners 2nd)
 aus_nsl	2023	2026	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1h	https://en.wikipedia.org/wiki/A-League_Men_finals_series
-kor_league	2003	2005	S1vX2.1a,S2vX1.1a,W1vW2.2f	https://en.wikipedia.org/wiki/2004_K_League_Championship (and the 2005 and 2006 pages)
+kor_league	2003	2005	A1vX2.1a,B2vX1.1a,W1vW2.2f|A2vX1.1a,B1vX2.1a,W1vW2.2f	https://en.wikipedia.org/wiki/2004_K_League_Championship (and the 2005 and 2006 pages: the better stage winner v the lower of the others, first leg at the first stage winner's side)
 kor_league	2006	2010	3v6.1a,4v5.1a,W1vW2.1h,2vW3.1a,1vW4.2a	https://en.wikipedia.org/wiki/2007_K_League_Championship (to the 2011 page)
 jap_j1	2014	2014	2v3.1a,1vW1.2a|3v2.1a,1vW1.2a|2v3.1a,4vW1.1h,1vW2.2a|4v3.1a,2vW1.1h,1vW2.2a|4v2.1a,3vW1.1h,1vW2.2a|4v3.1a,5v2.1a,W1vW2.1h,1vW3.2a	https://www.jleague.jp/championship/2015/outline.html
 jap_j1	2015	2015	2v3.1ar,1vW1.2ag|3v4.1ar,2vW1.1hr,1vW2.2ag|3v4.1ar,2v5.1ar,W1vW2.1hr,1vW3.2ag	https://www.jleague.jp/championship/2016/outline.html

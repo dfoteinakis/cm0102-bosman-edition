@@ -139,7 +139,7 @@ TEXT_PLAYOFF = re.compile(r"play-?offs?|play-?outs?|promoci[oó]n|barrage|test m
 def read_forms(path=FORMS):
     """{(file, season): form}: the ties of the play-offs of the Asian, American and Australian leagues, from the
     sources (the source column), not from the game's code. "a|b" is a season whose form depends on its table (the J1
-    championship stage): the game plays one of them. The text is fin_plan_text (season_finals_plan.h), season_mls_form
+    championship stage): the game must be able to build each of them and no other. The text is fin_plan_text (season_finals_plan.h), season_mls_form
     (season_mls_plan.h) or the ladder's (season_ladder.c)."""
     out = {}
     with open(path, newline="", encoding="utf-8") as f:
@@ -304,7 +304,8 @@ def same(table, game):
         gp = {w: n for w, n in gp.items() if w not in PLAYOFF_WORDS}
     if set(tp) != set(gp):
         return False
-    return all(tp[w] is None or tp[w] == gp[w] or (w == "form" and gp[w] in tp[w].split("|")) for w in tp)
+    return all(tp[w] is None or tp[w] == gp[w] or 
+               (w == "form" and gp[w] is not None and set(gp[w].split("|")) == set(tp[w].split("|"))) for w in tp)
 
 
 def split_sizes(structure):
@@ -339,8 +340,10 @@ def accepts(status, table, game, start):
     for s in status.split("; "):
         held = {int(y): int(n) for y, n in ACCEPTED_STARTS.findall(s)}
         if held.get(start) == sum(split_sizes(parse_key(game)[0])) and shared_split(table, game):
-            rest = parse_key(table)[1], parse_key(game)[1]
-            if rest[0] == rest[1] or len(status.split("; ")) > 1:
+            # Another accepted item of the row (P54) is a play-off against a division outside the game.
+            drop = {"playout"} if len(status.split("; ")) > 1 else set()
+            if [{w: n for w, n in parse_key(k)[1].items() if w not in drop} for k in (table, game)].count(
+                    {w: n for w, n in parse_key(table)[1].items() if w not in drop}) == 2:
                 return True
     return False
 

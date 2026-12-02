@@ -73,8 +73,8 @@ P71	21	open	bra_nat_first	2001/02	Série A knockout
 P72	19	done	usa_mls	2001/02, 2022/23 to 2025/26	MLS Cup play-off series
 P73	19	done	aus_nsl	2005/06 to 2026/27	A-League finals series
 S01	16	open	fin_first	2002/03 to 2027/28	Ykkönen
-S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship
-S03	19	done	kor_league	2006/07 to 2010/11	K League championship play-off
+S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship (13 clubs in 2005 and 14 in 2006 as in real life; a 2001 start holds 11, X20)
+S03	19	done	kor_league	2006/07 to 2010/11	K League championship play-off (a 2005 start holds 14 clubs: Gangwon FC, 2009, is not in its data; X20)
 S04	19	done	jap_j1	2014/15 to 2015/16	J1 championship stage
 S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season
 S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
@@ -162,4 +162,4 @@ X15	8	done	fra_first;fra_second;fra_third	2019/20	Ligue 1, Ligue 2 and National 
 X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation play-offs: the First Division play-off places of 2005/06 to 2008/09 that the game does not play, and the play-off place that the game gives in 2015/16 (found by the format-row check)
 X18	19	accepted: outside the game: Japan Football League	jap_j2	2012/13	J2 22nd v the JFL runner-up, the play-off of 2012 (row aus-jap-kor-228; found by slice 19: the JFL is not in the game)
 X19	2,19	done	jap_j2	2022/23	J2 promotion play-off of 2023 as the ladder of P53 (one-match semi-finals at the higher place, a neutral final): J1 sends 1 down and takes 3 up that year, and season_ladder_rules needs a balanced division above (found by slice 19; the game plays the play-off of four)
-X20	19	accepted: outside the game: K League clubs that the database does not hold (2001 start: 11 clubs, 2005 start: 13 clubs)	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (2001 start: the 10 clubs and Sangmoo; Daegu, Incheon, Gyeongnam, Gangwon and Gwangju FC are not in its data. 2005 start: 13; Gyeongnam, Gangwon and Gwangju FC are not in its data): the split plays in the row's proportions (7+6 of 13, season_split_share); every other start is compared as any row (found by slice 19, built by slice 19b)
+X20	19	accepted: outside the game: K League clubs that the database does not hold (2001 start: 11 clubs, 2005 start: 14 clubs)	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (2001 start: the 10 clubs and Sangmoo; Daegu, Incheon, Gyeongnam, Gangwon and Gwangju FC are not in its data. 2005 start: 14 from 2006 with Gyeongnam FC; Gangwon and Gwangju FC are not in its data): the split plays in the row's proportions (7+6 of 13, season_split_share); every other start is compared as any row (found by slice 19, built by slice 19b)

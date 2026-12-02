@@ -993,6 +993,8 @@ static int left_before(uint32_t obj, const MlsPlayoff *p, const Brackets *all, c
  * to penalties (match flags 0x1 without the extra time 0x2: CM3_MATCH_ENGINE::period_completed 0x6bd930 tests 0x2 at
  * 0x6bdaab, then 0x1 at 0x6bdadb). LEVEL_GOLDEN has extra time with the golden goal (0x80, 0x6d4269) and then penalties,
  * LEVEL_DRAW the same with no penalties: a level match marks both clubs (no replays, +0x20 0; 0x51a6e0..0x51a7fe). */
+#define MLS_GOLDEN_2003 2003            /* golden goals in the two-leg ties and the conference finals ("2003 Major League
+                                         * Soccer season"; the golden goal ended in 2004) */
 enum { LEVEL_TEMPLATE = 0, LEVEL_PENS = 1, LEVEL_GOLDEN = 2, LEVEL_DRAW = 3 };
 
 static int build_stage(uint32_t obj, int index, const uint32_t *clubs, int k, int legs, int tstage, uint32_t venue,
@@ -1027,7 +1029,7 @@ static int build_stage(uint32_t obj, int index, const uint32_t *clubs, int k, in
         g_mem[table + 0x21] = 2;
         g_mem[table + 0x22] = 4;
         wr16(g_mem, table + 0x0d, rd16(g_mem, table + 0x0d) & 0x0f00u);
-        wr16(g_mem, table + 0x0f, 3);
+        wr16(g_mem, table + 0x0f, level == LEVEL_GOLDEN ? 0x83 : 3);
     } else if (level != LEVEL_TEMPLATE) {
         uint32_t f = level == LEVEL_PENS ? 0x1u : level == LEVEL_GOLDEN ? 0x83u : 0x82u;
         wr16(g_mem, table + 0x0d, (uint16_t)((rd16(g_mem, table + 0x0d) & ~0xa3u) | f));
@@ -1133,7 +1135,7 @@ static int build_playoff(uint32_t obj, int index)
             list[0] = a;
             list[1] = b;
             int ok = build_stage(obj, index, list, 2, 1, 3, p->final_neutral ? 4 : 0, 2, 0x14, 0,
-                                 p->points ? LEVEL_GOLDEN : LEVEL_TEMPLATE);
+                                 p->points || form_season(obj) == MLS_GOLDEN_2003 ? LEVEL_GOLDEN : LEVEL_TEMPLATE);
             fprintf(stderr, "recomp: mls: %d: final %.40s v %.40s\n", year, win_str(a + CLUB_NAME),
                     win_str(b + CLUB_NAME));
             return ok;
@@ -1146,6 +1148,17 @@ static int build_playoff(uint32_t obj, int index)
                 /* Each game that is not played is a stage fewer than the count allows (season_mls_stage_count). */
                 wr32(g_mem, obj + COMP_STAGE_COUNT, rd32(g_mem, obj + COMP_STAGE_COUNT) - (uint32_t)(most - games));
                 fprintf(stderr, "recomp: mls: %d: series round to %d a conference decided in %d games\n", year, t, games);
+                for (int c = 0; c < 2; c++) {
+                    int pairs[2 * MLS_MAX_CLUBS], m = season_mls_round_pairs(left.n[c], t, pairs), res[MLS_POINTS_GAMES];
+                    for (int i = 0; i < m; i++) {
+                        uint32_t x = left.club[c][pairs[2 * i]], y = left.club[c][pairs[2 * i + 1]];
+                        int side = series_side(obj, p, first, games, x, y, res);
+                        char word[MLS_POINTS_GAMES + 1] = "";
+                        for (int g = 0; g < games; g++) word[g] = "-WLD"[res[g]], word[g + 1] = 0;
+                        fprintf(stderr, "recomp: mls: %d: series %.30s v %.30s: %s, %.30s\n", year, win_str(x + CLUB_NAME),
+                                win_str(y + CLUB_NAME), word, side < 0 ? "open" : win_str((side ? y : x) + CLUB_NAME));
+                    }
+                }
             }
             continue;
         }
@@ -1168,7 +1181,8 @@ static int build_playoff(uint32_t obj, int index)
         /* From 2023 the wild card match (8th v 9th, the round to 8) goes straight to penalties when level (the 2023
          * to 2025 MLS Cup Playoffs pages); the later one-match rounds have extra time first. */
         int ok = build_stage(obj, index, list, k, legs, legs == 2 ? 2 : 3, 0, 1, 0x12, 1,
-                             legs == 1 && t == 8 && form_season(obj) >= 2023 ? LEVEL_PENS : LEVEL_TEMPLATE);
+                             legs == 1 && t == 8 && form_season(obj) >= 2023 ? LEVEL_PENS :
+                             form_season(obj) == MLS_GOLDEN_2003 ? LEVEL_GOLDEN : LEVEL_TEMPLATE);
         fprintf(stderr, "recomp: mls: %d: play-off round to %d a conference: %d matches, %d leg%s (East %d left, "
                         "West %d)\n", year, t, k / 2, legs, legs == 2 ? "s" : "", left.n[0], left.n[1]);
         return ok;

@@ -79,6 +79,14 @@ int season_jap_title_row(int season)
            strstr(r->playoffs_text, "championship stage of 3 to 5 clubs") != NULL;
 }
 
+void season_jap_title_form(uint32_t obj, int season)
+{
+    char forms[220];
+    if (season_jap_title_row(season) &&
+        fin_plan_j1_forms((int16_t)rd16(g_mem, obj + COMP_YEAR), season_sizes_count(obj), forms, sizeof forms))
+        season_shape_form(obj, season, forms);
+}
+
 /* A J1 of a season of the championship stage. */
 static int row_on(uint32_t obj)
 {
@@ -175,7 +183,6 @@ RT_WRAP(006639c0, j1_advance)
                 season_sizes_game_free(old);
                 wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)(HALVES + p.n));
                 season_shape_title(obj, season_sizes_row_season(obj, "jap_j1"), k);
-                season_finals_form(obj, season_sizes_row_season(obj, "jap_j1"), &p);
                 fprintf(stderr, "recomp: j1 title: %d: championship stage of %d clubs (%d ties), %d days to the season "
                                 "change (%d needed)\n", year, k, p.n, left, need);
                 for (int i = 0; i < FIN_TIES_MAX; i++) win[i] = lose[i] = -1;

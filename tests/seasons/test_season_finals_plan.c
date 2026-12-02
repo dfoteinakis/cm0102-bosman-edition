@@ -209,6 +209,12 @@ int main(void)
         }
     }
 
+    char forms[220];
+    same("j1 2016 forms", fin_plan_j1_forms(2016, 18, forms, sizeof forms), 1);
+    same("j1 2016 forms text", strcmp(forms, "2v3.1ar,1vW1.2ag|3v4.1ar,2vW1.1hr,1vW2.2ag|"
+                                             "3v4.1ar,2v5.1ar,W1vW2.1hr,1vW3.2ag"), 0);
+    same("j1 2015 forms", fin_plan_j1_forms(2015, 18, forms, sizeof forms), 1);
+
     if (failed) return 1;
     printf("season_finals_plan: all checks pass\n");
     return 0;

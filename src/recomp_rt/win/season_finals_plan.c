@@ -231,3 +231,30 @@ void fin_plan_text(const FinPlan *p, char *out, int size)
         at += w;
     }
 }
+
+int fin_plan_j1_forms(int year, int n, char *out, int size)
+{
+    int at = 0;
+    if (size < 1) return 0;
+    out[0] = 0;
+    for (int a = 0; a < n; a++)
+        for (int b = 0; b < n; b++) {
+            FinPlan p;
+            int q[5];
+            char text[64];
+            fin_plan_j1(year, n, a, b, q, &p);
+            fin_plan_text(&p, text, sizeof text);
+            size_t len = strlen(text);
+            int seen = 0;
+            for (const char *s = out; *s && !seen;) {
+                size_t k = strcspn(s, "|");
+                seen = k == len && !strncmp(s, text, k);
+                s += k + (s[k] == '|');
+            }
+            if (seen) continue;
+            int w = snprintf(out + at, (size_t)(size - at), "%s%s", at ? "|" : "", text);
+            if (w < 0 || w >= size - at) return 0;
+            at += w;
+        }
+    return 1;
+}

@@ -93,4 +93,8 @@ int fin_plan_j1(int year, int n, int place1, int place2, int *q, FinPlan *p);
  * (FIN_LEVEL_HOME) or g (FIN_LEVEL_AWAY_HOST). "3v6.1a,4v5.1a,W1vW2.1h,2vW3.1a,1vW4.2a" is the K League of 2007. */
 void fin_plan_text(const FinPlan *p, char *out, int size);
 
+/* Every plan of fin_plan_j1 in a year, as the text of each once, joined by "|" (the note at the season's set-up, before
+ * the stage winners are known). Returns 0 when out is too small. */
+int fin_plan_j1_forms(int year, int n, char *out, int size);
+
 #endif

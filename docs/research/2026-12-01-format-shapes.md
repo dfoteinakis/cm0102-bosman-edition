@@ -134,7 +134,7 @@ The game side, for a nation slice:
 
 ## The form of a play-off (slice 19b: Japan, South Korea, the United States, Australia)
 
-`title:N` and `ladder:4` pass on any ties of N clubs. The piece `form:<text>` holds the ties. The table side is `tools/seasons/play_off_forms.tsv` (file, first and last season, form, source), written from the sources and not from the game's code. A row of these leagues with no line there has no form piece. A form of `a|b` is a season whose ties depend on its table (the J1 championship stage has 3 to 5 clubs): the game must build one of them.
+`title:N` and `ladder:4` pass on any ties of N clubs. The piece `form:<text>` holds the ties. The table side is `tools/seasons/play_off_forms.tsv` (file, first and last season, form, source), written from the sources and not from the game's code. A row of these leagues with no line there has no form piece. A form of `a|b` is a season whose ties depend on its table (the J1 championship stage has 3 to 5 clubs): the game notes all the forms that its plan can build, and the sets must be equal.
 
 | League | The text |
 |---|---|
@@ -142,7 +142,7 @@ The game side, for a nation slice:
 | J2 | the places, the semi-final legs and level rule, the final's ground (`N` neutral, `H` higher place) and level rule (`season_ladder.c`) |
 | MLS | `season_mls_form` (`season_mls_plan.h`): the counts, the legs of each round, `fixed` or `reseed`, `top` for one bracket, `pts` for points series, `n` for a neutral final |
 
-The note is written from the plan that the game builds its ties from. A season whose finals are not played drops it, so the check fails.
+The note is written at the set-up from the plan that the game builds its ties from (the end line of a calendar-year league comes before its play-off is drawn). A season whose finals are not played drops it, so the check fails.
 
 ## A split with fewer clubs (slice 19b, X20, L28)
 
