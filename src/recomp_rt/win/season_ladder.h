@@ -30,6 +30,11 @@ enum {
     LADDER_ET_HIGHER = 2,       /* extra time, then the higher place goes through (no penalties, no away goals) */
 };
 
+/* The deciding flags (+0x0f) of a two-leg final or play-out of a row with level_points, at its draw: `decide` as the
+ * level rule gave them, or extra time, penalties and no away goals (0x2 | 0x1 | 0x4, the other decide bits cleared)
+ * when the two clubs ended level on points. */
+unsigned season_ladder_points_decide(unsigned decide, int level_on_points);
+
 /* Round types of a plan. */
 enum { LADDER_ROUND_PRE = 0, LADDER_ROUND_SEMI = 1, LADDER_ROUND_FINAL = 2 };
 
@@ -51,6 +56,11 @@ typedef struct {
                                  * club then goes down. -1: always held */
     int reseed;                 /* 1: each round pairs its clubs by their table places (the highest left v the lowest
                                  * left); 0: a fixed bracket (a preliminary winner takes the seed of its tie) */
+    int upper_tie;              /* 1: no ladder; the club of first_place (clubs 1) plays one tie of two legs with the
+                                 * play-off club of the division above (season_playoffs.c TIE_PAIRS), the club of the
+                                 * division above at home first. The winner is in the division above next season */
+    int level_points;           /* 1: a two-leg final and the play-out go to extra time and penalties (no away goals)
+                                 * when their two clubs ended level on points; else their level rule holds */
 } SeasonLadder;
 
 extern const SeasonLadder season_ladder_rows[];

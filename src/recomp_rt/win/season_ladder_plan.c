@@ -91,3 +91,8 @@ const SeasonLadder *season_ladder_find(const char *file, int season)
     }
     return NULL;
 }
+
+unsigned season_ladder_points_decide(unsigned decide, int level_on_points)
+{
+    return level_on_points ? (decide & ~DECIDE_BITS) | FLAG_ET | FLAG_PEN | FLAG_NO_AWAY : decide;
+}
