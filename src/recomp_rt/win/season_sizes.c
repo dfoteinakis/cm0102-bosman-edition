@@ -26,6 +26,7 @@
 #include "season_bel_second.h"
 #include "season_esp_second.h"
 #include "season_sizes_arg.h"
+#include "season_jap_vision.h"
 #include "season_calendar.h"
 #include "season_calendar_move.h"
 #include "season_sizes_arg_second.h"
@@ -372,7 +373,8 @@ uint32_t rt_league_clubs(uint32_t obj, uint32_t original)
         wr16(g_mem, obj + COMP_MATCHES, (uint16_t)((n - 1) * meet +
                                                    (kept_at(obj) ? 0 : season_split_matches(obj, file, n, meet))));
     int za, zb;
-    if (season_arg_second_zones(obj, n, &za, &zb))      /* item 291: the matches of the smaller zone */
+    if (season_arg_second_zones(obj, n, &za, &zb) ||     /* item 291: the matches of the smaller zone */
+        season_jap_vision_regions(obj, n, &za, &zb))     /* 0.7.4 slice 22: the regions of Japan 2026 */
         wr16(g_mem, obj + COMP_MATCHES, (uint16_t)(2 * ((za < zb ? za : zb) - 1)));
     return (uint32_t)n;
 }
@@ -582,7 +584,8 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
         }
     }
     int rounds = meetings * (n + (n & 1) - 1), base = (int16_t)rd16(g_mem, self + COMP_YEAR);
-    int zone_a, zone_b, zoned = !probe && season_arg_second_zones(self, n, &zone_a, &zone_b);
+    int zone_a, zone_b, zoned = !probe && (season_arg_second_zones(self, n, &zone_a, &zone_b) ||
+                                         season_jap_vision_regions(self, n, &zone_a, &zone_b));
     if (zoned) {        /* item 291: the rounds of the larger zone, a rest round for an odd zone */
         int ra = 2 * (zone_a + (zone_a & 1) - 1), rb = 2 * (zone_b + (zone_b & 1) - 1);
         rounds = ra > rb ? ra : rb;
@@ -1223,6 +1226,7 @@ void season_sizes_rules(uint32_t obj)
     if (!rt_unwinding && readable(obj)) season_sizes_irl_rules(obj, season_change_file(obj));
     /* Items 271 and 272: the Northern Irish places and play-off (season_sizes_nir.c). */
     if (!rt_unwinding && readable(obj)) season_sizes_nir_rules(obj, season_change_file(obj));
+    if (!rt_unwinding && readable(obj)) season_jap_vision_reset(obj);   /* 0.7.4 slice 22: J2 after its 2026 ties */
     sizes_rules(obj);
     if (!rt_unwinding) season_ned_playoff_rules(obj);  /* issue 150: the Eredivisie's places from 2020/21 */
     if (!rt_unwinding && readable(obj)) class_playoff_rules(obj, season_change_file(obj));

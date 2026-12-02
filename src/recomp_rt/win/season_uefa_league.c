@@ -28,6 +28,7 @@
 #include "season_cups.h"
 #include "season_divisions_ita.h"
 #include "season_subgroups.h"
+#include "season_jap_vision.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -143,12 +144,15 @@ RT_WRAP(006835c0, league_create_fixtures)
         if (rt_unwinding) return;
         if (!arg) arg = season_subgroups_fixtures(league);          /* 0.7.4 S14: phase 1 of a subgroups season */
         if (rt_unwinding) return;
+        if (!arg) arg = season_jap_vision_fixtures(league);         /* 0.7.4 slice 22: the regions of Japan 2026 */
+        if (rt_unwinding) return;
         if (arg) wr32(g_mem, league + 0xea, arg);
     }
     season_fifa_stage_begin(league);        /* O259: a qualifier's FIFA day stays within its stage */
     o_006835c0();
     season_arg_second_zone_fixtures_end();
     season_subgroups_fixtures_end();
+    season_jap_vision_fixtures_end();
     season_fifa_stage_end();
     /* The original frees the list it plays (0x683aa1) and clears +0xea; one it did not play is a fault (test log). */
     if (!rt_unwinding && arg && rd32(g_mem, league + 0xea) == arg)

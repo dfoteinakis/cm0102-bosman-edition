@@ -48,6 +48,7 @@
 #include "season_league.h"
 #include "season_sizes.h"
 #include "season_split.h"
+#include "season_jap_vision.h"
 #include "season_subgroups.h"
 #include "season_template.h"
 #include "season_calendar_move.h"
@@ -300,6 +301,7 @@ void rt_split_sort_order(uint32_t obj)
         wr32(g_mem, ORDER_GLOBAL, rd32(g_mem, obj + COMP_ORDER));
         return;
     }
+    if (season_jap_vision_sort_order(obj)) return;      /* 0.7.4 slice 22 */
     if (!season_sizes_on() || !readable(obj) || !order_addr || rd32(g_mem, obj + COMP_ORDER) != order_addr) return;
     wr32(g_mem, ORDER_GLOBAL, order_addr);
 }

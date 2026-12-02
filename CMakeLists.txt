@@ -358,6 +358,12 @@ if(NOT WIN32)
         src/recomp_rt/win/season_calendar_move.c src/recomp_rt/win/season_calendar.c src/recomp_rt/win/season_template.c)
     target_include_directories(season_calendar_move_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_calendar_move COMMAND season_calendar_move_test)
+    # 0.7.4 slice 22: the regions and ties of the Japanese transition season of 2026.
+    add_executable(season_jap_vision_test tests/seasons/test_season_jap_vision.c
+        src/recomp_rt/win/season_jap_vision_plan.c src/recomp_rt/win/season_subgroups_plan.c
+        src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+    target_include_directories(season_jap_vision_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_jap_vision COMMAND season_jap_vision_test)
     add_test(NAME season_rules_readers COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/rules_readers_check.py")
     # 0.7.4 slice 1: the format table reads every format row and item, and the format-row check passes a row played
     # as the table gives it, fails a row edited to a wrong shape and lists an open row.
