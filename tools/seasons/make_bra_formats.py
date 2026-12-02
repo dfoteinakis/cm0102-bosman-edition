@@ -15,6 +15,7 @@ sys.path.insert(0, HERE)
 import check_bra_states as rows  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "..", "src", "recomp_rt", "win", "season_bra_form_table.c")
+PLAY_PART = False           # the rows of status part: not played until the lead says so
 PAIR = {"listed": "BRA_PAIR_LISTED", "best": "BRA_PAIR_BEST"}
 HOME = {h: f"BRA_HOME_{h.upper()}" for h in rows.HOME}
 LEVEL = {v: "BRA_LV_" + v.upper().replace("-", "_") for v in rows.LEVEL}
@@ -130,7 +131,7 @@ def played_rows():
             st = [dict(s) for s in all_stages if s["year"] == r["year"]]
             for s in st:
                 s["n"] = int(r["clubs"]) if s["from"] == "all" else len(rows.expand(s["from"]))
-            why = not_played(r, st)
+            why = "status part is off" if r["status"] == "part" and not PLAY_PART else not_played(r, st)
             (left.append((uf, r, why)) if why else good.append((uf, r, st)))
     return good, left
 
@@ -147,7 +148,7 @@ def text():
              f".champions = {len(champ)}", ".champion = {" + ", ".join(ref(x, index) for x in champ) + "}"]
         if down:
             f += [f".downs = {len(down)}", ".down = {" + ", ".join(ref(x, index) for x in down) + "}"]
-        if r["status"] == "level":
+        if any(s["level"] == "usual" for s in st):
             f.append(".usual = 1")
         out += ["    {" + ", ".join(f) + ",", "     .stage = {"]
         out += [f"         {stage_text(s, index)}," for s in st]
@@ -164,7 +165,7 @@ def text():
 
 def keys():
     """{row id: key} of the rows that the game plays."""
-    return {r["row"]: "table form:" + shape(st) for uf, r, st in played_rows()[0]}
+    return {r["row"]: "table form:" + shape(st) for uf, r, st in played_rows()[0] if r["status"] != "part"}
 
 
 def main():

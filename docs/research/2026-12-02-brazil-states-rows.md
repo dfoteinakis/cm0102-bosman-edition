@@ -14,7 +14,7 @@ Tab separated, UTF-8, `-` for an empty field, no quotes. Check: `python3 tools/s
 | `row` | the id of the rules table (`bra-703`). It is filled in |
 | `year` | the real season. It is filled in |
 | `clubs` | the clubs of the real championship, 4 to 24. If it differs from the rules table, correct it and write `clubs: <why>` in the note |
-| `status` | `done`: every field is read from a page. `level`: all read, but the level rule of one or more ties is not (those ties have level `usual`). `open`: any other row |
+| `status` | `done`: every field is read from a page. `level`: all read, but the level rule of one or more ties is not (those ties have level `usual`). `part`: a side stage that decides nothing in the championship (a consolation cup) is left out, and the note says `left out: <stage>`. Never counted as done, and not played until the lead turns it on. `open`: any other row |
 | `reason` | open rows: why (`no page opens`, `page has no places of the semi-finals`, `the form does not fit: ...`) |
 | `champion` | a reference (below), or two with a comma: the second is the champion when the first one's stage was not played |
 | `down` | the clubs relegated, references with commas, or `-`. If the count differs from the rules table, write `down: <why>` in the note |

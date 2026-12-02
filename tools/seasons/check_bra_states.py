@@ -31,7 +31,7 @@ STATES = {
 ROW_COLUMNS = ["row", "year", "clubs", "status", "reason", "champion", "down", "matches", "src", "note"]
 STAGE_COLUMNS = ["year", "stage", "kind", "from", "groups", "in", "out", "carry", "bonus", "legs", "pair", "home",
                  "level", "rank", "when", "ev"]
-STATUS = ("done", "level", "open")
+STATUS = ("done", "level", "part", "open")
 KINDS = ("table", "ties")
 PAIR = ("listed", "best")
 HOME = ("better", "second", "first", "lot", "neutral")
@@ -243,7 +243,9 @@ def check_row(r, stages_in):
     for s in stages.values():
         if s["bonus"] != "-" and len(s["bonus"].split(",")) > 4:
             faults.append(f"stage {s['stage']}: more than 4 bonus points")
-    if usual != (r["status"] == "level"):
+    if r["status"] == "part" and "left out:" not in r["note"]:
+        faults.append("note: 'left out:' and the side stage that the row does not have")
+    if r["status"] != "part" and usual != (r["status"] == "level"):
         faults.append("status level and a tie of level 'usual' go together")
     if r["status"] == "level" and "level rule not proved" not in r["note"]:
         faults.append("note: 'level rule not proved' and the ties")
@@ -331,6 +333,8 @@ def self_test():
     assert run({"matches": "60"}, a, s, f)
     assert run({}, a, s, dict(f, level="usual"))
     assert run({"status": "level", "note": "level rule not proved: F"}, a, s, dict(f, level="usual")) == []
+    assert run({"status": "part"}, a, s, f)
+    assert run({"status": "part", "note": "left out: the consolation cup"}, a, s, f) == []
     assert run({"status": "open"}, a)
     assert run({"src": "-"}, a, s, f)
     assert run({}, dict(a, groups="6+5"), s, f)
