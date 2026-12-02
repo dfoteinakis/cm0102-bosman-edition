@@ -136,6 +136,8 @@ An engine row is a knockout: round r holds the winners of round r - 1 and `entry
 
     ita_cup	2008	8	E E E E E E L E	36 22 12 0 8 0 0 0	The Coppa Italia now has 78 clubs, ...
 
+The rows of slice 5 and where each number comes from: `2026-12-02-cup-engine-rows.md`. A slice that adds engine rows writes the same kind of table (rules rows, text, rounds, entry, and which split is an inference).
+
 `make_cups_table.py` stops on a row that is not a knockout, a class that the engine cannot build, or a Cup class row whose sum is not the class's entrant count. Golden goal, away goals and benches are not in these rows: they come from `tools/seasons/tie_rules.tsv` (slice 7), which acts on every round that the engine builds. The tie rules of a round of `types` that slice 7 changes are slice 7's.
 
 ### What the engine builds

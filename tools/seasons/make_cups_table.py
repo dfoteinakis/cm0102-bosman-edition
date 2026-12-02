@@ -85,7 +85,8 @@ def engine_error(entry, rounds):
 
 def engine_rows():
     """{file: [(season, rounds, [entry])]} of every row of the cup table, sorted by season; entry [] for a type row.
-    make_format_table.py reads it for the rounds:N piece of a cup row."""
+    make_format_table.py reads it for the rounds:N piece of a cup row. A bad row stops it as it stops text()."""
+    text()
     out = {}
     for _, r in read_files():
         entry = [int(w) for w in r["entry"].split()] if r.get("entry", "-") not in ("-", None) else []

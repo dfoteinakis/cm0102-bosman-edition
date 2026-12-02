@@ -95,7 +95,8 @@ typedef struct {
  * - rounds <= class_rounds: round r takes the dates of the class round of season_cup_engine_source.
  * - rounds > class_rounds: the class's dates stay and each extra round goes into the largest gap between two rounds
  *   before the last three (the quarter-finals, semi-finals and final keep the class's dates), at whole weeks after
- *   the earlier round (the weekday stays) and a week or more before the later one.
+ *   the earlier round (the weekday stays) and a week or more before the later one. The gap into the quarter-finals
+ *   may take one.
  * A draw is never before the last match of the round before it. Returns 1, or 0 when the rounds do not fit (two
  * rounds closer than a week, or a second leg on or after the next round's first match). */
 int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span,

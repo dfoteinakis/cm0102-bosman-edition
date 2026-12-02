@@ -35,9 +35,10 @@
  *   In a season with an engine row the knockout is the whole cup. When the class would make its own group
  *   (create_first_group_table, create_group_table), the engine makes the knockout instead: a Cup_Stage of the row's
  *   clubs on the engine's table, built from create_schedule's knockout table, with the arguments of
- *   create_knockout_stage (0x63f9fc..0x63fa10, 0x5f4735..0x5f4755) and the list map of Cup::map_fixture_tree. It
- *   goes into stage slot 0 and the class's knockout slot (7, 0x13), so the class code that reads that slot (the
- *   honours 0x637750, set_club_progress, the fate news) finds it. +0x2c is 1 and +0x30 is 0: the update plays the one
+ *   create_knockout_stage (0x63f9fc..0x63fa10, 0x5f4735..0x5f4755) and the list map of Cup::map_fixture_tree, as stage
+ *   0. It goes into stage slot 0 and the class's knockout slot (7, 0x13), so the class code that reads that slot (the
+ *   honours 0x637750, the staff records 0x63ffc8) finds it, and the class's functions with a stage argument read
+ *   stage 0 as the knockout (stage_as_knockout). +0x2c is 1 and +0x30 is 0: the update plays the one
  *   stage and ends the season after it, and a group stage is never made (the create_group_stage wraps return 1, the
  *   object's own group has no club, and League::create_fixtures makes no fixture for it, season_uefa_league.c). A
  *   table with no club is complete at once (check_complete compares the played count of each row, 0x689b47..
@@ -48,7 +49,7 @@
  *   smaller (season_cup_engine_fit). The dates are the class's knockout dates; each extra round goes into a gap
  *   before the quarter-finals (season_cup_engine_when).
  *   A save: League::save_to_temp_file 0x6891c0 writes +0x2c, +0x30 and the stages 0 to +0x30 with their kind, and
- *   League::load_from_temp_file 0x687b10 makes the stage array of +0x2c slots (0x688e6d) and the Cup_Stage of slot 0
+ *   League::load_from_temp_file 0x687b10 makes the stage array of +0x2c slots (0x688e53) and the Cup_Stage of slot 0
  *   (kind 1, Cup_Stage::Cup_Stage 0x5230e0). The constructor loads (0x63e961, 0x5f34b7), so after it the engine gives
  *   a loaded knockout season its array of the class's slots with the knockout in its slot again. The destructor
  *   (0x63ebd3) and start_new_season (0x63f42f) delete the stages 0 to +0x30 only, so the copy in the class's slot is
@@ -339,6 +340,12 @@ int season_cup_engine_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow
     cpu.eax = t;
     wr16(g_mem, count_ptr, (uint16_t)row->rounds);
     season_shape_cup(cup, year, row->rounds, 0);
+    /* One line for the cup's own table (Cup::set_up_rounds 0x4c15f0 passes +0x3c), none for a read of the dates
+     * (Comp::build_match_date_list 0x48d500 passes its own count). */
+    if (count_ptr == cup + CUP_ROUND_COUNT) {
+        snprintf(what, sizeof what, "%d rounds, %d clubs", row->rounds, want);
+        log_line(cup, what);
+    }
     return 1;
 }
 
@@ -431,9 +438,12 @@ static int build_ko(uint32_t self, const LeagueCup *k)
     }
     for (int i = 0; i < n; i++) wr32(g_mem, list + 4u * (uint32_t)i, clubs[i]);
     /* The arguments of create_knockout_stage (0x63f9fc..0x63fa10): parent, clubs, list, rounds, record, round table,
-     * year, stage, 1, first id, 0x14, 0 (Cup::map_fixture_tree, which reads +0x1c and +0x1e), 0, 0, no pots. */
+     * year, stage, 1, first id, 0x14, 0 (Cup::map_fixture_tree, which reads +0x1c and +0x1e), 0, 0, no pots. The
+     * stage is 0, the slot it plays in: its fixtures carry it (+0x42), and League::add_result 0x685d30 sends a result
+     * to stage [+0x42] only while +0x42 <= +0x30 (0x685ddb..0x685de3, else the box of league.cpp 3214), as do
+     * 0x49dba4, 0x49e612 and 0x66397c. The class's stage functions read stage 0 as the knockout (stage_as_knockout). */
     uint32_t args[15] = {self, (uint32_t)n, list, (uint32_t)rounds, rd32(g_mem, self + COMP_RECORD), t, (uint32_t)year,
-                         (uint32_t)k->ko_slot, 1, (uint32_t)first_id, 0x14, 0, 0, 0, 0};
+                         0, 1, (uint32_t)first_id, 0x14, 0, 0, 0, 0};
     call_this(F_CUP_STAGE, obj, 15, args);
     if (rt_unwinding) return 0;
     game_free(list);
@@ -447,8 +457,12 @@ static int build_ko(uint32_t self, const LeagueCup *k)
     wr32(g_mem, stages + 4u * (uint32_t)k->ko_slot, obj);
     wr32(g_mem, self + COMP_STAGE_COUNT, 1);
     wr32(g_mem, self + COMP_STAGE_NOW, 0);
+    /* A first round made smaller for want of clubs keeps the real rounds and the rounds in which the strong clubs
+     * enter: the clubs that are missing are amateur clubs of divisions that the game does not hold (the Dutch data
+     * of 2025 hold 88 clubs with a squad for a real cup of 110; docs/research/2026-12-02-cup-engine-rows.md). */
     season_shape_cup(self, year, rounds, 0);
-    snprintf(what, sizeof what, "a knockout of %d rounds, %d clubs (the row: %d)", rounds, n, want);
+    snprintf(what, sizeof what, "a knockout of %d rounds, %d clubs (the row: %d)%s", rounds, n, want,
+             n == want ? "" : ", the first round smaller for want of clubs");
     log_line(self, what);
     return 1;
 }
@@ -514,12 +528,67 @@ RT_WRAP(005f4220, engine_hol_group_stage)
     o_005f4220();
 }
 
+/* The class's functions with a stage argument tell a group (below the knockout slot) from the knockout: the fate news
+ * (ItaCup 0x63f130, HolCup 0x5f3c50; stage at [esp+0xc], 0x63f134), the staff records (0x63ff00, 0x5f4d40; 0x63ff05)
+ * and the club progress (0x640480, 0x5f5390; [esp+0xc] after one push, 0x64048e). In the engine's knockout season the
+ * knockout plays as stage 0, so these read stage 0 as the knockout slot. arg: the stack slot of the stage. */
+static void stage_as_knockout(int arg)
+{
+    const LeagueCup *k = league_cup(cpu.ecx);
+    uint32_t at = cpu.esp + 4u + 4u * (uint32_t)arg;
+    if (k && ko_layout(cpu.ecx) && g_mem[at] == 0) g_mem[at] = (uint8_t)k->ko_slot;
+}
+
+void o_0063f130(void);
+RT_WRAP(0063f130, engine_ita_fate_news)
+{
+    stage_as_knockout(2);
+    o_0063f130();
+}
+
+void o_005f3c50(void);
+RT_WRAP(005f3c50, engine_hol_fate_news)
+{
+    stage_as_knockout(2);
+    o_005f3c50();
+}
+
+void o_0063ff00(void);
+RT_WRAP(0063ff00, engine_ita_staff_records)
+{
+    stage_as_knockout(2);
+    o_0063ff00();
+}
+
+void o_005f4d40(void);
+RT_WRAP(005f4d40, engine_hol_staff_records)
+{
+    stage_as_knockout(2);
+    o_005f4d40();
+}
+
+void o_00640480(void);
+RT_WRAP(00640480, engine_ita_club_progress)
+{
+    stage_as_knockout(1);
+    o_00640480();
+}
+
+void o_005f5390(void);
+RT_WRAP(005f5390, engine_hol_club_progress)
+{
+    stage_as_knockout(1);
+    o_005f5390();
+}
+
 /* After the constructor (thiscall: year, record; ret 8), which loads a saved object: a knockout season's array of one
- * slot (load_from_temp_file 0x688e6d) gets the class's slots, with the knockout in slot 0 and in the class's slot. */
+ * slot (load_from_temp_file 0x688e53) gets the class's slots, with the knockout in slot 0 and in the class's slot. */
 static void after_constructor(uint32_t self)
 {
     const LeagueCup *k = league_cup(self);
-    if (!k || !ko_layout(self)) return;
+    /* +0x30 is -1 between HolCup's season start (0x5f3f95) and its draw (0x5f4034): a save then holds no stage, and
+     * the array of one slot that the load makes is not cleared (0x688e53), so there is no knockout to put back. */
+    if (!k || !ko_layout(self) || (int32_t)rd32(g_mem, self + COMP_STAGE_NOW) < 0) return;
     uint32_t old = rd32(g_mem, self + COMP_STAGES), ko = readable(old) ? rd32(g_mem, old) : 0;
     if (!readable(ko)) return;
     uint32_t eax = cpu.eax;

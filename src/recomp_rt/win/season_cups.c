@@ -145,7 +145,8 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
         for (int r = 0; r < rounds; r++) out[r] = tmpl[season_cup_engine_source(rounds, class_rounds, r)];
     } else {
         /* The class's first matches in order, then each extra round into the largest gap that may take one: a gap
-         * whose later round is not one of the last three. */
+         * whose earlier round is before the last three (the gap into the quarter-finals counts, so the quarter-finals,
+         * semi-finals and final keep their dates). */
         int match[SEASON_CUP_ENGINE_MAX], from[SEASON_CUP_ENGINE_MAX], n = class_rounds;
         for (int r = 0; r < n; r++) match[r] = tmpl[r].match, from[r] = r;
         while (n < rounds) {

@@ -120,7 +120,9 @@ static void cups_after(const SeasonChange *c)
     if (!c->started || cups_off()) return;
     const SeasonCupRow *row = season_cups_row(c->file, c->season);
     if (!row || row->season != c->season) return;
-    /* ItaCup and HolCup are League classes: their knockout stage is made later in the season (slice 21b). */
+    /* ItaCup and HolCup are League classes: their knockout stage is made later in the season (slice 21b). With an
+     * engine row (0.7.4 slice 5) HolCup builds its knockout at its draw, after this hook, so the sentence does not
+     * wait for it; a row that cannot be built writes its own log line (season_cup_engine.c). */
     int league_cup = !strcmp(c->file, "ita_cup") || !strcmp(c->file, "hol_cup");
     if (!league_cup && (int16_t)rd16(g_mem, c->comp + CUP_ROUND_COUNT) != row->rounds) return;
     season_change_news("%s", row->sentence);
