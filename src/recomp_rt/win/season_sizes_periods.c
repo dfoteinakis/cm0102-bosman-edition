@@ -229,7 +229,8 @@ void season_periods_winners(uint32_t obj)
  * Division B" to "2019-20 ...": Antwerp v Roeselare 2017, Beerschot Wilrijk v Cercle Brugge 2018, Beerschot Wilrijk
  * v Mechelen 2019, Beerschot v OH Leuven 2020), so the final plays in each. Known limit (0.7.3): the class gives a
  * later period to the best club with no period title (0xfe in the later tables), so in a game a club never wins both;
- * the real rule sent such a club up with no final. */
+ * the real rule sent such a club up with no final. 0.7.4 slice 13: season_bel_second_po.c reads the period tables
+ * themselves, so there such a club goes up with no final. */
 uint32_t rt_bel_playoff_stage(uint32_t obj, uint32_t original)
 {
     if (!season_sizes_on()) return original;

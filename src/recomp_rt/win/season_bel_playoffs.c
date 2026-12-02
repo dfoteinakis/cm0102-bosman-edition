@@ -510,7 +510,10 @@ static void build_europa(uint32_t first, const SeasonBelForm *f, int index)
         no_more(first, "the cup winner's place is free for the Play-off II winner");
         return;
     }
-    uint32_t top = rd32(g_mem, row_at(first, season_bel_europa_place(first_season(first), cup_place) - 1));
+    int place = season_bel_europa_place(first_season(first), cup_place);
+    /* 2020/21 to 2022/23: the winner of the regular season has a European place, so the 3rd plays when it ended 4th. */
+    if (f->po1_free && place_at_split(first, row_at(first, place - 1)) == 1) place--;
+    uint32_t top = rd32(g_mem, row_at(first, place - 1));
     /* Two legs: the Play-off I club at home in the second leg. One match: at the Play-off I club. */
     uint32_t club[2] = {f->europa_legs == 2 ? win : top, f->europa_legs == 2 ? top : win};
     if (!make_tie(first, index, club, f->europa_legs) && !rt_unwinding) no_more(first, "the Europa match was not made");
@@ -587,8 +590,15 @@ RT_WRAP(0068aa30, league_final_places)
         say("%.40s keeps its European place\n", (int16_t)rd16(g_mem, self + COMP_YEAR), club_name(win));
         return;
     }
-    uint8_t keep = g_mem[win + CLUB_LAST_PLACE];
-    g_mem[win + CLUB_LAST_PLACE] = g_mem[lose + CLUB_LAST_PLACE];
+    uint8_t keep = g_mem[win + CLUB_LAST_PLACE], got = g_mem[lose + CLUB_LAST_PLACE];
+    /* The 3rd lost for the regular season's winner (the 4th): that club stands above the match's winner. */
+    if (f.po1_free && got == f.po1 - 1 && row_count(self) >= f.po1) {
+        uint32_t fourth = rd32(g_mem, row_at(self, f.po1 - 1));
+        uint8_t place = g_mem[fourth + CLUB_LAST_PLACE];
+        g_mem[fourth + CLUB_LAST_PLACE] = got;
+        got = place;
+    }
+    g_mem[win + CLUB_LAST_PLACE] = got;
     g_mem[lose + CLUB_LAST_PLACE] = keep;
     say("places for Europe: %.40s %d, %.40s %d\n", (int16_t)rd16(g_mem, self + COMP_YEAR), club_name(win),
         (int8_t)g_mem[win + CLUB_LAST_PLACE], club_name(lose), (int8_t)g_mem[lose + CLUB_LAST_PLACE]);

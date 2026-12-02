@@ -33,8 +33,9 @@
  * - From 2026/27: the 2nd to 5th play the same rounds for a place in the top flight, no tie.
  * - The European match: 2020/21 to 2022/23 the first club of Play-off II against the 4th, two legs, not played when the
  *   cup winner ended in Play-off I (2020/21 and 2022/23: the Play-off II winner had the place) or won Play-off II
- *   (2021/22). 2023/24 to 2025/26 one match at the 4th, or at the 5th when the cup winner ended in the top four. The
- *   legs of 2020/21 to 2022/23: "two home-and-away matches" (en.wikipedia 2020-21); none was played. */
+ *   (2021/22). 2023/24 to 2025/26 one match at the 4th, or at the 5th when the cup winner ended in the top four. From
+ *   2020/21 to 2022/23 the 3rd plays when the winner of the regular season ended 4th (en.wikipedia 2020-21; 2021/22 the same
+ *   format; 2022/23 its note on the regular season winners). The legs of 2020/21 to 2022/23: "two home-and-away matches" (en.wikipedia 2020-21); none was played. */
 #include "season_bel_plan.h"
 
 #include <stddef.h>

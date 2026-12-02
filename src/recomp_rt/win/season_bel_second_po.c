@@ -121,13 +121,16 @@ static int own_form(uint32_t second, SeasonBelSecond *f)
     if (!season_bel_second_form(season_of(second), &x)) return 0;
     if (f) *f = x;
     int count = (int32_t)rd32(g_mem, second + COMP_STAGE_COUNT);
-    if (x.kind != SEASON_BEL_FINAL) return count == CLASS_PERIODS + x.stages;
-    /* The class's final of an older build is a group of two clubs at that stage; the play-out group has four. A winner of
-     * both periods goes up with no final, so that season has one stage less (build_final). */
+    /* The class's group at the first stage after the periods: a season that an older build began. Only the play-out group
+     * of First Division B (four clubs, the class's final has two) can stand there. */
     uint32_t s = season_po_stage_at(second, base_of(second));
-    int group = s && g_mem[s + STAGE_TYPE] == 2, clubs = group ? (int16_t)rd16(g_mem, s + COMP_CLUBS) : 0;
+    int group = s && g_mem[s + STAGE_TYPE] == 2;
+    if (x.kind != SEASON_BEL_FINAL) return !group && count == CLASS_PERIODS + x.stages;
+    /* A winner of both periods goes up with no final, so that season has one stage less (build_final), as has one whose
+     * play-out group was not made. */
+    int clubs = group ? (int16_t)rd16(g_mem, s + COMP_CLUBS) : 0;
     if (group && clubs != x.playout) return 0;
-    return count == CLASS_PERIODS + x.stages || (count == CLASS_PERIODS + x.stages - 1 && (group || !x.playout));
+    return count == CLASS_PERIODS + x.stages || (count == CLASS_PERIODS + x.stages - 1 && (s || !x.playout));
 }
 
 int season_bel_second_stage(uint32_t second, int stage)
@@ -160,13 +163,13 @@ void season_bel_second_rules(uint32_t second)
     int own = season_bel_second_form(season, &f), count = own ? CLASS_PERIODS + f.stages : CLASS_STAGES;
     /* Before the first stage of the edition only: a later call keeps the stages that the season has. */
     if ((int32_t)rd32(g_mem, second + COMP_STAGE_LAST) < 0) {
-        uint32_t arr = rd32(g_mem, second + COMP_STAGES);
-        /* The array of the constructor has four slots (0x41f0a5), one that a load made has +0x2c. */
-        if (count > (int32_t)rd32(g_mem, second + COMP_STAGE_COUNT) || !readable(arr)) {
-            arr = season_sizes_game_malloc(4u * (uint32_t)(count > CLASS_STAGES ? count : CLASS_STAGES));
-            if (!arr) return;
-            wr32(g_mem, second + COMP_STAGES, arr);
-        }
+        /* A new array each edition: the constructor's has four slots (0x41f0a5), one that a load made has the +0x2c of
+         * the save (0x688e4b), so the count does not tell the room. Both are of malloc 0x944e46. */
+        uint32_t old = rd32(g_mem, second + COMP_STAGES);
+        uint32_t arr = season_sizes_game_malloc(4u * (uint32_t)(count > CLASS_STAGES ? count : CLASS_STAGES));
+        if (!arr) return;
+        wr32(g_mem, second + COMP_STAGES, arr);
+        if (readable(old)) season_sizes_game_free(old);
         for (int i = 0; i < count; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
         wr32(g_mem, second + COMP_STAGE_COUNT, (uint32_t)count);
     }
@@ -249,6 +252,8 @@ static uint32_t promoted_club(uint32_t second, uint32_t *other)
         *other = lose;
         return win;
     }
+    /* Not before both periods are over: the leader of both is no winner yet. */
+    if (!season_po_stage_done(season_po_stage_at(second, 0)) || !season_po_stage_done(season_po_stage_at(second, 1))) return 0;
     uint32_t a = period_winner(second, 0), b = period_winner(second, 1);
     if (rt_unwinding || a != b) return 0;
     return a;
@@ -327,8 +332,11 @@ static uint32_t top_club(const SeasonBelSecond *f)
     uint32_t first = season_bel_top_league();
     int n = rows_of(first), meet = first ? season_split_meetings(first) : 0;
     SeasonSplit sp;
-    if (!n || meet == (int16_t)rd16(g_mem, first + COMP_MEETINGS)) return 0;       /* before the split */
-    if (!season_split_of(first, "bel_first", n, meet, &sp)) return 0;
+    if (!n) return 0;
+    int split = season_split_of(first, "bel_first", n, meet, &sp);
+    if (split && meet == (int16_t)rd16(g_mem, first + COMP_MEETINGS)) return 0;    /* before the split */
+    /* A season whose table does not split (a count that the row does not hold): the complete table gives the place. */
+    if (!split) return season_bel_top_table_done() ? club_at(first, n - f->top_from_end) : 0;
     int last = sp.parts - 1, want = sp.after + sp.matches[last];
     for (int i = n - sp.size[last]; i < n; i++)
         if ((int8_t)g_mem[row_at(first, i) + ROW_PLAYED] < want) return 0;
