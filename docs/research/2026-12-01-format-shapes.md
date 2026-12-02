@@ -188,7 +188,7 @@ A cup plays its real rounds by season through one engine: `src/recomp_rt/win/sea
 
 ### The row
 
-A nation file has the columns `file`, `season`, `rounds`, `types`, `entry`, `sentence`. A file without `entry` (the 0.6.0 form) holds type rows only.
+A nation file has the columns `file`, `season`, `rounds`, `types`, `entry`, `sentence`, and since slice 23 may have `groups` before `sentence` (see "Group stages" below). A file without `entry` (the 0.6.0 form) holds type rows only.
 
 | Column | Type row (0.6.0) | Engine row (0.7.4) |
 |---|---|---|
@@ -205,26 +205,71 @@ An engine row is a knockout: round r holds the winners of round r - 1 and `entry
 
 The rows of slice 5 and where each number comes from: `2026-12-02-cup-engine-rows.md`. A slice that adds engine rows writes the same kind of table (rules rows, text, rounds, entry, and which split is an inference).
 
-`make_cups_table.py` stops on a row that is not a knockout, a class that the engine cannot build, or a Cup class row whose sum is not the class's entrant count. Golden goal, away goals and benches are not in these rows: they come from `tools/seasons/tie_rules.tsv` (slice 7), which acts on every round that the engine builds. The tie rules of a round of `types` that slice 7 changes are slice 7's.
+`make_cups_table.py` stops on a row that is not a knockout, a class that the engine cannot build, a row of group stages that the engine cannot play, or a group spec that does not match the `G` words of `types`. Golden goal, away goals and benches are not in these rows: they come from `tools/seasons/tie_rules.tsv` (slice 7), which acts on every round that the engine builds. The tie rules of a round of `types` that slice 7 changes are slice 7's.
 
 ### What the engine builds
 
 - The template is the class's own round table: `create_round_table` of a Cup class, or `create_schedule` of the knockout stage of ItaCup (stage 7) and HolCup (stage 0x13). Engine round r copies the class round at the same distance from the final (`season_cup_engine_source`), so the final keeps the class's final record (venue, prize money). A round before the class's first copies its first.
 - Dates: the class's dates. Each extra round goes into the largest gap between two rounds before the quarter-finals, in whole weeks (the weekday stays). A row that does not fit the class's dates is not applied, with a log line (`recomp: cup engine: ... not applied`), and the class form plays.
 - Round codes: 150 the final, 130 and 120 the semi-finals and quarter-finals, 10, 20, ... the rounds before them ("First Round" ...). No round of an engine table keeps the fixed-bracket bit 0x200: every round is drawn.
-- Clubs: the weakest clubs play the first round. A Cup class keeps its entrant count (`BelFaCup::collect_entrants` 0x41d8d0 fills 112 places); the engine sorts its list before `Cup::map_fixture_tree` 0x518790. ItaCup and HolCup take the row's count: the class's list, less its weakest, or more clubs of the nation with 15 players or more, the highest division first. With too few clubs the first round is smaller (`season_cup_engine_fit`).
+- Clubs: the weakest clubs play the first round. A Cup class took the class's entrant count in slice 5 (`BelFaCup::collect_entrants` 0x41d8d0 fills 112 places); since slice 23 its list follows the row as the League classes' does, and the engine sorts it before `Cup::map_fixture_tree` 0x518790. ItaCup and HolCup take the row's count: the class's list, less its weakest, or more clubs of the nation with 15 players or more, the highest division first. With too few clubs the first round is smaller (`season_cup_engine_fit`).
 - ItaCup and HolCup in an engine season play no group stage: the knockout is a Cup_Stage of stage 0 in stage slot 0 and the class's knockout slot, and the object's own group has no club. The class's functions with a stage argument read stage 0 as the knockout, and the Schedule tab reads the knockout's rounds. The evidence and the save are in the head comment of `season_cup_engine.c`.
 
 ### The call
 
 The engine notes the shape when it builds a season: `season_shape_cup(comp, edition year, rounds, 0)`. The table side (`make_format_table.py`, `cup_shape`) gives a cup row `cup rounds:N` when an engine row holds its season, and `cup` otherwise. So a cup row and the game agree only when the engine built the row's rounds.
 
+### Group stages: the phases (slice 23)
+
+A row whose `types` hold a `G` is a cup of phases (`src/recomp_rt/win/season_cup_phases.c`; the part that reads no game memory is `season_cup_phases` in `season_cups.c`). The row has a seventh column, `groups`: `-`, or one spec for each `G`, separated by `;`. A spec is named words, so a later slice adds a word, not a column:
+
+| Word | Meaning |
+|---|---|
+| `g=N` | the groups (1 to 32) |
+| `m=1` or `m=2` | a single round robin, or home and away |
+| `p=N` | the clubs of each group that go through |
+| `x=N` | the best clubs of the next place that go through (points a match, goal difference, goals; default 0) |
+| `pass=1` | the winners of the knockout before the groups skip them and join the knockout after them (default 0) |
+
+The words of `types` and `entry` are read in order as phases: one or more knockout rounds, a group stage, and so on, the last a knockout that ends in the final.
+
+- A knockout round takes `entry` new clubs besides the winners of the round before it, as in a knockout row.
+- A `G` draws the winners of the knockout before it (none with `pass=1`) and its own `entry` new clubs into `g` groups of 2 to 10 clubs, at most 10 match days. Its qualifiers: `g` times `p`, plus `x`.
+- The first round after a `G` holds `entry` clubs of a pool: the qualifiers, the passed winners and the byes of the entrant list. The later rounds of that knockout take `entry` more of the pool. The best of the pool go to the latest round: the byes (the strongest clubs), then the qualifiers by place and score, then the passed winners. So `entry` of the knockout after a `G` sums to the qualifiers, the passed winners and the byes.
+- The entrant list holds the clubs in the order in which they enter, the weakest first: the first knockout's clubs, then for each `G` its new clubs and the byes of the knockout after it. Its count is the sum of the new clubs of the list (`season_cup_engine_entrants`).
+
+Example, the Russian Cup of 2020/21: three qualifying rounds, ten groups of three, the winners and six Premier League clubs to the last 16.
+
+    rus_cup	2020	8	P P P G P P P P	8 12 32 10 16 0 0 0	g=10 m=1 p=1	The Russian Cup now has a group round: ...
+
+The rounds hold 8, 4 + 12 = 16 and 8 + 32 = 40 clubs; the groups 20 + 10 = 30 clubs; the last 16 the 10 winners and 6 byes. The entrant list holds 8 + 12 + 32 + 10 + 6 = 68 clubs.
+
+What the engine builds:
+
+- A Cup class: its own round table is the first knockout (the rounds before the first `G`); a row that starts with a `G` gets an own table of one round that never plays. The later phases are stage objects (`+0xc`, `+0x2c`, `+0x30`): a knockout one Cup_Stage, a group stage one League_Stage a group. Slot 10 of the cup (`season_cup_groups_advance`) builds the next phase when the one before is complete.
+- A League class (ItaCCup, GreCup): every phase is a stage; the class's `advance_stage` (its wrap) builds the next phase. The class's functions with a stage argument read a knockout stage as the class's knockout slot.
+- The dates: the class's table, planned for all phases at once: each knockout round and each match day of a group stage a week from the next (`season_cup_phase_when`). A phase built after its first draw or match day (a match put back) moves on by whole weeks.
+- The entrant list follows the row for every Cup class (X17, C12): the class's clubs and, when the row holds more, the nation's other clubs with a squad of 15 or more, the highest division first. With too few clubs the first round of the first knockout is smaller (two fewer in round 1 and one more in round 2, as `season_cup_engine_fit`); a row whose first knockout cannot shrink is not applied, with a log line.
+- The log: `recomp: cup engine: <file> <season>: N phases, K knockout rounds and G groups, C clubs (the row: R)` at the set-up, then a line for each phase and each group.
+
+### The call of a row with groups
+
+The engine notes `season_shape_cup(comp, edition year, knockout rounds, groups)` at the set-up of the season. The table side gives such a row `cup rounds:N cupgroups:G`: `N` the knockout rounds (the words less the `G`), `G` the groups of all its group stages.
+
 ### For slices 23 to 29
 
-- A national cup of a class that the engine builds (`ENGINE_COUNT` in `make_cups_table.py`: `bel_fa_cup`, `ita_cup`, `hol_cup`): add engine rows to the nation's file and set the item to done. When the real entrants need clubs of divisions that the game does not hold, the item is "accepted: outside the game: <divisions>" (L5; C02 and C04): the rounds are still compared.
-- Another Cup class: its `create_round_table` needs the wrap of slice 21 (`season_kind_cups.c` calls `season_cup_engine_table` for an engine row) and a line in `ENGINE_COUNT` with the class's entrant count, with the address where the class sets it. A cup whose real count differs from the class's count needs a change of its entrant list first (tell the lead).
-- Groups: the engine of slice 5 builds knockouts. A cup season with a group stage stays on the group code of 0.6.0 (`season_cup_groups.c`, the group rows in `season_cups_more.c`), which notes no shape yet. The `cupgroups:N` piece is for the slice that brings group seasons to the engine (tell the lead first).
-- A new cup that the game does not hold (comp_file `new`) is a new competition of `season_comps.h` first.
+- A national cup of a class that the engine builds (`ENGINE_COUNT` in `make_cups_table.py`): add engine rows to the nation's file and set the item to done. When the real entrants need clubs of divisions that the game does not hold, the item is "accepted: outside the game: <divisions>" (L5; C02 and C04): the rounds and groups are still compared.
+- Another Cup class: its `create_round_table` needs the wrap of slice 21 (`season_kind_cups.c` calls `season_cup_engine_table` for an engine row, and `season_cup_phases_end` at the set-up of a season with no phases) and a line in `ENGINE_COUNT`. Its slot 10 is `Cup`'s (`0x5a8f60`, wrapped in `season_uefa_cup.c`) for every class of the table so far; a class with its own slot 10 needs its wrap to call `season_cup_groups_advance`.
+- Another League class: a line in `league_cups` (`season_cup_engine.c`: vtable, knockout slot, stage count, own table bytes) and the wraps of its own first group, group stage, `advance_stage`, fate news, staff records, club progress, honours, schedule and constructor (ItaCCup and GreCup are the model).
+- A season with groups of the 0.6.0 group code (`season_cup_groups.c`, the rows in `season_cups_more.c`) notes no shape. Slice 23 moved the Turkish Cup's group seasons of 2005/06 to 2010/11 and 2024/25 to 2025/26 to the engine; 2012/13 to 2016/17 stay on the 0.6.0 code (C10, its count accepted).
+
+### What slice 24 adds (lead, 2 December 2026)
+
+Each is a new word of the `groups` spec or of a new column of named words, read by `season_cup_phases` and the game part, with no new shape:
+
+- A level group match goes to penalties and the winner gets a bonus point (EFL Trophy, C17; the Russian Cup of 2020/21 and 2021/22 too): a word such as `pens=1`. The game part needs the group's League_Stage to play a level match to penalties and its table to count 2 and 1 points: the League_Stage takes the points of a win and a draw as arguments (3 and 1 in `build_groups`), so a bonus point needs a hook in the result of a group match (League::add_result 0x685d30, which slice 5's comment cites) and the penalty flag on the group's fixtures.
+- An entrant list with reserve or academy clubs (C18, C19; the "Reserves" club records of the databases from October 2017): a word of the row, for example `reserves=N`, that `season_cup_engine_more` reads to add the N strongest reserve clubs of the nation (today it adds only clubs of the cup's nation with 15 players, by division). The entrant count stays the sum of the row's new clubs.
+- A league phase (one table, each club plays a set number of others, C21; the Greek Cup of 2025/26 and the Turkish Cup of 2024/25 and 2025/26 are played today as groups whose sizes give the real number of matches, or as full round robins): a `G` with a word such as `league=N`, one League_Stage of all its clubs with a round table of N match days and fixtures drawn from pots. League::create_fixtures 0x6835c0 makes a full round robin, so the follow-up must give the League_Stage its own fixture list (as the UEFA league phases of 0.7.2, `season_uefa_league.c`).
 
 ## Limits
 

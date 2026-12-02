@@ -90,13 +90,25 @@ int season_cup_engine_fit(const int16_t *entry, int rounds, int have, int16_t *o
     if (!season_cup_engine_check(entry, rounds)) return 0;
     for (int r = 0; r < rounds; r++) out[r] = entry[r];
     int n = season_cup_engine_clubs(out, rounds);
-    /* Two fewer in round 1 is one winner fewer in round 2, which one more new club of round 2 fills: one club fewer. */
-    while (n > have && out[0] > 2) {
-        out[0] = (int16_t)(out[0] - 2);
-        out[1] = (int16_t)(out[1] + 1);
-        n -= 1;
-    }
+    if (n > have && season_cup_engine_shrink(out, rounds, n - have)) return 0;
+    n = season_cup_engine_clubs(out, rounds);
     return n <= have && season_cup_engine_check(out, rounds) ? n : 0;
+}
+
+int season_cup_engine_shrink(int16_t *entry, int rounds, int fewer)
+{
+    /* Two fewer new clubs in round r is one winner fewer in round r + 1, which one more new club of round r + 1
+     * fills: one club fewer, and the rounds after r keep their size. Round r keeps 2 clubs or more. */
+    int carry = 0;
+    for (int r = 0; r + 1 < rounds && fewer > 0; r++) {
+        while (fewer > 0 && entry[r] >= 2 && carry + entry[r] - 2 >= 2) {
+            entry[r] = (int16_t)(entry[r] - 2);
+            entry[r + 1] = (int16_t)(entry[r + 1] + 1);
+            fewer--;
+        }
+        carry = (carry + entry[r]) / 2;
+    }
+    return fewer;
 }
 
 int season_cup_engine_source(int rounds, int class_rounds, int r)
@@ -199,6 +211,155 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
          * slice 23). Any other pair needs a week. */
         int least = r > 0 && src[r] >= 0 && src[r - 1] >= 0 && src[r] == src[r - 1] + 1 ? 1 : WEEK;
         if (r > 0 && (out[r].match - out[r - 1].match < least || out[r - 1].last >= out[r].match)) return 0;
+    }
+    return 1;
+}
+
+/* ---- Phases (0.7.4 slice 23): an engine row with group stages ---- */
+
+/* Group sizes and match days (slice 21c; in season_cups.c since 0.7.4 slice 23). */
+int season_cup_group_sizes(int clubs, int groups, int *sizes)
+{
+    if (groups < 1 || clubs < 2 * groups || clubs > 10 * groups) return 0;
+    for (int g = 0; g < groups; g++) sizes[g] = clubs / groups + (g < clubs % groups ? 1 : 0);
+    return 1;
+}
+
+int season_cup_group_days(int clubs, int meetings)
+{
+    return (clubs % 2 ? clubs : clubs - 1) * meetings;
+}
+
+int season_cup_engine_groups_row(const SeasonCupRow *row)
+{
+    return season_cup_engine_row(row) && row->types && strchr(row->types, 'G') != NULL;
+}
+
+int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out)
+{
+    if (!season_cup_engine_row(row) || !row->types) return 0;
+    int words = row->rounds;
+    if (words < 2 || words > SEASON_CUP_ENGINE_MAX || (int)strlen(row->types) != words) return 0;
+    int n = 0, w = 0, ko = 0, spec = 0, carry = 0, passed = 0, after_groups = 0;
+    while (w < words) {
+        if (n >= SEASON_CUP_PHASE_MAX) return 0;
+        SeasonCupPhase *p = &out[n];
+        memset(p, 0, sizeof *p);
+        p->word = (int8_t)w;
+        if (row->types[w] == 'G') {
+            if (spec >= SEASON_CUP_GROUP_MAX || w == words - 1 || row->types[w + 1] == 'G') return 0;
+            const SeasonCupGroupSpec *g = &row->groups[spec];
+            int clubs = (g->pass ? 0 : carry) + row->entry[w], sizes[SEASON_CUP_GROUPS_MAX];
+            if (g->groups < 1 || g->groups > SEASON_CUP_GROUPS_MAX || g->meetings < 1 || g->meetings > 2 || g->per < 1 || g->next < 0 ||
+                g->next > g->groups || row->entry[w] < 0 || !season_cup_group_sizes(clubs, g->groups, sizes))
+                return 0;
+            int least = sizes[g->groups - 1], days = season_cup_group_days(sizes[0], g->meetings);
+            if (g->per + (g->next > 0) > least || days > SEASON_CUP_GROUP_DAYS) return 0;
+            p->kind = 'G';
+            p->rounds = 1;
+            p->spec = (int8_t)spec++;
+            p->clubs = (int16_t)clubs;
+            p->out = (int16_t)(g->groups * g->per + g->next);
+            p->list_new = row->entry[w];
+            p->stages = g->groups;
+            p->days = (int8_t)days;
+            passed = g->pass ? carry : 0;
+            carry = p->out;
+            after_groups = 1;
+            w++;
+        } else {
+            int first = w, pool = 0;
+            p->kind = 'K';
+            p->ko_first = (int8_t)ko;
+            for (; w < words && row->types[w] != 'G'; w++, ko++) {
+                if (row->entry[w] < 0) return 0;
+                /* After a G the first round holds its pool's clubs alone, not the qualifiers as winners. */
+                int teams = w == first && after_groups ? row->entry[w] : carry + row->entry[w];
+                if (after_groups) pool += row->entry[w];
+                else p->list_new = (int16_t)(p->list_new + row->entry[w]);
+                if (w == first) p->clubs = (int16_t)teams;
+                if (teams < 2 || teams % 2) return 0;
+                carry = teams / 2;
+            }
+            p->rounds = (int8_t)(w - first);
+            p->out = (int16_t)carry;
+            p->stages = 1;
+            if (after_groups) {
+                /* The pool: the qualifiers of the G before, the passed winners and the byes of the entrant list. */
+                int byes = pool - out[n - 1].out - passed;
+                if (byes < 0) return 0;
+                p->passed = (int16_t)passed;
+                p->list_new = (int16_t)byes;
+            }
+            passed = 0;
+        }
+        n++;
+    }
+    if (out[n - 1].kind != 'K' || carry != 1) return 0;
+    for (int i = spec; i < SEASON_CUP_GROUP_MAX; i++)
+        if (row->groups[i].groups) return 0;            /* a spec with no G */
+    return n;
+}
+
+int season_cup_engine_ko_rounds(const SeasonCupRow *row)
+{
+    int n = 0;
+    for (int w = 0; row && row->types && w < row->rounds && row->types[w]; w++) n += row->types[w] != 'G';
+    return n;
+}
+
+int season_cup_engine_group_count(const SeasonCupRow *row)
+{
+    int n = 0, spec = 0;
+    for (int w = 0; row && row->types && w < row->rounds && row->types[w]; w++)
+        if (row->types[w] == 'G' && spec < SEASON_CUP_GROUP_MAX) n += row->groups[spec++].groups;
+    return n;
+}
+
+int season_cup_engine_entrants(const SeasonCupRow *row)
+{
+    SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
+    int n = season_cup_phases(row, ph), clubs = 0;
+    for (int i = 0; i < n; i++) clubs += ph[i].list_new;
+    return clubs;
+}
+
+void season_cup_day_date(int serial, int year, int *day, int *month, int *years)
+{
+    static const int len[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    int y = 0, d = 0, m = 0;
+    season_cup_day_split(serial, &y, &d);
+    while (m < 11 && d >= len[m] + (m == 1 && leap_year(y))) {
+        d -= len[m] + (m == 1 && leap_year(y));
+        m++;
+    }
+    *day = d + 1;
+    *month = m;
+    *years = y - year;
+}
+
+int season_cup_phase_when(const SeasonCupWhen *tmpl, int class_rounds, const SeasonCupRow *row, const int *span,
+                          SeasonCupWhen *ko, int day[][SEASON_CUP_GROUP_DAYS])
+{
+    SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
+    int n = season_cup_phases(row, ph), v = 0, k = 0;
+    if (!n) return 0;
+    /* The virtual rounds: each knockout round, and each match day of a group stage. season_cup_engine_when plans at
+     * most SEASON_CUP_ENGINE_MAX rounds. */
+    int vspan[SEASON_CUP_ENGINE_MAX];
+    SeasonCupWhen vw[SEASON_CUP_ENGINE_MAX];
+    for (int i = 0; i < n; i++) {
+        int count = ph[i].kind == 'G' ? ph[i].days : ph[i].rounds;
+        if (v + count > SEASON_CUP_ENGINE_MAX) return 0;
+        for (int d = 0; d < count; d++) vspan[v++] = ph[i].kind == 'G' || !span ? 0 : span[k++];
+    }
+    if (!season_cup_engine_when(tmpl, class_rounds, v, vspan, vw)) return 0;
+    v = 0, k = 0;
+    for (int i = 0; i < n; i++) {
+        if (ph[i].kind == 'G')
+            for (int d = 0; d < ph[i].days; d++) day[ph[i].word][d] = vw[v++].match;
+        else
+            for (int r = 0; r < ph[i].rounds; r++) ko[k++] = vw[v++];
     }
     return 1;
 }

@@ -113,8 +113,114 @@ JapEmpCup::create_round_table 0x661ff0 plays its 7 rounds from 29 November to 2 
 
 Both act only on engine rows; the rows of slice 5 (Belgian Cup, Coppa Italia, KNVB Cup) were all applied before, and a row that was applied before takes the same dates now. These are changes of slice 5's shape: the lead decides.
 
+## The second part of slice 23: phases, League classes and the entrant list (C03, C06, C07, C09, C12, X17)
+
+The engine plays group stages (phases, `docs/research/2026-12-01-format-shapes.md`, "Group stages: the phases"), the League classes ItaCCup and GreCup, and an entrant list that follows the row (lead, 2 December 2026). The rows below are in `ita.tsv`, `gre.tsv`, `rus.tsv`, `tur.tsv` and `jap.tsv`. The facts come from the `format` column of the rules rows and from the season pages of each edition, read on 2 December 2026: Italian Wikipedia (Coppa Italia Serie C, "Coppa Italia Lega Pro 2008-2009" and so on), English Wikipedia (J.League Cup, Greek Football Cup, Russian Cup, Turkish Cup from 2008/09), Turkish Wikipedia (Turkish Cup 2005/06 to 2007/08) and Russian Wikipedia (Russian Cup 2022/23 and 2025/26).
+
+A group stage of the game is a round robin: a club meets each club of its group once (`m=1`) or twice (`m=2`). Where the real stage is a league phase in which each club plays only some of the others (the Turkish Cup of 2024/25 and 2025/26, the Greek Cup from 2025/26), the row takes the groups whose round robin comes closest; slice 24 adds the league phase (shapes doc, "What slice 24 adds").
+
+### Coppa Italia Serie C (`ita_c_cup`, C03), a League class
+
+ItaCCup (vtable 0x96c264) plays 16 groups: its own group of 5 (ItaCCup::init_first_group 0x63d5e0), the groups 0 to 14 (create_group_stage 0x63d9e0) and the knockout in slot 15 (advance_stage 0x63d950, create_knockout_stage 0x63dc10). The seasons 2001/02 to 2006/07 have no row: the rules rows give no round format (ita-14 to ita-99).
+
+| Row | Rules rows | Real format | Words | Entry | Groups |
+|---|---|---|---|---|---|
+| 2007 | ita-116 | 110 clubs (90 Serie C1 and C2, 20 Serie D) in 22 groups of 5, the winners and 10 best runners-up to a knockout of 32, all ties two legs | G L L L L L | 90 32 0 0 0 0 | g=22 m=1 p=1 x=10 |
+| 2008 | ita-133 | 75 clubs in 15 groups of 5 (12 of Serie D), 15 winners and 6 best runners-up; round 1 of 48 with the 27 clubs of the Coppa Italia, round 2 of 24, round 3 four groups of 3, semi-finals and final two legs | G E E G L L | 63 48 0 0 4 0 | g=15 m=1 p=1 x=6; g=4 m=1 p=1 |
+| 2009 | ita-150 | as 2008, 63 clubs in 13 groups (12 of 5, 1 of 3), 13 winners and 8 runners-up | G E E G L L | 63 48 0 0 4 0 | g=13 m=1 p=1 x=8; g=4 m=1 p=1 |
+| 2010 | ita-167 | 58 clubs in 12 groups (11 of 5, 1 of 3), 12 winners and 9 runners-up | G E E G L L | 58 48 0 0 4 0 | g=12 m=1 p=1 x=9; g=4 m=1 p=1 |
+| 2011 | ita-184 | 50 clubs in 10 groups of 5, 10 winners, 10 runners-up and the best third | G E E G L L | 50 48 0 0 4 0 | g=10 m=1 p=2 x=1; g=4 m=1 p=1 |
+| 2012 | ita-201, ita-218 | 42 clubs in 14 groups of 3, 14 winners and 7 runners-up | G E E G L L | 42 48 0 0 4 0 | g=14 m=1 p=1 x=7; g=4 m=1 p=1 |
+| 2014 | ita-235 | 32 clubs in 11 groups (10 of 3, 1 of 2), the winners and 27 clubs of the Coppa Italia: round 1 of 12, round of 32, 16, quarter-finals one match, semi-finals and final two legs | G E E E E L L | 32 12 26 0 0 0 0 | g=11 m=1 p=1 |
+| 2015 | ita-252 | 26 clubs in 9 groups, 9 winners and 27: preliminary round of 8 | G E E E E L L | 26 8 28 0 0 0 0 | g=9 m=1 p=1 |
+| 2016 | ita-269 | 33 clubs in 11 groups of 3, 11 winners and 27: round 1 of 12 | G E E E E L L | 33 12 26 0 0 0 0 | g=11 m=1 p=1 |
+| 2017 | ita-286 | 30 clubs in 10 groups of 3, 10 winners and 27: round 1 of 10 | G E E E E L L | 30 10 27 0 0 0 0 | g=10 m=1 p=1 |
+| 2018 | ita-303 | 29 clubs in 11 groups (7 of 3, 4 of 2), 11 winners and 30: preliminary round of 18 | G E E E E L L | 29 18 23 0 0 0 0 | g=11 m=1 p=1 |
+| 2019 | ita-320 | 31 clubs in 11 groups (9 of 3, 2 of 2), 11 winners and 29: round 1 of 16; one-match final (COVID-19) | G E E E E L E | 31 16 24 0 0 0 0 | g=11 m=1 p=1 |
+| 2021 | ita-354 to ita-456 | the 60 Serie C clubs: round 1 of 56, round 2 adds the 4 in the Coppa Italia; semi-finals and final two legs | E E E E L L | 56 4 0 0 0 0 | - |
+
+The groups of 2 of 2014/15, 2018/19 and 2019/20 played two legs; a group of 2 of the game plays one match (`m=1` for the stage, inference). 2020/21 was not held (ita-337): the 2019 row plays it (a cup the table does not hold is slice 21b's, not this slice's). The real counts of 2007/08 and 2008/09 hold Serie D clubs, a division that the game does not hold: the row of 2007 holds the 90 clubs of Serie C, the row of 2008 its 63 (L5).
+
+### Greek Cup (`gre_cup`, C06), a League class
+
+GreCup (vtable 0x96b4b4) plays 11 groups of 4 (its own group, GreCup::create_table 0x5e9260, and the groups 0 to 9, create_group_stage 0x5e9650) and the knockout in slot 10 (advance_stage 0x5e95c0, create_knockout_stage 0x5e9850): the real cup of 2001/02 (gre-pol-cro-1), which has no row.
+
+| Row | Rules rows | Words | Entry | Groups | Notes |
+|---|---|---|---|---|---|
+| 2002 | gre-pol-cro-2, 3 | L L L L L E | 40 12 0 0 0 0 | - | 52 clubs; the 12 that enter in round 2 (inference) |
+| 2004 | gre-pol-cro-4 | L L L L L L E | 36 14 16 0 0 0 0 | - | 66 clubs; the Super League in the round of 32 (inference) |
+| 2005 | gre-pol-cro-5 | E E E E R L L E | 4 28 17 16 0 0 0 0 | - | 65 clubs (split inference) |
+| 2006 | gre-pol-cro-6 | E E E E R L L E | 6 29 16 16 0 0 0 0 | - | 67 clubs (split inference) |
+| 2007 | gre-pol-cro-7 | E E E E R L L E | 10 27 16 16 0 0 0 0 | - | 69 clubs |
+| 2008 | gre-pol-cro-8 | E E E E R L L E | 12 26 16 16 0 0 0 0 | - | 70 clubs |
+| 2009 | gre-pol-cro-9 | E E E E E R L E | 12 26 16 16 0 0 0 0 | - | 70 clubs; quarter-finals with a replay |
+| 2010 | gre-pol-cro-10 | E E E E R L L E | 6 29 16 16 0 0 0 0 | - | 67 clubs |
+| 2011 | gre-pol-cro-11 | E E E E E E L E | 4 12 25 16 0 0 0 0 | - | 57 clubs |
+| 2012 | gre-pol-cro-12 | E E L L L L E | 28 18 16 0 0 0 0 | - | 62 clubs |
+| 2013 | gre-pol-cro-13 | E L L L L E | 28 18 0 0 0 0 | - | 46 clubs |
+| 2014 | gre-pol-cro-14 | L G L L L E | 28 18 16 0 0 0 | g=8 m=1 p=2 | 46 clubs: 28 in the preliminary round, the 18 of the Super League at the groups |
+| 2015 | gre-pol-cro-15, 16 | L G L L L E | 4 30 16 0 0 0 | g=8 m=1 p=2 | 34 clubs |
+| 2017 | gre-pol-cro-17 | L G L L L E | 2 31 16 0 0 0 | g=8 m=1 p=2 | 33 clubs |
+| 2018 | gre-pol-cro-18 | E E E G L L L E | 20 20 17 16 16 0 0 0 | g=8 m=1 p=2 | 73 clubs with the local (FCA) cup winners; split inference |
+| 2019 | gre-pol-cro-19 | E E E E L L L L E | 8 28 16 16 16 0 0 0 0 | - | 84 clubs; Super League in round 5 (inference) |
+| 2020 | gre-pol-cro-20 | L L L E | 12 2 0 0 | - | 14 Super League clubs, two byes (COVID-19) |
+| 2021 | gre-pol-cro-21 | E E E E E L L L E | 64 32 0 16 16 0 0 0 0 | - | 128 clubs (split inference) |
+| 2022 | gre-pol-cro-22 | E E E E E L L L E | 10 27 16 16 16 0 0 0 0 | - | 85 clubs |
+| 2023 | gre-pol-cro-23 | E E E E E L L L E | 4 24 19 16 16 0 0 0 0 | - | 79 clubs |
+| 2024 | gre-pol-cro-24 | E E E E L L L E | 32 16 16 16 0 0 0 0 | - | 80 clubs |
+| 2025 | gre-pol-cro-25 | P G P P L E | 22 9 8 4 0 0 | g=4 m=1 p=3 | 31 clubs; the league phase of 20 (4 matches each) as four groups of five (4 matches each); 1st to the quarter-finals, 2nd and 3rd to the play-offs (the real 1st to 4th and 5th to 12th of one table); no extra time before the semi-finals |
+| 2026 | gre-pol-cro-26, 27 | P P G P P L E | 2 21 5 8 4 0 0 | g=4 m=1 p=3 | 28 clubs; the league phase of 16 as four groups of four (3 matches, the real 4) |
+
+The rows of 2018/19 to 2024/25 hold local cup winners and amateur clubs (Gamma Ethniki and the FCA cups) that the game holds only in part: a first round with fewer clubs plays then (the log line "the first round smaller for want of clubs").
+
+### Russian Cup (`rus_cup`, C07)
+
+| Row | Rules rows | Words | Entry | Groups | Notes |
+|---|---|---|---|---|---|
+| 2020 | rus-tur-74 | P P P G P P P P | 8 12 32 10 16 0 0 0 | g=10 m=1 p=1 | three qualifying rounds, ten groups of three (an RPL, an FNL and a PFL club each), the winners and six RPL clubs in the last 16 |
+| 2021 | rus-tur-75 | P P P G P P P P | 8 12 36 11 16 0 0 0 | g=11 m=1 p=1 | eleven groups of three, five byes |
+| 2022 | rus-tur-76 to rus-tur-80 | E E E E G E L L E | 24 20 0 0 16 16 0 0 0 | g=4 m=2 p=3 pass=1 | the regions path of four rounds to 4 clubs; the RPL path of four groups of four home and away; the 12 clubs placed 1st to 3rd and the 4 of the regions path in a last 16 |
+
+The real paths meet as a double-elimination bracket (the 1st and 2nd of each group in the upper bracket, the 3rd in the lower) and end in a superfinal. The game plays one knockout of the 16 (lead decision: a straight knockout of the same clubs, with the two-leg rounds of the RPL path for the quarter-finals and semi-finals). The group matches of 2020/21 and 2021/22 that end level go to penalties for a bonus point: slice 24 adds it (`pens=1`). The class holds 48 clubs; the rows hold 60 to 72 and the list takes the nation's other clubs (the real 90 to 108 hold amateur clubs that the game does not hold, C08).
+
+### Turkish Cup (`tur_cup`, C09 and X17)
+
+| Row | Rules rows | Words | Entry | Groups | Notes |
+|---|---|---|---|---|---|
+| 2002 | rus-tur-245 | E E E E E E | 32 16 0 0 0 0 | - | X17: 48 clubs, the strongest 16 in round 2 (split inference) |
+| 2003 | rus-tur-246, 247 | E E E E E E | 64 0 0 0 0 0 | - | the row of 2002 of slice 23 for 2003/04 and 2004/05 |
+| 2005 | rus-tur-248 to 251 | E E G L L E | 36 14 4 8 0 0 | g=4 m=1 p=2 | 54 clubs (Turkish Wikipedia: round 1 of 36, round 2 of 32 with 14 Super Lig clubs, four groups of five with the top four seeded); English Wikipedia gives 72, its rounds do not add up to it |
+| 2009 | rus-tur-252, 253 | E E E G L L E | 36 18 14 4 8 0 0 | g=4 m=1 p=2 | 72 clubs with a play-off round |
+| 2011 | rus-tur-254 | E E E E E E E | 22 17 18 0 0 0 0 | - | X17: 57 clubs, the real 22, 17 and 18 |
+| 2024 | rus-tur-267 | E E E E E G E E E | 16 8 8 8 30 5 8 0 0 | g=4 m=1 p=2 | five rounds, four groups of six (each club plays 3 matches in real life, 5 here), the holders and four European clubs at the groups; 75 of the real 155 |
+| 2025 | rus-tur-268 | E E E E G E E E | 16 8 8 30 5 8 0 0 | g=3 m=1 p=2 x=2 | four rounds, three groups of eight (4 matches each in real life, 7 here), the top two and the two best thirds; 67 of the real 155 |
+
+The 0.6.0 group rows of 2005 and 2024 (`season_cups_more.c`) end: the engine plays those seasons. 2012/13 to 2016/17 stay on the 0.6.0 group code.
+
+### J.League Cup (`jap_j_cup`, C12)
+
+The rules season Y holds the edition of Y + 1 (aus-jap-kor-163: the 2001/02 season is the 2002 edition). The 2002 edition (season 2001/02) keeps the class form: the table has no row before 2002.
+
+| Row | Edition | Words | Entry | Groups | Notes |
+|---|---|---|---|---|---|
+| 2002 | 2003 | G L L E | 14 8 0 0 | g=4 m=2 p=1 x=2 | 14 J1 clubs in groups of 4, 4, 3 and 3; the 4 winners and 2 runners-up with 2 clubs in Asia in the quarter-finals |
+| 2003 | 2004 | G E E E | 16 8 0 0 | g=4 m=2 p=2 | the top two to single-match ties |
+| 2004 | 2005 | G L L E | 16 8 0 0 | g=4 m=2 p=1 x=2 | 18 clubs, 2 byes |
+| 2005 | 2006 | G L L E | 17 8 0 0 | g=4 m=2 p=1 x=3 | one bye |
+| 2006 | 2007, 2008 | G L L E | 16 8 0 0 | g=4 m=2 p=1 x=2 | two byes |
+| 2008 | 2009, 2010 | G L L E | 14 8 0 0 | g=2 m=1 p=2 | two groups of seven, four byes |
+| 2010 | 2011 | L L E E E | 12 2 4 0 0 | - | the knockout after the earthquake: round 1 of 12, round 2 with 2 more, four byes to the quarter-finals |
+| 2011 | 2012 to 2016 | G L L E | 14 8 0 0 | g=2 m=1 p=2 | as 2008 |
+| 2016 | 2017 | G L L L E | 14 4 6 0 0 | g=2 m=1 p=3 | the winners to the quarter-finals, the 2nd and 3rd to the play-off stage, four byes |
+| 2017 | 2018, 2019 | G L L L E | 16 8 4 0 0 | g=4 m=2 p=2 | J1 and two J2 clubs: four groups of four, a play-off of 8, four byes |
+| 2019 | 2020 | G E E E | 16 8 0 0 | g=4 m=1 p=1 x=1 | COVID-19: single round robin, the winners and the best runner-up, three byes |
+| 2020 | 2021, 2022 | G L L L E | 16 8 4 0 0 | g=4 m=2 p=2 | as 2017 |
+| 2022 | 2023 | G L L E | 20 8 0 0 | g=5 m=2 p=1 x=3 | five groups of four, no byes |
+| 2023 | 2024 on | E E E L L L E | 34 23 0 0 3 0 0 | - | all 60 clubs: the first round's brackets as three knockout rounds to 10 winners, a play-off round of 10, the prime round with 3 byes |
+
+The 2024 and 2025 editions play their first round in brackets of 5 to 8 clubs (single-elimination "groups"): a knockout, so the row has no `G`. The game holds J1 and J2 (and J3 where a database has it): a first round with fewer clubs plays when the clubs are not there.
+
 ## What stays open
 
-- C03 (Coppa Italia Serie C) and C06 (Greek Cup): ItaCCup and GreCup are League classes (groups, then a Cup_Stage knockout, as ItaCup and HolCup). The engine's League path knows only ItaCup and HolCup (`league_cups` in `season_cup_engine.c`, with their own wraps of the first group, the group stage, the fate news, the staff records, the club progress, the constructor and the schedule). Wiring two more League classes is a change of the engine: the lead decides. Their knockout seasons (Greek Cup 2002/03 to 2013/14 and 2019/20 to 2024/25, Serie C cup 2021/22 on) can then take engine rows; their group seasons need groups in the engine.
-- C07, C09 and C12: group stages (above).
-- X17: the Turkish Cup of 2002/03 (48 clubs) and 2011/12 (57 clubs) holds only clubs of divisions that the game holds, so L5 does not apply. The class keeps 64 clubs: the 2002 row has the real 6 rounds with 64 clubs, and 2011/12 plays the class's 7 rounds (the real rounds, with 36, 10 and 18 new clubs for the real 22, 17 and 18). The real counts need the Cup class's list to follow the row (a change of the entrant list, the shapes doc: tell the lead).
+- The league phases (one table, each club plays some of the others) of the Turkish Cup of 2024/25 and 2025/26 and the Greek Cup from 2025/26 play as groups; the bonus point of a level group match won on penalties (the Russian Cup of 2020/21 and 2021/22) is not played. Slice 24 adds both (shapes doc, "What slice 24 adds").
+- The double-elimination bracket of the Russian Cup from 2022/23 plays as a straight knockout of the same 16 clubs (lead decision).

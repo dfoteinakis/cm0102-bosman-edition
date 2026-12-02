@@ -21,7 +21,8 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  that the encoder cannot read (po_status gap) gives "unread": no play-off piece of the row is compared
     cup row      (tier cup or super cup, or a row whose comp_file has rows in the cup table: the Danish Cup rows
                  have the tier n/a, 0.7.4 slice 23) cup; in a season that an engine row of the cup table holds
-                 (0.7.4 slice 5, tools/seasons/cup_formats/) cup rounds:N, N the row's rounds
+                 (0.7.4 slice 5, tools/seasons/cup_formats/) cup rounds:N, N the row's knockout rounds, and with
+                 group stages (0.7.4 slice 23) cup rounds:N cupgroups:G, G the groups of all of them
     other row    comp
     not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
                  not_played
@@ -52,7 +53,7 @@ import make_rules  # noqa: E402
 import encode_leagues  # noqa: E402
 import make_cups_table  # noqa: E402
 
-CUP_ROWS = make_cups_table.engine_rows()      # {file: [(season, rounds, entry)]} of the cup table
+CUP_ROWS = make_cups_table.engine_rows()      # {file: [(season, rounds, entry, groups)]} of the cup table
 
 ITEMS = os.path.join(ROOT, "docs", "research", "2026-12-01-format-items.tsv")
 ITEM_COLUMNS = ["item", "slice", "status", "comp_files", "seasons", "competition"]
@@ -197,15 +198,16 @@ def shape_of(r, encoded):
 def cup_shape(r, cups=None):
     """A cup row: "cup", with rounds:N in a season that an engine row of the cup table holds (0.7.4 slice 5, the cup
     engine; tools/seasons/make_cups_table.py). The latest row of the cup that is not later than the season holds the
-    season, as the game takes it (season_cups_row); a type row (no entry) leaves the class's rounds, so no piece."""
+    season, as the game takes it (season_cups_row); a type row (no entry) leaves the class's rounds, so no piece. An
+    engine row with group stages adds cupgroups:G (0.7.4 slice 23)."""
     cups = CUP_ROWS if cups is None else cups
     latest = None
     for f in r["comp_file"].split(";"):
-        for season, rounds, entry in cups.get(f, []):
+        for season, rounds, entry, groups in cups.get(f, []):
             if season <= int(r["season"]) and (latest is None or season > latest[0]):
-                latest = (season, rounds, entry)
+                latest = (season, rounds, entry, groups)
     if latest and latest[2]:
-        return f"cup rounds:{latest[1]}"
+        return f"cup rounds:{latest[1]}" + (f" cupgroups:{latest[3]}" if latest[3] else "")
     return "cup"
 
 

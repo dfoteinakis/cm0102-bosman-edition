@@ -39,7 +39,13 @@ static void engine_checks(void)
     CHECK(season_cup_engine_fit(knvb, 8, 200, out) == 110 && out[0] == 64, "KNVB 2024 with clubs to spare");
     CHECK(season_cup_engine_fit(knvb, 8, 90, out) == 90 && out[0] == 24 && out[1] == 28 &&
               season_cup_engine_check(out, 8) && out[0] / 2 + out[1] == 40, "KNVB 2024 with 90 clubs: %d %d", out[0], out[1]);
-    CHECK(season_cup_engine_fit(knvb, 8, 70, out) == 0, "KNVB 2024 with 70 clubs fitted");
+    /* 0.7.4 slice 23: with round 1 at 2 clubs, round 2 gives up clubs to round 3, and so on. */
+    CHECK(season_cup_engine_fit(knvb, 8, 70, out) == 70 && out[0] == 2 && season_cup_engine_check(out, 8),
+          "KNVB 2024 with 70 clubs: %d %d %d %d", out[0], out[1], out[2], out[3]);
+    CHECK(season_cup_engine_fit(knvb, 8, 9, out) == 9 && season_cup_engine_fit(knvb, 8, 8, out) == 0, "KNVB 2024: 9 clubs, the least of 8 rounds");
+    /* The Greek Cup of 2010/11 (67 clubs) in a database of 52 Greek clubs with a squad. */
+    int16_t gre[] = {6, 29, 16, 16, 0, 0, 0, 0}, g8[SEASON_CUP_ENGINE_MAX];
+    CHECK(season_cup_engine_fit(gre, 8, 52, g8) == 52 && season_cup_engine_check(g8, 8), "Greek Cup 2010 with 52 clubs");
 
     /* The class round of each engine round: aligned to the final. */
     CHECK(season_cup_engine_source(10, 8, 0) == 0 && season_cup_engine_source(10, 8, 2) == 0 &&
@@ -121,6 +127,112 @@ static void engine_checks(void)
     CHECK(!season_cup_engine_when(late, 2, 3, NULL, w), "a round before the first fitted before its draw");
 }
 
+/* 0.7.4 slice 23: an engine row with group stages (season_cup_phases, season_cup_phase_when). */
+static SeasonCupRow make_row(const char *types, const int16_t *entry, const SeasonCupGroupSpec *g, int specs)
+{
+    SeasonCupRow r;
+    memset(&r, 0, sizeof r);
+    r.file = "test_cup";
+    r.season = 2020;
+    r.rounds = (int)strlen(types);
+    r.types = types;
+    for (int i = 0; i < r.rounds; i++) r.entry[i] = entry[i];
+    for (int i = 0; i < specs; i++) r.groups[i] = g[i];
+    r.sentence = "";
+    return r;
+}
+
+static void phase_checks(void)
+{
+    SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
+    /* The Russian Cup of 2020/21: three rounds, ten groups of three (single round robin), the winners and six byes to
+     * the last 16. */
+    int16_t rus[] = {8, 12, 32, 10, 16, 0, 0, 0};
+    SeasonCupGroupSpec rg = {10, 1, 1, 0, 0};
+    SeasonCupRow r = make_row("PPPGPPPP", rus, &rg, 1);
+    int n = season_cup_phases(&r, ph);
+    CHECK(n == 3 && ph[0].kind == 'K' && ph[0].rounds == 3 && ph[0].out == 20 && ph[1].kind == 'G' &&
+              ph[1].clubs == 30 && ph[1].out == 10 && ph[1].stages == 10 && ph[1].days == 3 && ph[2].kind == 'K' &&
+              ph[2].clubs == 16 && ph[2].list_new == 6 && ph[2].ko_first == 3,
+          "Russian Cup 2020 phases: %d", n);
+    CHECK(season_cup_engine_entrants(&r) == 68 && season_cup_engine_ko_rounds(&r) == 7 &&
+              season_cup_engine_group_count(&r) == 10 && season_cup_engine_groups_row(&r),
+          "Russian Cup 2020: %d entrants", season_cup_engine_entrants(&r));
+    /* The regions path (pass): the winners of the knockout before the groups skip them and join the last 16. */
+    int16_t rus22[] = {24, 20, 0, 0, 16, 16, 0, 0, 0};
+    SeasonCupGroupSpec pg = {4, 2, 3, 0, 1};
+    r = make_row("EEEEGELLE", rus22, &pg, 1);
+    n = season_cup_phases(&r, ph);
+    CHECK(n == 3 && ph[0].out == 4 && ph[1].clubs == 16 && ph[1].out == 12 && ph[1].days == 6 && ph[2].passed == 4 &&
+              ph[2].list_new == 0 && season_cup_engine_entrants(&r) == 60,
+          "Russian Cup 2022 regions path");
+    /* A row that starts with groups, with byes after them (the J.League Cup of 2017: the winners straight to the
+     * quarter-finals, the second and third placed to the play-off, four byes). */
+    int16_t jap[] = {14, 4, 6, 0, 0};
+    SeasonCupGroupSpec jg = {2, 1, 3, 0, 0};
+    r = make_row("GLLLE", jap, &jg, 1);
+    n = season_cup_phases(&r, ph);
+    CHECK(n == 2 && ph[0].kind == 'G' && ph[0].clubs == 14 && ph[0].out == 6 && ph[0].days == 7 && ph[1].clubs == 4 &&
+              ph[1].list_new == 4 && season_cup_engine_entrants(&r) == 18,
+          "J.League Cup 2016 phases");
+    /* Two group stages (the Coppa Italia Serie C of 2008/09). */
+    int16_t itc[] = {63, 48, 0, 0, 4, 0};
+    SeasonCupGroupSpec ig[2] = {{15, 1, 1, 6, 0}, {4, 1, 1, 0, 0}};
+    r = make_row("GEEGLL", itc, ig, 2);
+    n = season_cup_phases(&r, ph);
+    CHECK(n == 4 && ph[0].out == 21 && ph[1].list_new == 27 && ph[2].clubs == 12 && ph[2].out == 4 &&
+              ph[3].clubs == 4 && season_cup_engine_entrants(&r) == 90 && season_cup_engine_group_count(&r) == 19,
+          "Coppa Italia Serie C 2008 phases");
+    /* Rows the engine refuses: groups last, too few clubs for the groups, more qualifiers than a group holds, a pool
+     * that holds fewer clubs than the qualifiers, a spec with no G, groups of more than 10 match days. */
+    int16_t bad1[] = {16, 16};
+    SeasonCupGroupSpec g4 = {4, 1, 2, 0, 0};
+    r = make_row("EG", bad1, &g4, 1);
+    CHECK(!season_cup_phases(&r, ph), "groups as the last word passed");
+    int16_t bad2[] = {6, 4, 0};
+    r = make_row("GEE", bad2, &g4, 1);
+    CHECK(!season_cup_phases(&r, ph), "6 clubs in 4 groups passed");
+    int16_t bad3[] = {8, 8, 0, 0};
+    SeasonCupGroupSpec g3 = {4, 1, 2, 1, 0};
+    r = make_row("GEEE", bad3, &g3, 1);
+    CHECK(!season_cup_phases(&r, ph), "three of a group of two through passed");
+    int16_t bad4[] = {16, 4, 0};
+    r = make_row("GEE", bad4, &g4, 1);
+    CHECK(!season_cup_phases(&r, ph), "a pool of 4 for 8 qualifiers passed");
+    int16_t ko[] = {32, 16, 0, 0, 0, 0};
+    SeasonCupGroupSpec stray = {4, 1, 1, 0, 0};
+    r = make_row("EEEEEE", ko, &stray, 1);
+    CHECK(!season_cup_phases(&r, ph), "a group spec with no G passed");
+    int16_t big[] = {14, 4, 0};
+    SeasonCupGroupSpec g6 = {2, 2, 1, 0, 0};
+    r = make_row("GEE", big, &g6, 1);
+    CHECK(!season_cup_phases(&r, ph), "groups of seven home and away (14 days) passed");
+    /* A knockout row is one phase. */
+    r = make_row("EEEEEE", ko, NULL, 0);
+    CHECK(season_cup_phases(&r, ph) == 1 && ph[0].list_new == 48 && !season_cup_engine_groups_row(&r),
+          "a knockout row");
+
+    /* The dates: each match day of a group stage is a week from the next, the class's last three rounds keep their
+     * dates. The class: 6 rounds from day 30 (RusCup 0x7e9530: 30 June to 21 May). */
+    SeasonCupWhen tw[6] = {{23, 30, 30}, {100, 104, 104}, {130, 135, 135}, {270, 276, 276}, {300, 305, 305},
+                           {320, 326, 326}};
+    SeasonCupWhen kw[SEASON_CUP_ENGINE_MAX];
+    int day[SEASON_CUP_ENGINE_MAX][SEASON_CUP_GROUP_DAYS];
+    r = make_row("PPPGPPPP", rus, &rg, 1);
+    int span[8] = {0};
+    CHECK(season_cup_phase_when(tw, 6, &r, span, kw, day), "Russian Cup 2020 dates");
+    CHECK(day[3][0] > kw[2].last && day[3][1] - day[3][0] >= 7 && day[3][2] - day[3][1] >= 7 &&
+              kw[3].draw > day[3][2] && kw[6].match == 326 && kw[5].match == 305 && kw[4].match == 276,
+          "Russian Cup 2020: group days %d %d %d after round 3 (%d), the last 16 drawn on %d", day[3][0], day[3][1],
+          day[3][2], kw[2].match, kw[3].draw);
+    /* A day as the game's date setters take it: 29 February 2024 and 1 January of the next year. */
+    int dd = 0, mm = 0, yy = 0;
+    season_cup_day_date(season_cup_day_serial(2024, 59), 2023, &dd, &mm, &yy);
+    CHECK(dd == 29 && mm == 1 && yy == 1, "29 February 2024: %d %d %d", dd, mm, yy);
+    season_cup_day_date(season_cup_day_serial(2025, 0), 2024, &dd, &mm, &yy);
+    CHECK(dd == 1 && mm == 0 && yy == 1, "1 January 2025: %d %d %d", dd, mm, yy);
+}
+
 int main(void)
 {
     /* EngFaCup: round 1 (first round proper) replays once, the replay has extra time and penalties; the semi-final
@@ -165,10 +277,18 @@ int main(void)
     for (int i = 0; i < season_cup_row_count; i++) {
         const SeasonCupRow *x = &season_cup_rows[i];
         CHECK(x->season >= 2002 && (int)strlen(x->types) == x->rounds, "row %d (%s %d) is bad", i, x->file, x->season);
-        if (season_cup_engine_row(x))
-            CHECK(season_cup_engine_check(x->entry, x->rounds), "engine row %s %d is not a knockout", x->file, x->season);
+        if (season_cup_engine_row(x)) {
+            SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
+            if (season_cup_engine_groups_row(x))
+                CHECK(season_cup_phases(x, ph) > 1, "engine row %s %d with groups is not a cup of phases", x->file,
+                      x->season);
+            else
+                CHECK(season_cup_engine_check(x->entry, x->rounds) && season_cup_phases(x, ph) == 1,
+                      "engine row %s %d is not a knockout", x->file, x->season);
+        }
     }
     engine_checks();
+    phase_checks();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

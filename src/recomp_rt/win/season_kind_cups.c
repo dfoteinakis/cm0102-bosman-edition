@@ -91,6 +91,11 @@ static void table_made_stage(uint32_t self, uint32_t stage, uint32_t count_ptr, 
     const char *file = season_change_file(self);
     int season = cup_season(self);
     const SeasonCupRow *row = season_cups_row(file, season);
+    /* 0.7.4 slice 23: a season with no phases after one with phases (a Cup class) */
+    if (want == 0xffu && count_ptr == self + CUP_ROUND_COUNT && !season_cup_engine_groups_row(row)) {
+        season_cup_phases_end(self);
+        if (rt_unwinding) return;
+    }
     if (!row) return;
     /* 0.7.4 slice 5: an engine row holds the whole knockout of the season (season_cup_engine.c). A Cup class gets the
      * engine's table in place of this one; the knockout of ItaCup and HolCup is built when the class would make its
