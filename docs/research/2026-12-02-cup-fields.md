@@ -16,9 +16,11 @@ The Emperor's Cup of 2020 keeps its entrant rule (`who`). Its 48 amateur places 
 
 The season pages in `cup_field_names.tsv` (column `pages`) were read on 2 December 2026. A program took the two sides of each match, the groups and the brackets of each page, and compared them with the clubs of the nation in each season database: the same name without accents, legal forms (FC, SK and so on) and word order. Where no name was the same, it took a name that differs by at most two letters. It took no name that fits two clubs of a database. The names that one club of a page has in the databases are one real club. One of them has the place of the club. Another record of the same club enters only as the last fill, when the nation has too few clubs. Some clubs of the databases have another name (a sponsor, a new name) and were not found, so some real clubs have no place by name. A wrong match is possible, so a count can also be too high by a few.
 
-The matches were read again on 2 December 2026 (audit N). A club name with no city, a short name of a database and the legal forms gave one number to different clubs, for example Zvezda of Serpukhov, Perm, Ryazan, Irkutsk and St. Petersburg, Volga of three cities, KV and KRC Mechelen, Manisa FK and Manisaspor, Ajax and its amateurs. Each entrant of a page is now read by its own link and its shown text, so two clubs that share a shown name stay two. A link to the city of a club in brackets is not read as a club. Clubs with one name in a page and two pages of their own were read there. Two examples are Pskov-747 (founded 2006, not Pskov-2000) and RFC Wetteren (matricule 95 of RRC Wetteren, not Standaard Wetteren). KFC Poperinge and KBS Poperinge, Zonguldakspor and Zonguldak Kömürspor, and Mardinspor and Mardin 1969 are two clubs each. `cup_field_same.tsv` holds each set of names that stayed one club. `make_cup_fields.py` fails when a pair of one number stands apart in another edition, and when a pair is in no row of that file.
+The matches were read again on 2 December 2026 (audit N). A club name with no city, a short name of a database and the legal forms gave one number to different clubs, for example Zvezda of Serpukhov, Perm, Ryazan, Irkutsk and St. Petersburg, Volga of three cities, KV and KRC Mechelen, Manisa FK and Manisaspor, Ajax and its amateurs. Each entrant of a page is now read by its own link and its shown text, so two clubs that share a shown name stay two. A link to the city of a club in brackets is not read as a club. Clubs with one name in a page and two pages of their own were read there. Two examples are Pskov-747 (founded 2006, not Pskov-2000) and RFC Wetteren (matricule 95 of RRC Wetteren, not Standaard Wetteren). KFC Poperinge and KBS Poperinge, Zonguldakspor and Zonguldak Kömürspor, and Mardinspor and Mardin 1969 are two clubs each. So are the old and the new clubs of Mons (2015), Roeselare, Lierse (2018), Lokeren (2025) and Beveren (SK Beveren is Waasland-Beveren of the same record, not KSK Beveren), KV and KFC Turnhout, and 1461 Trabzon and 1461 Trabzon FK (before that Hekimoğlu Trabzon and Düzyurtspor). "KSC Lokeren" and "K Lierse SK" are long names of both the old and the new club in the databases, so a start of an old database can enter the old club in 2025/26. `cup_field_same.tsv` holds each set of names that stayed one club. `make_cup_fields.py` fails when a pair of one number stands apart in another edition, and when a pair is in no row of that file.
 
-Not settled, left as one club: the old and the new club of one town where no page names both. These are Adıyaman 1954 and Adıyaman FK, Uşakspor and Uşak Spor, Kütahyaspor, Veria, Ryazan and Mons. The databases hold two records for Eendracht Wervik, Tamines, VVSB, Eindhoven, Haarlem, Agia Paraskevi, Tochigi SC and Ehime FC: one of them is named, the other is the last fill. Split by season and not by a page: Aydınspor and Aydınspor 1923, Akçaabat Sebatspor and Sebat Gençlik, Tokatspor and Tokat Belediye, Yalovaspor and Yalova FK, Kırşehirspor and Kırşehir Belediye, Körfez Belediyespor and Körfez SK, Çankırıspor and 1074 Çankırı.
+Not settled, left as one club: the old and the new club of one town where no page names both. These are Adıyaman 1954 and Adıyaman FK, Uşakspor and Uşak Spor, Kütahyaspor, Veria, Ryazan, Beerschot and İskenderunspor. The databases hold two records for Eendracht Wervik, Tamines, VVSB, Eindhoven, Haarlem, Agia Paraskevi, Tochigi SC and Ehime FC: one of them is named, the other is the last fill. Split by season and not by a page: Antalya Kepezspor and Kepez Belediyespor, Aydınspor and Aydınspor 1923, Akçaabat Sebatspor and Sebat Gençlik, Tokatspor and Tokat Belediye, Yalovaspor and Yalova FK, Kırşehirspor and Kırşehir Belediye, Körfez Belediyespor and Körfez SK, Çankırıspor and 1074 Çankırı.
+
+The generator cannot read the pages (they are not in the repo). A false pair of two clubs that no page names together is found by the reading of `cup_field_same.tsv` only.
 
 - The Danish page of 2010/11 and the Belgian pages of 2012/13 to 2015/16 name some clubs only by text. Some Russian pages of 2003/04 to 2011/12 give the early rounds by name in one column.
 - The Dutch page of 2016/17 names no preliminary rounds: 41 of its 103 places are filled.
@@ -37,15 +39,15 @@ Computed from the season database of the edition (the latest one at or before it
 
 | Cup | Season | Database | Real clubs | Found by name | Of the whole divisions | By name | Filled | Clubs in the game |
 |---|---|---|---|---|---|---|---|---|
-| `bel_fa_cup` | 2012/13 | September 2012 | 292 | 126 | 68 | 65 | 76 | 209 |
-| `bel_fa_cup` | 2013/14 | Autumn 2013 | 286 | 131 | 68 | 67 | 76 | 211 |
-| `bel_fa_cup` | 2014/15 | October 2014 | 293 | 113 | 68 | 51 | 30 | 149 |
-| `bel_fa_cup` | 2015/16 | October 2015 | 294 | 121 | 68 | 58 | 42 | 168 |
-| `bel_fa_cup` | 2016/17 | October 2016 | 312 | 124 | 68 | 62 | 40 | 170 |
-| `bel_fa_cup` | 2017/18 | October 2017 | 312 | 133 | 68 | 67 | 42 | 177 |
-| `bel_fa_cup` | 2018/19 | October 2018 | 312 | 116 | 68 | 53 | 52 | 173 |
-| `bel_fa_cup` | 2019/20 | October 2019 | 311 | 121 | 68 | 60 | 47 | 175 |
-| `bel_fa_cup` | 2020/21 | November 2020 | 312 | 125 | 67 | 66 | 41 | 174 |
+| `bel_fa_cup` | 2012/13 | September 2012 | 292 | 127 | 68 | 66 | 75 | 209 |
+| `bel_fa_cup` | 2013/14 | Autumn 2013 | 286 | 132 | 68 | 68 | 75 | 211 |
+| `bel_fa_cup` | 2014/15 | October 2014 | 293 | 114 | 68 | 52 | 29 | 149 |
+| `bel_fa_cup` | 2015/16 | October 2015 | 294 | 122 | 68 | 59 | 41 | 168 |
+| `bel_fa_cup` | 2016/17 | October 2016 | 312 | 123 | 68 | 60 | 42 | 170 |
+| `bel_fa_cup` | 2017/18 | October 2017 | 312 | 132 | 68 | 66 | 43 | 177 |
+| `bel_fa_cup` | 2018/19 | October 2018 | 312 | 115 | 68 | 52 | 53 | 173 |
+| `bel_fa_cup` | 2019/20 | October 2019 | 311 | 120 | 68 | 59 | 48 | 175 |
+| `bel_fa_cup` | 2020/21 | November 2020 | 312 | 124 | 67 | 65 | 42 | 174 |
 | `bel_fa_cup` | 2021/22 | October 2021 | 312 | 139 | 68 | 74 | 13 | 155 |
 | `bel_fa_cup` | 2022/23 | October 2022 | 314 | 136 | 56 | 83 | 24 | 163 |
 | `bel_fa_cup` | 2023/24 | October 2023 | 358 | 142 | 59 | 88 | 19 | 166 |
@@ -202,9 +204,9 @@ Computed from the season database of the edition (the latest one at or before it
 | `tur_cup` | 2005/06 | September 2005 | 54 | 46 | 18 | 28 | 8 | 54 |
 | `tur_cup` | 2006/07 | September 2005 | 54 | 49 | 18 | 31 | 5 | 54 |
 | `tur_cup` | 2007/08 | November 2007 | 54 | 47 | 18 | 30 | 6 | 54 |
-| `tur_cup` | 2008/09 | September 2008 | 54 | 51 | 18 | 34 | 2 | 54 |
-| `tur_cup` | 2009/10 | September 2009 | 72 | 65 | 38 | 31 | 3 | 72 |
-| `tur_cup` | 2010/11 | September 2010 | 72 | 63 | 38 | 29 | 5 | 72 |
+| `tur_cup` | 2008/09 | September 2008 | 54 | 50 | 18 | 33 | 3 | 54 |
+| `tur_cup` | 2009/10 | September 2009 | 72 | 64 | 38 | 30 | 4 | 72 |
+| `tur_cup` | 2010/11 | September 2010 | 72 | 62 | 38 | 28 | 6 | 72 |
 | `tur_cup` | 2011/12 | September 2011 | 57 | 57 | 38 | 19 | 0 | 57 |
 | `tur_cup` | 2017/18 | October 2017 | 159 | 135 | 88 | 52 | 19 | 159 |
 | `tur_cup` | 2018/19 | October 2018 | 166 | 133 | 88 | 50 | 28 | 166 |
