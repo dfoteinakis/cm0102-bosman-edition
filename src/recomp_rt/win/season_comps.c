@@ -40,6 +40,10 @@ static const SeasonCompDef test_new_cup = {"intercontinental_cup", "test_new_cup
 extern const SeasonCompDef season_def_tur_super, season_def_rus_super, season_def_nor_super, season_def_rus_lge_cup,
     season_def_conf_cup, season_def_all_ireland;
 
+/* 0.7.4 slice 25: the super cups (season_new_cups.c). */
+extern const SeasonCompDef season_def_ger_super, season_def_bra_super, season_def_swe_super, season_def_cro_super,
+    season_def_den_super, season_def_ita_c2_super, season_def_arg_super, season_def_arg_trofeo, season_def_arg_intl;
+
 /* Slice 26c: the new club cups (season_club_cups.c). */
 extern const SeasonCompDef season_cup_sudamericana, season_cup_recopa, season_cup_suruga_bank,
     season_cup_intercontinental, season_cup_acl_two;
@@ -89,6 +93,9 @@ const SeasonCompDef *const season_comp_defs[] = {
     &season_def_conf_cup,
     &season_def_all_ireland,
     &season_ita_group_c,                /* slice 20b */
+    /* 0.7.4 slice 25. The Trofeo de Campeones before the two cups that take its winner. */
+    &season_def_ger_super, &season_def_bra_super, &season_def_swe_super, &season_def_cro_super, &season_def_den_super,
+    &season_def_ita_c2_super, &season_def_arg_trofeo, &season_def_arg_super, &season_def_arg_intl,
 };
 const int season_comp_def_count = (int)(sizeof season_comp_defs / sizeof season_comp_defs[0]);
 
@@ -453,6 +460,8 @@ static uint32_t make(const SeasonCompDef *d, int i, int s, int loading)
  * - Greek second tier, group 2: three or four groups from 1959/60 to 1974/75, two groups in 1968/69 and from 1975/76
  *   to 1982/83 (Football League (Greece), 1968-69 Beta Ethniki).
  * - Italian third tier, group C: three groups from the reform of 1959 to 1977/78 (Serie C).
+ * 0.7.4 slice 25 (English Wikipedia, read 2 December 2026): the DFB-Supercup of 1987 to 1996 (DFL-Supercup), the
+ * Supercopa do Brasil of 1990 and 1991, the Croatian Super Cup from 1992 and the Danish Super Cup from 1994.
  * New ones, so not in the list: the Copa Sudamericana (2002), the Suruga Bank Championship (2008), the FIFA
  * Intercontinental Cup (2024, a new competition, not the Intercontinental Cup of 1960 to 2004), AFC Champions
  * League Two (2024/25), the UEFA Conference League (2021/22), the two Nations Leagues (2018/19), the Russian Super
@@ -462,7 +471,7 @@ static uint32_t make(const SeasonCompDef *d, int i, int s, int loading)
  * there (item 145; before, the game first made the cup in 2010/11 and the list held it). */
 static const char *const played_before_table[] = {
     "new_recopa", "new_concacaf_gold_cup", "new_finalissima", "new_tur_super", "new_conf_cup", "gre_second",
-    "ita_ser_c2a",
+    "ita_ser_c2a", "new_ger_super", "new_bra_super", "new_cro_super", "new_den_super",
 };
 
 /* 1 when the competition of def `d` had a real edition before season s. */

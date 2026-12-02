@@ -247,7 +247,14 @@ def pick_row(found, file, k):
 NEW_FILES = {("Turkey", "super cup"): "new_tur_super", ("Russia", "super cup"): "new_rus_super",
              ("Norway", "Norwegian Super Cup"): "new_nor_super", ("Russia", "league cup"): "new_rus_lge_cup",
              ("England", "Conference League Cup"): "new_conf_cup",
-             ("Northern Ireland and Republic of Ireland", "All-Ireland cup"): "new_all_ireland"}
+             ("Northern Ireland and Republic of Ireland", "All-Ireland cup"): "new_all_ireland",
+             # 0.7.4 slice 25: the super cups
+             ("Germany", "Supercup"): "new_ger_super", ("Brazil", "Supercopa do Brasil"): "new_bra_super",
+             ("Sweden", "super cup"): "new_swe_super", ("Croatia", "super cup"): "new_cro_super",
+             ("Denmark", "super cup"): "new_den_super",
+             ("Italy", "Supercoppa di Lega di Seconda Divisione"): "new_ita_c2_super",
+             ("Argentina", "Supercopa Argentina"): "new_arg_super", ("Argentina", "Trofeo de Campeones"): "new_arg_trofeo",
+             ("Argentina", "Supercopa Internacional"): "new_arg_intl"}
 
 
 def new_matches(name, row):

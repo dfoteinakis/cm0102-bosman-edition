@@ -11,6 +11,7 @@
 #include "season_rules.h"
 
 #include <stdio.h>
+#include <string.h>
 
 static int failures;
 
@@ -317,6 +318,105 @@ static void setanta(void)
     CHECK(season_new_cup_next("new_all_ireland", 2008) == 2009, "Setanta Cup: next edition after 2008/09");
 }
 
+/* 0.7.4 slice 25: the super cups of the items O03, O07, O08, O09, O12, O13 and O14. */
+static void super_cups(void)
+{
+    /* Held by edition (the rows of each cup; docs/research/2026-12-02-super-cups.md). */
+    CHECK(season_new_cup_held("new_ger_super", 2007) == 0, "DFL-Supercup 2007/08: not held");
+    CHECK(season_new_cup_held("new_ger_super", 2008) == 1, "DFL-Supercup 2008 (T-Home Supercup)");
+    CHECK(season_new_cup_held("new_ger_super", 2027) == 1, "DFL-Supercup 2027");
+    CHECK(season_new_cup_held("new_bra_super", 2019) == 0, "Supercopa do Brasil 2019: not held");
+    CHECK(season_new_cup_held("new_bra_super", 2020) == 1, "Supercopa do Brasil 2020 in row 2019/20");
+    CHECK(season_new_cup_row_edition("new_bra_super", 2026) == 2027, "Supercopa do Brasil of 24 January 2027 in row 2026/27");
+    CHECK(season_new_cup_held("new_swe_super", 2006) == 0, "Svenska Supercupen 2006: not held");
+    CHECK(season_new_cup_held("new_swe_super", 2007) == 1, "Svenska Supercupen 2007 in row 2006/07");
+    CHECK(season_new_cup_held("new_swe_super", 2015) == 1, "Svenska Supercupen 2015 in row 2014/15");
+    CHECK(season_new_cup_held("new_swe_super", 2016) == 0, "Svenska Supercupen 2016: not held");
+    CHECK(season_new_cup_held("new_cro_super", 2001) == 0, "Croatian Super Cup 2001: not played (no agreed rules)");
+    CHECK(season_new_cup_held("new_cro_super", 2002) == 1, "Croatian Super Cup 2002");
+    CHECK(season_new_cup_held("new_cro_super", 2019) == 1, "Croatian Super Cup 2019");
+    CHECK(season_new_cup_held("new_cro_super", 2020) == 0, "Croatian Super Cup 2020: postponed, not played");
+    CHECK(season_new_cup_held("new_cro_super", 2021) == 1, "Croatian Super Cup 2021 (played unless a double)");
+    CHECK(season_new_cup_held("new_den_super", 2002) == 1, "Danish Super Cup 2002");
+    CHECK(season_new_cup_held("new_den_super", 2003) == 0, "Danish Super Cup 2003: not held");
+    CHECK(season_new_cup_held("new_den_super", 2004) == 1, "Danish Super Cup 2004");
+    CHECK(season_new_cup_held("new_den_super", 2005) == 0, "Danish Super Cup 2005: not held");
+    CHECK(season_new_cup_next("new_den_super", 2005) == SEASON_CUPS_NEVER, "Danish Super Cup: no edition after 2004");
+    CHECK(season_new_cup_held("new_ita_c2_super", 2004) == 0, "Supercoppa di Serie C2 2004/05: not held");
+    CHECK(season_new_cup_held("new_ita_c2_super", 2005) == 1, "Supercoppa di Serie C2 2005/06");
+    CHECK(season_new_cup_held("new_ita_c2_super", 2013) == 1, "Supercoppa di Lega di Seconda Divisione 2013/14");
+    CHECK(season_new_cup_held("new_ita_c2_super", 2014) == 0, "Supercoppa di Seconda Divisione 2014/15: not held");
+    CHECK(season_new_cup_held("new_arg_super", 2010) == 0, "Supercopa Argentina 2010/11: not held");
+    CHECK(season_new_cup_held("new_arg_super", 2011) == 1, "Supercopa Argentina 2011/12");
+    CHECK(season_new_cup_held("new_arg_super", 2019) == 0, "Supercopa Argentina 2019/20: not held");
+    CHECK(season_new_cup_held("new_arg_super", 2021) == 1, "Supercopa Argentina 2021/22");
+    CHECK(season_new_cup_held("new_arg_trofeo", 2017) == 0, "Trofeo de Campeones 2017/18: not held");
+    CHECK(season_new_cup_held("new_arg_trofeo", 2018) == 1, "Trofeo de Campeones de la Superliga 2018/19");
+    CHECK(season_new_cup_held("new_arg_trofeo", 2019) == 0, "Trofeo de Campeones 2019/20: the final was never played");
+    CHECK(season_new_cup_held("new_arg_trofeo", 2020) == 1, "Trofeo de Campeones 2020/21");
+    CHECK(season_new_cup_held("new_arg_intl", 2020) == 0, "Supercopa Internacional 2020/21: not held");
+    CHECK(season_new_cup_held("new_arg_intl", 2021) == 1, "Supercopa Internacional 2021/22");
+    /* The formats: one match, the T-Home Supercup and the Danish Super Cup give the cup runner-up on a double, the
+     * Croatian Super Cup is not played; the Serie C2 triangular is one group of 3 with no knockout, then two legs. */
+    const SeasonNewCup *f = season_new_cup("new_ger_super", 2008);
+    CHECK(f && f->clubs == 2 && (f->extra & NEW_CUP_DOUBLE_CUP_RU), "T-Home Supercup 2008: cup runner-up on a double");
+    f = season_new_cup("new_ger_super", 2010);
+    CHECK(f && !(f->extra & (NEW_CUP_DOUBLE_CUP_RU | NEW_CUP_DOUBLE_NOT_PLAYED)) && f->round[0].flags == CUP_PENALTIES,
+          "DFL-Supercup 2010: league runner-up on a double, penalties after 90 minutes");
+    f = season_new_cup("new_cro_super", 2023);
+    CHECK(f && (f->extra & NEW_CUP_DOUBLE_NOT_PLAYED), "Croatian Super Cup 2023: not played on a double");
+    const SeasonCupGroups *g = season_cup_groups("new_ita_c2_super", 2008);
+    CHECK(g && g->groups == 1 && g->ko_clubs == 1 && g->meetings == 1 && season_cup_group_days(3, 1) == 3,
+          "Supercoppa di Serie C2 2008/09: one group of 3, each pair once, no knockout");
+    CHECK(!season_cup_groups("new_ita_c2_super", 2011), "Supercoppa di Seconda Divisione 2011/12: no group");
+    f = season_new_cup("new_ita_c2_super", 2012);
+    CHECK(f && f->clubs == 2 && f->round[0].legs == 2, "Supercoppa di Seconda Divisione 2012/13: two legs");
+    /* Every round of these rows has a date (a day 0 gives the box Date..cpp 52, open item 131). */
+    static const char *const files[] = {"new_ger_super", "new_bra_super", "new_swe_super", "new_cro_super",
+                                        "new_den_super", "new_ita_c2_super", "new_arg_super", "new_arg_trofeo",
+                                        "new_arg_intl"};
+    for (size_t i = 0; i < sizeof files / sizeof files[0]; i++)
+        for (int e = 2001; e <= 2030; e++) {
+            f = season_new_cup(files[i], e);
+            if (!f || f->clubs < 0 || season_new_cup_held(files[i], e) != 1) continue;
+            int rounds = f->clubs == 3 ? 2 : 1;
+            for (int r = 0; r < rounds; r++)
+                CHECK(f->round[r].day >= 1 && f->round[r].day <= 31 && f->round[r].month >= 0 && f->round[r].month <= 11,
+                      "%s: a round with no date", files[i]);
+        }
+    /* The names kind finds a def's rows by nation and comp with no comp_file test (season_comps.c table_name): every
+     * row of these pairs must be a row of the new cup (a Svenska Supercupen with comp "cup" took the name of the
+     * Svenska Cupen). */
+    static const char *const pairs[][2] = {
+        {"Germany", "Supercup"}, {"Brazil", "Supercopa do Brasil"}, {"Sweden", "super cup"}, {"Croatia", "super cup"},
+        {"Denmark", "super cup"}, {"Italy", "Supercoppa di Lega di Seconda Divisione"},
+        {"Argentina", "Supercopa Argentina"}, {"Argentina", "Trofeo de Campeones"},
+        {"Argentina", "Supercopa Internacional"}};
+    for (size_t p = 0; p < sizeof pairs / sizeof pairs[0]; p++) {
+        int rows = 0;
+        for (int i = 0; i < season_rules_count(); i++) {
+            const SeasonRule *r = season_rules_row(i);
+            if (strcmp(r->nation, pairs[p][0]) || strcmp(r->comp, pairs[p][1])) continue;
+            rows++;
+            CHECK(!strcmp(r->comp_file, "new"), "%s %s: a row of another file (%s)", pairs[p][0], pairs[p][1],
+                  r->comp_file);
+        }
+        CHECK(rows >= 9, "%s %s: %d rows", pairs[p][0], pairs[p][1], rows);
+    }
+    /* The pick of two clubs (season_super_two_pick). */
+    uint32_t out[2] = {0, 0};
+    CHECK(season_super_two_pick(1, 2, 3, 4, 0, out) == 2 && out[0] == 1 && out[1] == 3, "champion v cup winner");
+    CHECK(season_super_two_pick(1, 2, 1, 4, 0, out) == 2 && out[1] == 2, "a double: the league runner-up");
+    CHECK(season_super_two_pick(1, 2, 1, 4, NEW_CUP_DOUBLE_CUP_RU, out) == 2 && out[1] == 4,
+          "a double with the cup runner-up rule");
+    CHECK(season_super_two_pick(1, 2, 1, 0, NEW_CUP_DOUBLE_CUP_RU, out) == 2 && out[1] == 2,
+          "a double with no cup runner-up: the league runner-up");
+    CHECK(season_super_two_pick(1, 2, 1, 4, NEW_CUP_DOUBLE_NOT_PLAYED, out) == 0, "a double: not played");
+    CHECK(season_super_two_pick(1, 2, 0, 0, 0, out) == 2 && out[1] == 2, "no cup winner in the game: the league runner-up");
+    CHECK(season_super_two_pick(0, 2, 3, 4, 0, out) == 0, "no champion: not played");
+    CHECK(season_super_two_pick(1, 0, 0, 0, 0, out) == 0, "no second club: not played");
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) {
@@ -333,6 +433,7 @@ int main(int argc, char **argv)
     layouts();
     groups();
     setanta();
+    super_cups();
     if (failures) printf("%d failures\n", failures);
     else printf("season_cups_more: all checks passed\n");
     return failures ? 1 : 0;
