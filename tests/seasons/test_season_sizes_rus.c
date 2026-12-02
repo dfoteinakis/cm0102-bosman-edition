@@ -16,9 +16,8 @@ int main(void)
         }
     }
     /* 0.7.4: RusPrm::create_schedule writes the match days 0 to 30 into its block (0x7eb15e). */
-    if (season_rus_prm_days_bytes(0) != 0x79e || season_rus_prm_days_bytes(1) < (0x1e + 1) * 0x41) {
-        printf("FAIL the match days of RusPrm: %u and %u bytes\n", season_rus_prm_days_bytes(0),
-               season_rus_prm_days_bytes(1));
+    if (season_rus_prm_days_bytes() < (0x1e + 1) * 0x41) {
+        printf("FAIL the match days of RusPrm: %u bytes\n", season_rus_prm_days_bytes());
         bad++;
     }
     printf("%s season_sizes_rus\n", bad ? "FAIL" : "PASS");

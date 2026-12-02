@@ -37,9 +37,9 @@ static inline int season_rus_first_take(int count)
 #define RUS_PRM_DAYS 30
 #define RUS_PRM_DAYS_WRITTEN 31
 
-static inline uint32_t season_rus_prm_days_bytes(int season_game)
+static inline uint32_t season_rus_prm_days_bytes(void)
 {
-    return (uint32_t)RUS_PRM_DAY_BYTES * (season_game ? RUS_PRM_DAYS_WRITTEN : RUS_PRM_DAYS);
+    return (uint32_t)RUS_PRM_DAY_BYTES * RUS_PRM_DAYS_WRITTEN;      /* in every game (Max, 2 December 2026; an exception to L3) */
 }
 
 #endif

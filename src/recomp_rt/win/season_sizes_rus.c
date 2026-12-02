@@ -28,8 +28,8 @@ int season_sizes_rus_zone(uint32_t record)
     return 0;
 }
 
-/* `push 0x79e` at 0x7ead88: the original's 30 match days in the base game (Q152, L3), else the 31 that it writes. */
+/* `push 0x79e` at 0x7ead88: room for the 31 match days that the class writes, in every game (Max, 2 December 2026). */
 uint32_t rt_rus_prm_days_bytes(void)
 {
-    return season_rus_prm_days_bytes(season_game_changes());
+    return season_rus_prm_days_bytes();
 }
