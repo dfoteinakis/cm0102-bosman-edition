@@ -872,6 +872,12 @@ if(EXISTS "${CM0102_EXE}")
     target_include_directories(arg_prm_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME arg_prm_plan COMMAND arg_prm_plan_test)
     add_test(NAME arg_prm_zones COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_arg_prm_zones.py" --check)
+    # The play-offs of the Argentine leagues (0.7.4 slice 20), and the zones and derbies of the second division.
+    add_executable(arg_po_plan_test tests/seasons/test_arg_po_plan.c src/recomp_rt/win/season_arg_po_plan.c
+        src/recomp_rt/win/season_arg_plan.c src/recomp_rt/win/season_arg_second_table.c)
+    target_include_directories(arg_po_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME arg_po_plan COMMAND arg_po_plan_test)
+    add_test(NAME arg_second_zones COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_arg_second_zones.py" --check)
     # The checks of the size step runs (slice 3) and of the English exchange (slice 8, D15) on made-up logs.
     add_test(NAME size_step_run_self_test COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/size_step_run.py"
         --self-test)

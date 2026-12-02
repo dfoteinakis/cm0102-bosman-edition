@@ -247,16 +247,39 @@ ORD = r"(\d+)(?:st|nd|rd|th)"
 BY_HAND = {
     # A league of zones or groups: the play-off places are places of a group, not of the one table.
     "Final between Apertura and Clausura winners (winner up); loser v best overall club for 2nd place; "
-    "promoción v Primera 17th and 18th": ("-", "-", "-", "partial: a final of the tournament winners (stages)"),
-    "As 2002/03, plus a Torneo Reducido for a promoción place": ("-", "-", "-", "partial: a final of the tournament winners (stages)"),
-    "As 2003/04; Torneo Reducido of 4th to 7th": ("4-7", "-", "-", "partial: a final of the tournament winners (stages)"),
-    "As 2003/04; Torneo Reducido of 3rd to 6th": ("3-6", "-", "-", "partial: a final of the tournament winners (stages)"),
+    "promoción v Primera 17th and 18th": ("-", "-", "title", "partial: the play-off places are not given in the row"),
+    "As 2002/03, plus a Torneo Reducido for a promoción place":
+        ("-", "-", "title", "partial: the play-off places are not given in the row"),
+    "As 2003/04; Torneo Reducido of 4th to 7th": ("4-7", "-", "title", "partial: a final of the tournament winners (stages)"),
+    "As 2003/04; Torneo Reducido of 3rd to 6th": ("3-6", "-", "title", "partial: a final of the tournament winners (stages)"),
     "Torneo Reducido for the 2nd promotion (Clausura zone winners and next best overall); best two non-promoted "
     "clubs play promoción v Primera 17th and 18th": ("-", "-", "-", "partial: a final of the tournament winners (stages)"),
     "one-match tie-breaker for 3rd place": ("-", "-", "tiebreak", "ok"),
     "Torneo Reducido of 2nd to 13th": ("2-13", "-", "-", "ok"),
     "17th and 18th of the average table play two-leg promotion/relegation ties (promoción) against Primera B "
     "Nacional clubs": ("-", "17-18", "-", "partial: the places of the table of averages, not of the season table"),
+    "17th and 18th of the average table play two-leg promotion/relegation ties (promoción) against Primera B "
+    "Nacional clubs; a tie on the average at a relegation line goes to a one-match decider at a neutral ground":
+        ("-", "17-18", "tiebreak", "partial: the places of the table of averages, not of the season table"),
+    "Superfinal: one match at a neutral venue between the Inicial and Final winners (the promoción was abolished)":
+        ("-", "-", "title", "ok"),
+    "Superfinal: one match at a neutral venue between the Inicial and Final winners (the promoción was abolished)"
+    "; a tie on the average at a relegation line goes to a one-match decider at a neutral ground": ("-", "-", "title+tiebreak", "ok"),
+    "In each tournament: top 8 of each zone play single-leg knockouts from the round of 16; a one-match tie-breaker at a neutral venue when clubs tie for the aggregate-table relegation place":
+        ("-", "-", "title+tiebreak", "ok"),
+    "In each tournament: top 16 of the tournament table play single-leg knockouts from the round of 16; a one-match tie-breaker at a neutral venue when clubs tie for the aggregate-table relegation place":
+        ("-", "-", "title+tiebreak", "ok"),
+    "Liguilla Pre-Libertadores (3rd to 6th) and Liguilla Pre-Sudamericana for continental places; a tie on the average at a relegation line goes to a one-match decider at a neutral ground":
+        ("-", "-", "europe+tiebreak", "ok"),
+    "Final of the two zone winners at a neutral ground; Torneo Reducido of the final loser and 2nd to 4th of each zone":
+        ("-", "-", "title", "partial: the play-off places are not given in the row"),
+    "Final of the two zone winners at a neutral ground; Torneo Reducido of 2nd to 4th of each zone plus the final loser":
+        ("-", "-", "title", "partial: the play-off places are not given in the row"),
+    "Final of the two zone winners; Torneo Reducido of 2nd to 8th of each zone plus the final loser":
+        ("-", "-", "title", "partial: the play-off places are not given in the row"),
+    "Final of the two zone winners; Torneo Reducido of 2nd to 8th of each zone plus the final loser; a one-match "
+    "relegation play-off of the second-last clubs of the zones":
+        ("-", "-", "title", "partial: the play-off places are not given in the row"),
     "One-match tie-breaker at a neutral venue when clubs tie for the aggregate-table relegation place (extra time, "
     "then penalties)": ("-", "-", "tiebreak", "ok"),
     "In each tournament: top 8 of each zone play single-leg knockouts from the round of 16":

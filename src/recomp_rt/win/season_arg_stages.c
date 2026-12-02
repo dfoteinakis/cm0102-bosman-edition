@@ -37,6 +37,8 @@
 #include "season_sizes.h"
 #include "season_sizes_arg.h"
 #include "season_sizes_arg_second.h"
+#include "season_arg_po.h"
+#include "season_shape.h"
 #include "season_league.h"
 
 #include <stdio.h>
@@ -161,9 +163,16 @@ static int plan_of(uint32_t obj, Plan *p)
         p->count = FIRST_ZONE + 2;
     } else if (p->kind == SEASON_ARG_KO_PROMO) {
         p->count = FIRST_ZONE + 2;          /* the two ties of the promoción */
+    } else if (p->kind == SEASON_ARG_KO_SUPER) {
+        p->count = FIRST_ZONE + 1;
+    } else if (p->kind == SEASON_ARG_KO_LIGUILLA) {
+        p->count = FIRST_ZONE + SEASON_ARG_LIG_STAGES;
     } else {
         p->count = FIRST_ZONE;
     }
+    /* 0.7.4 slice 20: the tie-break matches of the season, drawn after the knockout of the Apertura and before the last
+     * stages. The last stages take the slots that they leave. */
+    if (p->kind != SEASON_ARG_KO_NONE) p->count += season_arg_po_slots(obj);
     return p->kind != SEASON_ARG_KO_NONE;
 }
 
@@ -175,12 +184,14 @@ static uint32_t stage_at(uint32_t prm, int i);
 static int no_zones_kind(uint32_t obj, int last)
 {
     int k = season_arg_stage_kind(obj, NULL);
-    if (k == SEASON_ARG_KO_PROMO || k == SEASON_ARG_KO_TABLE) return k;
+    if (k == SEASON_ARG_KO_PROMO || k == SEASON_ARG_KO_TABLE || k >= SEASON_ARG_KO_SUPER) return k;
     for (int i = FIRST_ZONE; i <= last; i++) {
         uint32_t s = stage_at(obj, i);
         int name = s && g_mem[s + STAGE_TYPE] == 1 ? (int16_t)rd16(g_mem, s + 0x3a) : 0;
         if (name == NAME_PROMOCION) return SEASON_ARG_KO_PROMO;
         if (name == NAME_APERTURA || name == NAME_CLAUSURA) return SEASON_ARG_KO_TABLE;
+        if (name == NAME_CHAMPIONSHIP) return SEASON_ARG_KO_SUPER;
+        if (name == SEASON_ARG_NAME_LIB || name == SEASON_ARG_NAME_SUD) return SEASON_ARG_KO_LIGUILLA;
     }
     return (int16_t)rd16(g_mem, obj + COMP_YEAR) <= SEASON_ARG_PROMO_LAST ? SEASON_ARG_KO_PROMO : SEASON_ARG_KO_TABLE;
 }
@@ -258,7 +269,7 @@ void season_arg_stages_made(uint32_t self)
     if (!readable(old)) return;
     wr32(g_mem, self + STAGE_COUNT, (uint32_t)p.count);
     if (!any) return;
-    if (p.kind == SEASON_ARG_KO_TABLE || p.kind == SEASON_ARG_KO_PROMO) {
+    if (p.kind == SEASON_ARG_KO_TABLE || p.kind == SEASON_ARG_KO_PROMO || p.kind >= SEASON_ARG_KO_SUPER) {
         /* No zone tables; the array holds the two knockouts or the two promoción ties (made later). */
         uint32_t arr = season_sizes_game_malloc(4u * (uint32_t)p.count);
         if (!arr) {
@@ -740,15 +751,16 @@ static uint32_t promo_tie(uint32_t self, int index, uint32_t second_club, uint32
 }
 
 /* The end of a season of rows 2002 to 2011: the 17th of the averages against the second division's first place after
- * its direct places, the 18th against the next (EN 2010-11: the 3rd and 4th of the Primera B Nacional; the pairs of
- * the earlier seasons are not stated, lead decision). It waits, a day at a time (League::update_for_date calls
+ * its direct places but one (the 4th), the 18th against the 3rd: en and es.wikipedia 2007-08 to 2011-12, for example
+ * 2010/11 River Plate (17th) v Belgrano (4th) and Gimnasia y Esgrima (18th) v San Martín de San Juan (3rd). In the
+ * rows of halves the clubs come from the play-offs of the second division (season_arg_po.h). It waits, a day at a time (League::update_for_date calls
  * advance_stage each day while a stage is to come, 0x6849d1..0x6849e3), for the second division's table. A second
  * division that plays its class's stages (the 2001 edition, or the sizes off) plays its own ties (0x408910). */
 static int promo_advance(uint32_t self, int left)
 {
     uint32_t second = second_obj();
-    int year = (int16_t)rd16(g_mem, self + COMP_YEAR);
-    if (!second || (int32_t)rd32(g_mem, second + STAGE_COUNT) != 0) {
+    int year = (int16_t)rd16(g_mem, self + COMP_YEAR), red, halves = second && season_arg_halves_spec(second, &red);
+    if (!second || (!halves && (int32_t)rd32(g_mem, second + STAGE_COUNT) != 0)) {
         fewer(self, FIRST_ZONE, "the second division plays its own promotion ties; no promocion of the Primera");
         return 1;
     }
@@ -767,24 +779,39 @@ static int promo_advance(uint32_t self, int left)
     int nt = zone_order(second, t);
     if (rt_unwinding) return 1;
     int up = (int8_t)g_mem[second + COMP_UP];
-    if (season_arg_promo_primera(self, prm2) != 2 || rt_unwinding || up < 0 || up + 2 > nt) {
-        if (!rt_unwinding) fewer(self, FIRST_ZONE, "no clubs for the promocion");
+    uint32_t lower[2] = {0, 0};
+    int ready = 2;
+    if (halves) {               /* 0.7.4 slice 20: the Reducido's winner v the 17th, the second final's loser v the 18th */
+        ready = season_arg_halves_promo(second, lower);
+        if (rt_unwinding || !ready) return 1;       /* the next day */
+    } else if (up >= 0 && up + 2 <= nt) {           /* the 4th of the second division v the 17th, the 3rd v the 18th */
+        lower[0] = t[up + 1];
+        lower[1] = t[up];
+    }
+    if (ready != 2 || !lower[0] || !lower[1] || season_arg_promo_primera(self, prm2) != 2 || rt_unwinding) {
+        if (!rt_unwinding) fewer(self, (int32_t)rd32(g_mem, self + STAGE_LAST) + 1, "no clubs for the promocion");
         return 1;
     }
+    int first = (int32_t)rd32(g_mem, self + STAGE_LAST) + 1;    /* after the tie-break matches of the averages */
     for (int k = 0; k < 2; k++) {
-        uint32_t s = promo_tie(self, FIRST_ZONE + k, t[up + k], prm2[k]);
+        uint32_t s = promo_tie(self, first + k, lower[k], prm2[k]);
         if (rt_unwinding) return 1;
         if (!s) {
             fewer(self, (int32_t)rd32(g_mem, self + STAGE_LAST) + 1, "a promocion tie not made");
             return 1;
         }
         if (logging())
+        {
+            int at = 0;
+            while (at < nt && t[at] != lower[k]) at++;
             fprintf(stderr, "recomp: league sizes: arg_prm promocion %d: stage %d drawn on day %d of %d: %u:%d-%u:%d "
                             "(the %d of the second division v the %d of the averages); %.30s v %.30s\n", year,
-                    FIRST_ZONE + k, (int16_t)rd16(g_mem, GAME_DATE), (int16_t)rd16(g_mem, GAME_DATE + 2),
-                    rd32(g_mem, t[up + k]), up + k + 1, rd32(g_mem, prm2[k]), 17 + k, up + k + 1, 17 + k,
-                    win_str(t[up + k] + CLUB_NAME), win_str(prm2[k] + CLUB_NAME));
+                    first + k, (int16_t)rd16(g_mem, GAME_DATE), (int16_t)rd16(g_mem, GAME_DATE + 2),
+                    rd32(g_mem, lower[k]), at + 1, rd32(g_mem, prm2[k]), 17 + k, at + 1, 17 + k,
+                    win_str(lower[k] + CLUB_NAME), win_str(prm2[k] + CLUB_NAME));
+        }
     }
+    wr32(g_mem, self + STAGE_COUNT, (uint32_t)(first + 2));     /* no tie-break slot is left over */
     return 1;
 }
 
@@ -822,13 +849,17 @@ int season_arg_promo_results(uint32_t prm, uint32_t *down, uint32_t *up)
 #define COMP_DOWN_PLACES 0xc1u
 #define VT_ARG_SECOND 0x009673d8u       /* ArgSecond's vtable (0x406e5e) */
 #define CLASS_STAGES_SECOND 6           /* ArgSecond::ArgSecond 0x406c61 */
+#define RULE_FLAGS 0xd9u
+#define FLAG_ZONE_LISTS 0x2000u         /* the edition's zones come from the lists (0.7.4 slice 20); a save of 0.7.3 in a
+                                         * zone season holds zones by the club ids and no derbies. The original tests no
+                                         * bit above 0x80 of the flags (0x684790, 0x684dc0, 0x68a081, 0x68a090) */
 #define DAYS_ONE_MATCH 5                /* the draw tomorrow, the match in 3 days, the next draw after it */
 #define DAYS_TWO_LEGS 9                 /* as PROMO_DAYS and one day for the next draw */
 
 static int reducido_spec(uint32_t obj, SeasonArgReducido *s)
 {
     if (!season_sizes_on() || !season_changing_rules() || !readable(obj) || !season_arg_second_one_table(obj)) return 0;
-    int row = season_sizes_row_season(obj, "arg_second");
+    int row = season_arg_second_form_row(season_sizes_row_season(obj, "arg_second"));
     const SeasonLeagueRule *l = row >= 0 ? season_league_row("arg_second", row) : NULL;
     if (!l || !season_arg_reducido_of(row, s) || season_arg_second_row_up(row) != 2) return 0;
     /* A zone row names its Reducido in the text only. An edition with no room for its dates plays the class's. */
@@ -842,7 +873,7 @@ int season_arg_reducido_marked(uint32_t obj)
 {
     if (!readable(obj) || rd32(g_mem, obj) != VT_ARG_SECOND) return 0;
     int32_t n = (int32_t)rd32(g_mem, obj + STAGE_COUNT);
-    return n >= 1 && n != CLASS_STAGES_SECOND;
+    return n >= 1 && (n != CLASS_STAGES_SECOND || season_arg_halves_live(obj));
 }
 
 /* The champion goes up directly (+0xbe 1) and the Reducido's winner takes the row's second place. The class's array holds
@@ -850,13 +881,39 @@ int season_arg_reducido_marked(uint32_t obj)
 void season_arg_reducido_rules(uint32_t obj)
 {
     SeasonArgReducido s;
-    if (!reducido_spec(obj, &s) || (int32_t)rd32(g_mem, obj + STAGE_LAST) >= 0) return;
-    uint32_t block = season_sizes_game_malloc(4u * (uint32_t)s.stages);
+    int red, stages, row = season_sizes_row_season(obj, "arg_second"), halves = season_arg_halves_spec(obj, &red);
+    int third = season_arg_third_spec(obj), reducido = !halves && !third && reducido_spec(obj, &s);
+    char form[200];
+    if (!halves && !third && !reducido) {
+        if (season_changing_rules() && row >= 2007 && row <= SEASON_ARG_PROMO_LAST &&
+            *season_arg_form_text("arg_second", row, form, sizeof form))
+            season_shape_form(obj, row, form);
+        return;
+    }
+    if (halves || third) {
+        /* The ties send their winners up; in row 2013 the first two go up by their places. */
+        g_mem[obj + COMP_UP] = halves ? 0 : 2;
+        g_mem[obj + COMP_UP_PLAYOFF] = 0;
+    }
+    if ((int32_t)rd32(g_mem, obj + STAGE_LAST) >= 0) return;
+    stages = halves ? season_arg_halves_stages(red) : third ? 1 : s.stages;
+    uint32_t block = season_sizes_game_malloc(4u * (uint32_t)stages);
     if (rt_unwinding || !block) return;
-    memset(g_mem + block, 0, 4u * (size_t)s.stages);
+    memset(g_mem + block, 0, 4u * (size_t)stages);
     season_sizes_game_free(rd32(g_mem, obj + STAGES));
     wr32(g_mem, obj + STAGES, block);
-    wr32(g_mem, obj + STAGE_COUNT, (uint32_t)s.stages);
+    wr32(g_mem, obj + STAGE_COUNT, (uint32_t)stages);
+    /* 0.7.4 slice 20 (season_shape.h): the play-offs of the row. */
+    if (*season_arg_form_text("arg_second", row, form, sizeof form)) season_shape_form(obj, row, form);
+    if (halves || (reducido && s.zone_last)) {
+        if (halves) season_shape_structure(obj, row, "stages");
+        season_shape_title(obj, row, 2);
+        season_shape_ladder(obj, row, halves ? (red ? red : 2) : s.places + 1);
+        if (reducido && s.rel_tie) season_shape_playout(obj, row, 2);
+    }
+    if (third) season_shape_tiebreak(obj, row);
+    if (halves || third) return;
+    if (s.zone_last) wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(rd16(g_mem, obj + RULE_FLAGS) | FLAG_ZONE_LISTS));
     /* Zone rows: no place of the table moves by itself. The final and the Reducido send their winners up and
      * season_arg_reducido_advance marks the clubs that go down, zone by zone. */
     g_mem[obj + COMP_UP] = s.zone_last ? 0 : 1;
@@ -866,48 +923,128 @@ void season_arg_reducido_rules(uint32_t obj)
 
 /* ---- Two zones in one table (item 291) ---- */
 
-/* No source gives the clubs of each zone for every season, so the zones come from the club ids: the same clubs always make
- * the same zones, also after a load. */
-int season_arg_second_zones(uint32_t obj, int n, int *a, int *b)
+/* The zones of the row (0.7.4 slice 20, season_arg_second_table.c: en and es.wikipedia), and the clubs of no list by their
+ * ids: the same clubs always make the same zones, also after a load. */
+int season_arg_second_zones(uint32_t obj, int n, int *a, int *b, int *derbies)
 {
     SeasonArgReducido s;
     if (!reducido_spec(obj, &s) || !s.zone_last || n < 4) return 0;
-    const SeasonLeagueRule *l = season_league_row("arg_second", season_sizes_row_season(obj, "arg_second"));
+    int row = season_arg_second_form_row(season_sizes_row_season(obj, "arg_second"));
+    const SeasonLeagueRule *l = season_league_row("arg_second", row);
     *a = l && l->zone_size[0] + l->zone_size[1] == n ? l->zone_size[0] : n - n / 2;
     *b = n - *a;
+    *derbies = season_arg_second_derbies(row, *a, *b);
     return 1;
 }
 
 /* The edition that is being played has its zones: its stage count says so, and that count is in the save. A save of 0.7.2
  * in a zone row, or an edition with no room for its dates, plays one table. */
-int season_arg_second_zones_live(uint32_t obj, int n, int *a, int *b)
+int season_arg_second_zones_live(uint32_t obj, int n, int *a, int *b, int *derbies)
 {
-    return season_arg_reducido_marked(obj) && season_arg_second_zones(obj, n, a, b);
+    if (!season_arg_reducido_marked(obj) || !season_arg_second_zones(obj, n, a, b, derbies)) return 0;
+    if (!(rd16(g_mem, obj + RULE_FLAGS) & FLAG_ZONE_LISTS)) *derbies = 0;
+    return 1;
 }
 
-/* The zone (0 or 1) of each of n clubs. */
-static void zones_of(const uint32_t *club, int n, int a, int *zone)
+/* The list entry of a club in the zones of a row, or -1. */
+static int zone_entry(uint32_t club, int row)
 {
-    int order[TABLE_MAX], sorted[TABLE_MAX];
+    for (int k = 0; k < season_arg_second_zone_count; k++) {
+        const SeasonArgSecondZone *z = &season_arg_second_zone_table[k];
+        if (z->season == row && !strncmp(win_str(club + CLUB_NAME), z->club, 52)) return k;
+    }
+    for (int k = 0; k < season_arg_second_zone_count; k++)
+        if (season_arg_second_zone_table[k].season == row && season_arg_second_zone_table[k].id == (int)rd32(g_mem, club))
+            return k;
+    return -1;
+}
+
+/* The row of the lists for an edition: the latest list not later than its row. */
+static int zone_list_row(uint32_t obj)
+{
+    int row = season_arg_second_form_row(season_sizes_row_season(obj, "arg_second")), best = -1;
+    for (int k = 0; k < season_arg_second_zone_count; k++) {
+        int s = season_arg_second_zone_table[k].season;
+        if (s <= row && s > best) best = s;
+    }
+    return best;
+}
+
+/* The zone (0 or 1) of each of n clubs: the list's, then the other clubs by their ids, in turn, where a zone has room. */
+static void zones_of(uint32_t obj, const uint32_t *club, int n, int a, int *zone)
+{
+    int order[TABLE_MAX], row = zone_list_row(obj), have[2] = {0, 0}, room[2] = {a, n - a}, turn = 0;
     for (int i = 0; i < n; i++) {
         int j = i;
         for (; j > 0 && rd32(g_mem, club[order[j - 1]]) > rd32(g_mem, club[i]); j--) order[j] = order[j - 1];
         order[j] = i;
+        zone[i] = -1;
     }
-    season_arg_second_zone_split(n, a, sorted);
-    for (int i = 0; i < n; i++) zone[order[i]] = sorted[i];
+    if (!(rd16(g_mem, obj + RULE_FLAGS) & FLAG_ZONE_LISTS)) {
+        int sorted[TABLE_MAX];
+        season_arg_second_zone_split(n, a, sorted);
+        for (int x = 0; x < n; x++) zone[order[x]] = sorted[x];
+        return;
+    }
+    for (int x = 0; x < n; x++) {
+        int i = order[x], k = zone_entry(club[i], row), z = k < 0 ? -1 : season_arg_second_zone_table[k].zone == 'B';
+        if (z >= 0 && have[z] < room[z]) zone[i] = z, have[z]++;
+    }
+    for (int x = 0; x < n; x++) {
+        int i = order[x];
+        if (zone[i] >= 0) continue;
+        int z = turn++ & 1;
+        if (have[z] >= room[z]) z = !z;
+        zone[i] = z;
+        have[z]++;
+    }
+}
+
+/* The clubs of both zones so that club i of zone A and club i of zone B are a derby pair: the list's pairs, then the
+ * other clubs in the order of their ids. at[] gets indexes of club: zone A, then zone B. */
+static void zone_pairs(uint32_t obj, const uint32_t *club, const int *zone, int n, int a, int *at)
+{
+    int row = zone_list_row(obj), used[TABLE_MAX] = {0}, na = 0, nb = 0, real = 0;
+    for (int i = 0; i < n; i++) {
+        int k = zone[i] ? -1 : zone_entry(club[i], row), d = k < 0 ? 0 : season_arg_second_zone_table[k].derby;
+        for (int j = 0; d && j < n; j++) {
+            int m = !zone[j] || used[j] ? -1 : zone_entry(club[j], row);
+            if (m < 0 || season_arg_second_zone_table[m].derby != d) continue;
+            at[na++] = i;
+            at[a + nb++] = j;
+            used[i] = used[j] = 1;
+            real++;
+            break;
+        }
+    }
+    for (int z = 0; z < 2; z++)
+        for (;;) {
+            int best = -1;
+            for (int i = 0; i < n; i++)
+                if (zone[i] == z && !used[i] && (best < 0 || rd32(g_mem, club[i]) < rd32(g_mem, club[best]))) best = i;
+            if (best < 0) break;
+            used[best] = 1;
+            at[z ? a + nb++ : na++] = best;
+        }
+    if (logging()) {
+        fprintf(stderr, "recomp: league sizes: arg_second derbies %d: list %d, %d pairs of the list;",
+                (int16_t)rd16(g_mem, obj + COMP_YEAR), row, real);
+        for (int i = 0; i < a && i < n - a; i++)
+            fprintf(stderr, " %.30s~%.30s,", win_str(club[at[i]] + CLUB_NAME), win_str(club[at[a + i]] + CLUB_NAME));
+        fprintf(stderr, "\n");
+    }
 }
 
 static int zone_list_on;
 
 uint32_t season_arg_second_zone_fixtures(uint32_t league)
 {
-    int n = readable(league) ? (int16_t)rd16(g_mem, league + COMP_CLUBS) : 0, a, b;
+    int n = readable(league) ? (int16_t)rd16(g_mem, league + COMP_CLUBS) : 0, a, b, derbies;
     if (!readable(league) || rd32(g_mem, league) != VT_ARG_SECOND || n > TABLE_MAX ||
-        !season_arg_second_zones(league, n, &a, &b))
+        !season_arg_second_zones(league, n, &a, &b, &derbies))
         return 0;
     static int round[SEASON_ARG_ZONE_ROUNDS][SEASON_ARG_ZONE_TIES][2];
-    int rounds = season_arg_second_zone_plan(a, b, round), per = n / 2, dates = (int16_t)rd16(g_mem, league + COMP_DATES);
+    int rounds = season_arg_second_zone_plan(a, b, derbies, round), per = n / 2, dates = (int16_t)rd16(g_mem, league + COMP_DATES);
     uint32_t rows = rd32(g_mem, league + COMP_TABLE), club[TABLE_MAX];
     if (!rounds || rounds != dates || !readable(rows)) {
         fprintf(stderr, "recomp: league sizes: arg_second zones %d: %d dates for %d rounds: the class's fixtures\n",
@@ -918,9 +1055,9 @@ uint32_t season_arg_second_zone_fixtures(uint32_t league)
         club[i] = rd32(g_mem, rows + (uint32_t)i * ROW_SIZE);
         if (!readable(club[i])) return 0;
     }
-    int zone[TABLE_MAX], at[TABLE_MAX], ia = 0, ib = a;
-    zones_of(club, n, a, zone);
-    for (int i = 0; i < n; i++) at[zone[i] ? ib++ : ia++] = i;
+    int zone[TABLE_MAX], at[TABLE_MAX];
+    zones_of(league, club, n, a, zone);
+    zone_pairs(league, club, zone, n, a, at);
     uint32_t sz[1] = {4u + 0x10u * (uint32_t)(rounds * per)};
     uint32_t block = call_cdecl(F_NEW, 1, sz);
     if (rt_unwinding || !readable(block)) return 0;
@@ -960,15 +1097,15 @@ void o_00689ad0(void);
 RT_WRAP(00689ad0, league_check_complete)
 {
     uint32_t self = cpu.ecx;
-    int n = readable(self) && rd32(g_mem, self) == VT_ARG_SECOND ? (int16_t)rd16(g_mem, self + COMP_CLUBS) : 0, a, b;
-    if (n >= 4 && n <= TABLE_MAX && season_arg_second_zones_live(self, n, &a, &b)) {
+    int n = readable(self) && rd32(g_mem, self) == VT_ARG_SECOND ? (int16_t)rd16(g_mem, self + COMP_CLUBS) : 0, a, b, derbies;
+    if (n >= 4 && n <= TABLE_MAX && season_arg_second_zones_live(self, n, &a, &b, &derbies)) {
         uint32_t rows = rd32(g_mem, self + COMP_TABLE), club[TABLE_MAX];
         int zone[TABLE_MAX];
         for (int i = 0; readable(rows) && i < n; i++) club[i] = rd32(g_mem, rows + (uint32_t)i * ROW_SIZE);
         if (readable(rows)) {
-            zones_of(club, n, a, zone);
+            zones_of(self, club, n, a, zone);
             for (int i = 0; i < n; i++)
-                if (g_mem[rows + (uint32_t)i * ROW_SIZE + ROW_PLAYED] < 2 * ((zone[i] ? b : a) - 1)) {
+                if (g_mem[rows + (uint32_t)i * ROW_SIZE + ROW_PLAYED] < 2 * ((zone[i] ? b : a) - 1 + (derbies != 0))) {
                     rt_ret_stdcall(0, 2);
                     return;
                 }
@@ -977,23 +1114,23 @@ RT_WRAP(00689ad0, league_check_complete)
     o_00689ad0();
 }
 
-/* One tie at index. One match: the better placed club at home (first in the tree), and it goes through on a level score
+/* One tie at index (season_arg_po.h). One match: the better placed club at home (first in the tree), and it goes through on a level score
  * (+0xd 0x800: Cup::create_tie_fixtures 0x51cd91..0x51cdce gives the fixture 0x800, home through, when the home seed
  * number is the lower; 2017-18 and 2022 sources). Two legs:
  * the better placed club plays the second leg at home and goes through on a level aggregate (+0xf 0x804, as promo_tie;
  * 2018-19 and 2022 sources), except in a final that goes to penalties (+0xf 7: extra time and penalties, no away goals;
- * 2015 and 2018-19 finals). */
-static uint32_t reducido_tie(uint32_t self, int index, uint32_t better, uint32_t worse, int legs, int code, int pens,
-                             int neutral)
+ * 2015 and 2018-19 finals) or to penalties with no extra time (+0xf 5; 2025 and 2026 finals). */
+uint32_t season_arg_tie(uint32_t self, int index, uint32_t better, uint32_t worse, int legs, int code, int level,
+                        int neutral, int name)
 {
+    static const uint16_t one[3] = {0xa00, 0x203, 0x201}, two[3] = {0x804, 0x7, 0x5};
     uint32_t year = (uint32_t)(int16_t)rd16(g_mem, self + COMP_YEAR);
     uint32_t table = season_sizes_game_malloc(ROUND_SIZE);
-    if (!table) return 0;
+    if (!table || level < 0 || level > 2) return 0;
     memset(g_mem + table, 0, ROUND_SIZE);
     wr16(g_mem, table + 7, (uint16_t)code);
-    /* A one-match final or relegation tie: extra time and penalties (2021, 2023 and 2024 sources). */
-    wr16(g_mem, table + 0xd, legs == 2 ? 0x200 : pens ? 0x203 : 0xa00);
-    wr16(g_mem, table + 0xf, legs == 2 ? (pens ? 0x7 : 0x804) : 0);
+    wr16(g_mem, table + 0xd, legs == 2 ? 0x200 : one[level]);
+    wr16(g_mem, table + 0xf, legs == 2 ? two[level] : 0);
     g_mem[table + 0x17] = 6;
     wr16(g_mem, table + 0x18, 2);
     wr16(g_mem, table + 0x1a, 1);
@@ -1004,7 +1141,13 @@ static uint32_t reducido_tie(uint32_t self, int index, uint32_t better, uint32_t
     if (rt_unwinding) return 0;
     uint32_t club[2] = {legs == 2 ? worse : better, legs == 2 ? better : worse};
     uint8_t seed[2] = {legs == 2 ? 2 : 1, legs == 2 ? 1 : 2};
-    return make_cup(self, index, club, seed, 2, 1, table, NAME_REDUCIDO);
+    return make_cup(self, index, club, seed, 2, 1, table, name);
+}
+
+static uint32_t reducido_tie(uint32_t self, int index, uint32_t better, uint32_t worse, int legs, int code, int level,
+                             int neutral)
+{
+    return season_arg_tie(self, index, better, worse, legs, code, level, neutral, NAME_REDUCIDO);
 }
 
 /* A club goes down, as ArgSecond::create_promotion_cup_stage does for the worst averages (0x4086ad..0x4086ed). */
@@ -1028,13 +1171,13 @@ static void reducido_none(uint32_t self, const uint32_t *table, int n, const cha
 {
     uint32_t rows = rd32(g_mem, self + COMP_TABLE);
     SeasonArgReducido s;
-    int a, b;
+    int a, b, derbies;
     /* Two zones and no stage made: the winner of each zone goes up and the zones send their clubs down. */
     if (reducido_spec(self, &s) && s.zone_last && (int32_t)rd32(g_mem, self + STAGE_LAST) < 0 && n <= TABLE_MAX &&
-        season_arg_second_zones(self, n, &a, &b)) {
+        season_arg_second_zones(self, n, &a, &b, &derbies)) {
         int zone[TABLE_MAX], cnt[2] = {0, 0};
         uint32_t in[2][TABLE_MAX];
-        zones_of(table, n, a, zone);
+        zones_of(self, table, n, a, zone);
         for (int i = 0; i < n; i++) in[zone[i]][cnt[zone[i]]++] = table[i];
         for (int z = 0; z < 2; z++) {
             for (int r = 0; readable(rows) && r < n; r++)
@@ -1056,9 +1199,31 @@ static void reducido_none(uint32_t self, const uint32_t *table, int n, const cha
             (int16_t)rd16(g_mem, self + COMP_YEAR), why);
 }
 
+void season_arg_second_go_down(uint32_t second, uint32_t club) { reducido_send_down(second, club); }
+
+/* A club goes up: status 0 (the chain moves it, 0x406839) and the staff record, as ArgSecond's handler does for the winner
+ * of its Reducido (0x408d54..0x408d66). */
+void season_arg_second_go_up(uint32_t self, uint32_t club)
+{
+    uint32_t rows = rd32(g_mem, self + COMP_TABLE);
+    int n = (int16_t)rd16(g_mem, self + COMP_CLUBS);
+    for (int r = 0; readable(rows) && r < n; r++)
+        if (rd32(g_mem, rows + (uint32_t)r * ROW_SIZE) == club) g_mem[rows + (uint32_t)r * ROW_SIZE + ROW_STATUS] = 0;
+    uint32_t a[3] = {club, rd32(g_mem, self + COMP_RECORD), 0x32};
+    call_this(0x00869480u, rd32(g_mem, 0x00dd7f00u), 3, a);
+}
+
 void season_arg_reducido_advance(uint32_t self)
 {
     SeasonArgReducido s;
+    if (season_arg_halves_live(self)) {
+        season_arg_halves_advance(self);
+        return;
+    }
+    if (season_arg_third_spec(self)) {
+        season_arg_third_advance(self);
+        return;
+    }
     if (!reducido_spec(self, &s)) {
         /* Loaded with the sizes off: the ties made end the season, and no new stage is made. */
         wr32(g_mem, self + STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, self + STAGE_LAST) + 1));
@@ -1085,9 +1250,9 @@ void season_arg_reducido_advance(uint32_t self)
     uint32_t field[REDUCIDO_MAX + 4];
     int head = s.zone_last ? 1 + s.rel_tie : 0;
     if (s.zone_last) {
-        int a, b, zone[TABLE_MAX];
-        if (!season_arg_second_zones(self, nt, &a, &b)) return;
-        zones_of(t, nt, a, zone);
+        int a, b, derbies, zone[TABLE_MAX];
+        if (!season_arg_second_zones(self, nt, &a, &b, &derbies)) return;
+        zones_of(self, t, nt, a, zone);
         uint32_t in[2][TABLE_MAX];
         int cnt[2] = {0, 0}, k = 0;
         for (int i = 0; i < nt; i++) in[zone[i]][cnt[zone[i]]++] = t[i];
@@ -1163,8 +1328,10 @@ void season_arg_reducido_advance(uint32_t self)
     int last = r == s.rounds - 1, code = last ? CODE_FINAL : r == s.rounds - 2 ? CODE_SF : CODE_QF;
     for (int k = 0; k < s.round[r].ties; k++) {
         uint32_t a = ties[2 * k] < 0 ? loser : field[ties[2 * k]], b = ties[2 * k + 1] < 0 ? loser : field[ties[2 * k + 1]];
-        int pens = (last && s.final_pens) || (s.round[r].legs == 2 && s.level_pens);
-        uint32_t st = reducido_tie(self, made + k, a, b, s.round[r].legs, code, pens, last && s.final_one);
+        int level = last && s.final_pens == 2 ? SEASON_ARG_LEVEL_PENS :
+                    (last && s.final_pens) || (s.round[r].legs == 2 && s.level_pens) ? SEASON_ARG_LEVEL_EXTRA
+                                                                                     : SEASON_ARG_LEVEL_BETTER;
+        uint32_t st = reducido_tie(self, made + k, a, b, s.round[r].legs, code, level, last && s.final_one);
         if (rt_unwinding) return;
         if (!st) {
             reducido_none(self, t, nt, "a tie not made");
@@ -1184,10 +1351,16 @@ void season_arg_reducido_advance(uint32_t self)
 void season_arg_reducido_chain(uint32_t second)
 {
     SeasonArgReducido s;
-    if (!season_arg_reducido_marked(second) || !reducido_spec(second, &s) || !s.zone_last) return;
-    uint32_t w0 = 0, l0 = 0, w1 = 0, l1 = 0;
-    ko_winners(stage_at(second, 0), &w0, &l0);
-    ko_winners(stage_at(second, (int32_t)rd32(g_mem, second + STAGE_LAST)), &w1, &l1);
+    uint32_t w0 = 0, l0 = 0, w1 = 0, l1 = 0, up[2] = {0, 0}, ru;
+    if (season_arg_halves_live(second)) {       /* 0.7.4 slice 20 */
+        season_arg_halves_up(second, up, &ru);
+        w0 = up[0];
+        w1 = up[1];
+    } else {
+        if (!season_arg_reducido_marked(second) || !reducido_spec(second, &s) || !s.zone_last) return;
+        ko_winners(stage_at(second, 0), &w0, &l0);
+        ko_winners(stage_at(second, (int32_t)rd32(g_mem, second + STAGE_LAST)), &w1, &l1);
+    }
     uint32_t rows = rd32(g_mem, second + COMP_TABLE);
     int n = (int16_t)rd16(g_mem, second + COMP_CLUBS);
     for (int r = 0; readable(rows) && r < n; r++) {
@@ -1201,6 +1374,8 @@ int season_arg_reducido_result(uint32_t self, int stage, int result, uint32_t cl
 {
     SeasonArgReducido s;
     int count = (int32_t)rd32(g_mem, self + STAGE_COUNT);
+    if (season_arg_halves_live(self)) return result == 1 && season_arg_halves_goes_up(self, stage);
+    if (season_arg_third_spec(self)) return result == 1 && season_arg_third_goes_up(self, stage);
     int zones = reducido_spec(self, &s) && s.zone_last;
     if (zones && stage == 0) return result == 1;                /* the zone winners' final: the winner goes up */
     if (zones && s.rel_tie && stage == 1) {
@@ -1217,7 +1392,7 @@ void season_arg_update(uint32_t obj)
     Plan p;
     if (!plan_live(obj, &p) || (p.kind != SEASON_ARG_KO_ZONES && p.kind != SEASON_ARG_KO_TABLE)) return;
     int first = FIRST_ZONE + p.zones;
-    if ((int32_t)rd32(g_mem, obj + STAGE_LAST) != first - 1 || p.count != first + 2 || !table_done(obj)) return;
+    if ((int32_t)rd32(g_mem, obj + STAGE_LAST) != first - 1 || p.count < first + 2 || !table_done(obj)) return;
     int limit = days_to_first_date(stage_at(obj, 0));
     if (!build_ko(obj, &p, 0, limit) && !rt_unwinding) fewer(obj, first + 1, "no knockout of the Apertura");
 }
@@ -1230,6 +1405,28 @@ int season_arg_advance(uint32_t obj)
     if (!plan_live(obj, &p)) return 0;
     int last = (int32_t)rd32(g_mem, obj + STAGE_LAST), left = days_to_change(obj);
     if (last + 1 >= p.count) return 0;
+    /* 0.7.4 slice 20: the tie-break matches first, then the last stages (which depend on their losers). */
+    int end = 0, need = p.kind == SEASON_ARG_KO_PROMO ? 2 : p.kind == SEASON_ARG_KO_LIGUILLA ? SEASON_ARG_LIG_STAGES :
+                        p.kind == SEASON_ARG_KO_TIEBREAK ? 0 : 1;
+    for (int i = FIRST_ZONE + p.zones; i <= last; i++) {
+        uint32_t s = stage_at(obj, i);
+        int name = s && g_mem[s + STAGE_TYPE] == 1 ? (int16_t)rd16(g_mem, s + 0x3a) : 0;
+        end |= name && name != NAME_APERTURA && name != SEASON_ARG_NAME_TIEBREAK;
+    }
+    if (!end && season_arg_po_tiebreak(obj, need)) return 1;
+    if (rt_unwinding) return 1;
+    if (p.kind == SEASON_ARG_KO_SUPER) {
+        season_arg_po_superfinal(obj);
+        return 1;
+    }
+    if (p.kind == SEASON_ARG_KO_LIGUILLA) {
+        season_arg_po_liguilla(obj);
+        return 1;
+    }
+    if (p.kind == SEASON_ARG_KO_TIEBREAK) {
+        wr32(g_mem, obj + STAGE_COUNT, (uint32_t)(last + 1));
+        return 1;
+    }
     if (p.kind == SEASON_ARG_KO_PROMO) return promo_advance(obj, left);
     if (p.kind == SEASON_ARG_KO_FINAL) {
         if (!build_final(obj, &p, left) && !rt_unwinding)
@@ -1289,7 +1486,11 @@ int season_arg_honours_swap(uint32_t league, uint32_t *saved)
     if (zones) {
         /* Item 291: the champion of a season of two zones is the winner of the zone winners' final (stage 0). */
         SeasonArgReducido s;
-        if (!reducido_spec(league, &s) || !s.zone_last || !ko_winners(stage_at(league, 0), &win, &second)) return 0;
+        uint32_t up[2];
+        if (season_arg_halves_live(league)) {   /* 0.7.4 slice 20: the first final's, or the winner of both halves */
+            if (season_arg_halves_up(league, up, &second) < 1 || !readable(second)) return 0;
+            win = up[0];
+        } else if (!reducido_spec(league, &s) || !s.zone_last || !ko_winners(stage_at(league, 0), &win, &second)) return 0;
     } else {
         /* The Apertura (the league) or the Clausura (stages[0] of the Primera). */
         uint32_t prm = the_prm();
@@ -1371,6 +1572,9 @@ const char *season_arg_stage_name(uint32_t context, int id)
     case NAME_GROUP_A: return "Zone A";
     case NAME_GROUP_A + 1: return "Zone B";
     case 0x41c: return "Zones";
+    case SEASON_ARG_NAME_LIB: return "Liguilla Pre-Libertadores";      /* 0.7.4 slice 20 */
+    case SEASON_ARG_NAME_SUD: return "Liguilla Pre-Sudamericana";
+    case SEASON_ARG_NAME_TIEBREAK: return "Relegation Tie-break";
     default: return NULL;
     }
 }

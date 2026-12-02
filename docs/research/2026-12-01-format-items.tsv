@@ -31,7 +31,7 @@ P29	18	open	wel_first	2010/11 to 2018/19, 2020/21 to 2027/28	Cymru Premier Europ
 P30	18	open	nir_prm	2015/16 to 2026/27	Premiership European play-off
 P31	16	open	fin_prm	2018/19 to 2019/20	Veikkausliiga European play-off
 P32	13	open	bel_first	2020/21 to 2025/26	Pro League European test match
-P33	20	open	arg_prm	2014/15	Primera continental play-offs
+P33	20	done	arg_prm	2014/15	Primera continental play-offs
 P34	15	open	den_prm;den_first	2016/17 to 2018/19	Superliga and 1st Division relegation play-offs
 P35	15	open	den_prm	2019/20	Superliga relegation round play-off
 P36	15	open	den_second	2005/06 to 2012/13, 2014/15	2nd Divisions promotion and relegation games
@@ -64,10 +64,10 @@ P62	13	open	bel_second	2007/08 to 2008/09	Second Division final round from table
 P63	13	open	bel_second;bel_first	2020/21 to 2021/22	Challenger Pro League v top flight
 P64	13	open	bel_second;bel_first	2023/24 to 2026/27	Challenger Pro League promotion play-off
 P65	13	open	bel_third	2015/16 to 2019/20, 2021/22	First Amateur Division promotion play-off
-P66	20	open	arg_second	2002/03 to 2006/07	Primera B Nacional halves final
-P67	20	open	arg_prm	2012/13 to 2013/14	Primera Superfinal
-P68	20	open	arg_prm	2022/23	Primera relegation tie-breaker
-P69	20	open	arg_second	2007/08 to 2011/12	Primera B Nacional relegation play-offs
+P66	20	done	arg_second	2002/03 to 2006/07	Primera B Nacional halves final
+P67	20	done	arg_prm	2012/13 to 2013/14	Primera Superfinal
+P68	20	done	arg_prm	2022/23	Primera relegation tie-breaker
+P69	20	accepted: outside the game: Primera B Metropolitana and Torneo Argentino A	arg_second	2007/08 to 2011/12	Primera B Nacional relegation play-offs
 P70	21	open	bra_nat_second	2025/26 to 2027/28	Série B promotion ties
 P71	21	open	bra_nat_first	2001/02	Série A knockout
 P72	19	done	usa_mls	2001/02, 2022/23 to 2025/26	MLS Cup play-off series
@@ -89,8 +89,8 @@ S14	11	open	spa_second_b	2020/21	Segunda División B subgroups
 S15	21	open	bra_nat_second	2002/03 to 2004/05	Série B group stages
 S16	21	open	bra_nat_third	2001/02 to 2027/28	Série C stages
 S17	21	open	bra_reg_*;new state championships	2001/02 to 2027/28	State championships
-S18	20	open	arg_prm	2015/16	Primera 2016 tournament
-S19	20	open	arg_second	2023/24, 2025/26	Primera B Nacional inter-zone derbies
+S18	20	done	arg_prm	2015/16	Primera 2016 tournament
+S19	20	done	arg_second	2023/24, 2025/26	Primera B Nacional inter-zone derbies
 C01	5	done	ita_cup	2005/06 to 2027/28	Coppa Italia
 C02	5	accepted: outside the game: Dutch amateur divisions below the Eerste Divisie (the real cup of 103 to 114 clubs)	hol_cup	2003/04 to 2027/28	KNVB Cup
 C03	23	open	ita_c_cup	2007/08 to 2019/20, 2021/22 to 2027/28	Coppa Italia Serie C
@@ -145,8 +145,8 @@ O31	22	open	ire_prm;ire_first;rus_prm;rus_first;arg_prm;jap_j1;jap_j2;usa_mls	20
 P74	16	open	swe_second	2015/16, 2017/18 to 2027/28	Division 1 relegation play-off
 O32	21	open	new state championships	2016/17 to 2017/18, 2025/26 to 2026/27	Acriano, Piauiense and Tocantinense championships
 X01	13	open	bel_third	2024/25 to 2026/27	Belgian Division 1 ACFF/FFA promotion and relegation play-offs (found by the format-row check; the up and down texts give them, the playoffs column does not)
-X02	4,20	open	arg_prm	2024/25, 2027/28	Primera stages with a final of the stage winners (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
-X03	20	open	arg_second	2001/02	Primera B Nacional Apertura and Clausura in zones (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X02	4,20	done	arg_prm	2024/25, 2027/28	Primera stages with a final of the stage winners (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X03	20	done	arg_second	2001/02	Primera B Nacional Apertura and Clausura in zones (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X04	4,19	done	aus_nsl	2001/02 to 2003/04	NSL finals series (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X05	3,13	open	bel_second	2016/17 to 2018/19	First Division B European play-off (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X06	16	open	fin_first;fin_prm	2001/02	Ykkönen zones and Veikkausliiga groups of 2002 (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)

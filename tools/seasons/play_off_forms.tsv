@@ -32,3 +32,25 @@ usa_mls	2020	2021	7+7+0.0111.fixed	https://en.wikipedia.org/wiki/2021_MLS_Cup_pl
 usa_mls	2022	2025	9+9+0.1311.fixed	https://en.wikipedia.org/wiki/2023_MLS_Cup_playoffs ; MLS_Cup_playoffs (no re-seeding in any round)
 usa_mls	2026	2026	8+8+0.0111.fixed	https://en.wikipedia.org/wiki/2027_Major_League_Soccer_season
 usa_mls	2027	2027	9+9+0.1311.fixed	no source (row arg-usa-243: size unknown): the form of 2026 stays (Q248)
+arg_prm	2010	2010	level16v17.1en,level18v19.1en	https://en.wikipedia.org/wiki/2010–11_Argentine_Primera_División_season (Huracán v Gimnasia y Esgrima, level on the average)
+arg_prm	2012	2012	APvCL.1en	https://en.wikipedia.org/wiki/2012–13_Argentine_Primera_División_season (Superfinal at Mendoza)
+arg_prm	2013	2013	APvCL.1en,levelavg.1en	https://en.wikipedia.org/wiki/2013–14_Argentine_Primera_División_season (Superfinal; relegation playoff Colón v Rafaela)
+arg_prm	2014	2014	1v4.1e,2v3.1e,5v16.1e,6v15.1e,7v14.1e,8v13.1e,9v12.1e,10v11.1e,lib.2e,sud8.2e,levelavg.1en	https://es.wikipedia.org/wiki/Campeonato_de_Primera_División_2015_(Argentina) ; https://www.rsssf.org/tablesa/arg2015a.html (list places after the two qualified clubs)
+arg_prm	2015	2015	1Av1B.1en,2Av2B.1en	https://en.wikipedia.org/wiki/2016_Argentine_Primera_División
+arg_prm	2022	2022	leveltab.1en	https://en.wikipedia.org/wiki/2023_AFA_Liga_Profesional_de_Fútbol
+arg_prm	2024	2025	leveltab.1en	https://en.wikipedia.org/wiki/2025_AFA_Liga_Profesional_de_Fútbol ; https://en.wikipedia.org/wiki/2026_AFA_Liga_Profesional_de_Fútbol
+arg_prm	2026	2027	leveltab.1en	the rule of 2026, the last known (Q248)
+arg_second	2002	2002	APvCL.2e,LvBEST.2e,17vNEXT.2b,18vL.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2002-03 ; https://www.rsssf.org/tablesa/arg2-03.html
+arg_second	2003	2003	APvCL.2e,LvBEST.2e,next2.2b,17vR.2b,18vL.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2003-04 ; https://www.rsssf.org/tablesa/arg2-04.html
+arg_second	2004	2006	APvCL.2e,LvBEST.2e,next4.2b,17vR.2b,18vL.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2004-05 ; 2005-06 ; 2006-07 ; https://www.rsssf.org/tablesa/arg2-07.html
+arg_second	2007	2011	17v4.2b,18v3.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_División_2010-11_(Argentina) (Promociones) ; 2008-09 ; 2009-10 ; 2011-12
+arg_second	2013	2013	level3v4.1en	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2013-14
+arg_second	2014	2014	2-5,4.2b,2.2e	https://en.wikipedia.org/wiki/2015_Primera_B_Nacional
+arg_second	2017	2017	2-9,8.1b,4.2b,2.2e	https://en.wikipedia.org/wiki/2017–18_Primera_B_Nacional
+arg_second	2018	2018	2-9,8.2b,4.2b,2.2e	https://en.wikipedia.org/wiki/2018–19_Primera_B_Nacional
+arg_second	2019	2020	1Av1B.1en,2-4AB,6.2e,loser,4.2e,2.1en	https://en.wikipedia.org/wiki/2021_Primera_Nacional (row 2019, abandoned, plays the form of 2021)
+arg_second	2021	2021	2-13,10.1b,6.1b,4.2b,2.2b	https://en.wikipedia.org/wiki/2022_Primera_Nacional
+arg_second	2022	2022	1Av1B.1en,2-8AB,14.1b,loser,8.2b,4.2b,2.1en	https://en.wikipedia.org/wiki/2023_Primera_Nacional
+arg_second	2023	2023	1Av1B.1en,down.1en,2-8AB,14.1b,loser,8.2b,4.2b,2.1en,derbies.rest	https://en.wikipedia.org/wiki/2024_Primera_Nacional
+arg_second	2024	2024	1Av1B.1en,2-8AB,14.1b,loser,8.2b,4.2b,2.2p	https://en.wikipedia.org/wiki/2025_Primera_Nacional
+arg_second	2025	2025	1Av1B.1en,2-8AB,14.1b,loser,8.2b,4.2b,2.2p,derbies.7+25	https://en.wikipedia.org/wiki/2026_Primera_Nacional
