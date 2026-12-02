@@ -105,7 +105,7 @@ arg-usa-238	2022	usa_mls	1	29	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
 arg-usa-239	2023	usa_mls	1	29	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
 arg-usa-240	2024	usa_mls	1	30	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
 arg-usa-241	2025	usa_mls	1	30	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
-arg-usa-242	2026	usa_mls	1	30	-	-	title	ok	-	calendar	1	0	-	0	0	-	-
+arg-usa-242	2026	usa_mls	1	30	-	-	title	ok	-	transition	1	0	-	0	0	-	-
 arg-usa-243	2027	usa_mls	1	30	-	-	title	ok	-	split	-	0	-	0	0	-	-
 arg-usa-244	2001	usa_mls_all_stars	0	2	-	-	-	ok	-	calendar	-	-	-	-	-	-	-
 arg-usa-245	2002	usa_mls_all_stars	0	2	-	-	-	ok	-	calendar	-	-	-	-	-	-	-
@@ -239,7 +239,7 @@ aus-jap-kor-210	2021	jap_j1	1	18	-	16	-	ok	-	calendar	2	0	-	0	0	-	34
 aus-jap-kor-211	2022	jap_j1	1	18	-	-	-	ok	-	calendar	2	0	-	0	0	-	34
 aus-jap-kor-212	2023	jap_j1	1	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 aus-jap-kor-213	2024	jap_j1	1	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
-aus-jap-kor-214	2025	jap_j1	1	20	-	-	title	partial: ties of the regions (needs the split kind)	zones	calendar	2	0	10+10	0	0	-	18
+aus-jap-kor-214	2025	jap_j1	1	20	-	-	title	partial: ties of the regions (needs the split kind)	zones	transition	2	0	10+10	0	0	-	18
 aus-jap-kor-215	2026	jap_j1	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 aus-jap-kor-216	2027	jap_j1	1	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-
 aus-jap-kor-217	2001	jap_j2	2	12	-	-	-	ok	-	calendar	4	0	-	0	0	-	44
@@ -266,7 +266,7 @@ aus-jap-kor-237	2021	jap_j2	2	22	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	42
 aus-jap-kor-238	2022	jap_j2	2	22	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	42
 aus-jap-kor-239	2023	jap_j2	2	20	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	38
 aus-jap-kor-240	2024	jap_j2	2	20	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	38
-aus-jap-kor-241	2025	jap_j2	2	20	-	-	title	partial: ties of the groups (needs the split kind)	zones	calendar	2	0	-	0	0	-	-
+aus-jap-kor-241	2025	jap_j2	2	20	-	-	title	partial: ties of the groups (needs the split kind)	zones	transition	2	0	-	0	0	-	-
 aus-jap-kor-242	2026	jap_j2	2	20	3-6	-	-	ok	-	split	2	0	-	0	0	-	38
 aus-jap-kor-243	2027	jap_j2	2	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-
 aus-jap-kor-325	2001	kor_league	1	10	-	-	-	ok	-	calendar	3	0	-	0	0	-	27

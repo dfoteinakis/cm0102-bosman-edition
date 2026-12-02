@@ -53,6 +53,7 @@
 #include "win.h"
 #include "season_change.h"
 #include "season_finals.h"
+#include "season_jap_vision.h"
 #include "season_kor_stages.h"
 #include "season_names.h"
 #include "season_po_plan.h"
@@ -274,6 +275,7 @@ RT_WRAP(00685d30, league_add_result)
     }
     if (!live(self) || !readable(match) || g_mem[match + MATCH_STAGE] != 0xff) {
         o_00685d30();
+        if (!rt_unwinding) season_jap_vision_result(self, match);   /* 0.7.4 slice 22: the shoot-outs of Japan 2026 */
         return;
     }
     o_00685d30();
@@ -367,6 +369,7 @@ static int title_finalists(uint32_t obj, uint32_t *win, uint32_t *second)
 
 int season_kor_stages_advance(uint32_t obj)
 {
+    if (season_jap_vision_advance(obj)) return 1;   /* 0.7.4 slice 22: J2's ties of 2026 (its advance_stage is empty) */
     if (title_live(obj)) return title_advance(obj);
     if (!live(obj)) return 0;
     int last = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
@@ -410,6 +413,7 @@ int season_kor_stages_advance(uint32_t obj)
 int season_kor_stages_result(uint32_t obj, int stage, int code, uint32_t club)
 {
     if (stage < 0 || stage == 0xff) return 0;
+    if (season_jap_vision_status(obj, stage, code, club)) return 1;     /* 0.7.4 slice 22 */
     if (title_live(obj)) {
         /* Only the final gives a title; the ties before it move nothing. */
         if (stage == KOR_TITLE_STAGES - 1 && code == 1 && readable(club)) {
@@ -446,6 +450,8 @@ static int finalists(uint32_t obj, uint32_t *win, uint32_t *second)
 int season_kor_stages_honours(uint32_t obj, uint32_t *saved, int max)
 {
     uint32_t win, second;
+    int vision = season_jap_vision_rows(obj, saved, max);       /* 0.7.4 slice 22: J2's final of 2026 */
+    if (vision) return vision;
     if (!finalists(obj, &win, &second)) return 0;
     return season_po_rows_swap(obj, win, second, saved, max);
 }
@@ -453,5 +459,6 @@ int season_kor_stages_honours(uint32_t obj, uint32_t *saved, int max)
 void season_kor_stages_final_places(uint32_t obj)
 {
     uint32_t win, second;
+    season_jap_vision_places(obj);                              /* 0.7.4 slice 22: the ties of Japan 2026 */
     if (finalists(obj, &win, &second)) season_po_final_places(obj, win, second);
 }

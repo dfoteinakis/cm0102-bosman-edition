@@ -332,6 +332,10 @@ def not_played(r):
     return NOT_PLAYED in (r.get("notes") or "")
 
 
+# 0.7.4 slice 22: the leagues of a short calendar move play two seasons of one edition (season_calendar_move.h): the
+# season of 2026 (row 2025/26) and the season 2026/27 of Japan are both edition 2026.
+REPEATED_EDITIONS = {("jap_j1", 2026), ("jap_j2", 2026)}
+
 # The calendar-year leagues whose start report (1 August) is not read by league_stalls: they hold the year before at
 # 1 August and move on by the end of the season (run 8b, 2019 start: arg_prm 2020 at the 2021/22 start, 2021 at its end).
 CALENDAR_START_FILES = {"arg_prm", "arg_second"}
@@ -894,7 +898,7 @@ def stuck_leagues(table, by_season_file, held_seasons, nations):
                 if year < season - 1:
                     out.append(f"{file}: no format line for season {season} (slot {slot} holds edition {year}, the "
                                f"league did not move on; row {rows[season]['id']})")
-                elif editions.get(season - 1) == year:
+                elif editions.get(season - 1) == year and (file, year) not in REPEATED_EDITIONS:
                     out.append(f"{file}: the format line of season {season} repeats edition {year} of season "
                                f"{season - 1} (slot {slot}, row {rows[season]['id']})")
             elif real and real[0] < season and not any(1900 <= e.get(season, 0) <= 2200 for e in same):

@@ -76,7 +76,7 @@ S01	16	done	fin_first	2002/03 to 2027/28	Ykkönen
 S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship (13 clubs in 2005 and 14 in 2006 as in real life; a 2001 start holds 11, X20)
 S03	19	done	kor_league	2006/07 to 2010/11	K League championship play-off (a 2005 start holds 14 clubs: Gangwon FC, 2009, is not in its data; X20)
 S04	19	done	jap_j1	2014/15 to 2015/16	J1 championship stage
-S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season
+S05	22	done	jap_j1	2025/26	J1 special season of 2026 (two regions and ties of the same places)
 S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
 S07	14	done	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
 S08	14	done	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League regional groups
@@ -141,7 +141,7 @@ O11	26	open	new	2003/04 to 2027/28	Liigacup
 O12	25	done	new (Croatia super cup)	2001/02 to 2027/28	Croatian Super Cup
 O13	25	done	new (Denmark super cup)	2001/02 to 2004/05	Danish Super Cup
 O14	25	done	new (Italy Supercoppa di Lega di Seconda Divisione)	2005/06 to 2013/14	Supercoppa di Lega di Seconda Divisione
-O31	22	open	ire_prm;ire_first;rus_prm;rus_first;arg_prm;jap_j1;jap_j2;usa_mls	2002/03, 2014/15, 2016/17, 2020/21, 2025/26 to 2026/27	Calendar moves (the Russian move of 2010/11 and 2011/12 is S06)
+O31	22	open	arg_prm	2014/15, 2016/17, 2020/21	Calendar moves of Argentina (Russia is S06, Japan S05, the MLS X21; Ireland 2002/03 is in the game since 0.7.2)
 P74	16	done	swe_second	2015/16, 2017/18 to 2027/28	Division 1 relegation play-off
 O32	21	open	new state championships	2016/17 to 2017/18, 2025/26 to 2026/27	Acriano, Piauiense and Tocantinense championships
 X01	13	done	bel_third	2024/25 to 2026/27	Belgian Division 1 ACFF/FFA promotion and relegation play-offs (found by the format-row check; the up and down texts give them, the playoffs column does not)
@@ -169,3 +169,5 @@ X21	16	open	swe_second	2004/05	Division 2 of 2005: the six 5th-placed clubs play
 X93	13	open	bel_third	2007/08, 2009/10 to 2014/15	Belgian Third Division groups of 15, 18 and 19 clubs with their period tables (the game plays two groups of 16)
 X94	13	open	bel_third	2008/09	third place match of the promotion round (it ranks the losers for vacant places and moves no club)
 X95	13	open	bel_third	2023/24	play-off of the lowest VV club with a Division 2 club when it ends 15th or higher (not played in real life, no source for its legs)
+X22	22	accepted: outside the game: J3 League	jap_j2	2025/26	J2 and J3 special season of 2026 (four groups of ten with the J3 clubs; the game plays its 20 J2 clubs in two groups)
+X25	22	done	usa_mls	2026/27	MLS sprint season of 2027 and the move to July to May (O31)

@@ -755,7 +755,14 @@ def encode_split_text(r):
     return "-"
 
 
+# The transition seasons of a short calendar move (0.7.4 slice 22, src/recomp_rt/win/season_calendar_move.h): the real
+# season is the year alone, as a calendar season's.
+SHORT_TRANSITIONS = {"aus-jap-kor-214", "aus-jap-kor-241", "arg-usa-242"}
+
+
 def encode_calendar(r):
+    if r["id"] in SHORT_TRANSITIONS:
+        return "transition"
     rs = r["real_season"]
     if re.fullmatch(r"\d{4}", rs):
         return "calendar"
