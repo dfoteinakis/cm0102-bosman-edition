@@ -137,4 +137,9 @@ int season_europe_po_unfinished(int e, int year, const char **file);
 /* 1 when obj is a league of the shape this edition whose table is complete (season_playoffs.c leaves it out of the net). */
 int season_europe_po_holds(uint32_t obj);
 
+/* For another play-off of the same places (season_uk_po.c): seeded_already (the seeding that the edition's places are for
+ * has run) and the winner's line after the seeding (a test line). */
+int season_europe_po_seeded(uint32_t obj);
+void season_europe_po_remember(uint32_t club, uint32_t league, int year, const char *file);
+
 #endif

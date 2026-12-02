@@ -106,6 +106,9 @@ ire_chal_cup	2025	keep	keep	unknown	keep	https://en.wikipedia.org/wiki/2025_FAI_
 ire_chal_cup	2026	keep	keep	unknown	unknown	none found	no source found for this season
 ire_leinster_cup	2009	keep	keep	unknown	unknown	none found	no source found for this season
 ire_leinster_cup	2022	keep	keep	unknown	unknown	none found	no source found for this season
+ire_first	2001	keep	no	keep	keep	https://en.wikipedia.org/wiki/2003_League_of_Ireland_First_Division ; https://en.wikipedia.org/wiki/2010_League_of_Ireland_First_Division ; https://en.wikipedia.org/wiki/2013_League_of_Ireland_First_Division	The play-offs: 2003 (0-0 and 1-1 after 90 minutes), 2010 (0-0, 1-1) and 2013 (0-1, 3-2) went to extra time or penalties, so no away goals.
+ire_first	2019	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2019_League_of_Ireland_First_Division	Cabinteely went through on away goals (0-0, 1-1). In 2018 (0-1, 1-2) penalties decided.
+ire_first	2020	keep	no	keep	keep	https://en.wikipedia.org/wiki/2020_League_of_Ireland_First_Division	One match a tie in 2020; no tie of two legs was decided on away goals after 2019.
 ire_lge_cup	2001	keep	keep	unknown	unknown	none found	no source found for this season
 ire_lge_cup	2012	keep	keep	unknown	unknown	none found	no source found for this season
 ire_lge_cup	2016	keep	keep	unknown	unknown	none found	no source found for this season
@@ -168,6 +171,7 @@ nir_cup	2021	keep	keep	5	7	https://www.irishfa.com/media/37069/irish-football-as
 nir_cup	2022	keep	keep	unknown	unknown	none found	no source found for this season
 nir_cup	2024	keep	keep	5	7	https://www.irishfa.com/media/55461/clearer-water-irish-cup-rules-2024-25.pdf	Clearer Water Irish Cup Rules 2024-25, Rule 6: seven nominated, five used, sixth in extra time, max 3 occasions
 nir_cup	2027	keep	keep	5	7	https://www.irishfa.com/media/62769/clearer-water-irish-cup-rules-2026-27.pdf	Clearer Water Irish Cup Rules 2026-27, Rule 6: seven nominated, five used. 2027-28 rules not published; this is the 2026-27 rule
+nir_first	2021	keep	no	keep	keep	https://en.wikipedia.org/wiki/2025–26_NIFL_Premiership ; https://en.wikipedia.org/wiki/NIFL_Premiership	Away goals counted to 2018/19 at least (the 2018-19 rules; Warrenpoint 2012/13). In 2025/26 (2-3, 1-2) extra time followed although Crusaders had three away goals to two. The season of the change is not known: 2021/22 is an inference (the end of the rule in the UEFA competitions).
 nir_lge_cup	2001	keep	keep	unknown	unknown	none found	no source found for this season
 nir_lge_cup	2021	keep	keep	unknown	unknown	none found	no source found for this season
 nir_lge_cup	2025	keep	keep	unknown	unknown	none found	no source found for this season
