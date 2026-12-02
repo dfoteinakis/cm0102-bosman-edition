@@ -99,6 +99,7 @@
  * as a game of an older build. */
 #include "win.h"
 #include "season_esp_second.h"
+#include "season_spa_playoffs.h"
 #include "season_names.h"
 
 #include <ctype.h>
@@ -489,7 +490,8 @@ static int third_tables(const Nation *n, uint32_t *out, int max)
     uint32_t stages = rd32(g_mem, obj + LEAGUE_STAGES);
     for (int i = 0; readable(stages) && i < 4 && k < max; i++) {
         uint32_t st = rd32(g_mem, stages + 4u * (uint32_t)i);
-        if (readable(st) && table_of(st, &rows)) out[k++] = st;
+        /* Groups only: Spain's play-off of 0.7.4 slice 11 puts Cup_Stages in slots 1 to 3 (season_spa_playoffs.h). */
+        if (season_spa_po_is_group(st) && table_of(st, &rows)) out[k++] = st;
     }
     return k;
 }
@@ -697,7 +699,12 @@ static void season_change(Nation *n, void (*original)(void))
         int ng = third_tables(n, groups, 8);
         for (int i = 0; i < ng; i++) shift_up(n, groups[i], 3);
     }
+    /* 0x850970 reads slots 0 to 2 of the third tier as group tables (0x8509a3..0x8509ca): Spain's play-off stages of
+     * 0.7.4 slice 11 are hidden from it. */
+    uint32_t hidden[2] = {0, 0};
+    if (n == &SPAIN) season_spa_po_hide(0, hidden);
     original();
+    if (n == &SPAIN && !rt_unwinding) season_spa_po_show(0, hidden);
     if (rt_unwinding || !on) return;
     old_save_down(n, self, 1);
     old_save_down(n, league_of(n->second), 2);

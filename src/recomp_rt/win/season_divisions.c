@@ -11,6 +11,7 @@
 #include "season_names.h"
 #include "season_rules.h"
 #include "season_sizes.h"
+#include "season_spa_playoffs.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -613,11 +614,15 @@ static int group_size(const GroupTier *g, int season)
 /* The places of a group. Spain: the winner of each group goes up and the 2 play-off places go to the two
  * runners-up (Q521); 5 down in each group. Portugal: the winners of the two promotion series go up, so one a
  * series (Q521); the row's down count shared by the two series. */
-static void group_places(const GroupTier *g, const SeasonRule *r, int *up, int *down)
+static void group_places(const GroupTier *g, const SeasonRule *r, int *up, int *down, int *playoff)
 {
+    *playoff = 0;
     if (g == &SPAIN) {
+        int po;
         *up = r->up >= 0 ? (r->up + (has_playoff(r) ? 2 : 0)) / 2 : 1;
         *down = r->down >= 0 ? r->down : 0;
+        /* 0.7.4 slice 11 (P21): the winner up and the 2nd to 5th to the play-off of season_spa_playoffs.c. */
+        if (season_spa_po_group_places(r->season, up, &po)) *playoff = po;
     } else {
         *up = r->up >= 0 ? r->up / 2 : 1;
         *down = r->down >= 0 ? r->down / 2 : 2;
@@ -689,15 +694,17 @@ static void group_build(void (*original)(void), uint32_t class_bytes)
     }
     original();
     if (rt_unwinding) return;
-    wr32(g_mem, self + 0x2cu, 1);
+    /* 1, the group stage; with Spain's play-off (0.7.4 slice 11, P21) its stages too, so that League::update_for_date
+     * calls advance_stage once both groups are complete (0x6849d1..0x6849e0). */
+    wr32(g_mem, self + 0x2cu, (uint32_t)season_spa_po_stage_count(self, season_of(self)));
     const GroupTier *g = group_tier(self);
     const SeasonRule *r = group_row(g, season_of(self));
     uint32_t stage = readable(stages) ? rd32(g_mem, stages) : 0;
     if (r && readable(stage)) {
-        int up, down;
-        group_places(g, r, &up, &down);
+        int up, down, playoff;
+        group_places(g, r, &up, &down, &playoff);
         g_mem[stage + UP] = (uint8_t)up;
-        g_mem[stage + UP_PLAYOFF] = 0;
+        g_mem[stage + UP_PLAYOFF] = (uint8_t)playoff;
         g_mem[stage + DOWN_PLAYOFF] = 0;
         g_mem[stage + DOWN] = (uint8_t)down;
     }
@@ -766,12 +773,14 @@ static void group_rules(void (*original)(void))
 {
     uint32_t self = cpu.ecx;
     original();
-    if (rt_unwinding || !group_new_form(self)) return;
+    if (rt_unwinding) return;
+    season_spa_po_note(self);                   /* 0.7.4 slice 11: the shape notes of Spain's third tier */
+    if (!group_new_form(self)) return;
     const GroupTier *g = group_tier(self);
-    int up, down;
-    group_places(g, group_row(g, season_of(self)), &up, &down);
+    int up, down, playoff;
+    group_places(g, group_row(g, season_of(self)), &up, &down, &playoff);
     g_mem[self + UP] = (uint8_t)up;
-    g_mem[self + UP_PLAYOFF] = 0;
+    g_mem[self + UP_PLAYOFF] = (uint8_t)playoff;
     g_mem[self + DOWN_PLAYOFF] = 0;
     g_mem[self + DOWN] = (uint8_t)down;
 }
@@ -796,7 +805,8 @@ static uint32_t group_next(const GroupTier *g, uint32_t top, const SeasonRule **
 static void group_chain(const GroupTier *g, void (*original)(void))
 {
     uint32_t self = cpu.ecx, obj = object_of(g->key);
-    if (!divisions_on() || !obj || rd32(g_mem, obj + 0x2cu) != 1 || !group_new_form(obj)) {
+    if (!divisions_on() || !obj || (int32_t)rd32(g_mem, obj + 0x2cu) < 1 || !group_new_form(obj) ||
+        (rd32(g_mem, obj + 0x2cu) != 1 && g != &SPAIN)) {
         original();
         return;
     }
@@ -820,7 +830,8 @@ RT_WRAP(00850700, spa_chain) { group_chain(&SPAIN, o_00850700); }
 void o_007cfbf0(void);
 RT_WRAP(007cfbf0, por_chain) { group_chain(&PORTUGAL, o_007cfbf0); }
 
-/* The tables of a tier 3 object: its own and each stage that exists (0 to +0x30). */
+/* The tables of a tier 3 object: its own and each group stage that exists (0 to +0x30). A Cup_Stage of a play-off
+ * (the relegation play-off, Spain's promotion play-off of 0.7.4 slice 11) has no table. */
 static int tier_tables(uint32_t obj, uint32_t *out, int max)
 {
     int n = 0;
@@ -829,7 +840,7 @@ static int tier_tables(uint32_t obj, uint32_t *out, int max)
     int last = (int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW);
     for (int i = 0; readable(stages) && i <= last && i < 8 && n < max; i++) {
         uint32_t st = rd32(g_mem, stages + 4u * (uint32_t)i);
-        if (readable(st)) out[n++] = st;
+        if (season_spa_po_is_group(st)) out[n++] = st;
     }
     return n;
 }
@@ -1006,9 +1017,9 @@ static void group_above_rules(uint32_t obj, const GroupTier *g)
     if ((int32_t)rd32(g_mem, obj + OBJ_BELOW) != (int32_t)rd32(g_mem, g->key)) return;
     const SeasonRule *r = group_row(g, season_of(obj));
     if (!r) return;
-    int up, down;
-    group_places(g, r, &up, &down);
-    g_mem[obj + DOWN] = (uint8_t)(2 * up);
+    int up, down, playoff;
+    group_places(g, r, &up, &down, &playoff);
+    g_mem[obj + DOWN] = (uint8_t)(2 * up + (playoff ? 2 : 0));     /* P21: the two play-off winners too */
     g_mem[obj + DOWN_PLAYOFF] = 0;
 }
 

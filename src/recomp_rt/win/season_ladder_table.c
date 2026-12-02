@@ -31,6 +31,14 @@ const SeasonLadder season_ladder_rows[] = {
      * held over a 4-point gap (the 4th-last goes down), with 3 direct places below it. */
     {"ita_ser_b", 2004, 2012, "3rd to 6th, semi-finals and final over two legs", 4, 3, 2, LADDER_TWO_LEGS, HIGH, HIGH,
      ETH, 9, 0, 3, "play-out 4th-last v 5th-last (two legs; not held if gap over 4 points)", 4, 0},
+    /* P18. Segunda División from 2021/22 (rows spa-163 to spa-211): 3rd to 6th (a reserve side passed over), semi-finals
+     * 3rd v 6th and 4th v 5th and a final, all of two legs. From 2021/22 no away goals and no penalties: extra time, then
+     * the club higher in the table goes through (es.wikipedia "Promoción de ascenso a Primera División": "Desde la
+     * temporada 2021-22 no se aplica la regla del gol de visitante ni existe la tanda de penaltis"; en.wikipedia
+     * "Segunda División play-offs"). 2010/11 to 2020/21 keep the play-off of four of season_playoffs.c (extra time and
+     * penalties; 2011's final went on away goals, en.wikipedia "2010-11 Segunda División"). */
+    {"spa_second", 2021, 0, "3rd to 6th (reserve teams excluded, next club moves up) play off for 1 place", 4, 3, 2,
+     LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0},
 };
 
 const int season_ladder_row_count = (int)(sizeof season_ladder_rows / sizeof season_ladder_rows[0]);
