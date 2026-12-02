@@ -127,17 +127,17 @@ C33	28	done	new (CONCACAF Gold Cup)	2001/02 to 2026/27	Gold Cup
 C34	29	done	asia_nations	2003/04 to 2014/15	Asian Cup of 16
 C35	28,29	done	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and OFC Nations Cup
 C36	29	open	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying
-O01	26	open	new	2011/12 to 2027/28	Copa Argentina
-O02	26	open	new	2019/20 to 2024/25	Copa de la Liga Profesional
-O03	26	open	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
-O04	26	open	new	2014/15 to 2027/28	Australia Cup (FFA Cup)
-O05	26	open	new	2001/02 to 2027/28	Copa do Nordeste, Copa Verde, Copa Norte, Copa Centro-Oeste, Copa Sul-Sudeste
-O06	26	open	new	2015/16 to 2016/17	Primeira Liga (Copa Sul-Minas-Rio)
+O01	26	open	new (Argentina cup)	2011/12 to 2027/28	Copa Argentina
+O02	26	done	new (Argentina league cup)	2019/20 to 2024/25	Copa de la Liga Profesional
+O03	25	done	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
+O04	26	open	new (Australia Cup)	2014/15 to 2027/28	Australia Cup (FFA Cup)
+O05	26	done	new (Copa do Nordeste);new (Copa Verde);new (Copa Norte);new (Copa Centro-Oeste);new (Copa Sul-Sudeste)	2001/02 to 2027/28	Copa do Nordeste, Copa Verde, Copa Norte, Copa Centro-Oeste, Copa Sul-Sudeste
+O06	26	done	new (Primeira Liga)	2015/16 to 2016/17	Primeira Liga (Copa Sul-Minas-Rio)
 O07	25	done	new (Brazil Supercopa do Brasil)	2019/20 to 2027/28	Supercopa do Brasil
 O08	25	done	new (Sweden super cup)	2006/07 to 2014/15	Svenska Supercupen
 O09	25	done	new (Germany Supercup)	2008/09 to 2027/28	DFL-Supercup
-O10	26	open	new	2007/08 to 2027/28	Taça da Liga
-O11	26	open	new	2003/04 to 2027/28	Liigacup
+O10	26	done	new (Taça da Liga)	2007/08 to 2027/28	Taça da Liga
+O11	26	done	new (Finnish League Cup)	2003/04 to 2027/28	Liigacup
 O12	25	done	new (Croatia super cup)	2001/02 to 2027/28	Croatian Super Cup
 O13	25	done	new (Denmark super cup)	2001/02 to 2004/05	Danish Super Cup
 O14	25	done	new (Italy Supercoppa di Lega di Seconda Divisione)	2005/06 to 2013/14	Supercoppa di Lega di Seconda Divisione
@@ -163,6 +163,7 @@ X16	13	done	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation 
 X18	19	accepted: outside the game: Japan Football League	jap_j2	2012/13	J2 22nd v the JFL runner-up, the play-off of 2012 (row aus-jap-kor-228; found by slice 19: the JFL is not in the game)
 X19	2,19	done	jap_j2	2022/23	J2 promotion play-off of 2023 as the ladder of P53 (one-match semi-finals at the higher place, a neutral final): J1 sends 1 down and takes 3 up that year, and season_ladder_rules needs a balanced division above (found by slice 19; the game plays the play-off of four)
 X20	19	accepted: outside the game: K League clubs that the database does not hold (2001 start: 11 clubs, 2005 start: 14 clubs)	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (2001 start: the 10 clubs and Sangmoo; Daegu, Incheon, Gyeongnam, Gangwon and Gwangju FC are not in its data. 2005 start: 14 from 2006 with Gyeongnam FC; Gangwon and Gwangju FC are not in its data): the split plays in the row's proportions (7+6 of 13, season_split_share); every other start is compared as any row (found by slice 19, built by slice 19b)
+X22-s23	13	open	bel_second	2009/10	Belgian Second Division 2009/10: 2nd to 4th of the table in the final round with the top-flight 15th (row hol-bel-113). The game plays the class final round of the period winners (found by the slice 23 check, open item 310; no Belgian league code of slice 23; P62 covers 2007/08 and 2008/09 only)
 X24	13	done	bel_second;bel_third	2008/09	Belgian third-tier final round with the Second Division's 15th, 16th and 17th (the class takes one second-division club, 0x423a80)
 X55	15	done	nor_first	2018/19 to 2027/28	1. divisjon promotion play-off: 5th v 6th, then the 4th and the 3rd at home to the winner (the game played semi-finals of 3rd v 6th and 4th v 5th; found by slice 15, X18-s15)
 X21	16	open	swe_second	2004/05	Division 2 of 2005: the six 5th-placed clubs play for Division 1 in two groups of 3 (sv.wikipedia "Division 2 i fotboll för herrar 2005"); the game deals the 28 clubs of 2006 by reputation (split from X08 by slice 16)

@@ -36,6 +36,7 @@
 #include "season.h"
 #include "season_uefa.h"
 #include "season_cups.h"
+#include "season_cup_forms_game.h"
 #include "season_uefa_league.h"
 #include "season_uefa_days.h"
 #include "season_playoffs.h"
@@ -1129,6 +1130,10 @@ RT_WRAP(00519a90, cup_honours)
     if (!readable(ko)) ko = season_cup_groups_ko(uc);  /* slice 21c: a domestic cup with groups */
     if (!readable(ko)) ko = season_con_champ_final(uc);
     if (!readable(ko)) {
+        if (season_cup_forms_void(uc)) {                /* 0.7.4 slice 26: a new cup whose draw failed */
+            rt_ret_stdcall(0, 0);
+            return;
+        }
         o_00519a90();
         return;
     }
