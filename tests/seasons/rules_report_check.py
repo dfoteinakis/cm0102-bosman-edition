@@ -479,8 +479,11 @@ def differences(seasons, comps, rows):
             # The Primera moves on in the same way (season_league.c edition_is_year): a running game's start line of 2021
             # holds edition 2020, so its places and rounds are those of row 2020.
             if c["file"] in CALENDAR_START_FILES:
-                c = next((x for x in both if x["year"] == r["season"]), c)
-                both = [x for x in both if x["year"] == r["season"]] or both
+                # 0.7.4 slice 22b: the edition of row Y is Y + 1 for the calendar years 2015, 2016 (the short season)
+                # and from 2021, else Y (season_arg_cal.c season_arg_cal_row, read backwards).
+                ed = r["season"] + 1 if r["season"] in (2014, 2015) or r["season"] >= 2020 else r["season"]
+                c = next((x for x in both if x["year"] == ed), c)
+                both = [x for x in both if x["year"] == ed] or both
             for key, extra in (("up", "playoff_up"), ("down", "playoff_down")):
                 want = r[key]
                 # A top division (no division above, -1) sends nobody up: the class's up places of the Série A (4 in

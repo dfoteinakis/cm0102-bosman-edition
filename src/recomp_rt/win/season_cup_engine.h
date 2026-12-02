@@ -24,6 +24,9 @@ typedef struct {
 
 int season_cup_engine_readable(uint32_t p);
 int season_cup_engine_on(void);
+/* season_cups_row, but an engine row gives NULL when the game has no rules table: nothing is known then, and the base
+ * game stays the original (L2). A type row (0.7.3) is as it was. */
+const SeasonCupRow *season_cup_engine_lookup(const char *file, int season);
 /* The engine row of the cup's season (its +0x40 year with changing rules on), or NULL. */
 const SeasonCupRow *season_cup_engine_row_of(uint32_t cup);
 const SeasonLeagueCup *season_cup_engine_league(uint32_t obj);
