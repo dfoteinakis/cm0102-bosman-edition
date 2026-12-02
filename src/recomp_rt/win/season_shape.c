@@ -24,6 +24,9 @@ typedef struct {
 static ShapeNote notes[NOTES_MAX];
 static int note_count;
 static int shape_on;
+static int lost;                /* notes not kept and keys cut short: the report fails the check on any */
+
+int season_shape_lost(void) { return lost; }
 
 int season_shape_on(void) { return shape_on; }
 void season_shape_set_on(int on) { shape_on = on; }
@@ -45,9 +48,8 @@ static void note(uint32_t comp, int season, const char *word, int n, int structu
         }
     }
     if (note_count >= NOTES_MAX) {
-        static int told;
-        if (!told) fprintf(stderr, "recomp: format: more than %d shape notes, the rest are not kept\n", NOTES_MAX);
-        told = 1;
+        if (!lost) fprintf(stderr, "recomp: format: more than %d shape notes, the rest are not kept\n", NOTES_MAX);
+        lost++;
         return;
     }
     ShapeNote *s = &notes[note_count++];
@@ -110,9 +112,13 @@ void season_shape_key(uint32_t comp, const char *file, int kind, int season, cha
     int np = 0;
     if (*places[0] && !find(comp, season, "ladder")) pieces[np++] = places[0];
     if (*places[1] && !find(comp, season, "playout")) pieces[np++] = places[1];
-    for (int i = 0; i < note_count && np < PIECES_MAX; i++)
-        if (notes[i].comp == comp && notes[i].season == season && !notes[i].structure) pieces[np++] = notes[i].piece;
+    for (int i = 0; i < note_count; i++)
+        if (notes[i].comp == comp && notes[i].season == season && !notes[i].structure) {
+            if (np < PIECES_MAX) pieces[np++] = notes[i].piece;
+            else lost++;
+        }
     qsort(pieces, (size_t)np, sizeof pieces[0], cmp_piece);
     int at = snprintf(out, n, "%s", structure);
     for (int i = 0; i < np && at >= 0 && (size_t)at < n; i++) at += snprintf(out + at, n - (size_t)at, " %s", pieces[i]);
+    if (at < 0 || (size_t)at >= n) lost++;
 }

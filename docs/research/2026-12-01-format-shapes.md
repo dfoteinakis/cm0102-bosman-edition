@@ -100,17 +100,25 @@ A row that no item covers has the status `check`: it must match. A slice that br
 Every start, every nation, every extra division, to 2027/28, four games at once:
 
     python3 tests/seasons/rules_report_check.py --run build/cm0102_recomp <game folder> --formats \
-        --starts 2001,2010,2016,2025 --nations all --extra conference,regional,c2,spain,portugal,sweden \
-        --keep run-logs/<slice>/formats
+        --starts all --nations all --keep run-logs/<slice>/formats
+
+`--starts all` is 2001, 2010, 2016 and 2025. With `--nations all` the run takes all six extra divisions unless `--extra` names others. The keep folder must be new. `--release` also fails on every open row (L6): the release slice runs it, a build slice does not.
 
 A slice runs it over its own nations. `--nations` picks the leagues of the run and is also the nation filter of the check (`--format-nations` sets the filter alone). For example, slice 13:
 
     python3 tests/seasons/rules_report_check.py --run build/cm0102_recomp <game folder> --formats \
-        --starts 2001,2010,2016,2025 --nations holland,belgium --keep run-logs/0.7.4-s13/formats
+        --starts all --nations holland,belgium --keep run-logs/0.7.4-s13/formats
 
 Each start writes `<keep>/<year>.log` with a summary line, `FAIL` lines and one `OPEN` line per open item. A report of an earlier run can be checked again with `rules_report_check.py <report.tsv> --formats [--last 2027] [--format-nations Holland]`. `--edit-shape <row id>=<shape>` gives one row another shape, to show that a wrong row fails. `make_format_table.py --open --slice 13` lists the open rows of a slice. The check runs with changing rules on.
 
 The ctests `season_format_table` and `season_format_check` read the table and test the check on a report made in the test.
+
+## Limits
+
+- A row is compared only when the game holds an object of its edition. Whether the game holds a competition at all is the rules report's check (no_row, not_held, idle, not_in_game). The summary counts the rows that were not compared.
+- With no note, the ladder and playout pieces of a league are the play-off places that the game set up (+0xbf, +0xc0), not a count of the clubs in the stage that it drew. A slice that builds a play-off calls its note when it builds, so its key says what was built.
+- A cup row is `cup` until slice 5 adds `rounds:N` and `cupgroups:N` to both sides, so a cup row passes on any rounds until then. The cup items stay open meanwhile.
+- If the game keeps more than 4096 notes, or a key is longer than its line, the report writes a `formatlost` line and the check fails.
 
 ## The split tables (L18)
 

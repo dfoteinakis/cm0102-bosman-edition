@@ -14,6 +14,15 @@ Usage:
         [--update-expected] [--changing-rules on|off]
         plays the season jump, then compares its report
 
+    python3 tests/seasons/rules_report_check.py --run <cm0102_recomp> <game folder> --formats --starts all|Y,Y,...
+        [--nations ...] [--format-nations <row nations>] [--release] [--keep <new folder>]
+    python3 tests/seasons/rules_report_check.py <report> --formats [--last y] [--format-nations ...]
+        [--edit-shape <row id>=<shape>] [--release]
+    python3 tests/seasons/rules_report_check.py --formats-self-test
+        the format-row check (0.7.4 slice 1): changing rules on, one run per start (at most 4 at once), the shape
+        key that the game built against the format table (tools/seasons/make_format_table.py). The shape keys,
+        statuses and limits: docs/research/2026-12-01-format-shapes.md
+
     python3 tests/seasons/rules_report_check.py --league-advance <report> [<report> ...]
         the gate check of the divisions (league_stalls): at the end of each season every division's edition must
         have moved on since the end of the season before; the reports of the legs of one soak read in leg order
@@ -182,6 +191,8 @@ def read_report(path, clubs=None):
                                "current": int(cells[5]), "groups": int(cells[6]), "groups2": int(cells[7]),
                                "ko_clubs": int(cells[8]), "ko_rounds": int(cells[9]),
                                "winner": cells[10] if len(cells) > 10 else "-"})
+        elif cells[0] == "formatlost":                  # 0.7.4 slice 1: shape notes or keys that the game lost
+            FORMAT_LINES.append({"lost": line})
         elif cells[0] == "format" and len(cells) == 7:   # 0.7.4 slice 1: the shape key that the game built
             FORMAT_LINES.append({"season": int(cells[1]), "phase": cells[2], "slot": cells[3], "file": cells[4],
                                  "year": int(cells[5]), "key": cells[6]})
@@ -811,20 +822,21 @@ def nation_in(nation, nations):
     return not nations or nation in nations or any(n in nations for n in nation.split(" and "))
 
 
-def format_check(seasons, comps, rows=None, nations=None, edits=None):
+def format_check(seasons, comps, rows=None, nations=None, edits=None, release=False):
     """The format-row check of a report: (failure texts, result lines). Each object of the report gets its row as
     differences() picks it (the row of its file and season, the k-th object the k-th row), and the format line of the
     phase whose edition plays that row (a calendar row: the line whose year is the real season). The game's key and
     the row's shape (tools/seasons/make_format_table.py) must be the same (make_format_table.same). A file with two
     or more objects that hold the season's edition plays "groups" (one object per group): their "table" counts as
     groups. A row that differs fails, unless its status is open (listed) or accepted under L5. nations: the rows of
-    these nations only (the nation filter of a slice). edits: {row id: shape} for the test of a wrong row."""
+    these nations only (the nation filter of a slice). edits: {row id: shape} for the test of a wrong row. release:
+    an open row of the run fails too (L6: the release fails while any row is open)."""
     rows = make_rules.read_rows() if rows is None else rows
     table = {t["row"]: t for t in make_format_table.format_rows(rows) if t["kind"] != "new"}
     for rid, shape in (edits or {}).items():
         table[rid] = dict(table[rid], shape=shape, status="check")
     held_seasons = {s["season"] for s in seasons}
-    keys = {(f["season"], f["phase"], f["slot"]): f for f in FORMAT_LINES}
+    keys = {(f["season"], f["phase"], f["slot"]): f for f in FORMAT_LINES if "lost" not in f}
     by_season_file = collections.defaultdict(list)
     for r in rows:
         for f in row_files(r):
@@ -902,6 +914,14 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None):
         differ = sum(1 for x in compared if not x[3])
         lines.append(f"  OPEN {item:11} slice {slices:6} {len(ts):4} rows, {len(compared):4} compared, "
                      f"{differ:4} differ")
+    if release and open_rows:
+        failed.append(f"{len(open_rows)} open rows in {len(by_item)} items (L6: the release has no open row)")
+    # A row of the run's seasons and nations with no object that holds its edition is not compared: whether the game
+    # holds a competition is the rules report's check (no_row, not_held, idle, not_in_game).
+    absent = [t for t in table.values() if t["status"] == "check" and t["season"] in held_seasons
+              and t["shape"] not in FORMAT_SKIP and nation_in(t["nation"], nations) and t["row"] not in seen]
+    lines.append(f"  not compared: {len(absent)} rows with no competition of their edition in the game (the rules "
+                 f"report checks them)")
     counts = collections.Counter(x[0] for x in seen.values())
     lines.insert(0, f"format rows compared: {len(seen)} (ok {counts['ok']}, open {counts['open']}, accepted "
                     f"{counts['accepted']}, failed {counts['FAIL']}); open rows of the run: {len(open_rows)} in "
@@ -909,7 +929,7 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None):
     return failed, lines
 
 
-def format_main(report, last=None, nations=None, edits=None):
+def format_main(report, last=None, nations=None, edits=None, release=False):
     """The format-row check of one report: the report holds every season to last, every class is known, and
     format_check passes. Prints the result lines; returns the failure texts."""
     seasons, comps = read_report(report)
@@ -927,7 +947,10 @@ def format_main(report, last=None, nations=None, edits=None):
         failed.append(f"competitions with an unknown class: {', '.join(unknown)}")
     if not FORMAT_LINES:
         failed.append("the report holds no format line (a build before 0.7.4 slice 1)")
-    fails, lines = format_check(seasons, comps, nations=nations, edits=edits)
+    lost = [f["lost"] for f in FORMAT_LINES if "lost" in f]
+    if lost:
+        failed.append(f"the game lost shape notes or cut keys short (season_shape.h): {lost[-1]}")
+    fails, lines = format_check(seasons, comps, nations=nations, edits=edits, release=release)
     for line in lines:
         print(line)
     return failed + fails
@@ -935,7 +958,8 @@ def format_main(report, last=None, nations=None, edits=None):
 
 def format_self_test():
     """The check on a report made here (ctest season_format_check): a row played as the table gives it passes, the
-    same row edited to a wrong shape fails, and an open row that differs is listed and does not fail."""
+    same row edited to a wrong shape fails, an open row that differs is listed and does not fail, and with release
+    (L6) it fails."""
     rows = make_rules.read_rows()
 
     def row(file, season):
@@ -960,6 +984,8 @@ def format_self_test():
     failed, lines = format_check(s, c, rows)
     if failed or not any("OPEN P01" in x for x in lines):
         bad.append(f"the open row P01 (eng_first 2026) fails or is not listed: {failed} {lines}")
+    if not format_check(s, c, rows, release=True)[0]:
+        bad.append("with --release the open row P01 does not fail (L6)")
     for want, game, ok in (("table ladder:4", "table ladder:4", True), ("table ladder", "table ladder:6", True),
                            ("table ladder:4", "table ladder:6", False), ("gap ladder", "split:6+6 ladder:2", True),
                            ("table", "table title:8", False), ("split:6+6", "table", False)):
@@ -979,8 +1005,13 @@ def format_starts(argv):
     """--run <program> <game> --starts Y,Y,... [the other options]: one run of this check per start year, at most 4
     at once, each with --year Y and --keep <keep>/<Y> (default keep: a new folder in the temp folder), its output in
     <keep>/<Y>.log. Exit code 1 when any run fails."""
-    starts = [int(x) for x in arg(argv, "--starts").split(",") if x]
+    value = arg(argv, "--starts")
+    starts = [int(x) for x in (FORMAT_STARTS if value == "all" else value).split(",") if x]
     keep = os.path.abspath(arg(argv, "--keep") or tempfile.mkdtemp(prefix="cm0102-formats-"))
+    for y in starts:
+        if os.path.exists(os.path.join(keep, str(y))):
+            print(f"rules_report_check.py: {os.path.join(keep, str(y))} exists: give a new --keep folder")
+            return 2
     base, skip = [], False
     for i, a in enumerate(argv[1:], start=1):
         if skip:
@@ -997,7 +1028,7 @@ def format_starts(argv):
             out = os.path.join(keep, str(y))
             os.makedirs(out, exist_ok=True)
             log = open(os.path.join(keep, f"{y}.log"), "w")
-            cmd = [sys.executable, os.path.abspath(__file__)] + base + ["--year", str(y), "--keep", out]
+            cmd = [sys.executable, "-I", os.path.abspath(__file__)] + base + ["--year", str(y), "--keep", out]
             procs.append((y, subprocess.Popen(cmd, stdout=log, stderr=subprocess.STDOUT), log))
         for y, p, log in procs:
             codes[y] = p.wait()
@@ -1305,6 +1336,7 @@ def main(argv):
         return 1 if stalls else 0
     formats = "--formats" in argv                                   # 0.7.4 slice 1: the format-row check
     edits = dict([arg(argv, "--edit-shape").split("=", 1)]) if "--edit-shape" in argv else None
+    release = "--release" in argv                                   # L6: an open row fails too
     format_nations = [x.strip() for x in arg(argv, "--format-nations").split(",")] if "--format-nations" in argv \
         else None
     if argv[1] == "--formats-self-test":
@@ -1313,7 +1345,7 @@ def main(argv):
         return format_starts(argv)
     if argv[1] != "--run" and formats:
         last = int(arg(argv, "--last")) if "--last" in argv else None
-        failed = format_main(argv[1], last, format_nations, edits)
+        failed = format_main(argv[1], last, format_nations, edits, release)
     elif argv[1] != "--run":
         failed = check(argv[1], expected=arg(argv, "--expected"), update=update, data_dir=arg(argv, "--data"),
                        start_only="--start-only" in argv)
@@ -1331,7 +1363,8 @@ def main(argv):
         nations = (["all"] + names) if words[0] == "all" else names
         if nations[0] != "all" and "England" not in nations:
             nations = ["England"] + nations                      # Arsenal: England stays selected
-        extra = [x for x in arg(argv, "--extra", "").split(",") if x]
+        # The format-row check of every nation takes every extra division unless --extra says otherwise.
+        extra = [x for x in arg(argv, "--extra", FORMAT_EXTRA if formats and words[0] == "all" else "").split(",") if x]
         keep = os.path.abspath(arg(argv, "--keep")) if "--keep" in argv else None
         timeout = int(arg(argv, "--timeout", 30000 if formats else 7200))   # a 2001 start to 2027 takes hours
         start_only = "--start-only" in argv
@@ -1357,7 +1390,7 @@ def main(argv):
                 with open(log, encoding="latin-1") as f:
                     failed += first_and_again(f.read())
             if os.path.exists(report) and formats:
-                failed += format_main(report, last, format_nations, edits)
+                failed += format_main(report, last, format_nations, edits, release)
             elif os.path.exists(report):
                 failed += check(report, game if not database else None, last, name, update,
                                 data_dir=database or os.path.join(game, "Data"), start_only=start_only,

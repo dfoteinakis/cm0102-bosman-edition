@@ -329,6 +329,8 @@ static void write_season(int season, const char *phase)
             write_comp(report, season, phase, slot, obj);
         }
     }
+    if (season_shape_lost())                        /* 0.7.4 slice 1: shape notes or keys lost (season_shape.h) */
+        fprintf(report, "formatlost\t%d\t%s\t%d\n", season, phase, season_shape_lost());
     season_uefa_report(report, season, phase);      /* slice 22: the stages of the Champions League */
     season_cups_more_report(report, season, phase); /* slice 21c: super cups, group stages, new cups */
     if (*phase == 's') write_clubs(season, phase);

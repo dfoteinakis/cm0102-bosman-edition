@@ -49,6 +49,10 @@ void season_shape_tiebreak(uint32_t comp, int season);
 void season_shape_transition(uint32_t comp, int season);
 void season_shape_cup(uint32_t comp, int season, int rounds, int groups);   /* groups 0: no group stage */
 
+/* The notes that were not kept (more than the cap) and the keys that were cut short: season_report.c writes a
+ * "formatlost" line while it is not 0, and the format-row check fails on it. */
+int season_shape_lost(void);
+
 /* 1 while the rules report runs (RECOMP_RULES_REPORT): the notes are kept only then. */
 int season_shape_on(void);
 void season_shape_set_on(int on);
