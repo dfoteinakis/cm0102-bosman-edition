@@ -838,7 +838,8 @@ def stuck_leagues(table, by_season_file, held_seasons, nations):
     that repeats the edition of the season before fails with "<file>: the format line of season Y repeats
     edition E of season Y-1"; a held season between two seasons with end lines and with no end line itself fails
     the same way. A league that is not held in a season (a not_held or not_played row, an L5 or L22 row, whose
-    status is accepted) gives no line. Editions outside 1900 to 2200 are not read."""
+    status is accepted) gives no line. Editions outside 1900 to 2200 are not read (dormant slots hold 0 or
+    2998), and a league with no end line at all is the rules report's check (no_row, not_held, not_in_game)."""
     ends = collections.defaultdict(dict)                      # (slot, file): {season: edition of the end line}
     for f in FORMAT_LINES:
         if "lost" not in f and f["phase"] == "end" and 1900 <= f["year"] <= 2200:
@@ -1088,7 +1089,7 @@ def format_self_test():
     if any(x.startswith("aus_nsl:") and ("for season 2004" in x or "line of season 2004" in x)
            for x in format_check(s, c, rows)[0]):
         bad.append(f"aus_nsl 2004 ({held['id']}, not held) gives a stuck line")
-    for want, game, ok in (("table ladder:4", "table ladder:4", True),("table ladder", "table ladder:6", True),
+    for want, game, ok in (("table ladder:4", "table ladder:4", True), ("table ladder", "table ladder:6", True),
                            ("table ladder:4", "table ladder:6", False), ("gap ladder", "split:6+6 ladder:2", True),
                            ("table", "table title:8", False), ("split:6+6", "table", False)):
         if make_format_table.same(want, game) != ok:
