@@ -421,6 +421,11 @@ INSNS = {
     # 3 * k of +0xee: 4 * k with 16 teams. start_new_season 0x5e1530 keeps the stage array of the ctor: after
     # the step (0x5e1590) an edition of another size gets a new array. The instruction only moves this to ecx.
     0x5E128E: ("lea ecx, [eax + eax*2]", "ecx = eax * rt_intl_copa_groups(esi, 3u);"),
+    # 0.7.4 slice 28b (C33): the teams of a group (4): 3 in the Gold Cups of 2002 and 2003, and in a group with a place
+    # of a nation that the data cannot field. Group A 0x5e11ee, the copy 0x5e171c and the stage 0x5e17c5 of the others.
+    0x5E11EE: ("mov word ptr [esi + 0x3e], 4", "W16(esi + 0x3eu, rt_intl_copa_group_size(esi, 0u));"),
+    0x5E171C: ("mov edx, 4", "edx = rt_intl_copa_group_size(esi, edi + 1u);"),
+    0x5E17C5: ("push 4", "esp -= 4; W32(esp, rt_intl_copa_group_size(esi, edi + 1u));"),
     0x5E1595: ("mov ecx, esi", "SYNC(); rt_intl_copa_stages(esi); ecx = esi;"),
     # EuroChampQual (0.6.0 slice 27): the hosts that the qualifying pool leaves out (+0xf6) are counted at
     # 0x57f6b7..0x57f6e4 and may be 0 to 2 (box "euro_champ_qual.cpp 1245" at 0x57f6fa only above 2); the pool

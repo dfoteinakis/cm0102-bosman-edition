@@ -119,11 +119,11 @@ C25	27	done	new (acl_two)	2024/25 to 2027/28	AFC Champions League Two
 C26	27	done	conmebol_liber	2001/02 to 2027/28	Copa Libertadores qualifying
 C27	27	done	new (sudamericana)	2002/03 to 2027/28	Copa Sudamericana
 C28	27	done	new (recopa)	2005/06 to 2013/14	Recopa Sudamericana
-C29	28	open	con_champ	2001/02 to 2027/28	CONCACAF Champions Cup
-C30	28	open	oceania_club_champ	2001/02 to 2027/28	Oceania Champions Cup
+C29	28	done	con_champ	2001/02 to 2027/28	CONCACAF Champions Cup
+C30	28	done	oceania_club_champ	2001/02 to 2027/28	Oceania Champions Cup
 C31	29	open	new (UEFA Nations League)	2020/21 to 2026/27	Nations League play-outs, play-offs and quarter-finals
-C32	28	open	new (CONCACAF Nations League)	2023/24 to 2026/27	Nations League League A
-C33	28	open	new (CONCACAF Gold Cup)	2001/02 to 2026/27	Gold Cup
+C32	28	done	new (CONCACAF Nations League)	2023/24 to 2026/27	Nations League League A
+C33	28	done	new (CONCACAF Gold Cup)	2001/02 to 2026/27	Gold Cup
 C34	29	open	asia_nations	2003/04 to 2014/15	Asian Cup of 16
 C35	28,29	open	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and OFC Nations Cup
 C36	29	open	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying

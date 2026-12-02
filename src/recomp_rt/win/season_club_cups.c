@@ -37,6 +37,9 @@
 #include "season.h"
 #include "season_change.h"
 #include "season_club_editions.h"
+#include "season_con_champ.h"
+#include "season_ofc_champ.h"
+#include "season_nat_qual.h"
 #include "season_liber_guest.h"
 #include "season_comps.h"
 #include "season_rules.h"
@@ -1017,6 +1020,8 @@ int season_chain_outside(uint32_t cup, char kind, uint32_t *out, int max)
 uint32_t season_chain_spare(uint32_t cup, char zone, const uint32_t *skip, int n)
 {
     const ClubCup *k = cup_of_object(cup);
+    /* 0.7.4 slice 28b (L28): no other club takes a place of the CONCACAF and Oceania cups. */
+    if (season_ofc_champ_is(cup) || season_con_champ_is(cup) || season_nat_qual_is(cup)) return 0;
     if (!is_acl(cup) && k != &cups[4]) return free_top_club(skip, n);
     uint32_t c = zone ? zone_club(zone, season_chain_year(cup), skip, n, NULL, 0, 0) : 0;
     return c ? c : season_comps_top_club(CONT_ASIA, skip, n);
@@ -1482,7 +1487,9 @@ static int americas_clubs(void)
 
 uint32_t rt_concacaf_clubs(uint32_t year, uint32_t original)
 {
-    int n = concacaf_count((int16_t)year);
+    int n = season_con_champ_clubs((int16_t)year);          /* 0.7.4 slice 28: the list of the year's chain */
+    if (n) return (uint32_t)n;
+    n = concacaf_count((int16_t)year);
     if (n > CON_CHAMP_ORIGINAL) {
         int have = americas_clubs();
         if (n > have) n = have > CON_CHAMP_ORIGINAL ? have : CON_CHAMP_ORIGINAL;
@@ -1501,6 +1508,7 @@ RT_WRAP(004c11a0, con_champ_pick)
     uint32_t obj = cpu.ecx;
     o_004c11a0();
     if (rt_unwinding || !is_con_champ(obj)) return;
+    if (season_con_champ_pick(obj)) return;
     int n = (int16_t)rd16(g_mem, obj + CLUB_COUNT_AT);
     uint32_t list = rd32(g_mem, obj + CLUB_LIST_AT);
     /* An original place stays empty when its list of ConChamp::select_qualified_clubs is shorter than its share
@@ -1548,6 +1556,7 @@ RT_WRAP(004c0f00, con_champ_rounds)
     int n = is_con_champ(obj) ? (int16_t)rd16(g_mem, obj + CLUB_COUNT_AT) : 0;
     o_004c0f00();
     uint32_t tmpl = cpu.eax;
+    if (rt_unwinding || season_con_champ_rounds(obj, stage, rounds_at)) return;
     if (rt_unwinding || stage != -1 || n <= CON_CHAMP_ORIGINAL || n > MAX_CLUBS || !tmpl ||
         !concacaf_count((int16_t)rd16(g_mem, obj + YEAR_AT)))
         return;
@@ -1623,6 +1632,12 @@ static uint32_t next_league_club(uint32_t nation, const uint32_t *skip, int n)
         best = c, best_level = level, best_pos = pos;
     }
     return best;
+}
+
+uint32_t season_club_next_of_nation(uint32_t nation, const uint32_t *skip, int n)
+{
+    uint32_t c = next_league_club(nation, skip, n);
+    return c ? c : nation_club(nation, skip, n);
 }
 
 void o_0040b950(void);
@@ -1731,8 +1746,17 @@ static void cups_before(const SeasonChange *c)
             if (club && g_mem[list + 6u * (uint32_t)i + 5] == 1)
                 fprintf(stderr, "recomp: concacaf champions %d: winner %.50s\n", year, win_str(club + 4));
         }
+        if (!c->start && season_chain_on() && season_chain_waits(c->comp, "con_champ")) {
+            season_change_skip();                               /* 0.7.4 slice 28: it starts on its own day */
+            return;
+        }
         int n = (int)rt_concacaf_clubs((uint32_t)(year + 1), 0);
         if (n) wr16(g_mem, c->comp + CLUB_COUNT_AT, (uint16_t)n);
+    }
+    if (season_chain_on() && season_ofc_champ_is(c->comp) && c->started && !c->start &&
+        season_chain_waits(c->comp, "oceania_club_champ")) {
+        season_change_skip();                                   /* 0.7.4 slice 28: it starts on its own day */
+        return;
     }
     const ClubCup *k = cup_of_object(c->comp);
     if (season_comps_on() && is_acl(c->comp) && c->started && season_chain_playing(c->comp, "asia_club_champ")) {

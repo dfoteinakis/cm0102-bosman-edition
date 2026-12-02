@@ -11,8 +11,191 @@
 #define AC2 "new_acl_two"
 #define SUD "new_sudamericana"
 #define LQ "new_liber_qual"
+#define CC "con_champ"
+#define OFC "oceania_club_champ"
+#define GQ "new_goldcup_qual"
+#define OQ "new_ofc_qual"
 
 const SeasonChainRow season_chain_rows[] = {
+    /* The qualifying of the Gold Cup and of the OFC Nations Cup (slice 28c, items C33 and C35): national teams, the year of
+     * the first match (season_nat_qual_rules.c has the entrants). A row holds for its own year, the last row of a file also
+     * for the editions after it. Ties of 2021 and 2023: no extra time (the pages show penalties after 90 minutes). */
+    {GQ, 2003, "G1x3 P neu m1 @23.4,25.4,27.4 <f", "W 2003 CONCACAF Gold Cup qualification"},
+    {GQ, 2015, "K1 b @25.3,29.3 <f", "W 2015 CONCACAF Gold Cup qualification (CFU-UNCAF play-off)"},
+    {GQ, 2017, "K1 b @24.3,28.3 <f", "W 2017 CONCACAF Gold Cup qualification (CFU-UNCAF play-off)"},
+    {GQ, 2021, "K6 Y neu pen @2.7 <f | K3 b neu pen @6.7 <w0.0 <w0.5 <w0.1 <w0.4 <w0.2 <w0.3",
+     "W 2021 CONCACAF Gold Cup qualification"},
+    {GQ, 2023, "K6 Y neu pen @16.6 <f | K3 b neu pen @20.6 <w0.0 <w0.5 <w0.1 <w0.4 <w0.2 <w0.3",
+     "W 2023 CONCACAF Gold Cup qualification"},
+    {GQ, 2024, "K4 b @14.11,18.11 <f | K7 Z @21.3+,25.3+ <w0 <f",
+     "W 2024-25 CONCACAF Nations League Play-in; W 2025 CONCACAF Gold Cup qualification"},
+    {GQ, 2026, "K4 b @12.11,16.11 <f | K7 Z @25.3+,29.3+ <w0 <f",
+     "W 2026-27 CONCACAF Nations League Play-in; W 2027 CONCACAF Gold Cup qualification (March 2027, the days: inference)"},
+    {OQ, 2002, "G1x5 P neu m1 @9.3,12.3,14.3,16.3,18.3 <f", "W 2002 OFC Nations Cup qualification"},
+    {OQ, 2004, "G1x5 P neu m1 @10.5,12.5,15.5,17.5,19.5 <f & G1x5 P neu m1 @10.5,12.5,15.5,17.5,19.5 <f",
+     "W 2006 FIFA World Cup qualification - OFC first round"},
+    {OQ, 2011, "G1x4 P neu m1 @22.11,24.11,26.11 <f", "W 2014 FIFA World Cup qualification - OFC first round"},
+    {OQ, 2015, "G1x4 P neu m1 @31.8,2.9,4.9 <f", "W 2018 FIFA World Cup qualification - OFC first round"},
+    {OQ, 2024, "G1x3 P neu m1 @20.3,23.3,26.3 <f", "W 2024 OFC Men's Nations Cup qualification"},
+
+    /* CONCACAF Champions Cup (slice 28, item C29): +0x40 is the start year of the season. MEX, USA, ... a nation's clubs,
+     * CAM Central America, CAR the Caribbean. From 2024 the Leagues Cup places are MLS places (Q333; in
+     * 2027 the real ones are Mexican). CAM and CAR are the clubs of season_con_champ.c entrants. */
+    {CC, 2001, "K8 D nag @3.3+,16.3+ <MEX4 <USA4 <CAM6 <CAR2 | K4 nag @10.4+,24.4+ | K2 nag @7.8+,28.8+ | K1 neu "
+     "@18.9+",
+     "W 2002 CONCACAF Champions' Cup"},
+    {CC, 2002, "K8 D nag @12.3+,26.3+ <MEX4 <USA4 <CAM6 <CAR2 | K4 nag @9.4+,16.4+ | K2 nag @30.4+,7.5+ | K1 nag "
+     "@17.9+,8.10+",
+     "W 2003 CONCACAF Champions' Cup"},
+    {CC, 2003, "K4 D nag @17.3+,24.3+ <MEX2 <USA2 <CAM3 <CAR1 | K2 nag @14.4+,21.4+ | K1 nag @5.5+,12.5+",
+     "W 2004 CONCACAF Champions' Cup"},
+    {CC, 2004, "K4 D nag @9.3+,16.3+ <MEX2 <USA2 <CAM3 <CAR1 | K2 nag @6.4+,13.4+ | K1 nag @4.5+,11.5+",
+     "W 2005 CONCACAF Champions' Cup"},
+    {CC, 2005, "K4 D nag @22.2+,8.3+ <MEX2 <USA2 <CAM3 <CAR1 | K2 nag @22.3+,29.3+ | K1 nag @12.4+,19.4+",
+     "W 2006 CONCACAF Champions' Cup"},
+    {CC, 2006, "K4 D nag @21.2+,1.3+ <MEX2 <USA2 <CAM3 <CAR1 | K2 nag @15.3+,5.4+ | K1 nag @18.4+,25.4+",
+     "W 2007 CONCACAF Champions' Cup"},
+    {CC, 2007, "K4 D nag @12.3+,19.3+ <MEX2 <USA2 <CAM3 <CAR1 | K2 nag @2.4+,9.4+ | K1 nag @23.4+,30.4+",
+     "W 2008 CONCACAF Champions' Cup"},
+    {CC, 2008, "K8 D @26.8,2.9 <MEX2 <USA2 <CRC1 <HON1 <PAN1 <CAN1 <GUA1 <SLV1 <PAN1 <BLZ1 <NCA1 <JAM1 <TRI1 "
+     "<PUR1 | G4x4 P @16.9,23.9,30.9,7.10,21.10,28.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <SLV1 <w0 | K4 s "
+     "@24.2+,3.3+ <g1.1 <g1.2 | K2 @17.3+,7.4+ | K1 @22.4+,12.5+",
+     "W 2008-09 CONCACAF Champions League (the final's second leg on its played day)"},
+    {CC, 2009, "K8 D @28.7,4.8 <MEX2 <USA2 <CRC1 <HON1 <PAN1 <CAN1 <HON1 <SLV1 <GUA1 <PAN1 <CRC1 <TRI2 <PUR1 | "
+     "G4x4 P @18.8,25.8,15.9,22.9,29.9,20.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <SLV1 <w0 | K4 s "
+     "@9.3+,16.3+ <g1.1 <g1.2 | K2 @30.3+,6.4+ | K1 @21.4+,28.4+",
+     "W 2009-10 CONCACAF Champions League"},
+    {CC, 2010, "K8 D @27.7,3.8 <MEX2 <USA2 <CRC1 <HON1 <SLV1 <CAN1 <GUA1 <PAN2 <SLV1 <HON1 <PUR1 <TRI2 | G4x4 P "
+     "@17.8,24.8,14.9,21.9,28.9,19.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <PAN1 <w0 | K4 s @22.2+,1.3+ <g1.1 "
+     "<g1.2 | K2 @15.3+,5.4+ | K1 @20.4+,27.4+",
+     "W 2010-11 CONCACAF Champions League"},
+    {CC, 2011, "K8 D @26.7,2.8 <MEX2 <USA2 <CRC1 <HON1 <SLV1 <CAN1 <GUA1 <PAN1 <SLV1 <NCA1 <HON1 <PUR1 <HAI1 "
+     "<GUY1 | G4x4 P @16.8,23.8,13.9,20.9,27.9,18.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <PAN1 <w0 | K4 s "
+     "@6.3+,13.3+ <g1.1 <g1.2 | K2 @28.3+,4.4+ | K1 @18.4+,25.4+",
+     "W 2011-12 CONCACAF Champions League"},
+    {CC, 2012, "G8x3 U @31.7,21.8,28.8,18.9,25.9,23.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <PAN1 <MEX2 <USA2 <CRC1 "
+     "<HON1 <SLV1 <CAN1 <GUA1 <PAN1 <SLV2 <NCA1 <CAR3 | K4 t @5.3+,12.3+ <b0.1x8 | K2 b @2.4+,9.4+ "
+     "<w1.3 <w1.0 <w1.2 <w1.1 | K1 b @24.4+,1.5+ <w2.1 <w2.0",
+     "W 2012-13 CONCACAF Champions League"},
+    {CC, 2013, "G8x3 U @6.8,20.8,27.8,17.9,24.9,22.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <PAN1 <MEX2 <USA2 <CRC1 "
+     "<HON1 <SLV1 <CAN1 <GUA1 <PAN1 <SLV1 <NCA1 <CRC1 <CAR3 | K4 t @11.3+,18.3+ <b0.1x8 | K2 b "
+     "@1.4+,8.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b @15.4+,23.4+ <w2.1 <w2.0",
+     "W 2013-14 CONCACAF Champions League"},
+    {CC, 2014, "G8x3 U @5.8,19.8,26.8,16.9,23.9,21.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <PAN1 <MEX2 <USA2 <CRC1 "
+     "<HON1 <SLV1 <CAN1 <GUA1 <PAN1 <SLV1 <NCA1 <CRC1 <CAR3 | K4 t @24.2+,3.3+ <b0.1x8 | K2 b "
+     "@17.3+,7.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b @22.4+,29.4+ <w2.1 <w2.0",
+     "W 2014-15 CONCACAF Champions League"},
+    {CC, 2015, "G8x3 U @4.8,18.8,25.8,15.9,22.9,20.10 <MEX4 <USA4 <CRC2 <HON2 <GUA2 <PAN2 <CAN1 <SLV2 <NCA1 "
+     "<BLZ1 <CAR3 | K4 t @23.2+,1.3+ <b0.1x8 | K2 b @15.3+,5.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b "
+     "@20.4+,27.4+ <w2.1 <w2.0",
+     "W 2015-16 CONCACAF Champions League"},
+    {CC, 2016, "G8x3 U @2.8,16.8,23.8,13.9,27.9,18.10 <MEX4 <USA4 <CRC2 <HON2 <GUA2 <PAN1 <CAN1 <PAN1 <SLV2 "
+     "<NCA1 <BLZ1 <CAR3 | K4 t @21.2+,28.2+ <b0.1x8 | K2 b @14.3+,4.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b "
+     "@18.4+,26.4+ <w2.1 <w2.0",
+     "W 2016-17 CONCACAF Champions League"},
+    {CC, 2017, "K8 S pen @20.2+,27.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON2 <PAN1 <SLV1 <CAR1 | K4 B pen @6.3+,13.3+ | K2 h0 "
+     "pen @3.4+,10.4+ | K1 h0 pen @17.4+,25.4+",
+     "W 2018 CONCACAF Champions League"},
+    {CC, 2018, "K8 S pen @19.2+,26.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON1 <PAN1 <SLV1 <GUA1 <CAR1 | K4 B pen @5.3+,12.3+ | "
+     "K2 h0 pen @3.4+,10.4+ | K1 h0 pen nag @23.4+,1.5+",
+     "W 2019 CONCACAF Champions League"},
+    {CC, 2019, "K8 S pen @18.2+,25.2+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @10.3+,17.3+ | K2 h0 pen @7.4+,14.4+ "
+     "| K1 h0 @28.4+,5.5+",
+     "W 2020 CONCACAF Champions League (the original days and form, Q277)"},
+    {CC, 2020, "K8 S pen @6.4+,13.4+ <MEX4 <USA4 <CAN1 <CAM5 <CAR2 | K4 B pen @27.4+,4.5+ | K2 h0 pen @11.8+,24.8+ | "
+     "K1 h0 @28.10+",
+     "W 2021 CONCACAF Champions League (the second semi-final legs on their original days)"},
+    {CC, 2021, "K7 S pen @15.2+,22.2+ <MEX4 <USA3 <CAN2 <CAM5 | K4 B pen @8.3+,15.3+ <w0 <USA1 | K2 h0 pen "
+     "@5.4+,12.4+ | K1 h0 nag @27.4+,4.5+",
+     "W 2022 CONCACAF Champions League (a club with no opponent went to the quarter-finals)"},
+    {CC, 2022, "K8 S pen @7.3+,14.3+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @5.4+,11.4+ | K2 h0 pen @25.4+,2.5+ | "
+     "K1 h0 nag @31.5+,4.6+",
+     "W 2023 CONCACAF Champions League"},
+    {CC, 2023, "K11 R @6.2+,13.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 c @5.3+,12.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @2.4+,9.4+ | K2 h1 "
+     "@23.4+,30.4+ | K1 h1 @1.6+",
+     "W 2024 CONCACAF Champions Cup"},
+    {CC, 2024, "K11 R @4.2+,11.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 c @4.3+,11.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @1.4+,8.4+ | K2 h1 "
+     "@23.4+,30.4+ | K1 h1 @1.6+",
+     "W 2025 CONCACAF Champions Cup"},
+    {CC, 2025, "K11 R @3.2+,10.2+ <MEX5 <USA6 <CAN4 <CAM5 <CAR2 | K8 c @10.3+,17.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @7.4+,14.4+ | K2 h1 "
+     "@28.4+,5.5+ | K1 h1 @30.5+",
+     "W 2026 CONCACAF Champions Cup; W CONCACAF Champions Cup (extra time)"},
+    {CC, 2026, "K11 R @2.2+,9.2+ <MEX5 <USA6 <CAN4 <CAM5 <CAR2 | K8 c @9.3+,16.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @6.4+,13.4+ | K2 h1 "
+     "@27.4+,4.5+ | K1 h1 @5.6+",
+     "W 2027 CONCACAF Champions Cup (read on 2 December 2026)"},
+    /* The Oceania club competition (slice 28, item C30): +0x40 is the start year of the season. */
+    {OFC, 2004, "K5 b @4.3+,6.3+ <ASA1 <NZL1 <COK1 <NCL1 <PNG1 <SAM1 <TGA1 <VAN1 <FIJ1 <SOL1 | G2x4 m1 "
+     "@31.5+,2.6+,4.6+ <w0 <AUS1 <TAH2 | K2 neu s @7.6+ <g1.1 <g1.2 | K1 neu b @10.6+ <l2 & K1 neu b "
+     "@10.6+ <w2",
+     "W 2005 OFC Club Championship (the five ties of February to April on the days of one)"},
+    {OFC, 2005, "G1x4 m1 @6.2+,8.2+,10.2+ <COK1 <SAM1 <TGA1 <VAN1 | G2x4 m1 @10.5+,13.5+,16.5+ <g0.1 <NZL2 <FIJ1 "
+     "<NCL1 <PNG1 <SOL1 <TAH1 | K2 neu s @19.5+ <g1.1 <g1.2 | K1 neu b @21.5+ <l2 & K1 neu b @21.5+ "
+     "<w2",
+     "W 2006 OFC Club Championship"},
+    {OFC, 2006, "G2x3 @21.1+,24.1+,20.2+,22.2+,31.3+,4.4+ <NZL2 <NCL1 <FIJ1 <SOL1 <TAH1 | K1 @21.4+,29.4+ <g0.1",
+     "W 2007 OFC Champions League; R oceacup07"},
+    {OFC, 2007, "G1x3 m1 @12.6,14.6,16.6 <VAN1 <NCL1 <PNG1 | G2x3 @27.10,31.10,15.2+,20.2+,28.3+,2.4+ <g0.1 "
+     "<NZL2 <FIJ1 <SOL1 <TAH1 | K1 @26.4+,11.5+ <g1.1",
+     "W 2007-08 OFC Champions League; R oceacup08 (the Cook Islands withdrew)"},
+    {OFC, 2008, "G2x3 @2.11,22.11,13.12,14.2+,7.3+,5.4+ <NZL2 <FIJ1 <PNG1 <SOL1 <VAN1 | K1 @25.4+,3.5+ <g0.1",
+     "W 2008-09 OFC Champions League"},
+    {OFC, 2009, "G2x4 @17.10,7.11,28.11,13.2+,6.3+,27.3+ <NZL2 <FIJ1 <NCL1 <PNG1 <SOL1 <TAH1 <VAN1 | K1 "
+     "@17.4+,2.5+ <g0.1",
+     "W 2009-10 OFC Champions League"},
+    {OFC, 2010, "G2x4 @23.10,13.11,4.12,5.2+,26.2+,19.3+ <NZL2 <FIJ1 <NCL1 <PNG1 <SOL1 <TAH1 <VAN1 | K1 "
+     "@2.4+,17.4+ <g0.1",
+     "W 2010-11 OFC Champions League"},
+    {OFC, 2011, "G2x4 @29.10,19.11,3.12,18.2+,3.3+,31.3+ <NZL2 <FIJ1 <NCL1 <PNG1 <SOL1 <TAH1 <VAN1 | K1 "
+     "@29.4+,12.5+ <g0.1",
+     "W 2011-12 OFC Champions League"},
+    {OFC, 2012, "G1x4 m1 @23.5,25.5,27.5 <ASA1 <COK1 <SAM1 <TGA1 | K1 b @30.5 <g0.1 <NCL1 | G2x4 "
+     "@30.3+,5.4+,13.4+,17.4+,20.4+,27.4+ <w1 <NZL2 <FIJ1 <PNG1 <SOL1 <TAH1 <VAN1 | K2 s @4.5+,11.5+ "
+     "<g2.1 <g2.2 | K1 @19.5+",
+     "W 2012-13 OFC Champions League (the preliminary stage of 1 to 8 May 2012 moves behind the final of 12 May)"},
+    {OFC, 2013, "G1x4 m1 @15.10,17.10,19.10 <ASA1 <COK1 <SAM1 <TGA1 | G3x4 m1 @8.4+,11.4+,14.4+ <g0.1 <FIJ2 "
+     "<NZL2 <TAH2 <VAN2 <NCL1 <PNG1 <SOL1 | K2 @26.4+,3.5+ <g1.1 <b1.2x1 | K1 @10.5+,18.5+",
+     "W 2013-14 OFC Champions League"},
+    {OFC, 2014, "G1x4 m1 @7.10,9.10,11.10 <ASA1 <COK1 <SAM1 <TGA1 | G3x4 m1 @11.4+,14.4+,18.4+ <g0.1 <FIJ2 <NZL2 "
+     "<TAH2 <VAN2 <NCL1 <PNG1 <SOL1 | K2 neu @21.4+ <g1.1 <b1.2x1 | K1 neu @26.4+",
+     "W 2014-15 OFC Champions League"},
+    {OFC, 2015, "G1x4 m1 @26.1+,28.1+,30.1+ <ASA1 <COK1 <SAM1 <TGA1 | G3x4 m1 @9.4+,12.4+,16.4+ <g0.1 <FIJ2 "
+     "<NZL2 <NCL2 <PNG2 <SOL1 <TAH1 <VAN1 | K2 neu @20.4+ <g1.1 <b1.2x1 | K1 neu @23.4+",
+     "W 2016 OFC Champions League"},
+    {OFC, 2016, "G1x4 m1 @28.1+,31.1+,3.2+ <ASA1 <COK1 <SAM1 <TGA1 | G4x4 m1 @11.3+,14.3+,17.3+ <g0.1 <g0.2 "
+     "<FIJ2 <NZL2 <NCL2 <PNG2 <SOL2 <TAH2 <VAN2 | K2 @8.4+,16.4+ <g1.1 | K1 @30.4+,7.5+",
+     "W 2017 OFC Champions League (the groups on the days of group D)"},
+    {OFC, 2017, "G1x4 m1 @20.1+,23.1+,26.1+ <ASA1 <COK1 <SAM1 <TGA1 | G4x4 m1 @10.2+,13.2+,16.2+ <g0.1 <g0.2 "
+     "<FIJ2 <NZL2 <NCL2 <PNG2 <SOL2 <TAH2 <VAN2 | K4 s @7.4+ <g1.1 <g1.2 | K2 @22.4+,29.4+ | K1 "
+     "@13.5+,20.5+",
+     "W 2018 OFC Champions League (the groups on the days of group A)"},
+    {OFC, 2018, "G1x4 m1 @26.1+,29.1+,1.2+ <ASA1 <COK1 <SAM1 <TGA1 | G4x4 m1 @10.2+,13.2+,16.2+ <g0.1 <g0.2 "
+     "<FIJ2 <NZL2 <NCL2 <PNG2 <SOL2 <TAH2 <VAN2 | K4 s @6.4+ <g1.1 <g1.2 | K2 @28.4+ | K1 @11.5+",
+     "W 2019 OFC Champions League (the groups on the days of groups A and B)"},
+    {OFC, 2019, "G1x4 m1 @25.1+,28.1+,31.1+ <ASA1 <COK1 <SAM1 <TGA1 | G4x4 m1 @16.2+,19.2+,22.2+ <g0.1 <g0.2 "
+     "<FIJ2 <NZL2 <NCL2 <PNG2 <SOL2 <TAH2 <VAN2 | K4 s @4.4+ <g1.1 <g1.2 | K2 @25.4+ | K1 @16.5+",
+     "W 2020 OFC Champions League (the knockout on its original days, Q277)"},
+    {OFC, 2020, NULL, "club-world-379: not held"},
+    {OFC, 2021, "K6 N @11.2+,18.2+ <FIJ2 <NCL2 <PNG2 <SOL2 <TAH2 <VAN2 | G2x4 m1 @14.5+,17.5+,20.5+ <w0 <NZL1 "
+     "<COK1 | K2 neu s @24.5+ <g1.1 <g1.2 | K1 neu @27.5+",
+     "W 2022 OFC Champions League (on the days of 2023, Q277)"},
+    {OFC, 2022, "G1x4 m1 @18.2+,21.2+,24.2+ <ASA1 <COK1 <SAM1 <TGA1 & K7 N @11.2+,18.2+ <FIJ2 <NCL2 <PNG2 <SOL2 "
+     "<TAH2 <VAN2 <NZL2 | G2x4 m1 @14.5+,17.5+,20.5+ <g0.1 <w0 | K2 neu s @24.5+ <g1.1 <g1.2 | K1 neu "
+     "@27.5+",
+     "W 2023 OFC Champions League and its qualifying, group and knockout pages"},
+    {OFC, 2023, "G1x4 m1 @17.2+,20.2+,23.2+ <ASA1 <COK1 <SAM1 <TGA1 & K7 N @17.2+,24.2+ <FIJ2 <NCL2 <PNG2 <SOL2 "
+     "<TAH2 <VAN2 <NZL2 | G2x4 m1 @12.5+,15.5+,18.5+ <g0.1 <w0 | K2 neu s @22.5+ <g1.1 <g1.2 | K1 neu "
+     "@24.5+",
+     "W 2024 OFC Men's Champions League and its qualifying page"},
+    {OFC, 2024, "G1x3 m1 @8.2+,11.2+,14.2+ <COK1 <SAM1 <TGA1 | G2x4 m1 @30.3+,2.4+,5.4+ <g0.1 <NZL1 <FIJ1 <NCL1 "
+     "<PNG1 <SOL1 <TAH1 <VAN1 | K2 neu s @9.4+ <g1.1 <g1.2 | K1 neu @12.4+",
+     "W 2025 OFC Men's Champions League"},
+    {OFC, 2025, "G1x4 m1 @31.1+,3.2+,6.2+ <ASA1 <COK1 <SAM1 <TGA1 | G2x4 m1 @30.3+,2.4+,5.4+ <g0.1 <NZL1 <FIJ1 "
+     "<NCL1 <PNG1 <SOL1 <TAH1 <VAN1 | K2 neu s @9.4+ <g1.1 <g1.2 | K1 neu @12.4+",
+     "W 2026 OFC Men's Champions League (the finals on the days of 2025, Q277)"},
     /* AFC Champions League. 2001/02 keeps the original's zones (the last Asian Club Championship). */
     {ACL, 2002, "K3/0 @13.8,28.8 | K8/2 @11.9,25.9 | K8/8 @9.10,23.10 | K4/4 @13.11,27.11 | "
      "G2/2x4 m1 @9.3+,12.3+,15.3+ | K2 x @9.4+,23.4+ <g4.1 | K1 @3.10+,11.10+",
@@ -259,6 +442,8 @@ const int season_liber_row_count = (int)(sizeof season_liber_rows / sizeof seaso
 int season_chain_level(const char *file, int from, int legs, int final)
 {
     int south = !strcmp(file, SUD) || !strcmp(file, LQ);
+    /* Slice 28: extra time, and away goals over two legs, but for the steps with pen and nag (the pages of the rows). */
+    if (!strcmp(file, CC) || !strcmp(file, OFC) || !strcmp(file, GQ) || !strcmp(file, OQ)) return 1 | 2;
     if (!south) return legs == 2 ? 1 | 2 | (from >= 2023 ? 4 : 0) : 1 | 2;
     if (legs == 1) return final ? 1 | 2 : 1;
     if (final && from >= 2008) return 1 | 2 | 4;

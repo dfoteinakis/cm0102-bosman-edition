@@ -225,7 +225,7 @@ def shape_of(r, encoded):
 
 # 0.7.4 slice 27 (src/recomp_rt/win/season_club_chain.h): the whole form of an Asian or South American club cup, or of the
 # Copa Libertadores qualifying, in the notes of its row. The game notes the form that it built (season_shape_form).
-CHAIN_FORM = re.compile(r"Form \(0\.7\.4 slice 27\): (\S+?)\.(?:\s|$)")
+CHAIN_FORM = re.compile(r"Form \(0\.7\.4 slice 2[78]\): (\S+?)\.(?:\s|$)")
 
 
 def cup_shape(r, cups=None):
