@@ -598,6 +598,9 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     SeasonSplit sp;
     int split = season_split_of(self, file, n, meetings, &sp), total = rounds + (split ? sp.rounds_max : 0);
     if (probe && !split) return;
+    /* 0.7.4 slice 21: a Brazilian second stage takes the dates after the table's (season_sizes_bra.c). */
+    int extra = split ? 0 : season_sizes_bra_extra(self, file);
+    total += extra;
     /* The mode of the row against the object's flags (+0xd9, league_next_schedule_round 0x68a030: 0x80 mirrored at
      * 0x68a090, 0x40 sequential). */
     int flags = rd16(g_mem, self + 0xd9u);
@@ -634,7 +637,7 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
      * the largest section of a split. */
     if (!probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)(zoned ? 2 * ((zone_a < zone_b ? zone_a : zone_b) - 1 + (derbies != 0))
                                                                   : (n - 1) * meetings + (split ? sp.matches_max : 0)));
-    if (total == have && !split && !cal && mv <= 0) return;
+    if (total == have && !split && !extra && !cal && mv <= 0) return;
     /* A class date on the day of an earlier one (NirPrm 2010/11: 15 January 2011 twice, a date that snaps to its
      * Saturday) is left out of the plan, which never puts two rounds on one day (season_template.c). Not for a
      * mirrored class: its halves are the halves of the class's dates. */

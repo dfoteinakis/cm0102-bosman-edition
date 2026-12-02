@@ -11,6 +11,24 @@ aus_nsl	2012	2020	3v6.1a,4v5.1a,1vB12.1a,2vH12.1a,W3vW4.1h	https://en.wikipedia.
 aus_nsl	2021	2021	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1h	https://en.wikipedia.org/wiki/2021–22_A-League_Men
 aus_nsl	2022	2022	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1n	https://en.wikipedia.org/wiki/2023_A-League_Men_Grand_Final (CommBank Stadium, City 1st v Mariners 2nd)
 aus_nsl	2023	2026	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1h	https://en.wikipedia.org/wiki/A-League_Men_finals_series
+bra_nat_third	2001	2001	16g.2m.q2>t32.2p.next>t16.2p.next>t8.2p.next>1g4.2m.all.u2	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2002_-_Série_C (CENE v Brasiliense 3-4 and 2-1 went to penalties: no away goals)
+bra_nat_third	2002	2002	28g.2m.q2>t56.2a.next>t28.2a.next>t14.2a.next>t8.2a.next.lucky>1g4.2m.all.u2	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2003_-_Série_C (away goals marked gf; RS Futebol the best loser of the 14)
+bra_nat_third	2003	2003	16g.2m.q2>t32.2a.next>t16.2a.next>t8.2a.next>1g4.2m.all.u2	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2004_-_Série_C (Parnahyba v Sampaio Corrêa 1-1 and 0-0: away goals)
+bra_nat_third	2004	2004	16g.2m.q2>t32.2a.next>t16.2a.next>t8.2a.next>1g4.2m.all.u2	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2005_-_Série_C (Serra v Atlético Sorocaba 4-3 and 1-2: away goals)
+bra_nat_third	2005	2005	16g.2m.q2>8g4.2m.alternate>4g4.2m.alternate>1g8.2m.all.u4	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2006_-_Série_C
+bra_nat_third	2006	2006	16g.2m.q2>8g4.2m.alternate>4g4.2m.alternate>1g8.2m.all.u4	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2007_-_Série_C (groups 17 to 28 by the places of groups 1 to 24)
+bra_nat_third	2007	2007	16g.2m.q2>8g4.2m.alternate>4g4.2m.alternate>1g8.2m.all.u4	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2008_-_Série_C
+bra_nat_third	2008	2009	4g.2m.q2.d1>t8.2a.next.u4>t4.2a.next>t2.2a.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2010_-_Série_C (and the page of 2009; Ituiutaba v Chapecoense gf)
+bra_nat_third	2010	2010	4g.2m.q2.d1>2g4.2m.next.u4>t2.2a.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2011_-_Série_C
+bra_nat_third	2011	2011	2g.2m.q4.d2>t8.2a.2012.u4>t4.2a.next>t2.2a.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2012_-_Série_C and its template (fase final)
+bra_nat_third	2012	2012	2g.2m.q4.d3+2>t8.2a.2012.u4>t4.2a.next>t2.2a.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2013_-_Série_C and its template (fase final)
+bra_nat_third	2013	2013	2g.2m.q4.d2>t8.2a.2012.u4>t4.2a.next>t2.2a.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2014_-_Série_C and its template (fase final)
+bra_nat_third	2014	2016	2g.2m.q4.d2>t8.2a.2015.u4>t4.2a.next>t2.2a.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2016_-_Série_C and the pages and templates of 2015 and 2017
+bra_nat_third	2017	2018	2g.2m.q4.d2>t8.2p.2015.u4>t4.2p.next>t2.2p.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2018_-_Série_C (no away goals from 2018) and the page and template of 2019
+bra_nat_third	2019	2020	2g.2m.q4.d2>2g4.2m.cross.u4>t2.2p.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2020_-_Série_C (groups C and D) and the page of 2021
+bra_nat_third	2021	2024	1g.1m.q8.d4>2g4.2m.seeds.u4>t2.2p.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2022_-_Série_C and the pages of 2023 to 2025
+bra_nat_third	2025	2026	1g.1m.q8.d2>2g4.2m.seeds.u4>t2.2p.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2026_-_Série_C (2027: rules row bra-107)
+bra_nat_third	2027	2027	2g.2m.q4.d3>2g4.2m.cross.u4>t2.2p.next	https://pt.wikipedia.org/wiki/Campeonato_Brasileiro_de_Futebol_de_2026_-_Série_C rules row bra-108 (last phase in the current model; the cross of 2020 is an inference)
 kor_league	2003	2005	A1vX2.1a,B2vX1.1a,W1vW2.2f|A2vX1.1a,B1vX2.1a,W1vW2.2f	https://en.wikipedia.org/wiki/2004_K_League_Championship (and the 2005 and 2006 pages: the better stage winner v the lower of the others, first leg at the first stage winner's side)
 kor_league	2006	2010	3v6.1a,4v5.1a,W1vW2.1h,2vW3.1a,1vW4.2a	https://en.wikipedia.org/wiki/2007_K_League_Championship (to the 2011 page)
 jap_j1	2014	2014	2v3.1a,1vW1.2a|3v2.1a,1vW1.2a|2v3.1a,4vW1.1h,1vW2.2a|4v3.1a,2vW1.1h,1vW2.2a|4v2.1a,3vW1.1h,1vW2.2a|4v3.1a,5v2.1a,W1vW2.1h,1vW3.2a	https://www.jleague.jp/championship/2015/outline.html

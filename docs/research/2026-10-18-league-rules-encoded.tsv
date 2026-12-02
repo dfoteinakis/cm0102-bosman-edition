@@ -324,9 +324,9 @@ bra-52	2025	bra_nat_first	1	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 bra-53	2026	bra_nat_first	1	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 bra-54	2027	bra_nat_first	1	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 bra-55	2001	bra_nat_second	2	26	1-8	-	-	ok	-	calendar	1	0	-	0	0	-	25
-bra-56	2002	bra_nat_second	2	24	1-8	-	-	ok	-	calendar	1	0	-	0	0	-	-
-bra-57	2003	bra_nat_second	2	24	1-8	-	-	ok	-	calendar	1	0	-	0	0	-	-
-bra-58	2004	bra_nat_second	2	22	1-8	-	-	ok	-	calendar	1	0	-	0	0	-	-
+bra-56	2002	bra_nat_second	2	24	1-8	-	final:4+group:4	ok	-	calendar	1	0	-	0	0	-	-
+bra-57	2003	bra_nat_second	2	24	1-8	-	final:4+group:4	ok	-	calendar	1	0	-	0	0	-	-
+bra-58	2004	bra_nat_second	2	22	1-8	-	final:4+group:4	ok	-	calendar	1	0	-	0	0	-	-
 bra-59	2005	bra_nat_second	2	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 bra-60	2006	bra_nat_second	2	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 bra-61	2007	bra_nat_second	2	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38

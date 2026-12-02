@@ -11,6 +11,7 @@
  *
  * The text goes into the caller's buffer with its size, as the original's (no buffer of the runtime). The base
  * game (start 2001, changing rules off) and RECOMP_SEASON_CODE=off get the original's text. */
+#include "season_bra_third.h"
 #include "season_sizes_arg.h"
 #include "win.h"
 #include "season.h"
@@ -91,6 +92,10 @@ RT_WRAP(004b4850, round_name)
     }
     if (!name && readable(buf) && size >= 2 && size <= 0x1000) {
         name = season_swe_groups_name(code);             /* issue 106: Norra and Sodra */
+        if (name) part = 0;
+    }
+    if (!name && readable(buf) && size >= 2 && size <= 0x1000) {
+        name = season_bra_third_name(code);              /* 0.7.4 slice 21b: the groups of the Série C */
         if (name) part = 0;
     }
     if (!name) {

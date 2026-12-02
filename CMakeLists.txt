@@ -407,6 +407,10 @@ if(NOT WIN32)
     target_include_directories(season_gre_cro_po_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_gre_cro_po COMMAND season_gre_cro_po_test ${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0
              ${CMAKE_SOURCE_DIR}/tools/seasons/play_off_forms.tsv)
+    # The forms of the Brazilian Serie C (0.7.4 slice 21b).
+    add_executable(season_bra_third_test tests/seasons/test_season_bra_third.c src/recomp_rt/win/season_bra_third_plan.c)
+    target_include_directories(season_bra_third_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_bra_third COMMAND season_bra_third_test "${CMAKE_SOURCE_DIR}/tools/seasons/play_off_forms.tsv")
     # Portugal's third tier after its series (0.7.4 slice 12).
     add_test(NAME season_por_series_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_por_series.py" --check)
     add_executable(season_por_third_plan_test tests/seasons/test_season_por_third_plan.c

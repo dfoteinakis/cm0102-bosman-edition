@@ -221,8 +221,8 @@ ROWS = {
     "bra_nat_first": (2010, 2011, "Série A, 20 clubs in two meetings: 38 dates, no play-off"),
     "bra_nat_second": (2006, 2007, "Série B, 20 clubs in two meetings: 38 dates, no play-off"),
     # Gap rows 56 and 57: the Série B play-offs of the rules table (season_sizes_bra.c).
-    "bra_nat_second@2003": (2003, 2004, "Série B 2003 and 2004, 24 clubs: a play-off of the top 8, the two finalists "
-                                        "go up"),
+    "bra_nat_second@2003": (2003, 2004, "Série B 2003 and 2004, 24 clubs: the top 8 in two groups of 4, a final group "
+                                        "of 4, its first two go up"),
     "bra_nat_second@2025": (2025, 2026, "Série B 2025 (4 up), then 2026: 2 up and the ties 3rd v 6th and 4th v 5th, "
                                         "both winners go up"),
 }
@@ -898,12 +898,17 @@ def step_faults(log, file):
 
 
 def bra_playoff(file, ed):
-    """Gap rows 56 and 57: the Série B play-off of edition ed (row ed - 1): "top8" for rows 2001 to 2004 (the two
-    finalists of the top 8 go up), "ties" from row 2025 (3rd v 6th and 4th v 5th, both winners go up), else None."""
+    """Gap rows 56 and 57: the Série B play-off of edition ed (row ed - 1): "top8" for row 2001 (the two finalists of
+    the top 8 go up), "groups" for rows 2002 to 2004 (0.7.4 slice 21: two groups and a final group), "ties" from row 2025 (3rd v 6th and 4th v 5th, both winners go up), else None."""
     if file != "bra_nat_second":
         return None
     row = ed - 1
-    return "top8" if 2001 <= row <= 2004 else "ties" if row >= 2025 else None
+    return "top8" if row == 2001 else "groups" if 2002 <= row <= 2004 else "ties" if row >= 2025 else None
+
+
+# The log line of each kind's draw, after "<file> <edition>: ".
+BRA_DRAWN = {"top8": "play-off of places 1 to 8 drawn", "groups": "final group, home and away, drawn",
+             "ties": "play-off drawn"}
 
 
 def playoff_faults(log, file, editions):
@@ -916,10 +921,11 @@ def playoff_faults(log, file, editions):
         if not kind:
             continue
         head = f"recomp: league sizes: {file} {ed}: "
-        drawn = head + "play-off of places " + ("1 to 8" if kind == "top8" else "3 to 6") + " drawn"
-        if not any(x.startswith(drawn) for x in lines):
-            fails.append(f"{file} {ed}: no play-off of places {'1 to 8' if kind == 'top8' else '3 to 6'}")
-        ups = [x for x in lines if x.startswith(head) and " goes up" in x and "no play-off" not in x]
+        if not any(x.startswith(head + BRA_DRAWN[kind]) for x in lines):
+            fails.append(f"{file} {ed}: no line {BRA_DRAWN[kind]!r}")
+        # The groups: the winner is in the line "X win the final group, Y are second; both go up".
+        ups = [x for x in lines if x.startswith(head) and (" goes up" in x or " win the final group" in x)
+               and "no play-off" not in x and "no second stage" not in x]
         if len(ups) != 2:
             fails.append(f"{file} {ed}: {len(ups)} clubs went up from the play-off, want 2")
     return fails
@@ -2306,21 +2312,26 @@ def self_test():
     if no_playoff_faults(off, "bra_nat_first", 2) or len(no_playoff_faults("", "bra_nat_first", 2)) != 2 or \
             no_playoff_faults("", "bra_nat_first", 1) or no_playoff_faults("", "nor_prm", 2):
         bad.append(("no play-off", no_playoff_faults(off, "bra_nat_first", 2)))
-    top8 = ("recomp: league sizes: bra_nat_second 2003: play-off of places 1 to 8 drawn on day 335, the two finalists\n"
-            "recomp: league sizes: bra_nat_second 2003: Club A wins the play-off final and goes up\n"
-            "recomp: league sizes: bra_nat_second 2003: place 5 (Club B) goes up, the loser of the play-off final")
-    ties = ("recomp: league sizes: bra_nat_second 2026: play-off of places 3 to 6 drawn on day 330, 3rd v 6th\n"
+    top8 = ("recomp: league sizes: bra_nat_second 2002: play-off of places 1 to 8 drawn on day 335, the two finalists\n"
+            "recomp: league sizes: bra_nat_second 2002: Club A wins the play-off final and goes up\n"
+            "recomp: league sizes: bra_nat_second 2002: place 5 (Club B) goes up, the loser of the play-off final")
+    groups = ("recomp: league sizes: bra_nat_second 2003: final group, home and away, drawn on day 308: A, B, C, D\n"
+              "recomp: league sizes: bra_nat_second 2003: place 8 (Club B) goes up, second in the final group\n"
+              "recomp: league sizes: bra_nat_second 2003: Club A win the final group, Club B are second; both go up")
+    ties = ("recomp: league sizes: bra_nat_second 2026: play-off drawn on day 330: 6th F v 3rd C\n"
             "recomp: league sizes: bra_nat_second 2026: place 3 (Club C) goes up, the winner of its play-off tie")
     late = ("recomp: league sizes: bra_nat_second 2004: 9 days to the season change, no time for the play-off; places "
             "1 and 2 go up\n"
             "recomp: league sizes: bra_nat_second 2004: place 1 (Club D) goes up, no play-off\n"
             "recomp: league sizes: bra_nat_second 2004: place 2 (Club E) goes up, no play-off")
-    if (playoff_faults(top8, "bra_nat_second", {2003}) or len(playoff_faults(ties, "bra_nat_second", {2026})) != 1 or
+    if (playoff_faults(top8, "bra_nat_second", {2002}) or playoff_faults(groups, "bra_nat_second", {2003}) or
+            len(playoff_faults(top8, "bra_nat_second", {2003})) != 2 or
+            len(playoff_faults(ties, "bra_nat_second", {2026})) != 1 or
             len(playoff_faults(late, "bra_nat_second", {2004})) != 2 or
             playoff_faults(top8, "bra_nat_second", {2006, 2025}) or playoff_faults("", "bra_nat_first", {2003}) or
             [bra_playoff("bra_nat_second", y) for y in (2001, 2002, 2005, 2006, 2025, 2026, 2030)] !=
-            [None, "top8", "top8", None, None, "ties", "ties"]):
-        bad.append(("bra play-off", playoff_faults(top8, "bra_nat_second", {2003}),
+            [None, "top8", "groups", None, None, "ties", "ties"]):
+        bad.append(("bra play-off", playoff_faults(groups, "bra_nat_second", {2003}),
                     playoff_faults(ties, "bra_nat_second", {2026})))
     bl = split_bounds("recomp: league sizes: wel_first split bounds 2026 120: 1-2 1-3 3-3 4-5 4-5\n", "wel_first")
     if (bl != {2026: [[(1, 2), (1, 3), (3, 3), (4, 5), (4, 5)]]} or bounds_faults("b", bl[2026], [3, 2]) or
