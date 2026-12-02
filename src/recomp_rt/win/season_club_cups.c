@@ -1002,16 +1002,9 @@ int season_chain_outside(uint32_t cup, char kind, uint32_t *out, int max)
         const SeasonChain *c = q ? season_chain_playing(q, LIBER_QUAL->def->file) : NULL;
         uint32_t lost[CHAIN_CLUBS];
         if (!c || (int16_t)rd16(g_mem, q + YEAR_AT) != year) return 0;
-        /* 4 from the last stage; with 2 places (2017 to 2020) the two best of them: the pages give the best losers by
-         * the draw's seeding, here by reputation. */
-        int m = season_chain_result(q, c, c->phases - 1, 0, lost, CHAIN_CLUBS);
-        for (; n < max && n < m; n++) {
-            int b = -1;
-            for (int i = 0; i < m; i++)
-                if (lost[i] && (b < 0 || (int16_t)rd16(g_mem, lost[i] + 0x80) > (int16_t)rd16(g_mem, lost[b] + 0x80))) b = i;
-            out[n] = lost[b];
-            lost[b] = 0;
-        }
+        /* All 4 of the last stage, or the best two of them (2017 to 2020). */
+        int m = season_chain_losers_ranked(q, c, c->phases - 1, lost, CHAIN_CLUBS);
+        for (; n < max && n < m; n++) out[n] = lost[n];
     } else if (kind == 'A') {
         uint32_t acl = acl_object();
         const SeasonChain *c = acl ? season_chain_playing(acl, "asia_club_champ") : NULL;

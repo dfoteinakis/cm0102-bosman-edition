@@ -16,13 +16,15 @@ The language of a row is in `season_club_chain.h`. Example, the AFC Champions Le
 
 ## 2. The form key
 
-`season_club_chain_form` writes the whole form of a chain: each step's kind, its counts by zone, the legs or meetings, the group sizes, the pairing rule and the clubs of other competitions. The game notes it as the piece `form:TEXT` when it sets up the stages (`season_shape_form`), and notes `form:short` or `form:failed` when a draw does not get its clubs or fails. The table side takes the form from the notes of the row ("Form (0.7.4 slice 27): TEXT."), and the check compares the texts as they are. So a nearer form (a missing stage, another group count, one match in place of two legs, a draw with no zones) fails. The Libertadores row carries the form of its qualifying.
+`season_club_chain_form` writes the whole form of a chain: each step's kind, its counts by zone, the legs or meetings, extra time (e), away goals (a), a neutral ground (c), the group sizes, the pairing rule, the places that go on and the clubs of other competitions. The game notes it as the piece `form:TEXT` when it sets up the stages (`season_shape_form`), and notes `form:short` or `form:failed` when a draw does not get its clubs or fails. The table side takes the form from the notes of the row ("Form (0.7.4 slice 27): TEXT."), and the check compares the texts as they are. So a nearer form (a missing stage, another group count, one match in place of two legs, a draw with no zones) fails. The Libertadores row carries the form of its qualifying.
 
 The club counts of the forms are checked in ctest against the counts of the pages (for example 47, 49, 45, 47, 46 and 51 clubs for the AFC Champions Leagues of 2014 to 2019, 21, 35, 35, 34, 34, 34 and 34 for the Copas Sudamericanas of 2002 to 2008 with the holder).
 
 ## 3. Sources
 
 Read on 2 December 2026, the wikitext or page of each: en.wikipedia.org, the page of each edition of the AFC Champions League (2002-03 to 2023-24), the AFC Champions League Elite and Two (2024-25 to 2026-27), the Copa Libertadores and the Copa Sudamericana (2002 to 2027); the qualifying play-off pages of 2002-03, 2009 and 2015 to 2023-24; the group stage pages of 2021, 2022 and 2023-24; the league stage pages of 2024-25 to 2026-27 and the knockout page of 2024-25. rsssf.org: ascup03, ascup04, sudamcup02 to sudamcup09, sudamcup2010, copa02 to copa09, copa2010. Each row of `season_club_chain_rows.c` names its pages.
+
+The level rules of the ties and their pages are at `season_chain_level` in `season_club_chain_rows.c`.
 
 What the sources settle:
 
@@ -32,14 +34,16 @@ What the sources settle:
 - ACL Elite 2024/25 and 2025/26: 12 clubs in each region, a grid of 3 columns of 4, every club plays the 8 clubs of the other columns, the first eight of each region in a round of 16 (1 against 8), quarter-finals of West against East. 2026/27: 16 clubs in each region, 4 columns, the club plays the clubs of the column to its right at home and of the column to its left away.
 - 2025/26: the round of 16 of the West was one match. The quarter-finals and semi-finals of the West of ACL Two were one match.
 - Copa Sudamericana from 2023: the group runners-up play the Libertadores third places, the winners play the group winners.
+- The two losers of the last Libertadores qualifying stage that join the Sudamericana of 2017 to 2020: the best records of their ties (points, goal difference, goals, away goals). The seeds 17 to 24 of the play-off round from 2023: the third places by their group records.
 - Libertadores qualifying: 2003 (the Pre-Libertadores of October and November 2002, two clubs of Mexico and two of Venezuela, the first two enter), none in 2004, 12 clubs for 6 places from 2005 to 2016, 19 clubs in three stages for 4 places from 2017.
 
 ## 4. Where the game differs, and why
 
 - Dates. A page that gives two or three days for a round gives its first day here. The quarter-finals and semi-finals of the ACL Elite of 2026/27 lie in the window that the page gives (23 to 30 April). The editions of 2020 play on their original days (Q277).
 - 2021 and 2022 AFC Champions League qualifying: the ties that were cancelled because clubs withdrew are played (the regulation form).
-- The Libertadores clubs of the second stage of the Sudamericana from the qualifying (2 of 4 from 2017 to 2020): the page says the two best losers; the game takes the two of the highest reputation.
 - Entrants. The AFC places of Japan, South Korea and Australia come from the rows; the other Asian clubs are those of the highest reputation of their zone. A nation with too few clubs in the database leaves places that other clubs take (L5); the log names each.
+- The season 2001/02 of C26 and C24: a game that starts in 2001 plays the original's editions of that season (the rules of the start season stay the original's, L2), and no other start plays January to July 2002.
+- The edition of 2017 to 2022 and later: from the quarter-finals of the Sudamericana the club at home in the second leg comes by chance, not by the seed. The bracket after the draw is drawn round by round.
 - Zones: the two nation lists of AsiaClubChamp::select_qualified_clubs 0x40b950 (0x40b96e..0x40bb68). Bangladesh, India, the Maldives, Nepal, Pakistan and Sri Lanka are in the East until 2016 and in the West from 2017 (the qualifying pages: India in the East in 2015 and 2016, in the West in 2017).
 - An edition that is under way on the day a game starts is not played (the Copa Sudamericana of 2025 in a game that starts in July 2025, the AFC Champions League of 2010 in a game that starts in July 2010).
 - The Copa Libertadores of 2004 plays 8 groups of 4, not the 9 groups and two play-offs of the page (a League object with 8 fixed groups, 0x4c3b10). It is outside C26, which is the qualifying; see the open items.

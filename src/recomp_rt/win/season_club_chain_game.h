@@ -30,6 +30,9 @@ long season_chain_today(void);
 
 /* The winners (won 1) or losers (won 0) of the ties of phase ph of a cup's chain, in order of the ties; the count. */
 int season_chain_result(uint32_t cup, const SeasonChain *c, int ph, int won, uint32_t *out, int max);
+/* The losers of the two-legged ties of the first step of phase ph, the best record of the tie first: points, goal
+ * difference, goals, away goals (W 2017 Copa Libertadores qualifying stages). */
+int season_chain_losers_ranked(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out, int max);
 /* The club at a place (from 0) of group g of a step; 0 when there is none. */
 uint32_t season_chain_table_club(uint32_t cup, const ChainStep *s, int g, int place);
 

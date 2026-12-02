@@ -231,6 +231,31 @@ int season_chain_result(uint32_t cup, const SeasonChain *c, int ph, int won, uin
     return n;
 }
 
+int season_chain_losers_ranked(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out, int max)
+{
+    const ChainStep *s = &c->step[ph][0];
+    uint32_t stage = stage_at(cup, s->stage), ties = readable(stage) ? rd32(g_mem, stage + 0xadu) : 0;
+    uint32_t round = readable(ties) ? rd32(g_mem, ties) : 0;
+    double score[CHAIN_CLUBS];
+    int n = 0;
+    for (int t = 0; readable(round) && s->kind == 'K' && t < s->all && n < max; t++) {
+        uint32_t club = 0, first = rd32(g_mem, rd32(g_mem, stage + CUP_TEAM_LIST) + 12u * (uint32_t)t);
+        if (!tie_club(stage, t, 0, &club)) continue;
+        uint32_t tie = round + 0x35u * (uint32_t)t;
+        /* Goals at 90 minutes of the home and the away club: match 1 at +0x14, match 2 at +0x1e (0x51a449, 0x51a43d). */
+        int a1 = (int8_t)g_mem[tie + 0x14], b1 = (int8_t)g_mem[tie + 0x15], b2 = (int8_t)g_mem[tie + 0x1e],
+            a2 = (int8_t)g_mem[tie + 0x1f];
+        int won1 = club == first ? a1 : b1, lost1 = club == first ? b1 : a1;
+        int won2 = club == first ? a2 : b2, lost2 = club == first ? b2 : a2, away = club == first ? a2 : b1;
+        int points = (won1 > lost1 ? 3 : won1 == lost1) + (won2 > lost2 ? 3 : won2 == lost2);
+        double sc = points * 1e6 + (won1 + won2 - lost1 - lost2) * 1e4 + (won1 + won2) * 100 + away;
+        int at = n++;
+        for (; at > 0 && score[at - 1] < sc; at--) score[at] = score[at - 1], out[at] = out[at - 1];
+        score[at] = sc, out[at] = club;
+    }
+    return n;
+}
+
 static uint32_t row_at(uint32_t stage, int place)
 {
     if (!readable(stage) || place >= (int16_t)rd16(g_mem, stage + CUP_TEAMS)) return 0;
