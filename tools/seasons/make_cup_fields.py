@@ -3,6 +3,10 @@
 
     make_cup_fields.py          writes the file
     make_cup_fields.py --check  fails when the file is not that of the tables (ctest season_cup_fields_table)
+    make_cup_fields.py --self-test  the checks of the names find a false pair (ctest season_cup_fields_names)
+
+Both check the names first: two names of one club that another edition gives to two clubs fail, and so does a pair that
+is in no row of cup_field_same.tsv.
 
 cup_fields.tsv       file, season (the first one), full (the divisions whose clubs all enter, the strongest first, by their
                      names in the data of the original, ";" between them, "/"
@@ -11,6 +15,8 @@ cup_fields.tsv       file, season (the first one), full (the divisions whose clu
 cup_field_clubs.tsv  a number, the nation and the long name of a club in a database
 cup_field_names.tsv  file, season, the real clubs that a season page names and a database holds, the pages. A club is its
                      number, with "/" the numbers of its other names (one of them enters)
+cup_field_same.tsv   nation and the names of one club, " | " between them. Read by hand against the pages: add a row or a name
+                     only when a page shows one club under both names
 """
 import csv
 import pathlib
@@ -39,6 +45,54 @@ def literal(text):
     return '"' + out + '"'
 
 
+def name_faults(editions, same):
+    """editions: (file, season, words, each a tuple of the club numbers of one real club); same: the set of each club.
+    The faults: a pair that stands apart in another edition, and a pair that is not in one set."""
+    pairs, found = {}, []
+    for file, season, words in editions:
+        for w in words:
+            for i, a in enumerate(w):
+                for b in w[i + 1:]:
+                    pairs.setdefault((min(a, b), max(a, b)), (file, season))
+    for (a, b), (file, season) in sorted(pairs.items()):
+        if a not in same or same[a] != same.get(b):
+            found.append((a, b, f"one club in {file} {season}, not in one row of cup_field_same.tsv"))
+    for file, season, words in editions:
+        at = {x: k for k, w in enumerate(words) for x in w}
+        for (a, b), (f, s) in sorted(pairs.items()):
+            if a in at and b in at and at[a] != at[b]:
+                found.append((a, b, f"one club in {f} {s}, two clubs in {file} {season}"))
+    return found
+
+
+def self_test():
+    good = [("x", 1, [(1, 2), (3,)]), ("x", 2, [(1,), (3, 4)])]
+    same = {1: 0, 2: 0, 3: 1, 4: 1}
+    if name_faults(good, same):
+        fail("self-test: a fault in a good table")
+    apart = [f for f in name_faults(good + [("x", 3, [(1,), (2,)])], same) if "two clubs" in f[2]]
+    if [f[:2] for f in apart] != [(1, 2)]:
+        fail("self-test: a pair that stands apart is not found")
+    if [f[:2] for f in name_faults(good + [("x", 3, [(1, 3)])], same) if "cup_field_same" in f[2]] != [(1, 3)]:
+        fail("self-test: a pair that nobody read is not found")
+
+
+def check_names(clubs, named):
+    ids = {(c["nation"], c["name"]): int(c["club"]) for c in clubs}
+    same = {}
+    for k, r in enumerate(rows("cup_field_same.tsv")):
+        for n in r["names"].split(" | "):
+            x = ids.get((r["nation"], n.replace("\\t", "\t")))
+            if x is None or x in same:
+                fail(f"cup_field_same.tsv: {n} ({r['nation']}) is no club of the table or is in two rows")
+            same[x] = k
+    editions = [(r["file"], r["season"], [tuple(int(x) for x in w.split("/")) for w in r["clubs"].split()]) for r in named]
+    for a, b, what in name_faults(editions, same)[:20]:
+        print(f"{clubs[a]['name']} / {clubs[b]['name']}: {what}", file=sys.stderr)
+    if name_faults(editions, same):
+        fail("cup_field_names.tsv: two clubs have one number, or one club has two")
+
+
 def text():
     clubs = rows("cup_field_clubs.tsv")
     for c in clubs:
@@ -49,6 +103,7 @@ def text():
             fail(f"cup_field_clubs.tsv: bad club {c['club']}")
         if i and (nation[i - 1], clubs[i - 1]["name"].encode("cp1252")) >= (nation[i], c["name"].encode("cp1252")):
             fail(f"cup_field_clubs.tsv: club {i} is not after club {i - 1} (nation, name)")
+    check_names(clubs, rows("cup_field_names.tsv"))
     out = ["/* Made by tools/seasons/make_cup_fields.py from tools/seasons/cup_fields.tsv, cup_field_clubs.tsv and",
            " * cup_field_names.tsv. Do not edit. */", '#include "season_cup_fields.h"', "",
            "const SeasonCupFieldClub season_cup_field_clubs[] = {"]
@@ -90,6 +145,9 @@ def text():
 
 
 def main():
+    if "--self-test" in sys.argv[1:]:
+        self_test()
+        return
     made = text()
     if "--check" in sys.argv[1:]:
         if not OUT.exists() or OUT.read_text(encoding="ascii") != made:

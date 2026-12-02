@@ -271,6 +271,8 @@ if(NOT WIN32)
     target_include_directories(season_cup_fields_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cup_fields COMMAND season_cup_fields_test)
     add_test(NAME season_cup_fields_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_cup_fields.py" --check)
+    add_test(NAME season_cup_fields_names COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_cup_fields.py" --self-test)
+    add_test(NAME season_cup_fields_divisions COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/cup_fields_check.py")
     add_test(NAME season_cups_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_cups_table.py" --check)
     add_test(NAME season_academy_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_academy_table.py" --check)
     # 0.7.4 slice 23: the ties of each round of an engine row are those of the season's page (tools/seasons/cup_ties.tsv).
