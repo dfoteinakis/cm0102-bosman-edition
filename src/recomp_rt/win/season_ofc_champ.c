@@ -17,8 +17,9 @@
  *     club is complete at once, 0x689b3d..0x689b66, as the own group of ItaCup in season_cup_engine.c), then League's
  *     update plays the stages; slot 10 is the chain's, slot 12 the final's;
  *   - the clubs are picked for each phase on its draw day: the clubs of the nations of the row by league, else by
- *     reputation, never a club that a stage of the edition already holds; a place with no club of its nation goes to
- *     the Oceania club of the highest reputation (L5, logged);
+ *     reputation, never a club that a stage of the edition already holds. Every nation of the rows has enough clubs in
+ *     the databases of 2001 to 2025 (checked by the nation of each club), so a place is never open; the draw of a step
+ *     with fewer clubs fails the format check (season_shape_fail);
  *   - the texts and staff records with a stage number (slots 18 and 17) take the final as the class's knockout (stage 1)
  *     and no other stage; the progress codes (slot 26) are not set;
  *   - the next edition starts on its own day, 25 days before its first match. */
@@ -94,29 +95,23 @@ int season_ofc_champ_list(uint32_t obj, const SeasonChain *c, int phase, uint32_
     uint32_t used[2 * CHAIN_CLUBS];
     int un = played(obj, used, CHAIN_CLUBS), n = season_chain_list(c), year = (int16_t)rd16(g_mem, obj + YEAR_AT);
     memset(out, 0, sizeof out[0] * CHAIN_CLUBS);
-    for (int pass = 0; pass < 2; pass++)
-        for (int ph = c->phases - 1; ph >= phase; ph--)
-            for (int k = c->steps[ph] - 1; k >= 0; k--) {
-                const ChainStep *s = &c->step[ph][k];
-                int at = season_chain_list_at(c, ph, k);
-                for (int i = 0; i < s->srcs; i++) {
-                    if (s->src[i].kind != 'n') continue;
-                    uint32_t nation = season_chain_nation(s->src[i].nation);
-                    for (int j = 0; j < s->src[i].count && at < n; j++, at++) {
-                        if (out[at]) continue;
-                        uint32_t club = pass ? season_comps_top_club(CONT_OCEANIA, used, un)
-                                        : nation ? season_club_next_of_nation(nation, used, un) : 0;
-                        if (pass && ph == phase)
-                            fprintf(stderr, "recomp: oceania champions %d: %.50s takes a place of %s\n", year,
-                                    club ? win_str(club + 4) : "none", s->src[i].nation);
-                        if (club && un < 2 * CHAIN_CLUBS) out[at] = used[un++] = club;
-                    }
+    for (int ph = c->phases - 1; ph >= phase; ph--)
+        for (int k = c->steps[ph] - 1; k >= 0; k--) {
+            const ChainStep *s = &c->step[ph][k];
+            int at = season_chain_list_at(c, ph, k);
+            for (int i = 0; i < s->srcs; i++) {
+                if (s->src[i].kind != 'n') continue;
+                uint32_t nation = season_chain_nation(s->src[i].nation);
+                for (int j = 0; j < s->src[i].count && at < n; j++, at++) {
+                    uint32_t club = nation ? season_club_next_of_nation(nation, used, un) : 0;
+                    if (club && un < 2 * CHAIN_CLUBS) out[at] = used[un++] = club;
+                    else if (ph == phase)
+                        fprintf(stderr, "recomp: oceania champions %d: no club for a place of %s\n", year, s->src[i].nation);
                 }
             }
+        }
     return n;
 }
-
-uint32_t season_ofc_champ_spare(const uint32_t *skip, int n) { return season_comps_top_club(CONT_OCEANIA, skip, n); }
 
 void o_007979b0(void);
 void o_00797b40(void);
@@ -136,7 +131,7 @@ RT_WRAP(007979b0, ofc_champ_rules)
     season_chain_set_up(obj, c, 2);
     if (rt_unwinding) return;
     if (c) {
-        char form[200];
+        char form[CHAIN_FORM_MAX];
         season_chain_form(c, form, sizeof form);
         season_shape_form(obj, season_chain_year(obj), form);
     }

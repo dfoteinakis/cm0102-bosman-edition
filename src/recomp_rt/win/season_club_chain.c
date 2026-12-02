@@ -114,7 +114,9 @@ static int read_step(const char **p, ChainStep *s, int phase)
             }
         } else if (*q == 'm') {
             q++, s->meetings = (int8_t)number(&q);
-        } else if (is(*q, "bBNnsxtSDPU")) {
+        } else if (*q == 'h') {
+            s->rule = *q++, s->record = (int8_t)number(&q);
+        } else if (is(*q, "bBdNnsxtSDPURc")) {
             s->rule = *q++;
         } else {
             return 0;
@@ -229,18 +231,17 @@ int season_chain_is_file(const char *file)
 
 const SeasonChain *season_chain(const char *file, int y)
 {
-    static struct { const SeasonChainRow *row; SeasonChain c; int ok; } cache[32];
-    static int next;
+    static struct { int state; SeasonChain c; } rows[CHAIN_ROWS];       /* one a row, so a pointer stays valid */
     const SeasonChainRow *r = season_chain_row(file, y);
-    if (!r) return NULL;
-    for (int i = 0; i < 32; i++)
-        if (cache[i].row == r) return cache[i].ok ? &cache[i].c : NULL;
-    int i = next++ % 32;
-    cache[i].row = r;
-    cache[i].ok = season_chain_parse(r->form, &cache[i].c);
-    cache[i].c.file = r->file, cache[i].c.from = r->from;
-    if (!cache[i].ok) fprintf(stderr, "recomp: club chain: the row of %s %d does not read\n", r->file, r->from);
-    return cache[i].ok ? &cache[i].c : NULL;
+    if (!r || r - season_chain_rows >= CHAIN_ROWS) return NULL;
+    SeasonChain *c = &rows[r - season_chain_rows].c;
+    int *state = &rows[r - season_chain_rows].state;
+    if (!*state) {
+        *state = season_chain_parse(r->form, c) ? 1 : -1;
+        c->file = r->file, c->from = r->from;
+        if (*state < 0) fprintf(stderr, "recomp: club chain: the row of %s %d does not read\n", r->file, r->from);
+    }
+    return *state > 0 ? c : NULL;
 }
 
 int season_chain_list_at(const SeasonChain *c, int phase, int step)
@@ -259,7 +260,7 @@ int season_chain_list(const SeasonChain *c) { return season_chain_list_at(c, c->
 void season_chain_form(const SeasonChain *c, char *out, size_t n)
 {
     size_t at = 0;
-    if (n) out[0] = 0;
+    if (n) out[0] = 0;                  /* CHAIN_FORM_MAX holds every row (ctest) */
 #define ADD(...) (at += at < n ? (size_t)snprintf(out + at, n - at, __VA_ARGS__) : 0)
     for (int ph = 0; ph < c->phases; ph++)
         for (int k = 0; k < c->steps[ph]; k++) {
@@ -268,17 +269,56 @@ void season_chain_form(const SeasonChain *c, char *out, size_t n)
             if (s->zone == 'W' || s->zone == 'E') ADD("%c", s->zone);
             if (s->zone == 'z' && s->kind != 'L') ADD("%d/%d", s->west, s->east);
             else ADD("%d", s->all);
-            if (s->kind == 'K') ADD("x%d", s->days);
+            int level = season_chain_step_level(c, ph, s);
+            if (s->kind == 'K')
+                ADD("x%d%s%s%s", s->days, level & 2 ? "e" : "", s->days == 2 && !(level & 4) ? "a" : "", s->neutral ? "c" : "");
             else ADD("x%dm%d", s->size, s->kind == 'L' ? 1 : s->meetings);
             for (int i = 0; i < s->size_count; i++) ADD("%c%d", i ? ',' : 'z', s->sizes[i]);
             if (s->rule) ADD("%c", s->rule);
-            if (s->pens) ADD("p");
-            if (s->no_away) ADD("a");
+            if (s->rule == 'h') ADD("%d", s->record);
             for (int i = 0; i < s->srcs; i++)
                 if (is(s->src[i].kind, "HXQA")) ADD("%c%d", s->src[i].kind, s->src[i].count);
                 else if (s->src[i].kind == 'l') ADD("l");
+                else if (is(s->src[i].kind, "gt")) ADD("%c%d", s->src[i].kind, s->src[i].place);
+                else if (s->src[i].kind == 'n') ADD("%s%d", s->src[i].nation, s->src[i].count);
+                else if (s->src[i].kind == 'f') ADD("f");
+                else if (s->src[i].kind == 'w') {
+                    /* the winners of the phase before need no mark when they are the only source */
+                    if (s->src[i].tie >= 0) ADD("w%d.%d", s->src[i].phase, s->src[i].tie);
+                    else if (s->srcs > 1 || s->src[i].phase != ph - 1) ADD("w%d", s->src[i].phase);
+                } else if (s->src[i].kind == 'b') ADD("b%d,%d", s->src[i].place, s->src[i].count);
         }
 #undef ADD
+}
+
+int season_chain_step_level(const SeasonChain *c, int phase, const ChainStep *s)
+{
+    int level = season_chain_level(c->file, c->from, s->days, phase == c->phases - 1 && s->all == 1);
+    if (s->pens) level &= ~2;
+    if (s->no_away && s->days == 2) level |= 4;
+    return level;
+}
+
+int season_chain_seat(int tie)
+{
+    static const int8_t seat[8] = {0, 4, -1, 3, 1, -1, -1, 2};
+    return tie >= 0 && tie < 8 ? seat[tie] : -1;
+}
+
+void season_chain_record_add(ChainRecord *r, int goals, int against, int away_match)
+{
+    r->points += goals > against ? 3 : goals == against;
+    r->diff += goals - against;
+    r->goals += goals;
+    if (away_match) r->away += goals;
+}
+
+int season_chain_record_cmp(const ChainRecord *a, const ChainRecord *b)
+{
+    if (a->points != b->points) return a->points > b->points ? 1 : -1;
+    if (a->diff != b->diff) return a->diff > b->diff ? 1 : -1;
+    if (a->goals != b->goals) return a->goals > b->goals ? 1 : -1;
+    return a->away != b->away ? (a->away > b->away ? 1 : -1) : 0;
 }
 
 long season_chain_abs(const ChainDay *d, int y)
@@ -330,7 +370,7 @@ typedef struct {
     char rule;
     int zones, n, strict;
     const int *nation, *group;
-    const char *zone;
+    const char *zone, *seeded;
     int *partner, steps;
     ChainRandom rnd;
     void *ctx;
@@ -339,7 +379,8 @@ typedef struct {
 static int may_meet(const Pairing *p, int a, int b)
 {
     if (p->rule == 'x' ? p->zone[a] == p->zone[b] : p->zones && p->zone[a] != p->zone[b]) return 0;
-    if (is(p->rule, "sSD") && (a < p->n / 2) == (b < p->n / 2)) return 0;
+    if (p->rule == 's' && p->seeded[a] == p->seeded[b]) return 0;
+    if (is(p->rule, "SDR") && (a < p->n / 2) == (b < p->n / 2)) return 0;
     if (!p->strict) return 1;
     if (is(p->rule, "nSD") && p->nation[a] == p->nation[b]) return 0;
     if (p->rule == 'N' && p->nation[a] != p->nation[b]) return 0;
@@ -377,11 +418,16 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
 {
     int partner[CHAIN_CLUBS], k = 0;
     if (n < 2 || n > CHAIN_CLUBS || n % 2) return 0;
-    if (rule == 'b' || rule == 'B') {
-        for (int i = 0; i < n; i++) out[i] = rule == 'b' ? i : i ^ 1;
+    if (rule == 'b' || rule == 'B' || rule == 'h' || rule == 'c') {
+        for (int i = 0; i < n; i++) out[i] = rule == 'B' ? i ^ 1 : i;
         return 1;
     }
     if (rule == 't' && n && !zone[0]) {             /* no zones: the first source against the last */
+        for (int i = 0; i < n / 2; i++)
+            out[k++] = legs == 2 ? n - 1 - i : i, out[k++] = legs == 2 ? i : n - 1 - i;
+        return 1;
+    }
+    if (rule == 'd') {                              /* first against last; the first at home in the deciding leg */
         for (int i = 0; i < n / 2; i++)
             out[k++] = legs == 2 ? n - 1 - i : i, out[k++] = legs == 2 ? i : n - 1 - i;
         return 1;
@@ -400,13 +446,21 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
         return k == n;
     }
     for (int i = 0; i < n; i++) partner[i] = -1;
-    Pairing p = {rule, zones, n, strict, nation, group, zone, partner, 0, rnd, ctx};
+    /* Rule s: the first half of the sources, with zones the first half of each zone. */
+    char seeded[CHAIN_CLUBS];
+    for (int i = 0; i < n; i++) {
+        int place = 0, all = 0;
+        for (int j = 0; j < n; j++)
+            if (!zones || zone[j] == zone[i]) all++, place += j < i;
+        seeded[i] = (char)(place < all / 2);
+    }
+    Pairing p = {rule, zones, n, strict, nation, group, zone, seeded, partner, 0, rnd, ctx};
     if (!match_rest(&p)) return 0;
     for (int a = 0; a < n; a++) {
         int b = partner[a];
         if (b < a) continue;                        /* a is first in the sources: the seeded club of rule s */
         int home = a, away = b;
-        if (rule == 's' || rule == 'S') {
+        if (rule == 's' || rule == 'S' || rule == 'R') {
             if (legs == 2) home = b, away = a;
         } else {
             int i = rnd(2, ctx);

@@ -5,6 +5,8 @@
  * season; the Copa Sudamericana and the Libertadores qualifying: the calendar year). */
 #include "season_club_chain.h"
 
+#include <string.h>
+
 #define ACL "asia_club_champ"
 #define AC2 "new_acl_two"
 #define SUD "new_sudamericana"
@@ -14,8 +16,8 @@
 
 const SeasonChainRow season_chain_rows[] = {
     /* CONCACAF Champions Cup (slice 28, item C29): +0x40 is the start year of the season. MEX, USA, ... a nation's clubs,
-     * CAM Central America, CAR the Caribbean. From 2024 the Leagues Cup places are MLS places (Q333). No page gives
-     * the days of 2027: the weeks of 2026. */
+     * CAM Central America, CAR the Caribbean. From 2024 to 2026 the Leagues Cup places are MLS places
+     * (Q333); in 2027 they are Mexican (the page). CAM and CAR are the clubs of season_con_champ.c entrants. */
     {CC, 2001, "K8 D nag @3.3+,16.3+ <MEX4 <USA4 <CAM6 <CAR2 | K4 nag @10.4+,24.4+ | K2 nag @7.8+,28.8+ | K1 neu "
      "@18.9+",
      "W 2002 CONCACAF Champions' Cup"},
@@ -68,36 +70,40 @@ const SeasonChainRow season_chain_rows[] = {
      "<NCA1 <BLZ1 <CAR3 | K4 t @21.2+,28.2+ <b0.1x8 | K2 b @14.3+,4.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b "
      "@18.4+,26.4+ <w2.1 <w2.0",
      "W 2016-17 CONCACAF Champions League"},
-    {CC, 2017, "K8 S pen @20.2+,27.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON2 <PAN1 <SLV1 <CAR1 | K4 B pen @6.3+,13.3+ | "
-     "K2 b pen @3.4+,10.4+ | K1 b pen @17.4+,25.4+",
+    {CC, 2017, "K8 S pen @20.2+,27.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON2 <PAN1 <SLV1 <CAR1 | K4 B pen @6.3+,13.3+ | K2 h0 "
+     "pen @3.4+,10.4+ | K1 h0 pen @17.4+,25.4+",
      "W 2018 CONCACAF Champions League"},
-    {CC, 2018, "K8 S pen @19.2+,26.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON1 <PAN1 <SLV1 <GUA1 <CAR1 | K4 B pen "
-     "@5.3+,12.3+ | K2 b pen @3.4+,10.4+ | K1 b pen nag @23.4+,1.5+",
+    {CC, 2018, "K8 S pen @19.2+,26.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON1 <PAN1 <SLV1 <GUA1 <CAR1 | K4 B pen @5.3+,12.3+ | "
+     "K2 h0 pen @3.4+,10.4+ | K1 h0 pen nag @23.4+,1.5+",
      "W 2019 CONCACAF Champions League"},
-    {CC, 2019, "K8 S pen @18.2+,25.2+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @10.3+,17.3+ | K2 b pen "
-     "@7.4+,14.4+ | K1 b @28.4+,5.5+",
+    {CC, 2019, "K8 S pen @18.2+,25.2+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @10.3+,17.3+ | K2 h0 pen @7.4+,14.4+ "
+     "| K1 h0 @28.4+,5.5+",
      "W 2020 CONCACAF Champions League (the original days and form, Q277)"},
-    {CC, 2020, "K8 S pen @6.4+,13.4+ <MEX4 <USA4 <CAN1 <CAM5 <CAR2 | K4 B pen @27.4+,4.5+ | K2 b pen "
-     "@11.8+,24.8+ | K1 b @28.10+",
+    {CC, 2020, "K8 S pen @6.4+,13.4+ <MEX4 <USA4 <CAN1 <CAM5 <CAR2 | K4 B pen @27.4+,4.5+ | K2 h0 pen @11.8+,24.8+ | "
+     "K1 h0 @28.10+",
      "W 2021 CONCACAF Champions League (the second semi-final legs on their original days)"},
-    {CC, 2021, "K7 S pen @15.2+,22.2+ <MEX4 <USA3 <CAN2 <CAM5 | K4 B pen @8.3+,15.3+ <w0 <USA1 | K2 b pen "
-     "@5.4+,12.4+ | K1 b nag @27.4+,4.5+",
+    {CC, 2021, "K7 S pen @15.2+,22.2+ <MEX4 <USA3 <CAN2 <CAM5 | K4 B pen @8.3+,15.3+ <w0 <USA1 | K2 h0 pen "
+     "@5.4+,12.4+ | K1 h0 nag @27.4+,4.5+",
      "W 2022 CONCACAF Champions League (a club with no opponent went to the quarter-finals)"},
-    {CC, 2022, "K8 S pen @7.3+,14.3+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @5.4+,11.4+ | K2 b pen @25.4+,2.5+ "
-     "| K1 b nag @31.5+,4.6+",
+    {CC, 2022, "K8 S pen @7.3+,14.3+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @5.4+,11.4+ | K2 h0 pen @25.4+,2.5+ | "
+     "K1 h0 nag @31.5+,4.6+",
      "W 2023 CONCACAF Champions League"},
-    {CC, 2023, "K11 S @6.2+,13.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 b @5.3+,12.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
-     "<USA1 <w0.6 <CAM1 <w0.7 <CAR1 <w0.10 <w0.0 <w0.9 <w0.1 <w0.8 <w0.2 | K4 b @2.4+,9.4+ | K2 b "
-     "@23.4+,30.4+ | K1 b @1.6+",
+    {CC, 2023, "K11 R @6.2+,13.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 c @5.3+,12.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @2.4+,9.4+ | K2 h1 "
+     "@23.4+,30.4+ | K1 h1 @1.6+",
      "W 2024 CONCACAF Champions Cup"},
-    {CC, 2024, "K11 S @4.2+,11.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 b @4.3+,11.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
-     "<USA1 <w0.6 <CAM1 <w0.7 <CAR1 <w0.10 <w0.0 <w0.9 <w0.1 <w0.8 <w0.2 | K4 b @1.4+,8.4+ | K2 b "
-     "@23.4+,30.4+ | K1 b @1.6+",
+    {CC, 2024, "K11 R @4.2+,11.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 c @4.3+,11.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @1.4+,8.4+ | K2 h1 "
+     "@23.4+,30.4+ | K1 h1 @1.6+",
      "W 2025 CONCACAF Champions Cup"},
-    {CC, 2025, "K11 S @3.2+,10.2+ <MEX5 <USA6 <CAN4 <CAM5 <CAR2 | K8 b @10.3+,17.3+ <w0.3 <MEX1 <w0.4 <USA1 "
-     "<w0.5 <USA1 <w0.6 <CAM1 <w0.7 <CAR1 <w0.10 <w0.0 <w0.9 <w0.1 <w0.8 <w0.2 | K4 b @7.4+,14.4+ | K2 "
-     "b @28.4+,5.5+ | K1 b @30.5+",
+    {CC, 2025, "K11 R @3.2+,10.2+ <MEX5 <USA6 <CAN4 <CAM5 <CAR2 | K8 c @10.3+,17.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @7.4+,14.4+ | K2 h1 "
+     "@28.4+,5.5+ | K1 h1 @30.5+",
      "W 2026 CONCACAF Champions Cup; W CONCACAF Champions Cup (extra time)"},
+    {CC, 2026, "K11 R @2.2+,9.2+ <MEX7 <USA4 <CAN4 <CAM5 <CAR2 | K8 c @9.3+,16.3+ <w0.3 <MEX1 <w0.4 <MEX1 <w0.5 "
+     "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @6.4+,13.4+ | K2 h1 "
+     "@27.4+,4.5+ | K1 h1 @5.6+",
+     "W 2027 CONCACAF Champions Cup (places of the page on 2 December 2026)"},
     /* The Oceania club competition (slice 28, item C30): +0x40 is the start year of the season. */
     {OFC, 2004, "K5 b @4.3+,6.3+ <ASA1 <NZL1 <COK1 <NCL1 <PNG1 <SAM1 <TGA1 <VAN1 <FIJ1 <SOL1 | G2x4 m1 "
      "@31.5+,2.6+,4.6+ <w0 <AUS1 <TAH2 | K2 neu s @7.6+ <g1.1 <g1.2 | K1 neu b @10.6+ <l2 & K1 neu b "
@@ -248,8 +254,8 @@ const SeasonChainRow season_chain_rows[] = {
      "K4/4 s @10.2+,17.2+ <g1.1 <g1.2 | KE2 @4.3+,11.3+ | KE1 @8.4+,15.4+ | KW2 @19.4+ <w2 | KW1 @22.4+ | "
      "K1 x neu @16.5+ <w4 <w6", "W 2025-26 AFC Champions League Two"},
     {AC2, 2026, "KW2 @12.8 | KE1 @31.8 <f | G4/4x4 @15.9,13.10,27.10,3.11,24.11,8.12 "
-     "@E:16.9,14.10,28.10,4.11,25.11,2.12 <w0 <w1 <A4 | K4/4 s @9.2+,16.2+ <g2.1 <g2.2 | K2/2 @2.3+,16.3+ | "
-     "K1/1 @6.4+,13.4+ | K1 x neu @15.5+", "W 2026-27 AFC Champions League Two"},
+     "@E:16.9,14.10,28.10,4.11,25.11,2.12 <w0 <w1 <A4 | K4/4 s @9.2+,16.2+ <g2.1 <g2.2 | KW2 @2.3+,16.3+ & "
+     "KE2 @10.3+,17.3+ | K1/1 @6.4+,13.4+ | K1 x neu @15.5+", "W 2026-27 AFC Champions League Two"},
 
     /* Copa Sudamericana (edition year). */
     {SUD, 2002, "K5 b @28.8,6.9 <VEN2 <ECU2 <PER2 <BOL2 <PAR2 | "
@@ -283,7 +289,7 @@ const SeasonChainRow season_chain_rows[] = {
      "K8 @23.9,30.9 <w0 <H1 | K4 @21.10,4.11 | K2 @11.11,18.11 | K1 @25.11,2.12",
      "W 2009 Copa Sudamericana; R sudamcup09 (dates)"},
     {SUD, 2010, "K4 n @4.8,10.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @4.8,10.8 <ECU2 <PER2 <VEN2 <COL2 | "
-     "K7 b @12.8,18.8 <ARG6 <BRA8 & K8 n @12.8,18.8 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | "
+     "K7 b @26.8,9.9 <ARG6 <BRA8 & K8 n @26.8,9.9 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | "
      "K8 @29.9,12.10 <w1 <H1 | K4 @27.10,11.11 | K2 @17.11,25.11 | K1 @1.12,8.12",
      "W 2010 Copa Sudamericana; R sudamcup2010 (dates)"},
     {SUD, 2011, "K4 n @10.8,17.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @10.8,17.8 <ECU2 <PER2 <VEN2 <COL2 | "
@@ -323,19 +329,19 @@ const SeasonChainRow season_chain_rows[] = {
      "G8x4 @5.4,12.4,26.4,3.5,17.5,24.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @28.6,5.7 <g1.1 <X8 | K4 @2.8,9.8 | "
      "K2 @31.8,7.9 | K1 neu @1.10", "W 2022 Copa Sudamericana"},
     {SUD, 2023, "K16 N @7.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @4.4,18.4,2.5,23.5,6.6,27.6 <w0 <ARG6 <BRA6 <Q4 | K8 s @11.7,18.7 <g1.2 <X8 | K8 s @1.8,8.8 <g1.1 <w2 | "
+     "G8x4 @4.4,18.4,2.5,23.5,6.6,27.6 <w0 <ARG6 <BRA6 <Q4 | K8 d @11.7,18.7 <g1.2 <X8 | K8 s @1.8,8.8 <g1.1 <w2 | "
      "K4 @22.8,29.8 | K2 @26.9,3.10 | K1 neu @28.10", "W 2023 Copa Sudamericana"},
     {SUD, 2024, "K16 N @5.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @2.4,9.4,23.4,7.5,14.5,28.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @16.7,23.7 <g1.2 <X8 | K8 s @13.8,20.8 <g1.1 <w2 | "
+     "G8x4 @2.4,9.4,23.4,7.5,14.5,28.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @16.7,23.7 <g1.2 <X8 | K8 s @13.8,20.8 <g1.1 <w2 | "
      "K4 @17.9,24.9 | K2 @23.10,30.10 | K1 neu @23.11", "W 2024 Copa Sudamericana"},
     {SUD, 2025, "K16 N @4.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @1.4,8.4,22.4,6.5,13.5,27.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @15.7,22.7 <g1.2 <X8 | K8 s @12.8,19.8 <g1.1 <w2 | "
+     "G8x4 @1.4,8.4,22.4,6.5,13.5,27.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @15.7,22.7 <g1.2 <X8 | K8 s @12.8,19.8 <g1.1 <w2 | "
      "K4 @16.9,23.9 | K2 @21.10,28.10 | K1 neu @22.11", "W 2025 Copa Sudamericana"},
     {SUD, 2026, "K16 N @3.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @7.4,14.4,28.4,5.5,19.5,26.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @21.7,28.7 <g1.2 <X8 | K8 s @11.8,18.8 <g1.1 <w2 | "
+     "G8x4 @7.4,14.4,28.4,5.5,19.5,26.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @21.7,28.7 <g1.2 <X8 | K8 s @11.8,18.8 <g1.1 <w2 | "
      "K4 @8.9,15.9 | K2 @13.10,20.10 | K1 neu @21.11", "W 2026 Copa Sudamericana"},
     {SUD, 2027, "K16 N @2.3,9.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @6.4,13.4,27.4,4.5,18.5,25.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @20.7,27.7 <g1.2 <X8 | K8 s @10.8,17.8 <g1.1 <w2 | "
+     "G8x4 @6.4,13.4,27.4,4.5,18.5,25.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @20.7,27.7 <g1.2 <X8 | K8 s @10.8,17.8 <g1.1 <w2 | "
      "K4 @7.9,14.9 | K2 @12.10,19.10 | K1 neu @20.11", "W 2027 Copa Sudamericana"},
 
     /* Copa Libertadores qualifying (C26). The row of 2002 is the Pre-Libertadores of October and November 2002, whose
@@ -399,3 +405,24 @@ const SeasonLiberDates season_liber_rows[] = {
     {2027, "6.4,13.4,27.4,4.5,18.5,25.5 10.8,17.8 7.9,14.9 12.10,19.10 27.11", "W 2027 Copa Libertadores"},
 };
 const int season_liber_row_count = (int)(sizeof season_liber_rows / sizeof season_liber_rows[0]);
+
+/* The level rules. AFC Champions League: two legs with away goals, extra time and penalties (W 2005, 2006 and 2007 AFC
+ * Champions League), no away goals from 2023/24 (W 2023-24 AFC Champions League knockout stage); a single match with
+ * extra time and penalties (W 2021 and 2022 knockout stages). ACL Two: as the Champions League from 2023/24.
+ * Copa Sudamericana: two legs straight to penalties; no away goals to 2004 (R sudamcup03 and sudamcup04, ties of 2-2
+ * and 1-1 in which the away goals differ went to penalties), away goals from 2005 to 2021 and none from 2022 (W 2022
+ * Copa Sudamericana). The final of two legs: as the ties to 2007 (R sudamcup07, won on away goals), extra time and no
+ * away goals from 2008 (R sudamcup08; W 2010 to 2015); the final of one match with extra time (W 2021 final stages).
+ * A first-stage tie of one match (2023 to 2026): penalties, as the two-legged ties (the page does not say).
+ * Libertadores qualifying: away goals and penalties (W 2017 Copa Libertadores qualifying stages), no away goals from
+ * 2022 (W 2022 Copa Libertadores qualifying stages). */
+int season_chain_level(const char *file, int from, int legs, int final)
+{
+    int south = !strcmp(file, SUD) || !strcmp(file, LQ);
+    /* Slice 28: extra time, and away goals over two legs, but for the steps with pen and nag (the pages of the rows). */
+    if (!strcmp(file, CC) || !strcmp(file, OFC)) return 1 | 2;
+    if (!south) return legs == 2 ? 1 | 2 | (from >= 2023 ? 4 : 0) : 1 | 2;
+    if (legs == 1) return final ? 1 | 2 : 1;
+    if (final && from >= 2008) return 1 | 2 | 4;
+    return 1 | (from <= 2004 || from >= 2022 ? 4 : 0);
+}

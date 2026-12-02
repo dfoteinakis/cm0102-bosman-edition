@@ -51,6 +51,10 @@ void season_shape_tiebreak(uint32_t comp, int season);
 void season_shape_transition(uint32_t comp, int season);
 void season_shape_form(uint32_t comp, int season, const char *form);         /* form:<text>; NULL drops the note */
 void season_shape_cup(uint32_t comp, int season, int rounds, int groups);   /* groups 0: no group stage */
+/* A form that was noted but not played (a draw that failed or got too few clubs after the season's end line): the next
+ * report line fails the check, as for notes that were not kept. */
+void season_shape_fail(void);
+const char *season_shape_form_of(uint32_t comp, int season);    /* the noted form, or "" */
 
 /* The notes that were not kept (more than the cap) and the keys that were cut short: season_report.c writes a
  * "formatlost" line while it is not 0, and the format-row check fails on it. */

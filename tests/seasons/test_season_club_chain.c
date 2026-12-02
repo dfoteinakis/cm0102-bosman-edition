@@ -38,6 +38,10 @@ static void rows(void)
         int ok = season_chain_parse(r->form, &c);
         CHECK(ok, "%s %d does not read", r->file, r->from);
         if (!ok) continue;
+        char form[2 * CHAIN_FORM_MAX];
+        c.file = r->file, c.from = r->from;
+        season_chain_form(&c, form, sizeof form);
+        CHECK(strlen(form) < CHAIN_FORM_MAX - 1, "%s %d: a form of %d letters", r->file, r->from, (int)strlen(form));
         long done = 0;
         for (int ph = 0; ph < c.phases; ph++) {
             long phase_end = 0;
@@ -77,21 +81,23 @@ static void rows(void)
 /* The club counts and forms that the pages give. */
 static void forms(void)
 {
+    CHECK(season_chain_row_count <= CHAIN_ROWS, "%d rows", season_chain_row_count);
     static const struct { const char *file; int y, list; const char *form; } want[] = {
-        {"asia_club_champ", 2006, 27, "G4/3x4m2z4,3,4,4,4,4,4|K4x2nH1|K2x2|K1x2"},
-        {"asia_club_champ", 2005, 24, "G4/3x4m2z4,4,4,4,4,2,2|K4x2nH1|K2x2|K1x2"},
-        {"asia_club_champ", 2014, 49, "K0/2x1|K3/4x1|K4/4x1|G4/4x4m2|K4/4x2s|K2/2x2|K1/1x2|K1x2x"},
+        {"asia_club_champ", 2006, 27, "G4/3x4m2z4,3,4,4,4,4,4|K4x2eang1H1|K2x2ea|K1x2ea"},
+        {"asia_club_champ", 2005, 24, "G4/3x4m2z4,4,4,4,4,2,2|K4x2eang1H1|K2x2ea|K1x2ea"},
+        {"asia_club_champ", 2014, 49, "K0/2x1e|K3/4x1e|K4/4x1e|G4/4x4m2|K4/4x2easg1g2|K2/2x2ea|K1/1x2ea|K1x2eax"},
         {"asia_club_champ", 2016, 47, NULL}, {"asia_club_champ", 2017, 46, NULL}, {"asia_club_champ", 2018, 51, NULL},
         {"asia_club_champ", 2013, 47, NULL}, {"asia_club_champ", 2015, 45, NULL}, {"asia_club_champ", 2012, 35, NULL},
         {"asia_club_champ", 2011, 37, NULL},
-        {"asia_club_champ", 2024, 27, "KW1x1|K1/1x1|L3x4m1|K4/4x2t|K4x1x|K2x1|K1x1"},
-        {"asia_club_champ", 2026, 36, "K2/2x1|L4x4m1|K4/4x2t|K4x1x|K2x1|K1x1"},
-        {"new_acl_two", 2024, 32, "KW2x1|G4/4x4m2A2|K4/4x2s|K2/2x2|K1/1x2|K1x1x"},
+        {"asia_club_champ", 2024, 27, "KW1x1e|K1/1x1ew0f|L3x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
+        {"asia_club_champ", 2026, 36, "K2/2x1e|L4x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
+        {"new_acl_two", 2024, 32, "KW2x1e|G4/4x4m2w0A2|K4/4x2esg1g2|K2/2x2e|K1/1x2e|K1x1ecx"},
         {"new_sudamericana", 2002, 21, NULL}, {"new_sudamericana", 2003, 35, NULL}, {"new_sudamericana", 2004, 35, NULL},
         {"new_sudamericana", 2005, 33, NULL}, {"new_sudamericana", 2006, 33, NULL}, {"new_sudamericana", 2007, 34, NULL},
         {"new_sudamericana", 2008, 33, NULL}, {"new_sudamericana", 2009, 30, NULL}, {"new_sudamericana", 2010, 38, NULL},
         {"new_sudamericana", 2012, 46, NULL}, {"new_sudamericana", 2017, 44, NULL}, {"new_sudamericana", 2021, 44, NULL},
-        {"new_sudamericana", 2023, 44, "K16x1N|G8x4m2Q4|K8x2sX8|K8x2s|K4x2|K2x2|K1x1"},
+        {"new_sudamericana", 2023, 44, "K16x1NBOL4CHI4COL4ECU4PAR4PER4URU4VEN4|G8x4m2w0ARG6BRA6Q4|K8x2dg2X8|K8x2sg1w2|K4x2|K2x2|K1x1ec"},
+        {"new_liber_qual", 2005, 12, "K6x2anf"}, {"new_liber_qual", 2017, 19, "K3x2anBOL1ECU1PAR1PER1URU1VEN1|K8x2anw0f|K4x2a"},
         /* Slice 28: the pages of the CONCACAF and OFC editions. */
         {"con_champ", 2001, 16, "K8x2Da|K4x2a|K2x2a|K1x1"}, {"con_champ", 2003, 8, "K4x2Da|K2x2a|K1x2a"},
         {"con_champ", 2008, 24, "K8x2D|G4x4m2P|K4x2s|K2x2|K1x2"}, {"con_champ", 2012, 24, "G8x3m2U|K4x2t|K2x2b|K1x2b"},
@@ -102,11 +108,10 @@ static void forms(void)
         {"oceania_club_champ", 2013, 15, "G1x4m1|G3x4m1|K2x2|K1x2"}, {"oceania_club_champ", 2017, 18, NULL},
         {"oceania_club_champ", 2023, 18, "G1x4m1&K7x2N|G2x4m1|K2x1s|K1x1"}, {"oceania_club_champ", 2024, 10, NULL},
         {"oceania_club_champ", 2025, 11, NULL},
-        {"new_liber_qual", 2005, 12, "K6x2n"}, {"new_liber_qual", 2017, 19, "K3x2n|K8x2n|K4x2"},
     };
     for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
         const SeasonChain *c = season_chain(want[i].file, want[i].y);
-        char form[200] = "";
+        char form[CHAIN_FORM_MAX] = "";
         CHECK(c, "%s %d: no chain", want[i].file, want[i].y);
         if (!c) continue;
         season_chain_form(c, form, sizeof form);
@@ -151,6 +156,13 @@ static void pairs(void)
             CHECK(b < 8 && a >= 8, "s: the seeded club is at home in the second leg");
             CHECK(zone[a] == zone[b] && group[a] != group[b], "s: zone or group");
         }
+        /* 5 winners and 3 runners-up of each zone in the sources' order W, E, W, E (2021 to 2023/24). */
+        char zone2[16];
+        int group2[16], mixed = 0;
+        for (int i = 0; i < 16; i++) zone2[i] = i < 5 || (i >= 10 && i < 13) ? 'W' : 'E', group2[i] = i % 10;
+        CHECK(season_chain_pairs('s', 1, 1, 16, nation, zone2, group2, 1, rnd, NULL, out), "s: 5 and 3");
+        for (int k = 0; k < 8; k++) mixed += zone2[out[2 * k]] != zone2[out[2 * k + 1]];
+        CHECK(!mixed, "s: 5 and 3, zones");
         CHECK(season_chain_pairs('x', 0, 1, 8, nation, zone, group, 1, rnd, NULL, out), "x: no pairing");
         for (int k = 0; k < 4; k++) CHECK(zone[out[2 * k]] != zone[out[2 * k + 1]], "x: zones");
         for (int i = 0; i < 32; i++) nation[i] = i / 4, group[i] = -1;
@@ -162,6 +174,9 @@ static void pairs(void)
         CHECK(!season_chain_pairs('n', 0, 1, 4, nation, zone, group, 1, rnd, NULL, out), "n: strict");
         CHECK(season_chain_pairs('n', 0, 1, 4, nation, zone, group, 0, rnd, NULL, out), "n: relaxed");
     }
+    /* Rule d: the first of 16 against the last, at home in the second leg. */
+    CHECK(season_chain_pairs('d', 0, 2, 16, nation, zone, group, 1, rnd, NULL, out) && out[0] == 15 && out[1] == 0 &&
+              out[14] == 8 && out[15] == 7, "d: 1 v 16");
     /* Places 1 to 8 of each table, West first: 1 v 8 in the zone, the higher place at home in the second leg. */
     for (int i = 0; i < 16; i++) zone[i] = i < 8 ? 'W' : 'E';
     CHECK(season_chain_pairs('t', 1, 2, 16, nation, zone, group, 1, rnd, NULL, out) && out[0] == 7 && out[1] == 0 &&

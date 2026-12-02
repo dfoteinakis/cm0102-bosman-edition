@@ -10,6 +10,7 @@
 #include "season.h"
 #include "season_change.h"
 #include "season_club_chain_game.h"
+#include "season_con_champ.h"
 #include "season_cups.h"
 #include "season_ofc_champ.h"
 #include "season_shape.h"
@@ -190,7 +191,7 @@ void season_chain_set_up(uint32_t cup, const SeasonChain *c, int class_stages)
         wr32(g_mem, cup + CUP_STAGE_COUNT, (uint32_t)c->stages);
         wr32(g_mem, cup + CUP_STAGE_NOW, 0xffffffffu);
         if (!season_ofc_champ_is(cup)) g_mem[cup + CUP_BASE_DONE] = 1;     /* a League has its table there */
-        char form[160];
+        char form[CHAIN_FORM_MAX];
         season_chain_form(c, form, sizeof form);
         fprintf(stderr, "recomp: club chain: %s %d: %d phases, %d stages, %s\n", c->file, object_year(cup), c->phases,
                 c->stages, form);
@@ -232,6 +233,31 @@ int season_chain_result(uint32_t cup, const SeasonChain *c, int ph, int won, uin
     return n;
 }
 
+int season_chain_losers_ranked(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out, int max)
+{
+    const ChainStep *s = &c->step[ph][0];
+    uint32_t stage = stage_at(cup, s->stage), ties = readable(stage) ? rd32(g_mem, stage + 0xadu) : 0;
+    uint32_t round = readable(ties) ? rd32(g_mem, ties) : 0;
+    double score[CHAIN_CLUBS];
+    int n = 0;
+    for (int t = 0; readable(round) && s->kind == 'K' && t < s->all && n < max; t++) {
+        uint32_t club = 0, first = rd32(g_mem, rd32(g_mem, stage + CUP_TEAM_LIST) + 12u * (uint32_t)t);
+        if (!tie_club(stage, t, 0, &club)) continue;
+        uint32_t tie = round + 0x35u * (uint32_t)t;
+        /* Goals at 90 minutes of the home and the away club: match 1 at +0x14, match 2 at +0x1e (0x51a449, 0x51a43d). */
+        int a1 = (int8_t)g_mem[tie + 0x14], b1 = (int8_t)g_mem[tie + 0x15], b2 = (int8_t)g_mem[tie + 0x1e],
+            a2 = (int8_t)g_mem[tie + 0x1f];
+        int won1 = club == first ? a1 : b1, lost1 = club == first ? b1 : a1;
+        int won2 = club == first ? a2 : b2, lost2 = club == first ? b2 : a2, away = club == first ? a2 : b1;
+        int points = (won1 > lost1 ? 3 : won1 == lost1) + (won2 > lost2 ? 3 : won2 == lost2);
+        double sc = points * 1e6 + (won1 + won2 - lost1 - lost2) * 1e4 + (won1 + won2) * 100 + away;
+        int at = n++;
+        for (; at > 0 && score[at - 1] < sc; at--) score[at] = score[at - 1], out[at] = out[at - 1];
+        score[at] = sc, out[at] = club;
+    }
+    return n;
+}
+
 static uint32_t row_at(uint32_t stage, int place)
 {
     if (!readable(stage) || place >= (int16_t)rd16(g_mem, stage + CUP_TEAMS)) return 0;
@@ -248,7 +274,7 @@ uint32_t season_chain_table_club(uint32_t cup, const ChainStep *s, int g, int pl
 }
 
 /* Points a match, then goal difference, then goals (as season_cup_groups.c row_score: 0x683210). */
-static double row_score(uint32_t stage, uint32_t row)
+double season_chain_row_score(uint32_t stage, uint32_t row)
 {
     uint32_t at = row + 0xeu * (uint32_t)(int32_t)rd32(g_mem, stage + 0xad);
     int played = (int8_t)g_mem[row + 0x11], points = (int16_t)rd16(g_mem, at + 0x19);
@@ -343,7 +369,24 @@ static int from_tables(uint32_t cup, const SeasonChain *c, const ChainStep *s, c
     for (int k = 0; k < c->steps[x->phase]; k++) {
         const ChainStep *t = &c->step[x->phase][k];
         int parts = t->kind == 'G' ? t->all : t->kind == 'L' ? 2 : 0;
-        if (x->kind == 'g' && t->kind == 'G')
+        if (x->kind == 'g' && t->kind == 'G' && s->rule == 'd') {       /* in the order of their results */
+            int done[CHAIN_STAGES] = {0};
+            for (int i = 0; i < parts; i++) {
+                int best = -1;
+                double score = 0;
+                uint32_t club = 0;
+                for (int g = 0; g < parts; g++) {
+                    uint32_t row = done[g] ? 0 : row_at(stage_at(cup, t->stage + g), x->place - 1);
+                    if (rt_unwinding) return n;
+                    if (!row) continue;
+                    double sc = season_chain_row_score(stage_at(cup, t->stage + g), row);
+                    if (best < 0 || sc > score) best = g, score = sc, club = rd32(g_mem, row);
+                }
+                if (best < 0) break;
+                done[best] = 1;
+                n = add(e, n, club, t->stage + best);
+            }
+        } else if (x->kind == 'g' && t->kind == 'G')
             for (int g = 0; g < parts; g++) {
                 uint32_t club = season_chain_table_club(cup, t, g, x->place - 1);
                 if (rt_unwinding) return n;
@@ -367,7 +410,7 @@ static int from_tables(uint32_t cup, const SeasonChain *c, const ChainStep *s, c
                 if (rt_unwinding) return n;
                 if (!row) continue;
                 best[m].club = rd32(g_mem, row), best[m].group = t->stage + g;
-                best[m++].score = row_score(stage_at(cup, t->stage + g), row);
+                best[m++].score = season_chain_row_score(stage_at(cup, t->stage + g), row);
             }
             for (int i = 0; i < x->count && i < m; i++) {
                 int b = i;
@@ -394,6 +437,78 @@ static int club_list(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out)
     return n;
 }
 
+static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e);
+
+/* Slice 28b (L28): a place of the CONCACAF Champions Cup with no club of its nation in the database stays empty. Its
+ * entrant is the club 0 (a hole), in the place of its source. A tie with a hole has no match: its stage does not hold
+ * it and the other club is through (step_club). In a group the place is missing. */
+static int holes_on(uint32_t cup) { return season_con_champ_is(cup); }
+
+static int add_hole(Entrant *e, int n)
+{
+    if (n >= CHAIN_CLUBS) return n;
+    e[n].club = 0, e[n].group = -1;
+    return n + 1;
+}
+
+/* 1 for a rule whose pairs are the order of the sources: a tie with a hole keeps its number. With every other rule
+ * the ties with a hole come last (put_byes_last). */
+static int fixed_pairs(char rule) { return rule == 'b' || rule == 'B' || rule == 'h' || rule == 'c'; }
+
+/* The winner (won 1) or the loser of tie t of a knockout step, with its ties with a hole. 0 when there is none. */
+static int step_club(uint32_t cup, const SeasonChain *c, int ph, int k, int t, int won, uint32_t *out)
+{
+    const ChainStep *s = &c->step[ph][k];
+    uint32_t stage = s->stage <= (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) ? stage_at(cup, s->stage) : 0;
+    int held = readable(stage) ? (int16_t)rd16(g_mem, stage + CUP_TEAMS) / 2 : 0;
+    if (!holes_on(cup) || !held || held >= s->all) return tie_club(stage, t, won, out);
+    Entrant e[CHAIN_CLUBS];
+    int n = collect(cup, c, ph, k, e);
+    if (rt_unwinding) return 0;
+    if (fixed_pairs(s->rule)) {
+        int at = 0;
+        for (int i = 0; i <= t && 2 * i + 1 < n; i++) {
+            uint32_t a = e[2 * i].club, b = e[2 * i + 1].club;
+            if (a && b) {
+                if (i == t) return tie_club(stage, at, won, out);
+                at++;
+            } else if (i == t) {
+                *out = won ? (a ? a : b) : 0;
+                return *out != 0;
+            }
+        }
+        return 0;
+    }
+    if (t < held) return tie_club(stage, t, won, out);
+    if (!won) return 0;
+    uint32_t list = rd32(g_mem, stage + CUP_TEAM_LIST);
+    for (int i = 0, at = held; i < n; i++) {            /* the clubs that no tie holds, in the order of the sources */
+        int in = !e[i].club;
+        for (int j = 0; j < 2 * held && !in && readable(list); j++) in = rd32(g_mem, list + 6u * (uint32_t)j) == e[i].club;
+        if (!in && at++ == t) {
+            *out = e[i].club;
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* The order of the five clubs with byes in their places (rule c), by reputation. A hole is last. */
+static void seat_byes(Entrant *e, int n)
+{
+    uint32_t club[8];
+    int m = 0;
+    for (int t = 0; t < 8 && n == 16; t++)
+        if (season_chain_seat(t) >= 0) club[m++] = e[2 * t + 1].club;
+    for (int i = 1; i < m; i++)
+        for (int k = i; k > 0 && club[k] && (!club[k - 1] || reputation(club[k]) > reputation(club[k - 1])); k--) {
+            uint32_t x = club[k];
+            club[k] = club[k - 1], club[k - 1] = x;
+        }
+    for (int t = 0; t < 8 && n == 16; t++)
+        if (season_chain_seat(t) >= 0) e[2 * t + 1].club = club[season_chain_seat(t)];
+}
+
 /* The clubs of a step in the order of its sources; new clubs come from the club list. */
 static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e)
 {
@@ -409,7 +524,7 @@ static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e
         switch (x->kind) {
         case 'n':
             for (int j = 0; j < x->count && at < end && at < count; j++, at++)
-                n = add(e, n, list[at], -1);
+                n = !list[at] && holes_on(cup) ? add_hole(e, n) : add(e, n, list[at], -1);
             break;
         case 'f':
             open = 1;
@@ -422,11 +537,19 @@ static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e
                     const ChainStep *b = &c->step[x->phase][q];
                     if (b->kind != 'K') continue;
                     if (t < b->all) {
-                        m = tie_club(stage_at(cup, b->stage), t, x->kind == 'w', out);
+                        m = step_club(cup, c, x->phase, q, t, x->kind == 'w', out);
+                        if (!m && holes_on(cup)) n = add_hole(e, n);
                         break;
                     }
                     t -= b->all;
                 }
+            } else if (holes_on(cup)) {
+                for (int q = 0; q < c->steps[x->phase]; q++)
+                    for (int t = 0; c->step[x->phase][q].kind == 'K' && t < c->step[x->phase][q].all; t++) {
+                        uint32_t club = 0;
+                        if (step_club(cup, c, x->phase, q, t, x->kind == 'w', &club) && m < CHAIN_CLUBS) out[m++] = club;
+                        else if (x->kind == 'w') n = add_hole(e, n);
+                    }
             } else {
                 m = season_chain_result(cup, c, x->phase, x->kind == 'w', out, CHAIN_CLUBS);
             }
@@ -447,6 +570,7 @@ static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e
         }
     }
     if (rt_unwinding) return 0;
+    if (s->rule == 'c') seat_byes(e, n);
     if (s->zone || open)
         for (; at < end && at < count && n < want; at++) n = add(e, n, list[at], -1);
     /* A place that no source fills (a nation or a competition with too few clubs in the database, L5). */
@@ -507,7 +631,8 @@ static void failed(uint32_t cup, const SeasonChain *c, const char *why)
     int32_t now = (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW);
     fprintf(stderr, "recomp: club chain: %s %d: FAILED (%s), the cup ends\n", c->file, object_year(cup), why);
     wr32(g_mem, cup + CUP_STAGE_COUNT, (uint32_t)(now + 1));
-    season_shape_form(cup, season_chain_year(cup), "failed");
+    season_chain_note(cup, "failed");
+    season_shape_fail();
 }
 
 /* The third place match of a chain: the code of a fourth round, with its name in docs/research/round-names.tsv. Not
@@ -529,19 +654,99 @@ static int round_code(const SeasonChain *c, int ph, const ChainStep *s)
     return groups ? 20 : 10 * (ph < 4 ? ph + 1 : 4);
 }
 
+static int rank(uint32_t club) { return club ? reputation(club) : -100000; }
+
+/* The draw of round one from 2024: the opponents of the three pre-seeded clubs are clubs of the database. */
+static int seeds_play(const Entrant *e, int *pair, int n)
+{
+    for (int i = 0; i < 3 && i < n / 2; i++) {
+        if (e[pair[2 * i]].club && e[pair[2 * i + 1]].club) continue;
+        int cand[CHAIN_CLUBS], m = 0;
+        for (int t = 3; t < n / 2; t++)
+            if (e[pair[2 * t]].club && e[pair[2 * t + 1]].club) cand[m++] = t;
+        int j = m ? game_random(m, NULL) : 0;
+        if (j < 0) return 0;
+        for (int q = 0; m && q < 2; q++)                /* the unseeded club of the pair (no nation rule) */
+            if (pair[2 * i + q] >= n / 2)
+                for (int r = 0; r < 2; r++)
+                    if (pair[2 * cand[j] + r] >= n / 2) {
+                        int x = pair[2 * i + q];
+                        pair[2 * i + q] = pair[2 * cand[j] + r], pair[2 * cand[j] + r] = x;
+                        q = r = 2;
+                    }
+    }
+    return 1;
+}
+
+/* Takes the ties with a hole out of the pairs and logs the clubs that are through. Returns the clubs left. */
+static int drop_byes(uint32_t cup, const SeasonChain *c, int ph, const Entrant *e, int *pair, int n)
+{
+    int m = 0;
+    for (int i = 0; i + 1 < n; i += 2) {
+        uint32_t a = e[pair[i]].club, b = e[pair[i + 1]].club;
+        if (a && b)
+            pair[m] = pair[i], pair[m + 1] = pair[i + 1], m += 2;
+        else if (a || b)
+            fprintf(stderr, "recomp: club chain: %s %d phase %d: %.50s has no opponent (L28)\n", c->file, object_year(cup),
+                    ph, club_name(a ? a : b));
+    }
+    return m;
+}
+
+/* The record of a club in the knockout phases from..ph - 1 of the edition. */
+static ChainRecord record_of(uint32_t cup, const SeasonChain *c, int from, int ph, uint32_t club)
+{
+    ChainRecord r = {0, 0, 0, 0};
+    for (int q = from; q < ph; q++)
+        for (int k = 0; k < c->steps[q]; k++) {
+            const ChainStep *s = &c->step[q][k];
+            uint32_t stage = s->kind == 'K' ? stage_at(cup, s->stage) : 0, ties = readable(stage) ? rd32(g_mem, stage + 0xadu) : 0;
+            uint32_t round = readable(ties) ? rd32(g_mem, ties) : 0, list = readable(stage) ? rd32(g_mem, stage + CUP_TEAM_LIST) : 0;
+            int n = readable(round) && readable(list) ? (int16_t)rd16(g_mem, stage + CUP_TEAMS) / 2 : 0;
+            for (int t = 0; t < n; t++) {
+                uint32_t first = rd32(g_mem, list + 12u * (uint32_t)t), second = rd32(g_mem, list + 12u * (uint32_t)t + 6u);
+                if (club != first && club != second) continue;
+                /* Goals as in season_chain_losers_ranked: match 1 at +0x14, the second leg at +0x1e, home first. */
+                uint32_t tie = round + 0x35u * (uint32_t)t;
+                int a1 = (int8_t)g_mem[tie + 0x14], b1 = (int8_t)g_mem[tie + 0x15];
+                int b2 = (int8_t)g_mem[tie + 0x1e], a2 = (int8_t)g_mem[tie + 0x1f];
+                season_chain_record_add(&r, club == first ? a1 : b1, club == first ? b1 : a1, club != first);
+                if (s->days == 2) season_chain_record_add(&r, club == first ? a2 : b2, club == first ? b2 : a2, club == first);
+            }
+        }
+    return r;
+}
+
+/* Rule h: the club with the better record is at home in the second leg, or in the one match. Equal records (and a
+ * club that had no opponent): the first of the pair in the order of the sources (inference). */
+static void home_by_record(uint32_t cup, const SeasonChain *c, int ph, const ChainStep *s, const Entrant *e, int *pair, int n)
+{
+    for (int i = 0; i + 1 < n; i += 2) {
+        ChainRecord a = record_of(cup, c, s->record, ph, e[pair[i]].club), b = record_of(cup, c, s->record, ph, e[pair[i + 1]].club);
+        int better = season_chain_record_cmp(&a, &b) >= 0 ? 0 : 1, home = s->days == 2 ? 1 - better : better;
+        fprintf(stderr, "recomp: club chain: %s %d phase %d: record %.40s %d %+d %d %d, %.40s %d %+d %d %d\n", c->file,
+                object_year(cup), ph, club_name(e[pair[i]].club), a.points, a.diff, a.goals, a.away,
+                club_name(e[pair[i + 1]].club), b.points, b.diff, b.goals, b.away);
+        if (home) {
+            int x = pair[i];
+            pair[i] = pair[i + 1], pair[i + 1] = x;
+        }
+    }
+}
+
 static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const ChainStep *s, Entrant *e, int n)
 {
     int y = season_chain_year(cup), nation[CHAIN_CLUBS], group[CHAIN_CLUBS], pair[CHAIN_CLUBS];
     char zone[CHAIN_CLUBS];
     if (n % 2) n--;
     if (n < 2) return 0;
-    for (int i = 1; s->rule == 'S' && i < n; i++)           /* the seeds: the clubs of the highest reputation */
-        for (int k = i; k > 0 && reputation(e[k].club) > reputation(e[k - 1].club); k--) {
+    for (int i = 1; (s->rule == 'S' || s->rule == 'R') && i < n; i++)   /* the seeds: the clubs of the highest reputation */
+        for (int k = i; k > 0 && rank(e[k].club) > rank(e[k - 1].club); k--) {
             Entrant t = e[k];
             e[k] = e[k - 1], e[k - 1] = t;
         }
     for (int i = 0; i < n; i++)
-        nation[i] = (int)nation_of(e[i].club), group[i] = e[i].group, zone[i] = season_chain_zone(e[i].club, y);
+        nation[i] = e[i].club ? (int)nation_of(e[i].club) : -1 - i, group[i] = e[i].group, zone[i] = season_chain_zone(e[i].club, y);
     int ok = season_chain_pairs(s->rule, s->zone == 'z', s->days, n, nation, zone, group, 1, game_random, NULL, pair);
     if (!ok && !rt_unwinding) {
         fprintf(stderr, "recomp: club chain: %s %d phase %d: the pairing relaxes its group and nation rules\n", c->file,
@@ -549,17 +754,20 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
         ok = season_chain_pairs(s->rule, s->zone == 'z', s->days, n, nation, zone, group, 0, game_random, NULL, pair);
     }
     if (!ok || rt_unwinding) return 0;
-    int named = 0;
-    for (int k = 0; ph + 1 < c->phases && k < c->steps[ph + 1]; k++)
-        for (int i = 0; i < c->step[ph + 1][k].srcs; i++) named |= c->step[ph + 1][k].src[i].tie >= 0;
-    for (int i = n / 2 - 1; s->rule == 'S' && !named && i > 0; i--) {       /* the places of the bracket are drawn */
-        int j = game_random(i + 1, NULL);
-        if (j < 0) return 0;
+    int keep = s->rule == 'R' ? 3 : s->rule == 'S' ? 0 : n / 2;             /* the ties that keep their number */
+    if (s->rule == 'R' && !seeds_play(e, pair, n)) return 0;
+    for (int i = n / 2 - 1; i > keep; i--) {                /* the places of the bracket are drawn */
+        int j = keep + game_random(i + 1 - keep, NULL);
+        if (j < keep) return 0;
         for (int q = 0; q < 2; q++) {
             int t = pair[2 * i + q];
             pair[2 * i + q] = pair[2 * j + q], pair[2 * j + q] = t;
         }
     }
+    if (s->rule == 'h') home_by_record(cup, c, ph, s, e, pair, n);
+    if (rt_unwinding) return 0;
+    n = drop_byes(cup, c, ph, e, pair, n);
+    if (n < 2) return 0;
     long day[CHAIN_DAYS];
     int legs = step_days(cup, s, s->zone == 'E', day), year = object_year(cup);
     uint32_t table = game_malloc(ROUND_SIZE), list = game_malloc(4u * (uint32_t)n), seeds = game_malloc((uint32_t)n);
@@ -570,10 +778,10 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
         wr32(g_mem, list + 4u * (uint32_t)i, e[pair[i]].club);
         g_mem[seeds + (uint32_t)i] = (uint8_t)(i + 1);
     }
-    int code = round_code(c, ph, s), flags = CUP_PENALTIES | (s->pens ? 0 : CUP_EXTRA_TIME);
-    if (s->no_away && legs == 2) flags |= CUP_NO_AWAY_GOALS;
+    int code = round_code(c, ph, s);
+    int flags = season_chain_step_level(c, ph, s);
     wr16(g_mem, table + 7, (uint16_t)code);
-    wr16(g_mem, table + 0xd, (uint16_t)(legs == 2 ? 0x200 | (flags & CUP_NO_AWAY_GOALS) : 0x200 | flags));        /* fixed pairs (0x519279) */
+    wr16(g_mem, table + 0xd, (uint16_t)(legs == 2 ? 0x200 | (flags & 4) : 0x200 | flags));        /* fixed pairs (0x519279) */
     wr16(g_mem, table + 0xf, (uint16_t)(legs == 2 ? flags : 0));
     wr16(g_mem, table + 0x11, (uint16_t)(legs == 2 ? flags : 0));
     g_mem[table + 0x17] = (uint8_t)(code >= 120 ? 6 : 4);
@@ -602,8 +810,8 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
     if (!rt_unwinding) call_this(F_SET_UP_ROUND, obj, 1, r0);
     if (rt_unwinding) return 0;
     wr32(g_mem, cup + CUP_STAGE_NOW, (uint32_t)s->stage);
-    fprintf(stderr, "recomp: club chain: %s %d phase %d: %d ties of %d legs (round %d, %s%c) %d.%d.%d:", c->file, year, ph,
-            n / 2, legs, code, s->neutral ? "neutral, " : "", s->rule ? s->rule : 'r', m.day, m.month + 1, year + m.year);
+    fprintf(stderr, "recomp: club chain: %s %d phase %d: %d ties of %d legs (round %d, %s%c, level %d) %d.%d.%d:", c->file, year, ph,
+            n / 2, legs, code, s->neutral ? "neutral, " : "", s->rule ? s->rule : 'r', flags, m.day, m.month + 1, year + m.year);
     for (int i = 0; i + 1 < n; i += 2)
         fprintf(stderr, "%s %.40s v %.40s", i ? "," : "", club_name(e[pair[i]].club), club_name(e[pair[i + 1]].club));
     fprintf(stderr, "\n");
@@ -736,7 +944,14 @@ static int draw_groups(uint32_t cup, const SeasonChain *c, int ph, const ChainSt
         }
         long day[CHAIN_DAYS];
         int days = step_days(cup, s, zone == 'E', day);
-        for (int g = 0; g < groups; g++) {
+        for (int g = 0; g < groups; g++) {                  /* a place with no club (L28) is not in the group */
+            int held = 0;
+            for (int q = 0; q < filled[g]; q++)
+                if (member[g][q]) member[g][held++] = member[g][q];
+            if (held < filled[g])
+                fprintf(stderr, "recomp: club chain: %s %d group %d: %d of %d clubs (L28)\n", c->file, object_year(cup),
+                        first + g + 1, held, filled[g]);
+            filled[g] = held;
             int need = season_cup_group_days(filled[g], s->meetings);
             if (filled[g] < 2 || need > days) return 0;
             if (!make_table(cup, s, s->stage + first + g, first + g, member[g], filled[g], need, day, through, 0)) return 0;
@@ -824,7 +1039,8 @@ void season_chain_advance(uint32_t cup, const SeasonChain *c)
         if (rt_unwinding) return;
         if (n < want) {
             fprintf(stderr, "recomp: club chain: %s %d phase %d: %d clubs of %d\n", c->file, object_year(cup), ph, n, want);
-            season_shape_form(cup, season_chain_year(cup), "short");
+            season_chain_note(cup, "short");
+            season_shape_fail();
         }
         int ok = s->kind == 'K' ? draw_knockout(cup, c, ph, s, e, n)
                  : s->kind == 'G' ? draw_groups(cup, c, ph, s, e, n)

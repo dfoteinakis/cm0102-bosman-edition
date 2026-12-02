@@ -32,6 +32,9 @@ long season_chain_today(void);
 
 /* The winners (won 1) or losers (won 0) of the ties of phase ph of a cup's chain, in order of the ties; the count. */
 int season_chain_result(uint32_t cup, const SeasonChain *c, int ph, int won, uint32_t *out, int max);
+/* The losers of the two-legged ties of the first step of phase ph, the best record of the tie first: points, goal
+ * difference, goals, away goals (W 2017 Copa Libertadores qualifying stages). */
+int season_chain_losers_ranked(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out, int max);
 /* The club at a place (from 0) of group g of a step; 0 when there is none. */
 uint32_t season_chain_table_club(uint32_t cup, const ChainStep *s, int g, int place);
 
@@ -41,16 +44,24 @@ char season_chain_zone(uint32_t club, int y);
 /* The record address of a nation by the code of a row (ARG, BRA), or 0. */
 uint32_t season_chain_nation(const char *code);
 
+/* Points a match, goal difference and goals of a table row, as one number. */
+double season_chain_row_score(uint32_t stage, uint32_t row);
+/* Slot 17 (update_staff_records_for_status) of a cup that plays its chain: 1 when it did the call. */
+int season_chain_staff_records(uint32_t self, const SeasonChain *c);
+
 /* ---- Given by the cups (season_club_cups.c) ---- */
 
 /* The clubs of another competition for a source (X, Q, A) or the holder (H), at most max into out; the count. */
 int season_chain_outside(uint32_t cup, char kind, uint32_t *out, int max);
+/* The note of the format-row check for a chain that did not get its clubs, in the season of its row. */
+void season_chain_note(uint32_t cup, const char *text);
 /* A club for a place that nothing fills: not in skip[0..n); zone 0, 'W' or 'E'. */
 uint32_t season_chain_spare(uint32_t cup, char zone, const uint32_t *skip, int n);
 
 /* Fills the club list out[0..n) of a chain with zones: best[0..bn) first (bn -1: none, and not the clubs of the AFC
- * Champions League), then the clubs of the zone by reputation. Returns the count. */
-int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, int bn, uint32_t *out, int n);
+ * Champions League), then the clubs of the zone by reputation, never holder. Returns the count. */
+int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, int bn, uint32_t holder,
+                            uint32_t *out, int n);
 /* Starts the next edition of a cup on its own day; 1 when the pass must not start it yet. */
 void season_chain_start(uint32_t obj, const char *file);
 int season_chain_waits(uint32_t obj, const char *file);

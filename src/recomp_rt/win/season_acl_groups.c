@@ -140,11 +140,12 @@ static int team_list(uint32_t obj, const SeasonChain *c, uint32_t list)
         uint32_t nat = rd32(g_mem, club + CLUB_NATION);
         if (nat && (nat == nations[0] || nat == nations[1] || nat == nations[2])) best[n++] = club;
     }
-    int filled = season_chain_fill_zones(c, y, best, n, out, want);
+    int filled = season_chain_fill_zones(c, y, best, n, holder, out, want);
     for (int i = 0; i < want; i++) {                        /* a zone with too few clubs in the database */
         if (out[i]) continue;
-        uint32_t skip[CHAIN_CLUBS];
+        uint32_t skip[CHAIN_CLUBS + 1];
         int s = 0;
+        if (holder) skip[s++] = holder;
         for (int j = 0; j < want; j++)
             if (out[j]) skip[s++] = out[j];
         out[i] = season_comps_top_club(CONT_ASIA, skip, s);
@@ -254,7 +255,7 @@ RT_WRAP(0040ae90, acl_round_table)
     if (rt_unwinding) return;
     if (readable(count_ptr)) wr16(g_mem, count_ptr, 1);
     if (set_up) {
-        char form[160];
+        char form[CHAIN_FORM_MAX];
         season_chain_set_up(obj, c, 4);
         if (rt_unwinding) return;
         season_chain_form(c, form, sizeof form);
@@ -292,6 +293,13 @@ RT_WRAP(00401b90, acl_honours)
 {
     const SeasonChain *c = playing(cpu.ecx);
     uint32_t ko = c ? season_chain_last(cpu.ecx, c) : 0;
+    uint32_t stages = rd32(g_mem, cpu.ecx + 0xcu), fourth = 0;
+    if ((int32_t)rd32(g_mem, cpu.ecx + 0x2cu) == 4 && readable(stages)) fourth = rd32(g_mem, stages + 12u);
+    /* The class's last knockout has 4 clubs (0x40c3d0). */
+    if (!ko && chain(cpu.ecx) && (!readable(fourth) || (int16_t)rd16(g_mem, fourth + TEAMS) != 4)) {
+        rt_ret_cdecl(0);                                    /* a chain that stopped: no winner */
+        return;
+    }
     if (!ko) {
         o_00401b90();
         return;
@@ -325,9 +333,7 @@ RT_WRAP(0040b460, acl_fate_text)
  * round table +0xa3 at a group round's index otherwise). */
 RT_WRAP(0040c5b0, acl_staff_records)
 {
-    if (playing(cpu.ecx)) {
-        rt_jump(0x00519890u);
-        return;
-    }
+    const SeasonChain *c = playing(cpu.ecx);
+    if (c && season_chain_staff_records(cpu.ecx, c)) return;
     o_0040c5b0();
 }

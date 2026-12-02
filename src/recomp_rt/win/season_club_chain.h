@@ -9,14 +9,18 @@
  *   @d.m,d.m  the dates of a step: the legs of a tie, or the match days. "+" after a date is the next year, "++" two
  *   years on. @E:... the dates of the East when they differ;
  *   m1 one meeting a group (two is the default); sz4,3,4 the group sizes; neu a neutral ground;
- *   a pairing rule: b pairs in the order of the sources, N two clubs of one nation, n two nations, s the first half
+ *   a pairing rule (s: the half is of each zone in a step with zones): d the sources in the order of their results (groups, third places), first against last, b pairs in the order of the sources, N two clubs of one nation, n two nations, s the first half
  *   of the sources (seeded, at home in the deciding leg) against the rest, x West against East, t place 1 against 8
  *   of a zone's table; none: by chance; slice 28: S as s and no tie of two clubs of one nation, the clubs in the order
  *   of reputation first; D the first half of the sources against the rest, not two clubs of one nation, at home by
  *   chance; t in a step with no zones pairs the first source with the last; P (groups) the pots are the sources in
  *   order; U as P, and a club of Mexico and one of the United States count as one nation;
- *   B as b, the second of a pair at home in the first leg; the ties of S come in a drawn order unless the next phase
- *   names ties;
+ *   B as b, the second of a pair at home in the first leg; the ties of S come in a drawn order;
+ *   h1 as b, and the club with the better record in the knockout phases from 1 on is at home in the second leg or in
+ *   the one match (slice 28b); R as s, the clubs in the order of reputation first, two clubs of one nation may meet,
+ *   and only the first three ties keep their order (the pre-seeded clubs), the others come in a drawn order;
+ *   c the round of 16 of the CONCACAF Champions Cup from 2024: as b, the second clubs of ties 0, 1, 3, 4 and 7 (the
+ *   five clubs with byes) change places by reputation: places 1, 5, 4, 2 and 3 (season_chain_seat);
  *   pen: penalties with no extra time; nag: no away goals (slice 28);
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the
  *   phase before, <w1 of phase 1, <w1.3 of its tie 3, <g1.2 the second places of phase 1, <l the losers of the phase before, <b1.2x3 the best 3 second
@@ -34,6 +38,8 @@
 #define CHAIN_SRC 18
 #define CHAIN_DAYS 10
 #define CHAIN_STAGES 40
+#define CHAIN_FORM_MAX 400
+#define CHAIN_ROWS 128                  /* at least season_chain_row_count (ctest season_club_chain) */
 #define CHAIN_CLUBS 96                  /* the clubs of one step, and of a club list */
 
 typedef struct { int8_t day, month, year; } ChainDay;      /* month 1 to 12, year 0 to 2 after the edition's year */
@@ -48,8 +54,8 @@ typedef struct {
 typedef struct {
     char kind;                          /* K G L */
     char zone;                          /* 0 none, 'z' both with their own counts, 'W', 'E' */
-    char rule;                          /* 0 b N n s x t S D P U B */
-    int8_t neutral, meetings, pens, no_away;
+    char rule;                          /* 0 b d N n s x t S D P U B h R c */
+    int8_t neutral, meetings, pens, no_away, record;
     int16_t west, east, all;            /* ties or groups (L: the columns of a zone in each) */
     int8_t size;                        /* clubs a group or column */
     int8_t sizes[12], size_count;
@@ -95,6 +101,21 @@ int season_chain_list_at(const SeasonChain *c, int phase, int step);
 /* The form of a chain for the format-row check: each step's kind, counts, legs or meetings, rule and the clubs of
  * other competitions, without spaces. */
 void season_chain_form(const SeasonChain *c, char *out, size_t n);
+
+/* The level rule of a tie of a step (CUP_PENALTIES 1, CUP_EXTRA_TIME 2, 4 no away goals; season_club_chain_rows.c):
+ * chain c of a file, the step's legs, final 1 for the last step of one tie. */
+int season_chain_level(const char *file, int from, int legs, int final);
+
+/* The same for a step, with its own marks pen and nag (slice 28). */
+int season_chain_step_level(const SeasonChain *c, int phase, const ChainStep *s);
+
+/* Rule c: the place (from 0) in the order of reputation of the bye club of tie t of the round of 16, or -1. */
+int season_chain_seat(int tie);
+
+/* A result of two clubs of a record (rule h): points, goal difference, goals, away goals. */
+typedef struct { int points, diff, goals, away; } ChainRecord;
+void season_chain_record_add(ChainRecord *r, int goals, int against, int away_match);
+int season_chain_record_cmp(const ChainRecord *a, const ChainRecord *b);
 
 /* Days since 1970 of a chain day in year y. */
 long season_chain_abs(const ChainDay *d, int y);

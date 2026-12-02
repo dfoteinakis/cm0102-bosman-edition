@@ -14,7 +14,6 @@ int season_con_champ_rounds(uint32_t obj, int stage, uint32_t count_ptr);
 void season_con_champ_update(uint32_t obj);
 int season_con_champ_advance(uint32_t obj);
 uint32_t season_con_champ_final(uint32_t obj);
-uint32_t season_con_champ_spare(int region, const uint32_t *skip, int n);
 
 /* season_club_cups.c: the club of a nation that is not in skip and comes first in its league, else by reputation. */
 uint32_t season_club_next_of_nation(uint32_t nation, const uint32_t *skip, int n);

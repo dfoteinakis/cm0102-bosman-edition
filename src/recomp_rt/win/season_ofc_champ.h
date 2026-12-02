@@ -9,7 +9,6 @@
 int season_ofc_champ_is(uint32_t obj);                  /* the OceaniaClubChamp object (a League, not a Cup) */
 /* The club list of the chain for phase `phase` and later; out holds CHAIN_CLUBS. Returns its length. */
 int season_ofc_champ_list(uint32_t obj, const SeasonChain *c, int phase, uint32_t *out);
-uint32_t season_ofc_champ_spare(const uint32_t *skip, int n);
 uint32_t season_ofc_champ_final(uint32_t obj);          /* the final's stage, or 0 */
 
 #endif
