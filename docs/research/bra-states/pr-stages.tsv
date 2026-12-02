@@ -12,8 +12,8 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2005	A	table	all	8+8	2	0	-	-	-	-	-	-	-	-	14 rounds in each group, 112 matches; 8th relegated
 2005	Q	ties	A.a1,A.b4,A.b2,A.a3,A.b1,A.a4,A.a2,A.b3	-	-	-	-	-	1	listed	first	pens	A	-	Cianorte 2-2 Londrina [pen 2-4], Iraty 1-1 Adap [pen 5-4]
 2005	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	usual	*	-	Iraty v Coritiba, Londrina v Atlético; better at home second
-2005	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	pens	*	-	Coritiba 1-0 0-1 Atlético [pen 2-4]; 38 points each, Atlético better goals
-2006	A	table	all	8+8	2	0	-	-	-	-	-	-	-	-	14 rounds in each group, 112 matches; 8th relegated
+2005	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Coritiba 1-0 0-1 Atlético [pen 2-4]; 38 points each, Atlético better goals
+2006	A	table	all	8+8	2	0	-	-	-	-	-	-	-	-	14 rounds in each group, 112 matches; "bottom 2 overall are relegated"
 2006	Q	ties	A.b4,A.a1,A.a3,A.b2,A.a4,A.b1,A.b3,A.a2	-	-	-	-	-	2	listed	second	usual	A	-	Adap v Atlético, J.Malucelli v Coritiba, Iraty v Paraná, Londrina v Rio Branco
 2006	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	pens	*	-	Coritiba 1-0 2-3 Adap (pen. 2-4), second at Adap (29 v 28 points)
 2006	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Adap 0-3, then Paraná 1-1 at home
@@ -21,14 +21,6 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2007	B	table	A.1,A.4,A.6,A.8,A.2,A.3,A.5,A.7	4+4	2	0	-	-	-	-	-	-	-	-	groups 1,4,6,8 and 2,3,5,7; 24 matches, points from 0
 2007	S	ties	B.b2,B.a1,B.a2,B.b1	-	-	-	-	-	2	listed	second	usual	*	-	Paranavaí v Coritiba, Paraná v Atlético; group winners at home second
 2007	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Paranavaí 1-0, then Paraná 0-0 at home (42 v 37 points)
-2008	A	table	all	16	1	0	-	-	-	-	-	-	-	-	15 rounds, 120 matches; 15th and 16th relegated
-2008	B	table	A.1,A.4,A.6,A.8,A.2,A.3,A.5,A.7	4+4	2	0	-	-	-	-	-	-	-	-	groups 1,4,6,8 and 2,3,5,7; 24 matches, points from 0
-2008	S	ties	B.b2,B.a1,B.a2,B.b1	-	-	-	-	-	2	listed	second	better	*	-	2nd v 1st of the other group; "Atlético qualified due best overall record"
-2008	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Coritiba 2-0, then Atlético 2-1 at home
-2009	A	table	all	15	1	0	-	-	-	-	-	-	-	-	15 rounds, 105 matches; 13th to 15th relegated
-2009	B	table	A.1-8	8	1	0	-	A.1:2,A.2:1	-	-	-	-	-	-	28 matches; Atlético 5 wins 0 draws = 17 points
-2010	A	table	all	14	1	0	-	-	-	-	-	-	-	-	13 rounds, 91 matches; 11th to 14th relegated
-2010	B	table	A.1-8	8	1	0	-	A.1:2,A.2:1	-	-	-	-	-	-	28 matches; "winners are champions"
 2013	A	table	all	12	1	0	-	-	-	-	-	-	-	-	"Round-robin; winners are finalists", 66 matches
 2013	B	table	all	12	1	0	-	-	-	-	-	-	-	-	second stage, 66 matches
 2013	F	ties	A.1,B.1	-	-	-	-	-	2	listed	better	better	A+B	A.1!=B.1	en.wiki: most points overall at home second; level: "advantage is for the best campaign"
@@ -39,7 +31,7 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2014	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	pens	*	-	Londrina 2-2 1-1 Maringá [Pen 4-3]
 2015	A	table	all	12	1	0	-	-	-	-	-	-	-	-	66 matches; the 4 last go to the Grupo Descenso
 2015	R	table	A.9-12	4	2	0	-	-	-	-	-	-	-	-	"Grupo Descenso em 2 turnos. Os 2 últimos caem"; points from 0
-2015	Q	ties	A.1,A.8,A.4,A.5,A.2,A.7,A.3,A.6	-	-	-	-	-	2	listed	better	pens	A	-	1 v 8 ... 4 v 5; Londrina 1-2 2-1 Maringá [Pen 4-3]
+2015	Q	ties	A.1,A.8,A.4,A.5,A.2,A.7,A.3,A.6	-	-	-	-	-	2	listed	better	usual	A	-	1 v 8 ... 4 v 5; Londrina 1-2 2-1 Maringá [Pen 4-3]
 2015	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	usual	*	-	Londrina v Coritiba, Foz v Operário; higher at home second
 2015	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Operário 2-0, then Coritiba 0-3 at home
 2016	A	table	all	12	1	0	-	-	-	-	-	-	-	-	"top 8 go to the Quarterfinals, bottom two are relegated"
@@ -48,7 +40,7 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2016	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Atlético 3-0, then Coritiba 0-2 at home
 2017	A	table	all	12	1	0	-	-	-	-	-	-	-	-	66 matches, 12 clubs
 2017	Q	ties	A.1,A.8,A.4,A.5,A.2,A.7,A.3,A.6	-	-	-	-	-	2	listed	better	usual	A	-	Paraná 1 v Atlético 8, Coritiba 2 v 7, Cianorte 3 v 6
-2017	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	pens	*	-	Atlético 2-1 1-2 Londrina [Pen 5-3]; Coritiba at home second
+2017	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	usual	*	-	Atlético 2-1 1-2 Londrina [Pen 5-3]; Coritiba at home second
 2017	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Atlético 0-3, then Coritiba 0-0
 2018	A	table	all	6+6	0	1	-	-	-	-	-	-	-	-	first turn, 36 matches, only A v B
 2018	S1	ties	A.a1,A.a2,A.b1,A.b2	-	-	-	-	-	1	listed	better	pens	A	-	1st v 2nd of one group, one match, first at home, penalties
@@ -89,7 +81,7 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2025	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	pens	*	-	wiki: "melhor campanha geral decidindo em casa"; Londrina 26 v Operário 24 points, penalties
 2025	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	pens	*	-	Maringá 2-2 1-1 Operário, P.K. 5-4
 2026	A	table	all	6+6	0	1	-	-	-	-	-	-	-	-	36 matches, only A v B; wiki: "enfrentariam exclusivamente as equipes do outro grupo"
-2026	Q	ties	A.a1,A.a4,A.a2,A.a3,A.b1,A.b4,A.b2,A.b3	-	-	-	-	-	2	listed	better	pens	A	-	1 v 4, 2 v 3 of a group; Londrina 1-1 1-1, P.K. 3-0
-2026	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	pens	*	-	clubs of one group; Operário 2-2 2-2 Coritiba, penalties 6-5 (wiki)
+2026	Q	ties	A.a1,A.a4,A.a2,A.a3,A.b1,A.b4,A.b2,A.b3	-	-	-	-	-	2	listed	better	usual	A	-	1 v 4, 2 v 3 of a group; Londrina 1-1 1-1, P.K. 3-0
+2026	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	usual	*	-	clubs of one group; Operário 2-2 2-2 Coritiba, penalties 6-5 (wiki)
 2026	R	ties	A.a5,A.b6,A.b5,A.a6	-	-	-	-	-	2	listed	better	usual	A	-	Maringá (a5) v Galo Maringá (b6), FC Cascavel (a6) v Andraus (b5)
-2026	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	pens	*	-	Operário 0-0 0-0 Londrina, P.K. 4-3, second leg in Londrina
+2026	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	usual	*	-	Operário 0-0 0-0 Londrina, P.K. 4-3, second leg in Londrina
