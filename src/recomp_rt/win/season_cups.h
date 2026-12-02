@@ -39,6 +39,7 @@ typedef struct {
                               * all its clubs (the qualifiers, the passed winners and the entrant list's byes) */
     SeasonCupGroupSpec groups[SEASON_CUP_GROUP_MAX];   /* 0.7.4 slice 23: the spec of each G, in order */
     const char *sentence;    /* the news sentence of the change */
+    const char *who;         /* 0.7.4 slice 23: the entrant rule of the season (season_cup_engine_who), or NULL */
 } SeasonCupRow;
 
 extern const SeasonCupRow season_cup_rows[];     /* season_cups_table.c, sorted by file and season */
@@ -71,7 +72,14 @@ int season_cups_apply(char type, SeasonCupRound *round);
  *
  * An engine row of the cup table (entry[0] > 0) holds the whole knockout of a season: rounds, the type of each round
  * and the new clubs of each round (entry). Round r holds the winners of round r - 1 and entry[r] new clubs; every
- * round holds an even number of clubs and the last round 2. The engine builds the round table of the season from the
+ * round holds an even number of clubs and the last round 2. A club of the list with a bye in a round is a new club of
+ * the round after it. entry[r] below 0: no new club, and -entry[r] winners of round r - 1 have a bye, so they enter
+ * round r + 1 besides its winners and new clubs (0.7.4 slice 23). That is the original's own rule: when the next round
+ * has no free place, Cup::map_fixture_tree 0x518790 links the winner of a tie to the round after the next
+ * (0x518fb1..0x5190f1, the tie's +0x12; it shuffles the ties first when the next round holds fewer than half as many,
+ * 0x518d22..0x518da1, so the byes are drawn), and Cup::process_fixture 0x51a150 reads that round (0x51a472). Its limit:
+ * no bye into or past the final (0x518fb5..0x518fba), and none in a round with new clubs (the winners would take their
+ * places). The engine builds the round table of the season from the
  * class's own table (the template), so the dates, prize money and venues stay the class's. These functions read no
  * game memory, so a host test runs them. The row format and the call: docs/research/2026-12-01-format-shapes.md. */
 #define SEASON_CUP_ENGINE_MAX 16
@@ -83,8 +91,19 @@ int season_cup_engine_row(const SeasonCupRow *row);
  * in each round, 2 in the last. */
 int season_cup_engine_check(const int16_t *entry, int rounds);
 
-/* The clubs of the layout: the sum of entry. */
+/* The clubs of the layout: the sum of the new clubs. */
 int season_cup_engine_clubs(const int16_t *entry, int rounds);
+
+/* The clubs that round r of a layout holds (the winners of the round before, less the byes, the byes into it and its
+ * new clubs). Its ties are half of it. */
+int season_cup_engine_teams(const int16_t *entry, int rounds, int r);
+
+/* An entrant rule (who): words "N@L" and, last, "N@L+", the strongest first. N@L: N clubs of the nation's division of
+ * rank L (1 the top division, 2 the next level below it that has clubs), by their last league place; N@L+: N clubs of
+ * the division of rank L and of every one below, the strongest first, that no earlier word took. Writes n[], level[]
+ * and plus[] and returns the words (at most SEASON_CUP_WHO_MAX), or 0 for a bad rule. */
+#define SEASON_CUP_WHO_MAX 6
+int season_cup_engine_who(const char *who, int *n, int *level, int *plus);
 
 /* The layout of the row for a cup that holds `have` clubs (have < the row's sum): two fewer clubs in the first round
  * and one more in the second, as often as needed, so the rounds from the second on keep their size; when the first

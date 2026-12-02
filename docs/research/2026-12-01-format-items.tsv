@@ -92,9 +92,9 @@ S17	21	open	bra_reg_*;new state championships	2001/02 to 2027/28	State champions
 S18	20	open	arg_prm	2015/16	Primera 2016 tournament
 S19	20	open	arg_second	2023/24, 2025/26	Primera B Nacional inter-zone derbies
 C01	5	done	ita_cup	2005/06 to 2027/28	Coppa Italia
-C02	5	accepted: outside the game: Dutch amateur divisions below the Eerste Divisie (the real cup of 103 to 114 clubs)	hol_cup	2003/04 to 2027/28	KNVB Cup
+C02	5	open	hol_cup	2003/04 to 2027/28	KNVB Cup
 C03	23	open	ita_c_cup	2007/08 to 2019/20, 2021/22 to 2027/28	Coppa Italia Serie C
-C04	5	accepted: outside the game: Belgian provincial divisions (140 to 224 of the real 286 to 356 clubs)	bel_fa_cup	2012/13 to 2027/28	Belgian Cup
+C04	5	open	bel_fa_cup	2012/13 to 2027/28	Belgian Cup
 C05	23	open	den_cup	2006/07 to 2027/28	Danish Cup
 C06	23	open	gre_cup	2001/02 to 2027/28	Greek Cup
 C07	23	open	rus_cup	2020/21 to 2027/28	Russian Cup groups and paths
@@ -168,3 +168,4 @@ X21-s23	23	open	jap_j_cup;rus_cup	2001/02	J.League Cup of 16 J1 clubs in four gr
 X18	19	accepted: outside the game: Japan Football League	jap_j2	2012/13	J2 22nd v the JFL runner-up, the play-off of 2012 (row aus-jap-kor-228; found by slice 19: the JFL is not in the game)
 X19	2,19	done	jap_j2	2022/23	J2 promotion play-off of 2023 as the ladder of P53 (one-match semi-finals at the higher place, a neutral final): J1 sends 1 down and takes 3 up that year, and season_ladder_rules needs a balanced division above (found by slice 19; the game plays the play-off of four)
 X20	19	accepted: outside the game: K League clubs that the database does not hold (2001 start: 11 clubs, 2005 start: 14 clubs)	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (2001 start: the 10 clubs and Sangmoo; Daegu, Incheon, Gyeongnam, Gangwon and Gwangju FC are not in its data. 2005 start: 14 from 2006 with Gyeongnam FC; Gangwon and Gwangju FC are not in its data): the split plays in the row's proportions (7+6 of 13, season_split_share); every other start is compared as any row (found by slice 19, built by slice 19b)
+X22-s23	13	open	bel_second	2009/10	Belgian Second Division 2009/10: 2nd to 4th of the table in the final round with the top-flight 15th (row hol-bel-113). The game plays the class final round of the period winners (found by the slice 23 check, open item 310; no Belgian league code of slice 23; P62 covers 2007/08 and 2008/09 only)
