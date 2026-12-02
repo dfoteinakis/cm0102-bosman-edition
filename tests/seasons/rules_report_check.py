@@ -829,6 +829,46 @@ def nation_in(nation, nations):
     return not nations or nation in nations or any(n in nations for n in nation.split(" and "))
 
 
+def stuck_leagues(table, by_season_file, held_seasons, nations):
+    """The leagues that the game keeps in an old edition (0.7.4 slice 1b: the K League stayed in 2005 for a whole
+    start and the row-by-row compare passed it, because it skips an object whose edition is outside the season's
+    window). For each league (a file of a format row of kind league) and slot, from the end lines of the report:
+    a season where the table holds the league (a row that is not accepted, not not_held and not not_played) and the
+    end line holds an edition before season - 1 fails with "<file>: no format line for season Y"; an end line
+    that repeats the edition of the season before fails with "<file>: the format line of season Y repeats
+    edition E of season Y-1"; a held season between two seasons with end lines and with no end line itself fails
+    the same way. A league that is not held in a season (a not_held or not_played row, an L5 or L22 row, whose
+    status is accepted) gives no line. Editions outside 1900 to 2200 are not read."""
+    ends = collections.defaultdict(dict)                      # (slot, file): {season: edition of the end line}
+    for f in FORMAT_LINES:
+        if "lost" not in f and f["phase"] == "end" and 1900 <= f["year"] <= 2200:
+            ends[(f["slot"], f["file"])][f["season"]] = f["year"]
+    held = collections.defaultdict(dict)                      # file: {season: row}
+    for (season, file), found in by_season_file.items():
+        for r in found:
+            t = table.get(r["id"])
+            if (t and t["kind"] == "league" and t["shape"] not in FORMAT_SKIP
+                    and not t["status"].startswith("accepted")
+                    and nation_in(r["nation"], nations) and "not_held" not in (r["clubs"], r["format"])
+                    and not not_played(r) and season in held_seasons and file in row_files(r)):
+                held[file][season] = r
+    out = []
+    for (slot, file), editions in sorted(ends.items(), key=lambda x: (x[0][1], x[0][0])):
+        rows = held.get(file, {})
+        for season in sorted(editions):
+            year = editions[season]
+            if season in rows and year < season - 1:
+                out.append(f"{file}: no format line for season {season} (slot {slot} holds edition {year}, the "
+                           f"league did not move on; row {rows[season]['id']})")
+            elif season in rows and editions.get(season - 1) == year:
+                out.append(f"{file}: the format line of season {season} repeats edition {year} of season "
+                           f"{season - 1} (slot {slot}, row {rows[season]['id']})")
+        for season in sorted(rows):
+            if season not in editions and season - 1 in editions and season + 1 in editions:
+                out.append(f"{file}: no format line for season {season} (slot {slot}, row {rows[season]['id']})")
+    return out
+
+
 def format_check(seasons, comps, rows=None, nations=None, edits=None, release=False, items=None):
     """The format-row check of a report: (failure texts, result lines). Each object of the report gets its row as
     differences() picks it (the row of its file and season, the k-th object the k-th row), and the format line of the
@@ -909,6 +949,7 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
         if not before or (before[0] in ("ok", "open") and not ok):
             seen[r["id"]] = (status, game, t["shape"], ok, season, file)
     failed, lines = [], []
+    failed += stuck_leagues(table, by_season_file, held_seasons, nations)
     for rid, (status, game, shape, ok, season, file) in sorted(seen.items(), key=lambda x: (x[1][4], x[1][5], x[0])):
         if status == "FAIL":
             failed.append(f"{season}/{(season + 1) % 100:02d} {file} row {rid}: the game built {game!r}, "
@@ -1009,7 +1050,45 @@ def format_self_test():
     s, c = report("eng_first", 2026, "table ladder:6")
     if format_check(s, c, rows)[0]:
         bad.append("eng_first 2026 played as 'table ladder:6' fails with P01 done")
-    for want, game, ok in (("table ladder:4", "table ladder:4", True), ("table ladder", "table ladder:6", True),
+    # 0.7.4 slice 1b: a league stuck in one edition (the K League held 2005 for a whole start) fails; a league
+    # that moves on passes; a season where the table does not hold the league gives no line.
+    def run_of(file, first, editions):
+        FORMAT_LINES.clear()
+        comps, seasons = [], []
+        for i, year in enumerate(editions):
+            for p in ("start", "end"):
+                seasons.append({"season": first + i, "phase": p})
+                comps.append({"season": first + i, "phase": p, "slot": "t1", "file": file, "year": year, "name": "x"})
+            FORMAT_LINES.append({"season": first + i, "phase": "end", "slot": "t1", "file": file, "year": year,
+                                 "key": "table"})
+        return seasons, comps
+
+    s, c = run_of("eng_prm", 2010, [2010, 2011, 2012, 2013])
+    if format_check(s, c, rows)[0]:
+        bad.append("eng_prm 2010 to 2013 moving on fails")
+    s, c = run_of("eng_prm", 2010, [2010, 2010, 2010, 2010])
+    got = format_check(s, c, rows)[0]
+    if not any("eng_prm: the format line of season 2011 repeats edition 2010" in x for x in got):
+        bad.append(f"eng_prm held at edition 2010 for four seasons: no 'repeats' failure: {got}")
+    s, c = run_of("eng_prm", 2010, [2010, 2011, 2011, 2011])
+    got = format_check(s, c, rows)[0]
+    if not any("eng_prm: the format line of season 2012 repeats" in x for x in got):
+        bad.append(f"eng_prm stuck from 2011 on: no 'repeats' failure: {got}")
+    s, c = run_of("eng_prm", 2010, [2008, 2008, 2008, 2008])
+    got = format_check(s, c, rows)[0]
+    if not any("eng_prm: no format line for season 2012" in x for x in got):
+        bad.append(f"eng_prm at edition 2008 in 2012: no 'no format line' failure: {got}")
+    s, c = run_of("eng_prm", 2010, [2010, 2011, 2013, 2014])         # a gap in the lines: season 2012 has none
+    FORMAT_LINES[:] = [f for f in FORMAT_LINES if f["season"] != 2012]
+    got = format_check(s, c, rows)[0]
+    if not any("eng_prm: no format line for season 2012" in x for x in got):
+        bad.append(f"eng_prm with no line in 2012: no 'no format line' failure: {got}")
+    held = next(r for r in rows if r["comp_file"] == "aus_nsl" and r["season"] == 2004)   # a row that says not_held
+    s, c = run_of("aus_nsl", 2003, [2004, 2005, 2005, 2005])
+    if any(x.startswith("aus_nsl:") and ("for season 2004" in x or "line of season 2004" in x)
+           for x in format_check(s, c, rows)[0]):
+        bad.append(f"aus_nsl 2004 ({held['id']}, not held) gives a stuck line")
+    for want, game, ok in (("table ladder:4", "table ladder:4", True),("table ladder", "table ladder:6", True),
                            ("table ladder:4", "table ladder:6", False), ("gap ladder", "split:6+6 ladder:2", True),
                            ("table", "table title:8", False), ("split:6+6", "table", False)):
         if make_format_table.same(want, game) != ok:
