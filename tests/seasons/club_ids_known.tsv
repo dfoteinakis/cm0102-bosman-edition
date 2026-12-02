@@ -132,3 +132,7 @@ blip	Oliveirense	8239	two clubs: UD Oliveirense (professional, id 8239) and AD O
 blip	Yeni Malatyaspor	6991	Malatya Belediyespor was renamed Yeni Malatyaspor; Malatyaspor (6992) is the older club
 blip	Erzurumspor	10574	not settled: 10574 Erzurumspor FK or 3630 Buyuksehir Belediye Erzurumspor, both from one rename; left as built (open for the maintainer)
 real	Lisma-Mordovia Saransk	11242	Svetotekhnika Saransk was renamed Lisma-Mordovia (RSSSF Russia 2003); Biokhimik-Mordovia (1601, Insar) is another club
+real	RSC Queluz	7162	https://en.wikipedia.org/wiki/RSC_Queluz redirects to Real S.C. (Real Sport Clube, of Queluz, known as Real Massama); the record is Real Sport Club Massamá
+nodiv	Real SC	7162	https://en.wikipedia.org/wiki/2010–11_Segunda_Divisão has Real SC in the Zona Sul and no SC Vila Real, the other club (12473); https://en.wikipedia.org/wiki/Real_S.C.: Real Sport Clube, known as Real Massama
+blip	Os Sandinenses	10092	https://en.wikipedia.org/wiki/2005–06_Segunda_Divisão has Os Sandinenses in Série A and Dragões Sandinenses (2867) in Série B, two clubs; https://en.wikipedia.org/wiki/Os_Sandinenses: G.D.R.C. Os Sandinenses, 7th in 2005/06
+blip	Atlético SC	13929	https://en.wikipedia.org/wiki/2011–12_Segunda_Divisão links the Zona Sul club to Atlético SC Reguengos (Reguengos de Monsaraz; the record's short name is Atl. Reguengos); Atlético Clube de Portugal (989) was in the Liga de Honra
