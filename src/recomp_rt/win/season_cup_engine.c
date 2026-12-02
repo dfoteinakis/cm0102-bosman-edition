@@ -191,6 +191,15 @@ static int nation_id(uint32_t club)
     return readable(n) ? (int32_t)rd32(g_mem, n) : -1;
 }
 
+/* 1 for a club that the top-up gives no virtual player to (top_up_club_squad 0x90dae0: club id [0x9d00a8] at 0x90db40,
+ * [0x9d00a4] at 0x90db54). With a short squad of its own it would field fewer than 11 (match_eng.cpp 612 and 652,
+ * 0x6b89be), as season_records.c sets no_check in fill_fixture_squads. */
+static int never_topped_up(uint32_t club)
+{
+    uint32_t id = rd32(g_mem, club);
+    return id == rd32(g_mem, 0x9d00a8u) || id == rd32(g_mem, 0x9d00a4u);
+}
+
 /* A second team or a side of a reserve division ("Reserve" of the databases): not an entrant to add. */
 static int second_team(uint32_t club)
 {
@@ -248,7 +257,7 @@ int season_cup_engine_more(uint32_t *out, int n, int want)
             if (nation_id(c) != nation) continue;
             int in = 0;
             for (int j = 0; j < n && !in; j++) in = out[j] == c;
-            if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c)) best = c;
+            if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c) && !never_topped_up(c)) best = c;
         }
         if (!best) break;
         out[n++] = best;
@@ -387,7 +396,7 @@ static int who_clubs(uint32_t some_club, const char *who, uint32_t *out)
                 if (nation_id(c) != nation || (plus[w] ? level_of(c) > level : level_of(c) != level)) continue;
                 int in = 0;
                 for (int j = 0; j < n && !in; j++) in = out[j] == c;
-                if (in || second_team(c)) continue;
+                if (in || second_team(c) || never_topped_up(c)) continue;
                 int pc = last_place(c), pb = best ? last_place(best) : 127;
                 if (!best || (!plus[w] && pc != pb ? pc < pb : strength_cmp(c, best) > 0)) best = c;
             }
