@@ -965,7 +965,14 @@ void season_por_third_upper_rules(uint32_t obj)
     int season = season_sizes_row_season(obj, FILE_UP), tier = season_divisions_por_tier(season);
     PorForm f = tier ? row_form(season, tier == 2) : POR_NONE;
     int n = f == POR_GROUPS_CROSS ? 2 : (f == POR_LIGA3_TWO || f == POR_LIGA3_ONE) ? 1 : 0;
+    int had = (int8_t)g_mem[obj + DOWN_PLAYOFF];
     g_mem[obj + DOWN_PLAYOFF] = (uint8_t)n;
+    /* The direct places are the row's count (the tie's loser goes down beside them). season_sizes.c set_places
+     * reads a relegation play-off place as one of the row's places, and the class's set_up_rules does not write
+     * +0xc0, so a second set_up_rules of a season of the tie, or the first one after it, read our place and kept one
+     * direct place less (2016/17: 3 for the row's 4, 19th to 22nd). */
+    const SeasonRule *r = (had || n) ? season_rules_row_of(FILE_UP, season) : NULL;
+    if (r && r->down >= 0 && r->down <= 30) g_mem[obj + DOWN] = (uint8_t)r->down;
     if (n) {
         season_shape_playout(obj, season, n);
         fprintf(stderr, "recomp: por third: %s %d: %d place%s above the direct places play%s the tier below\n", FILE_UP,

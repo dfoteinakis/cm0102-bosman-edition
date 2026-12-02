@@ -18,8 +18,9 @@ int season_por_third_advance(uint32_t obj);
  * stages when they are complete). */
 int season_por_third_result(uint32_t obj, int stage);
 
-/* After each set_up_rules of the Segunda Liga (season_playoffs_rules): no relegation play-off place of a tie with
- * the tier below until the tier below builds its tie (+0xc0 0). */
+/* After each set_up_rules of the Segunda Liga (season_playoffs_rules, and season_divisions.c after its places of a
+ * Liga 3 season): the relegation play-off places +0xc0 of a season with a tie with the tier below (1, or 2 in
+ * 2016/17), else 0, and the row's direct places +0xc1. */
 void season_por_third_upper_rules(uint32_t obj);
 
 /* 1 while the object holds stages of the second stage beyond its base slots. */

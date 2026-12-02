@@ -1028,6 +1028,8 @@ static void group_above_rules(uint32_t obj, const GroupTier *g)
     group_places(g, r, &up, &down);
     g_mem[obj + DOWN] = (uint8_t)(2 * up);
     g_mem[obj + DOWN_PLAYOFF] = 0;
+    /* 0.7.4 slice 12: Liga Portugal 2's 16th plays Liga 3's play-off winner (its play-off place). */
+    if (g == &PORTUGAL) season_por_third_upper_rules(obj);
 }
 
 /* ---- Greece: the second group of the second tier (20d) ---- */
