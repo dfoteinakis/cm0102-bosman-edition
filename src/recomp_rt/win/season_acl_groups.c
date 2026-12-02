@@ -36,6 +36,7 @@
 #include "season_club_editions.h"
 #include "season_comps.h"
 #include "season_uefa_days.h"
+#include "season_rules.h"
 #include "season_shape.h"
 
 #include <stdio.h>
