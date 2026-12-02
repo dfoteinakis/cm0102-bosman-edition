@@ -131,13 +131,13 @@ O01	26	open	new (Argentina cup)	2011/12 to 2027/28	Copa Argentina
 O02	26	done	new (Argentina league cup)	2019/20 to 2024/25	Copa de la Liga Profesional
 O03	25	done	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
 O04	26	open	new (Australia Cup)	2014/15 to 2027/28	Australia Cup (FFA Cup)
-O05	26	open	new (Copa do Nordeste);new (Copa Verde);new (Copa Norte);new (Copa Centro-Oeste);new (Copa Sul-Sudeste)	2001/02 to 2027/28	Copa do Nordeste, Copa Verde, Copa Norte, Copa Centro-Oeste, Copa Sul-Sudeste
+O05	26	done	new (Copa do Nordeste);new (Copa Verde);new (Copa Norte);new (Copa Centro-Oeste);new (Copa Sul-Sudeste)	2001/02 to 2027/28	Copa do Nordeste, Copa Verde, Copa Norte, Copa Centro-Oeste, Copa Sul-Sudeste
 O06	26	done	new (Primeira Liga)	2015/16 to 2016/17	Primeira Liga (Copa Sul-Minas-Rio)
 O07	25	done	new (Brazil Supercopa do Brasil)	2019/20 to 2027/28	Supercopa do Brasil
 O08	25	done	new (Sweden super cup)	2006/07 to 2014/15	Svenska Supercupen
 O09	25	done	new (Germany Supercup)	2008/09 to 2027/28	DFL-Supercup
 O10	26	done	new (Taça da Liga)	2007/08 to 2027/28	Taça da Liga
-O11	26	open	new (Finnish League Cup)	2003/04 to 2027/28	Liigacup
+O11	26	done	new (Finnish League Cup)	2003/04 to 2027/28	Liigacup
 O12	25	done	new (Croatia super cup)	2001/02 to 2027/28	Croatian Super Cup
 O13	25	done	new (Denmark super cup)	2001/02 to 2004/05	Danish Super Cup
 O14	25	done	new (Italy Supercoppa di Lega di Seconda Divisione)	2005/06 to 2013/14	Supercoppa di Lega di Seconda Divisione
