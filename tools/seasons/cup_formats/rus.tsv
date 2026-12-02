@@ -1,5 +1,8 @@
-file	season	rounds	types	sentence
-rus_cup	2003	6	E L L L L E	Russian Cup ties from the round of 32 to the semi-finals are now over two legs.
-rus_cup	2007	6	E E E E E E	Russian Cup ties are all single matches again.
-rus_cup	2018	6	E E E L L E	The Russian Cup quarter-finals and semi-finals are now over two legs.
-rus_cup	2019	6	E E E E E E	Russian Cup ties are all single matches again.
+file	season	rounds	types	entry	sentence
+rus_cup	2002	9	E E E E E E E E E	2 1 1 25 19 0 0 0 0	The Russian Cup now has nine rounds. The Premier League clubs enter in the round of 32.
+rus_cup	2003	10	E E E E E L L L L E	2 1 1 1 23 20 0 0 0 0	The Russian Cup now has ten rounds. Ties from the round of 32 to the semi-finals are over two legs.
+rus_cup	2007	10	E E E E E E E E E E	2 1 1 1 23 20 0 0 0 0	Russian Cup ties are all single matches again.
+rus_cup	2012	9	E E E E E E E E E	2 1 1 25 19 0 0 0 0	The Russian Cup now has nine rounds.
+rus_cup	2018	9	E E E E E E L L E	2 1 1 25 19 0 0 0 0	The Russian Cup quarter-finals and semi-finals are now over two legs.
+rus_cup	2019	9	E E E E E E E E E	2 1 1 25 19 0 0 0 0	Russian Cup ties are all single matches again.
+rus_cup	2020	6	P P P P P P	-	Russian Cup ties now go straight to penalties after 90 minutes, with no extra time.

@@ -1,10 +1,12 @@
-file	season	rounds	types	sentence
-tur_cup	2005	7	E E E E L L E	The Turkish Cup quarter-finals and semi-finals are now over two legs.
-tur_cup	2011	7	E E E E E E E	Turkish Cup ties are all single matches again.
-tur_cup	2012	7	E E E E E L E	The Turkish Cup semi-finals are now over two legs.
-tur_cup	2014	7	E E E E L L E	The Turkish Cup quarter-finals are over two legs again.
-tur_cup	2017	7	E E L L L L E	Turkish Cup ties from the fifth round to the semi-finals are now over two legs.
-tur_cup	2020	7	E E E E E E E	Turkish Cup ties are all single matches this season.
-tur_cup	2021	7	E E E E E L E	The Turkish Cup semi-finals are over two legs again.
-tur_cup	2024	7	E E E E E E E	Turkish Cup ties are all single matches again.
-tur_cup	2026	7	E E E E E L E	The Turkish Cup semi-finals are over two legs again.
+file	season	rounds	types	entry	sentence
+tur_cup	2002	6	E E E E E E	64 0 0 0 0 0	The Turkish Cup now has six rounds, with every club in the first round.
+tur_cup	2005	7	E E E E L L E	-	The Turkish Cup quarter-finals and semi-finals are now over two legs.
+tur_cup	2011	7	E E E E E E E	-	Turkish Cup ties are all single matches again.
+tur_cup	2012	7	E E E E E L E	-	The Turkish Cup semi-finals are now over two legs.
+tur_cup	2014	7	E E E E L L E	-	The Turkish Cup quarter-finals are over two legs again.
+tur_cup	2017	9	E E E E L L L L E	8 4 4 36 12 0 0 0 0	The Turkish Cup now has five rounds before the last 16. Ties from the fifth round to the semi-finals are over two legs.
+tur_cup	2020	9	E E E E E E E E E	8 4 4 36 12 0 0 0 0	Turkish Cup ties are all single matches this season.
+tur_cup	2021	9	E E E E E E E L E	8 4 4 36 12 0 0 0 0	The Turkish Cup semi-finals are over two legs again.
+tur_cup	2023	10	E E E E E E E E L E	6 3 3 3 37 12 0 0 0 0	The Turkish Cup has a preliminary round this season.
+tur_cup	2024	7	E E E E E E E	-	Turkish Cup ties are all single matches again.
+tur_cup	2026	9	E E E E E E E L E	8 4 4 36 12 0 0 0 0	The Turkish Cup has no group stage now. Five rounds come before the last 16, and the semi-finals are over two legs.

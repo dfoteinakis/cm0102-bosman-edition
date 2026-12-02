@@ -54,14 +54,21 @@ OUT = os.path.join(ROOT, "src", "recomp_rt", "win", "season_cups_table.c")
 WORDS = {".": ".", "E": "E", "P": "P", "R": "R", "RP": "S", "L": "L", "LN": "N", "LP": "Q", "LH": "H"}
 # The cup classes whose create_round_table the game wraps (src/recomp_rt/win/season_kind_cups.c).
 CLASSES = {"eng_fa_cup", "eng_cc_cup", "eng_fa_trophy", "sco_fa_cup", "bel_fa_cup", "fra_cup", "fra_lge_cup", "nor_cup",
-           "spa_cup", "tur_cup", "rus_cup", "ita_cup", "hol_cup"}   # word to the letter in C
+           "spa_cup", "tur_cup", "rus_cup", "ita_cup", "hol_cup",
+           "den_cup", "jap_emp_cup", "jap_j_cup"}   # 0.7.4 slice 23
 FIRST, LAST = 2002, 2099
 HEADER = ["file", "season", "rounds", "types", "sentence"]
 HEADER_ENTRY = ["file", "season", "rounds", "types", "entry", "sentence"]
 ENGINE_MAX = 16             # SEASON_CUP_ENGINE_MAX in season_cups.h
 # The classes whose season the engine can build (season_cup_engine.c), with the entrant count of a Cup class (it keeps
 # its own count: BelFaCup::collect_entrants 0x41d8d0 fills 112 places) or None (the League classes take any count).
-ENGINE_COUNT = {"bel_fa_cup": 112, "ita_cup": None, "hol_cup": None}
+ENGINE_COUNT = {"bel_fa_cup": 112, "ita_cup": None, "hol_cup": None,
+                # 0.7.4 slice 23: the sum of +0x1c (new clubs) of each class's create_round_table
+                "den_cup": 92,          # DenCup 0x550c70: 64, 8, 8, 6, 6 (0x550d7f..0x550f54)
+                "rus_cup": 48,          # RusCup 0x7e9530: 32, 16 (select_entrants 0x7e99a0 fills 48)
+                "tur_cup": 64,          # TurCup 0x8fc670: 36, 10, 18 (collect_entrants 0x8fcb90 fills 64)
+                "jap_emp_cup": 80,      # JapEmpCup 0x661ff0: 64, 0, 16 (collect_entrants 0x6624f0 fills 80)
+                }
 
 
 def engine_error(entry, rounds):

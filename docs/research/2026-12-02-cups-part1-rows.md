@@ -1,0 +1,105 @@
+# The engine rows of slice 23: Danish, Russian, Turkish and Japanese cups (0.7.4, items C05, C07 to C12)
+
+The rows are in `tools/seasons/cup_formats/den.tsv`, `rus.tsv`, `tur.tsv` and `jap.tsv`. The engine and the row format: `2026-12-01-format-shapes.md`, section "The cup engine". The facts come from the `format` column of the cup rows of the rules table (`docs/research/rules-0.6.0/den.tsv`, `rus.tsv`, `tur.tsv`, `jap.tsv`) and from the per-season tables of the 0.7.2 research, which name a Wikipedia season page for each row (`lead-notes/sizes-gaps.md`, appendix "Real cup formats of slice 6", and rows 14 and 15, read 15 November 2026).
+
+## The classes
+
+All five classes are Cup classes. The engine keeps each class's entrant count, so the entry of a row sums to it. The counts are the new clubs (+0x1c) of the class's own round table, read in the original 3.9.68:
+
+| Class | create_round_table | Vtable | Rounds of the class | New clubs per round | Count |
+|---|---|---|---|---|---|
+| DenCup | 0x550c70 | 0x969590 | 8 | 64, 8, 8, 6, 6 (0x550d7f to 0x550f54) | 92 |
+| RusCup | 0x7e9530 | 0x96f124 | 6 | 32, 16 | 48 |
+| TurCup | 0x8fc670 | 0x97048c | 7 | 36, 10, 18 | 64 |
+| JapEmpCup | 0x661ff0 | 0x96c9a0 | 7 | 64, 0, 16 | 80 |
+| JapJCup | 0x665640 | 0x96cba8 | 5 | 24, 4 (two legs to the semi-finals) | 28 |
+
+TurCup and RusCup were wrapped in 0.6.0 (slice 21b). The wraps of DenCup, JapEmpCup and JapJCup are new in `season_kind_cups.c`. Each function returns no table for a stage other than 0xff (0x550c81, 0x662001, 0x665651).
+
+The real cups hold more clubs than these classes. The missing clubs are of divisions that the game does not hold: the Danish series and the regional clubs (Danmarksserien and below), the Russian Second Division zones and the amateur leagues (PFL, LFL), the Turkish Third League and the regional amateur leagues, and the Japanese J3, JFL, university and prefectural clubs. So C05, C08, C10 and C11 have the status "accepted: outside the game" (L5), as C02 and C04 of slice 5. The rows still give the real round count, the type of each round and, where the count allows, the round in which the top flight enters. The check compares the rounds.
+
+A row with a real count far above the class count cannot keep every round of entry. A knockout of N rounds that ends in a round of 32 with the top flight entering needs the clubs before it to fill that round. The splits below are the knockouts of the class count that come closest. Each split is an inference from the round count and the class count, marked "(inference)".
+
+A season with no row of its own takes the latest row before it (Q248). The table has no row before 2002: a game of 2001/02 keeps the class's rounds (Q152).
+
+## Danish Cup (`den_cup`, C05)
+
+The class's 8 rounds and 92 clubs are the real cup of 2001/02 to 2005/06 (den-swe-5 to den-swe-29), so these seasons have no row.
+
+| Row | Rules rows | Text | Rounds | Entry |
+|---|---|---|---|---|
+| 2006 | den-swe-35 to den-swe-89 | rounds 1 to 4, quarter-finals, two-legged semi-finals, single final; 104 to 108 clubs | 7 | 68, 18, 6: the 6 strongest in round 3, 18 in round 2 (inference: the 2020/21 entry rounds of the Superliga) |
+| 2016 | den-swe-95 to den-swe-113 | as 2006, every round a single match; Superliga in rounds 2 and 3 | 7 | as 2006 |
+| 2020 | den-swe-119 to den-swe-149 | quarter-finals and semi-finals two legs; 104 clubs: 92 in round 1, Superliga 7th to 12th in round 2, top 6 in round 3 | 7 | as 2006 |
+
+The real round 1 of 92 clubs needs 104 in all. With 92 the first round holds 68 and round 2 takes 12 lower clubs besides the 6 Superliga clubs (inference). 2026/27 and 2027/28 have no text: they play the 2020 row.
+
+## Russian Cup (`rus_cup`, C07 and C08)
+
+The real cup starts in the round of 512 or 256 (1/256 or 1/128 final in Russian naming) and the Premier League enters in the round of 32 (1/16 final). The class holds 48 clubs, so the early rounds are small: a round of 32 with 19 new clubs needs 26 clubs in the round of 64 and 6 before it (inference). The strongest 19 clubs (the Premier League and 3 First Division clubs) enter in the round of 32.
+
+| Row | Rules rows | Text | Rounds | Entry |
+|---|---|---|---|---|
+| 2002 | rus-tur-56 | 9 rounds from 1/256 (sizes-gaps, 2002/03), single matches | 9 | 2, 1, 1, 25, 19 |
+| 2003 | rus-tur-57 to rus-tur-60 | from 1/512 (2003/04, 2005/06, 2006/07; 2004/05 presumed); round of 32 to the semi-finals two legs | 10 | 2, 1, 1, 1, 23, 20 |
+| 2007 | rus-tur-61 to rus-tur-65 | single matches; from 1/512 in 2008/09 and 2011/12 (2007/08, 2009/10 and 2010/11 not stated: inference) | 10 | as 2003 |
+| 2012 | rus-tur-66 to rus-tur-71 | single matches; from 1/256 (2012/13 to 2014/15 stated, later seasons the same: inference) | 9 | as 2002 |
+| 2018 | rus-tur-72 | quarter-finals and semi-finals two legs | 9 | as 2002 |
+| 2019 | rus-tur-73 | single matches from 1/256 | 9 | as 2002 |
+| 2020 | rus-tur-74 to rus-tur-80 | a type row on the class's 6 rounds: single matches with penalties and no extra time (2020/21 and 2021/22) | 6 | the class's |
+
+2001/02 (9 rounds, rus-tur-55) keeps the class's 6 rounds: the table has no row before 2002.
+
+C07 (2020/21 on) stays open. The elite group round of 2020/21 and 2021/22 and the RPL path groups and the double-elimination bracket of 2022/23 on need groups in the engine (`cupgroups:N`, the shapes doc says: tell the lead). Until then the class's knockout plays with the tie rule of 2020/21.
+
+## Turkish Cup (`tur_cup`, C09 and C10)
+
+| Row | Rules rows | Text | Rounds | Entry |
+|---|---|---|---|---|
+| (none) | rus-tur-244 | 2001/02: 64 clubs, rounds 1 to 4, quarter-finals, semi-finals, final; round 1 of 36 | 7 | the class's: 36, 10, 18 |
+| 2002 | rus-tur-245 to rus-tur-247 | 2002/03: rounds 1 to 3, quarter-finals, semi-finals, final; 2003/04 and 2004/05: a qualifying round, rounds 1 and 2, quarter-finals, semi-finals, final | 6 | 64: six rounds of 64 clubs take every club in round 1 |
+| 2005 | rus-tur-248 to rus-tur-253 | type row of 0.6.0: the group seasons (season_cup_groups.c) | 7 | the class's |
+| 2011 | rus-tur-254 | type row of 0.6.0: 57 clubs, R1 22, R2 17, R3 18 Super Lig, R4, QF, SF, F; the class's rounds are the real ones | 7 | the class's |
+| 2012, 2014 | rus-tur-255 to rus-tur-259 | type rows of 0.6.0: the group seasons | 7 | the class's |
+| 2017 | rus-tur-260 to rus-tur-262 | rounds 1 to 5, round 5 two legs; round of 16, quarter-finals and semi-finals two legs; single final; Super Lig clubs in rounds 3, 4 and 5 | 9 | 8, 4, 4, 36, 12: the 12 strongest in round 5 (inference) |
+| 2020 | rus-tur-263 | 9 rounds, all single matches | 9 | as 2017 |
+| 2021 | rus-tur-264, rus-tur-265 | single matches; semi-finals two legs | 9 | as 2017 |
+| 2023 | rus-tur-266 | as 2021 with a preliminary round (sizes-gaps: preliminary 28 amateur clubs) | 10 | 6, 3, 3, 3, 37, 12 (inference) |
+| 2024 | rus-tur-267, rus-tur-268 | type row of 0.6.0: the group seasons | 7 | the class's |
+| 2026 | rus-tur-269 | no groups: rounds 1 to 5, round of 16, quarter-finals single; semi-finals two legs; single final | 9 | as 2017 |
+
+C09 (the groups of 5, 6 and 8 of 2005/06 to 2010/11, 2024/25 and 2025/26) stays open: the group code of 0.6.0 plays groups of 4 after the class's rounds, and groups of other sizes need the engine's groups (tell the lead). The engine rows act only in seasons with no group format, so the group code and the engine never build one season.
+
+## Emperor's Cup (`jap_emp_cup`, C11)
+
+The rules season 2001/02 is the 2002 edition (aus-jap-kor-136). The class's 7 rounds of 80 clubs, with J1 in round 3, are the editions of 2002 and 2003, so the seasons 2001 and 2002 have no row.
+
+| Row | Rules rows | Text | Rounds | Entry |
+|---|---|---|---|---|
+| 2003 | aus-jap-kor-138 | 2004: 80 clubs, 24 in round 1, 28 more in round 2, the 12 J2 clubs in round 3, the 16 J1 clubs in round 4 | 8 | 24, 28, 12, 16 (the text's) |
+| 2004 | aus-jap-kor-139 to aus-jap-kor-141 | 2005 to 2007: 80 clubs, 47 prefectural winners and the student champion in rounds 1 and 2 (39 and 8 in 2006), JFL and J2 in round 3, 18 J1 in round 4 | 8 | 40, 8, 14, 18 |
+| 2007 | aus-jap-kor-142 | 2008: 82 clubs, 48 in round 1, 15 J2 and 1 JFL in round 3, 18 J1 in round 4 | 8 | 44, 2, 16, 18 (80 clubs: 4 fewer in round 1, inference) |
+| 2008 | aus-jap-kor-143 to aus-jap-kor-148 | 2009 to 2014: 88 clubs, 48 in round 1, J1 and J2 in round 2 (sizes-gaps: 64 in round 2, 32 in round 3, 16 in round 4) | 7 | 32, 48 (80 clubs: 16 fewer in round 1) |
+| 2014 | aus-jap-kor-149, aus-jap-kor-150 | 2015, 2016: J2 and 2 promoted clubs in round 1 with the 48, 12 J1 in round 2, the 4 ACL clubs in round 4 | 7 | 64, 8, 4, 4 (inference: 80 clubs) |
+| 2016 | aus-jap-kor-151 to aus-jap-kor-153 | 2017 to 2019: as 2008 | 7 | 32, 48 |
+| 2019 | aus-jap-kor-154 | 2020: 52 clubs (COVID-19), the amateur sides in rounds 1 to 5, J2 and J3 champions in the quarter-finals, the top two of J1 in the semi-finals | 8 | 24, 28, 12, 16 (inference: 80 clubs in 8 rounds cannot keep the late entries) |
+| 2020 | aus-jap-kor-155 | 2021: 90 clubs, 52 in round 1, 38 in round 2 | 7 | 32, 48 |
+| 2024 | aus-jap-kor-159 | 2025: 54 in round 1, 33 in round 2, 1 J1 club later (round 4) | 7 | 38, 41, 0, 1 |
+| 2025 | aus-jap-kor-160, aus-jap-kor-161 | 2026 and 2026/27: as 2008 | 7 | 32, 48 |
+
+2027/28 has no text (aus-jap-kor-162): it plays the 2025 row. The rounds are single matches with extra time and penalties.
+
+## J.League Cup (`jap_j_cup`, C12)
+
+The class plays a knockout of 28 clubs in 5 rounds, two legs to the semi-finals. The real cup plays a group stage in every season but the 2011 edition (aus-jap-kor-172: a knockout of five rounds after the earthquake; round 1 and round 2 two legs, quarter-finals and semi-finals single matches, one-match final).
+
+| Row | Rules rows | Rounds | Types |
+|---|---|---|---|
+| 2010 | aus-jap-kor-172 | 5 (a type row on the class's rounds) | L L E E E |
+| 2011 | aus-jap-kor-173 | 5 | the class's again |
+
+C12 stays open: the groups of every other season, and the entrants (J1 only to 2017, all 60 clubs from 2024), need the engine's groups and a change of the class's entrant list (tell the lead).
+
+## The format table
+
+The Danish Cup rows have the tier `n/a` and the Greek Cup rows the tier `0` in the rules table, so `make_format_table.py` gave them the shape `comp`, which no engine row can match. A row whose comp_file has rows in the cup table now takes the cup shape. No other row of the format table changes (the table before and after differs only in the rows of these four cups).

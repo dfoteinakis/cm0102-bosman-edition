@@ -141,8 +141,13 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
 {
     if (class_rounds < 1 || class_rounds > SEASON_CUP_ENGINE_MAX || rounds < 1 || rounds > SEASON_CUP_ENGINE_MAX)
         return 0;
+    /* The class round whose dates each engine round takes, or -1 for an extra round (0.7.4 slice 23). */
+    int src[SEASON_CUP_ENGINE_MAX];
     if (rounds <= class_rounds) {
-        for (int r = 0; r < rounds; r++) out[r] = tmpl[season_cup_engine_source(rounds, class_rounds, r)];
+        for (int r = 0; r < rounds; r++) {
+            src[r] = season_cup_engine_source(rounds, class_rounds, r);
+            out[r] = tmpl[src[r]];
+        }
     } else {
         /* The class's first matches in order, then each extra round into the largest gap that may take one: a gap
          * whose earlier round is before the last three (the gap into the quarter-finals counts, so the quarter-finals,
@@ -162,6 +167,7 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
             n++;
         }
         for (int r = 0; r < rounds; r++) {
+            src[r] = from[r];
             if (from[r] >= 0) {
                 out[r] = tmpl[from[r]];
             } else {
@@ -175,7 +181,12 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
         out[r].last = out[r].match + (span ? span[r] : 0);
         if (r > 0 && out[r].draw <= out[r - 1].last) out[r].draw = out[r - 1].last + 1;
         if (out[r].draw > out[r].match) return 0;
-        if (r > 0 && (out[r].match - out[r - 1].match < WEEK || out[r - 1].last >= out[r].match)) return 0;
+        /* Two rounds that keep two rounds of the class in a row keep the class's own gap: JapEmpCup::create_round_table
+         * 0x661ff0 sets its semi-finals on day 0x1b of December (push 0x1b, 0xb at 0x6623bc) and its final on day 2 of
+         * January of the next year (push 2, 0 at 0x662461), six days later, which a week's gap refused, so no engine
+         * row of the Emperor's Cup was applied (0.7.4 slice 23). Any other pair needs a week. */
+        int least = r > 0 && src[r] >= 0 && src[r - 1] >= 0 && src[r] == src[r - 1] + 1 ? 1 : WEEK;
+        if (r > 0 && (out[r].match - out[r - 1].match < least || out[r - 1].last >= out[r].match)) return 0;
     }
     return 1;
 }

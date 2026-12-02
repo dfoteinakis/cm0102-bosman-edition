@@ -99,6 +99,15 @@ static void engine_checks(void)
     /* A second leg on the day of the next round's first match does not fit. */
     int span2[3] = {7, 0, 0};
     CHECK(!season_cup_engine_when(tight, 3, 3, span2, w), "a second leg on the next round's day fitted");
+    /* 0.7.4 slice 23: two class rounds in a row keep the class's own gap (the Emperor's Cup: semi-finals six days
+     * before the final), on the class's count of rounds, on fewer and with extra rounds before them. An extra round
+     * still needs a week. */
+    SeasonCupWhen emp[4] = {{0, 30, 30}, {40, 70, 70}, {90, 100, 100}, {101, 106, 106}};
+    CHECK(season_cup_engine_when(emp, 4, 4, NULL, w) && w[3].match == 106, "the class's six-day gap refused");
+    CHECK(season_cup_engine_when(emp, 4, 3, NULL, w) && w[2].match == 106, "three rounds on the class's four");
+    CHECK(season_cup_engine_when(emp, 4, 6, NULL, w) && w[5].match == 106, "extra rounds before the six-day gap");
+    SeasonCupWhen close2[2] = {{0, 30, 30}, {31, 33, 33}};
+    CHECK(!season_cup_engine_when(close2, 2, 3, NULL, w), "an extra round fitted less than a week from another");
 }
 
 int main(void)

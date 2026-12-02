@@ -19,8 +19,9 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  with no count: the check then compares only that the division has such places. A play-off that only
                  the up or down text names gives the word with no count (not in a split season, TEXT_PLAYOFF). A text
                  that the encoder cannot read (po_status gap) gives "unread": no play-off piece of the row is compared
-    cup row      (tier cup or super cup) cup; in a season that an engine row of the cup table holds (0.7.4 slice 5,
-                 tools/seasons/cup_formats/) cup rounds:N, N the row's rounds
+    cup row      (tier cup or super cup, or a row whose comp_file has rows in the cup table: the Danish and Greek
+                 cups have no cup tier, 0.7.4 slice 23) cup; in a season that an engine row of the cup table holds
+                 (0.7.4 slice 5, tools/seasons/cup_formats/) cup rounds:N, N the row's rounds
     other row    comp
     not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
                  not_played
@@ -188,7 +189,7 @@ def shape_of(r, encoded):
     e = encoded.get(r["id"])
     if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
         return league_shape(e, r)
-    if r["tier"] in ("cup", "super_cup"):
+    if r["tier"] in ("cup", "super_cup") or any(f in CUP_ROWS for f in r["comp_file"].split(";")):
         return cup_shape(r)
     return "comp"
 

@@ -238,6 +238,34 @@ RT_WRAP(007e9530, cups_rus_cup)
     if (!rt_unwinding) season_cup_groups_table(self, stage, count);     /* slice 21c: a group stage */
 }
 
+/* 0.7.4 slice 23: the Danish Cup, the Emperor's Cup and the J.League Cup (create_round_table, slot +0x3c, stage 0xff
+ * from set_up_rounds: DenCup 0x550c70 in vtable 0x969590, JapEmpCup 0x661ff0 in 0x96c9a0, JapJCup 0x665640 in
+ * 0x96cba8; each returns no table for another stage: 0x550c81, 0x662001, 0x665651). They are Cup classes: the same Cup code plays their
+ * rounds, so the same five fields hold the format, and an engine row builds the whole table (season_cup_engine.c). */
+void o_00550c70(void);
+RT_WRAP(00550c70, cups_den_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_00550c70();
+    if (!rt_unwinding) table_made(self, stage, count);
+}
+
+void o_00661ff0(void);
+RT_WRAP(00661ff0, cups_jap_emp_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_00661ff0();
+    if (!rt_unwinding) table_made(self, stage, count);
+}
+
+void o_00665640(void);
+RT_WRAP(00665640, cups_jap_j_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_00665640();
+    if (!rt_unwinding) table_made(self, stage, count);
+}
+
 void o_0063ec50(void);
 RT_WRAP(0063ec50, cups_ita_cup)
 {
