@@ -84,6 +84,7 @@
 #define MATCH_STAGE 0x42u
 #define MATCH_DATE_INDEX 0x34u          /* s16: the template date of the match (League::create_fixtures 0x68372d) */
 #define ROW_SIZE 0x3bu
+#define ROW_PLAYED 0x11u                /* s16: matches played (League::check_complete 0x689ad0 at 0x689b47..0x689b58) */
 #define ROW_STATUS 0x37u
 #define ST_CHAMPION 5
 
@@ -169,9 +170,26 @@ static void title_rules(uint32_t obj, int season, uint16_t flags)
             (int16_t)rd16(g_mem, obj + COMP_YEAR));
 }
 
+/* 1 when a club of the league's table has played a match. */
+static int played(uint32_t obj)
+{
+    uint32_t table = rd32(g_mem, obj + COMP_TABLE);
+    int n = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
+    for (int i = 0; readable(table) && i < n && i < TABLE_MAX; i++)
+        if ((int16_t)rd16(g_mem, table + (uint32_t)i * ROW_SIZE + ROW_PLAYED) > 0) return 1;
+    return 0;
+}
+
 void season_kor_stages_rules(uint32_t obj)
 {
     if (!readable(obj) || rd32(g_mem, obj) != VT_KOR_LEAGUE) return;
+    /* set_up_rules in the middle of a season: a start whose K League season is under way (the September 2005 database)
+     * plays the start season up to the game's date, and then the new_game pass of season_sizes.c (sizes_new_game) runs
+     * the rules again. The stages made for this edition stay: a reset made the first stage table again from that day,
+     * with fewer matches than it counts, so the season never ended (0.7.4 slice 19, run a-kor05: the K League stayed
+     * in its 2005 edition). At a season change KorLeague::start_new_season 0x66bd60 frees the table (League::free_table
+     * 0x687970 at 0x66bd7a) before set_up_rules (0x66bdae), so no row has a match there; it does not reset +0x30. */
+    if ((int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) >= 0 && played(obj)) return;
     int season = season_sizes_row_season(obj, "kor_league");
     uint16_t flags = rd16(g_mem, obj + RULE_FLAGS);
     if (on() && title_row(season)) {

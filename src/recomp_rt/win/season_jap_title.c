@@ -193,9 +193,10 @@ int season_jap_title_result(uint32_t obj, uint32_t club, int code, int stage, ui
 {
     if (!on(obj)) return 0;
     if (stage == 1) {
-        /* A double winner only qualifies: the class's record and status of a second-half winner. */
-        uint32_t h1 = season_po_stage_at(obj, 0), first[1];
-        if (!season_po_order(h1, first, 1) || first[0] != club) return 0;
+        /* A double winner only qualifies: the class's record and status of a second-half winner. The test is the
+         * class's own: row 0 of the first half's table as it stands (0x663e54..0x663e65), not sorted here. */
+        uint32_t h1 = season_po_stage_at(obj, 0), rows = readable(h1) ? rd32(g_mem, h1 + COMP_TABLE) : 0;
+        if (!readable(rows) || rd32(g_mem, rows) != club) return 0;
         uint32_t a[5] = {club, rd32(g_mem, obj + COMP_RECORD), 0, 0x96, 0x28};
         call_this(F_STAGE_RECORD, rd32(g_mem, STAFF_RECORDS), 5, a);
         if (rt_unwinding) return 1;
