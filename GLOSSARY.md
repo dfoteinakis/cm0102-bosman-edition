@@ -282,6 +282,10 @@ _Avoid_: never year, sentinel year
 The day on which a competition starts its next season: the update day of its league table entry, mostly 20 or 21 June, in January or February for calendar-year leagues. With changing rules on, the competition takes the rules of the new season then, and the player gets the news item of that season's changes.
 _Avoid_: July step (in docs for players), rollover, new year
 
+**Calendar move**:
+A league that changes the months of its season, such as Russia from calendar years to July to May in 2012. The game plays one long season of the real length, then the new calendar, from the season change of the real year. The rows with calendar "transition" in the rules table give the long season (0.7.4).
+_Avoid_: calendar switch, season shift
+
 **Rule kind**:
 One kind of season rule that the season change applies, such as competition names, with its own function in the list of `season_change.c`. Each build slice adds its kinds there.
 _Avoid_: rule handler, plugin

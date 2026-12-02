@@ -334,6 +334,11 @@ if(NOT WIN32)
         src/recomp_rt/win/season_template.c)
     target_include_directories(season_calendar_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_calendar COMMAND season_calendar_test)
+    # 0.7.4 slice 6: the calendar moves of the rules table (Russia's long season of 2011/12).
+    add_executable(season_calendar_move_test tests/seasons/test_season_calendar_move.c
+        src/recomp_rt/win/season_calendar_move.c src/recomp_rt/win/season_calendar.c src/recomp_rt/win/season_template.c)
+    target_include_directories(season_calendar_move_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_calendar_move COMMAND season_calendar_move_test)
     add_test(NAME season_rules_readers COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/rules_readers_check.py")
     # 0.7.4 slice 1: the format table reads every format row and item, and the format-row check passes a row played
     # as the table gives it, fails a row edited to a wrong shape and lists an open row.
