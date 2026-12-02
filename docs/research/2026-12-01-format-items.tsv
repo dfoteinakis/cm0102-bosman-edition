@@ -93,16 +93,16 @@ S18	20	open	arg_prm	2015/16	Primera 2016 tournament
 S19	20	open	arg_second	2023/24, 2025/26	Primera B Nacional inter-zone derbies
 C01	5	done	ita_cup	2005/06 to 2027/28	Coppa Italia
 C02	5	accepted: outside the game: Dutch amateur divisions below the Eerste Divisie (the real cup of 103 to 114 clubs)	hol_cup	2003/04 to 2027/28	KNVB Cup
-C03	23	accepted: outside the game: Serie D clubs (20 of the 110 clubs of 2007/08, 12 of the 102 of 2008/09)	ita_c_cup	2007/08 to 2019/20, 2021/22 to 2027/28	Coppa Italia Serie C
+C03	23	open	ita_c_cup	2007/08 to 2019/20, 2021/22 to 2027/28	Coppa Italia Serie C
 C04	5	accepted: outside the game: Belgian provincial divisions (140 to 224 of the real 286 to 356 clubs)	bel_fa_cup	2012/13 to 2027/28	Belgian Cup
-C05	23	accepted: outside the game: Danish series and regional clubs below the Second Division (12 to 16 of the real 102 to 108 clubs)	den_cup	2006/07 to 2027/28	Danish Cup
-C06	23	accepted: outside the game: Greek regional (FCA) cup winners and amateur clubs below the Football League (the real cup of 2002/03 to 2013/14 and 2018/19 to 2024/25)	gre_cup	2001/02 to 2027/28	Greek Cup
-C07	23	accepted: outside the game: Russian Second League zones and amateur clubs (the real cup of 90 to 108 clubs)	rus_cup	2020/21 to 2027/28	Russian Cup groups and paths
-C08	23	accepted: outside the game: Russian Second Division zones and amateur leagues (44 to 97 of the real 92 to 145 clubs)	rus_cup	2001/02 to 2019/20	Russian Cup entrants
-C09	23	done	tur_cup	2005/06 to 2010/11, 2024/25 to 2025/26	Turkish Cup groups
-C10	23	accepted: outside the game: Turkish Third League and regional amateur leagues (the real cup of 64 to 166 clubs)	tur_cup	2001/02, 2003/04 to 2010/11, 2012/13 to 2027/28	Turkish Cup entrants
-C11	23	accepted: outside the game: Japanese J3, JFL, university and prefectural clubs (the real cup of 80 to 90 clubs)	jap_emp_cup	2001/02 to 2027/28	Emperor's Cup
-C12	23	accepted: outside the game: J3 clubs where a database does not hold them (the editions of 60 clubs from 2024)	jap_j_cup	2001/02 to 2027/28	J.League Cup
+C05	23	open	den_cup	2006/07 to 2027/28	Danish Cup
+C06	23	open	gre_cup	2001/02 to 2027/28	Greek Cup
+C07	23	open	rus_cup	2020/21 to 2027/28	Russian Cup groups and paths
+C08	23	open	rus_cup	2001/02 to 2019/20	Russian Cup entrants
+C09	23	open	tur_cup	2005/06 to 2010/11, 2024/25 to 2025/26	Turkish Cup groups
+C10	23	open	tur_cup	2001/02, 2003/04 to 2010/11, 2012/13 to 2027/28	Turkish Cup entrants
+C11	23	open	jap_emp_cup	2001/02 to 2027/28	Emperor's Cup
+C12	23	open	jap_j_cup	2001/02 to 2027/28	J.League Cup
 C13	24	open	kor_league_cup	2003/04 to 2010/11	Korean League Cup
 C14	24	open	pol_lge_cup	2006/07 to 2008/09	Polish League Cup
 C15	24	open	wel_lge_cup	2002/03 to 2006/07, 2010/11 to 2019/20, 2021/22 to 2025/26	Welsh League Cup
@@ -160,7 +160,7 @@ X13	18	open	nir_first	2021/22 to 2023/24	Championship relegation play-off agains
 X14	13	open	bel_second	2022/23	Challenger Pro League with no relegation play-off (found by the format-row check: the game gives the 11th a play-off place)
 X15	8	open	fra_first;fra_second;fra_third	2019/20	Ligue 1, Ligue 2 and National of 2019/20 stopped in March 2020 with the play-offs cancelled (rows fra-164 to fra-166; found by the slice 8 review: the game plays the season to its end and its play-offs)
 X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation play-offs: the First Division play-off places of 2005/06 to 2008/09 that the game does not play, and the play-off place that the game gives in 2015/16 (found by the format-row check)
-X17	23	done	tur_cup	2002/03, 2011/12	Turkish Cup of 48 and 57 clubs, all of divisions the game holds (found by the slice 23 review: the TurCup class keeps 64 clubs, so the real count needs the class list to follow the row)
+X17	23	open	tur_cup	2002/03, 2011/12	Turkish Cup of 48 and 57 clubs, all of divisions the game holds (found by the slice 23 review: the TurCup class keeps 64 clubs, so the real count needs the class list to follow the row)
 X18-s23	24	open	tur_cup	2024/25 to 2025/26	Turkish Cup group stage as a league phase: each club plays 3 (2024/25) or 4 (2025/26) of its group, not all (found by slice 23: the engine plays full round robins)
 X19-s23	24	open	gre_cup	2025/26 to 2027/28	Greek Cup league phase of 20 and 16 clubs, 4 matches each, one table (found by slice 23: the engine plays four groups)
 X20-s23	24	open	rus_cup	2020/21 to 2027/28	Russian Cup: a bonus point for a group match won on penalties (2020/21, 2021/22) and the double-elimination bracket of the two paths with a superfinal (2022/23 on) (found by slice 23: the engine plays a straight knockout)
