@@ -29,6 +29,7 @@
 #include "season_calendar.h"
 #include "season_calendar_move.h"
 #include "season_sizes_arg_second.h"
+#include "season_europe_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1229,6 +1230,7 @@ void season_sizes_rules(uint32_t obj)
     if (!rt_unwinding) season_ned_playoff_rules(obj);  /* issue 150: the Eredivisie's places from 2020/21 */
     if (!rt_unwinding && readable(obj)) class_playoff_rules(obj, season_change_file(obj));
     if (!rt_unwinding) season_playoffs_rules(obj);   /* slice 19: a play-off in a league with none */
+    if (!rt_unwinding) season_europe_po_rules(obj);  /* 0.7.4 slice 3: a European play-off (season_europe_po.h) */
     if (!rt_unwinding) season_divisions_rules(obj);  /* slice 20: the places towards a new division */
     if (!rt_unwinding && readable(obj)) season_sizes_cro_rules(obj, season_change_file(obj));  /* items 281, 282 */
     if (!rt_unwinding && sizes_on()) season_sizes_bra_rules(obj, season_change_file(obj));  /* 0.7.2 slice 17 */
@@ -1610,9 +1612,15 @@ int season_sizes_is_human(uint32_t club) { return is_human(club); }
 
 /* 1 when a club may go up into the division of record rec by the step: no reserve or B side (D12), and no club
  * that a second-team rule bars from it (the rules of the club moves, season_clubs.c fill_takes). */
+/* 0.7.4 slice 19b (X20, L28): the K League takes only clubs that played in it (season_places_kor_club): a spare division
+ * of the databases from 2008 also holds an academy and a football centre. */
+#define KOR_LEAGUE_RECORD "Korean League"
+#define KOR_AMATEUR_RECORD "Korean Amateur League"
+
 static int up_ok(uint32_t club, uint32_t rec)
 {
     if (season_clubs_reserve_name(win_str(club + CLUB_NAME))) return 0;
+    if (!strcmp(win_str(rec + CLUB_NAME), KOR_LEAGUE_RECORD) && !season_places_kor_club(win_str(club + CLUB_NAME))) return 0;
     if (season_second_barred(club, rec) || season_fin_barred(club, rec) || season_bel_barred(club, rec)) return 0;
     return !season_esp_barred(club, rec, current_division);
 }
@@ -1657,7 +1665,9 @@ void season_sizes_step_bar(uint32_t club)
 static int pool_division(uint32_t c, uint32_t now)
 {
     return season_clubs_in_spare(c) || season_arg_third(now) || season_sizes_in_nation_lower(now) ||
-           season_sizes_gre_lower(now);
+           season_sizes_gre_lower(now) ||
+           /* X20: Sangmoo (Gwangju Sangmu from 2003) is in the Korean Amateur League of the base data */
+           (!strcmp(win_str(now + CLUB_NAME), KOR_AMATEUR_RECORD) && season_places_kor_club(win_str(c + CLUB_NAME)));
 }
 
 /* The clubs with no division (or in a spare division) of the nation of record rec that the step may take into it:

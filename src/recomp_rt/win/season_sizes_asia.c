@@ -116,6 +116,7 @@ void season_sizes_asia_rules(uint32_t obj, const char *file)
          * clubs (season_jap_title.c notes its count when it is drawn). */
         season_shape_structure(obj, season, "stages");
         season_shape_title(obj, season, season_jap_title_row(season) ? 3 : 2);
+        season_jap_title_form(obj, season);
         if (logging())
             fprintf(stderr, "recomp: league sizes: jap_j1 %d: halves and the final (row %d), %d stages\n", year,
                     r->season, (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT));

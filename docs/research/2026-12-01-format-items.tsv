@@ -16,15 +16,15 @@ P14	10	done	ita_ser_c1a;ita_ser_c1b;ita_ser_c2a	2014/15 to 2015/16	Serie C promo
 P15	10	done	ita_ser_c1a;ita_ser_c1b;ita_ser_c2a	2016/17 to 2027/28	Serie C promotion play-off
 P16	10	done	ita_ser_c1a;ita_ser_c1b;ita_ser_c2a	2018/19	Serie C play-out outside the groups
 P17	9	done	ita_ser_a	2022/23 to 2027/28	Serie A relegation play-off
-P18	11	open	spa_second	2010/11 to 2027/28	Segunda División
-P19	11	open	spa_second_b	2004/05 to 2007/08	Segunda División B promotion play-off
-P20	11	open	spa_second_b	2008/09 to 2019/20	Segunda División B promotion play-off
-P21	11	open	spa_second_b	2021/22 to 2027/28	Primera RFEF / Primera Federación play-off
+P18	11	done	spa_second	2010/11 to 2027/28	Segunda División
+P19	11	done	spa_second_b	2004/05 to 2007/08	Segunda División B promotion play-off
+P20	11	done	spa_second_b	2008/09 to 2019/20	Segunda División B promotion play-off
+P21	11	done	spa_second_b	2021/22 to 2027/28	Primera RFEF / Primera Federación play-off
 P22	12	done	por_second;por_second_b	2016/17	Segunda Liga and Campeonato de Portugal
 P23	12	done	por_second;por_second_b	2021/22 to 2027/28	Liga Portugal 2 and Liga 3
 P24	12	done	por_second_b	2001/02 to 2003/04	Segunda Divisão B relegation
 P25	12	accepted: outside the game: Terceira Divisão, Açores series (the Açores champion of the tier below)	por_second_b	2004/05	Segunda Divisão B Açores tie
-P26	3,13	open	hol_prm	2005/06 to 2018/19, 2020/21 to 2026/27	Eredivisie European play-offs
+P26	3,13	done	hol_prm	2005/06 to 2018/19, 2020/21 to 2026/27	Eredivisie European play-offs
 P27	14	open	gre_prm	2007/08 to 2016/17	Super League European play-offs
 P28	15	open	den_prm	2016/17 to 2027/28	Superliga European play-off
 P29	18	open	wel_first	2010/11 to 2018/19, 2020/21 to 2027/28	Cymru Premier European play-off
@@ -70,11 +70,11 @@ P68	20	open	arg_prm	2022/23	Primera relegation tie-breaker
 P69	20	open	arg_second	2007/08 to 2011/12	Primera B Nacional relegation play-offs
 P70	21	done	bra_nat_second	2025/26 to 2027/28	Série B promotion ties
 P71	21	done	bra_nat_first	2001/02	Série A knockout
-P72	19	done	usa_mls	2001/02, 2022/23 to 2026/27	MLS Cup play-off series
+P72	19	done	usa_mls	2001/02, 2022/23 to 2025/26	MLS Cup play-off series
 P73	19	done	aus_nsl	2005/06 to 2026/27	A-League finals series
 S01	16	open	fin_first	2002/03 to 2027/28	Ykkönen
-S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship
-S03	19	done	kor_league	2006/07 to 2010/11	K League championship play-off
+S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship (13 clubs in 2005 and 14 in 2006 as in real life; a 2001 start holds 11, X20)
+S03	19	done	kor_league	2006/07 to 2010/11	K League championship play-off (a 2005 start holds 14 clubs: Gangwon FC, 2009, is not in its data; X20)
 S04	19	done	jap_j1	2014/15 to 2015/16	J1 championship stage
 S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season
 S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
@@ -85,7 +85,7 @@ S10	17	open	tur_first	2011/12	Süper Lig play-off groups
 S11	17	open	tur_second_b	2002/03 to 2026/27	TFF 2. Lig groups and play-offs
 S12	12	done	por_second_b	2007/08 to 2008/09, 2013/14 to 2016/17, 2021/22 to 2027/28	Third tier second stages
 S13	12	done	por_second_b	2005/06 to 2006/07, 2009/10 to 2011/12, 2017/18 to 2020/21	Third tier play-offs
-S14	11	open	spa_second_b	2020/21	Segunda División B subgroups
+S14	11	done	spa_second_b	2020/21	Segunda División B subgroups
 S15	21	done	bra_nat_second	2002/03 to 2004/05	Série B group stages
 S16	21	open	bra_nat_third	2001/02 to 2027/28	Série C stages
 S17	21	open	bra_reg_*;new state championships	2001/02 to 2027/28	State championships
@@ -129,7 +129,7 @@ C35	28,29	open	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and
 C36	29	open	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying
 O01	26	open	new	2011/12 to 2027/28	Copa Argentina
 O02	26	open	new	2019/20 to 2024/25	Copa de la Liga Profesional
-O03	25	done	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
+O03	26	open	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
 O04	26	open	new	2014/15 to 2027/28	Australia Cup (FFA Cup)
 O05	26	open	new	2001/02 to 2027/28	Copa do Nordeste, Copa Verde, Copa Norte, Copa Centro-Oeste, Copa Sul-Sudeste
 O06	26	open	new	2015/16 to 2016/17	Primeira Liga (Copa Sul-Minas-Rio)
@@ -161,5 +161,5 @@ X14	13	open	bel_second	2022/23	Challenger Pro League with no relegation play-off
 X15	8	done	fra_first;fra_second;fra_third	2019/20	Ligue 1, Ligue 2 and National of 2019/20 stopped in March 2020 with the play-offs cancelled (rows fra-164 to fra-166; found by the slice 8 review: the game plays the season to its end and its play-offs)
 X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation play-offs: the First Division play-off places of 2005/06 to 2008/09 that the game does not play, and the play-off place that the game gives in 2015/16 (found by the format-row check)
 X18	19	accepted: outside the game: Japan Football League	jap_j2	2012/13	J2 22nd v the JFL runner-up, the play-off of 2012 (row aus-jap-kor-228; found by slice 19: the JFL is not in the game)
-X19	2,19	open	jap_j2	2022/23	J2 promotion play-off of 2023 as the ladder of P53 (one-match semi-finals at the higher place, a neutral final): J1 sends 1 down and takes 3 up that year, and season_ladder_rules needs a balanced division above (found by slice 19; the game plays the play-off of four)
-X20	19	accepted: outside the game: K League clubs that a database of 2001 to 2009 does not hold	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (10 in 2001, 13 in 2005) and no Korean club outside it: the size step finds no club, so the league plays one table (found by slice 19, run c-kor05; the 2010 start plays split:8+8; as slice 21 for the Brazilian states); the split engine (season_split.c) splits only at the row's counts
+X19	2,19	done	jap_j2	2022/23	J2 promotion play-off of 2023 as the ladder of P53 (one-match semi-finals at the higher place, a neutral final): J1 sends 1 down and takes 3 up that year, and season_ladder_rules needs a balanced division above (found by slice 19; the game plays the play-off of four)
+X20	19	accepted: outside the game: K League clubs that the database does not hold (2001 start: 11 clubs, 2005 start: 14 clubs)	kor_league	2011/12 to 2025/26	K League splits (16 as 8+8 in 2011/12, 14 as 7+7 in 2012/13, 12 as 6+6 from 2013/14) in a start whose database holds fewer K League clubs (2001 start: the 10 clubs and Sangmoo; Daegu, Incheon, Gyeongnam, Gangwon and Gwangju FC are not in its data. 2005 start: 14 from 2006 with Gyeongnam FC; Gangwon and Gwangju FC are not in its data): the split plays in the row's proportions (7+6 of 13, season_split_share); every other start is compared as any row (found by slice 19, built by slice 19b)
