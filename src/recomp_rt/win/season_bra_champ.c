@@ -207,11 +207,11 @@ static int number_of(const BraForm *f, const uint32_t *club, uint32_t c)
 typedef struct {
     uint32_t club;
     int rank, reputation, index;
-} Pick;
+} ClubPick;
 
 static int by_rank(const void *a, const void *b)
 {
-    const Pick *x = a, *y = b;
+    const ClubPick *x = a, *y = b;
     if (x->rank != y->rank) return x->rank - y->rank;
     if (x->reputation != y->reputation) return y->reputation - x->reputation;
     return x->index - y->index;
@@ -234,14 +234,14 @@ static int state_clubs(uint32_t obj, int state, uint32_t *out, int n)
         int k = season_bra_states_clubs(obj, out, n);
         return k;
     }
-    static Pick picks[512];
+    static ClubPick picks[512];
     uint32_t base = rd32(g_mem, CLUBS), rec = rd32(g_mem, obj + OBJ_RECORD), low = lower_record(rec);
     int32_t count = (int32_t)rd32(g_mem, CLUB_COUNT) - 2 * (int32_t)rd32(g_mem, NATIONAL_TEAMS);
     int k = 0;
     for (int32_t i = 0; readable(base) && i < count && k < 512; i++) {
         uint32_t c = base + (uint32_t)i * CLUB_SIZE, r = rd32(g_mem, c + CLUB_STATE_RECORD);
         if (!readable(r) || (r != rec && r != low)) continue;
-        picks[k] = (Pick){c, r == rec ? 0 : 1, (int16_t)rd16(g_mem, c + CLUB_REPUTATION), (int)i};
+        picks[k] = (ClubPick){c, r == rec ? 0 : 1, (int16_t)rd16(g_mem, c + CLUB_REPUTATION), (int)i};
         k++;
     }
     qsort(picks, (size_t)k, sizeof picks[0], by_rank);
@@ -373,21 +373,39 @@ static int set_template(uint32_t obj, const int *day, int rounds)
     return 1;
 }
 
+/* An edition of the class's own form after one of a form: the class's start writes the stage count only when it has
+ * halves (3, 0x434979), so the others get their constructor's 1 (0x43c2f1) with room for the stage; the matches +0xa7
+ * are counted again (League::add_row 0x687453). The other fields are those of set_up_rules. */
+static void class_form(uint32_t obj)
+{
+    const char *uf = STATE[state_index(obj)].uf;
+    int halves = !strcmp(uf, "mg") || !strcmp(uf, "rj") || !strcmp(uf, "pr");
+    wr16(g_mem, obj + OBJ_MATCHES, 0xffffu);
+    if (!halves && rd32(g_mem, obj + OBJ_COUNT) != 1 && season_bra_room(obj, 1)) wr32(g_mem, obj + OBJ_COUNT, 1);
+}
+
+static int form_rules(uint32_t obj, const BraForm *f);
+
 /* After set_up_rules of a class. */
 static void rules(uint32_t obj)
 {
     if (rt_unwinding || state_index(obj) < 0) return;
     take(obj, 0);
+    /* a stage or a table is live: not the start of an edition (0x687970 frees the table and clears +0xb1 before) */
+    if ((int32_t)rd32(g_mem, obj + OBJ_NOW) >= 0 || readable(rd32(g_mem, obj + OBJ_TABLE))) return;
     const BraForm *f = row_form(obj);
-    if (!f || (int32_t)rd32(g_mem, obj + OBJ_NOW) >= 0) return;
+    if ((!f || !form_rules(obj, f)) && !rt_unwinding && season_changing_rules()) class_form(obj);
+}
+
+static int form_rules(uint32_t obj, const BraForm *f)
+{
     uint32_t club[BRA_CLUBS_MAX];
-    if (readable(rd32(g_mem, obj + OBJ_TABLE))) return;     /* a table is live: not the start of an edition */
     int have = state_clubs(obj, state_index(obj), club, f->clubs);
-    if (rt_unwinding) return;
+    if (rt_unwinding) return 0;
     if (have < f->clubs) {
         fprintf(stderr, "recomp: brazil states: %s %d: %d clubs in the data for a form of %d: the form of 0.7.3\n", f->uf,
                 edition(obj), have, f->clubs);
-        return;
+        return 0;
     }
     static BraPlan p;
     int n, rounds = plan_of(f, 0, &p, &n), day[BRA_ROUNDS_MAX];
@@ -397,7 +415,7 @@ static void rules(uint32_t obj)
         !season_bra_room(obj, BRA_STAGES_MAX) || !set_template(obj, day, rounds)) {
         if (!rt_unwinding)
             fprintf(stderr, "recomp: brazil states: %s %d: no room for the form: the form of 0.7.3\n", f->uf, edition(obj));
-        return;
+        return 0;
     }
     wr16(g_mem, obj + OBJ_MEETINGS, 1);
     wr16(g_mem, obj + OBJ_MATCHES, (uint16_t)(most_matches(&p, n) + 1));
@@ -405,6 +423,7 @@ static void rules(uint32_t obj)
     wr16(g_mem, obj + OBJ_FLAGS, 0);
     wr32(g_mem, obj + OBJ_COUNT, (uint32_t)f->stages);       /* one slot more than the later stages: the settle */
     take(obj, 1);
+    return 1;
 }
 
 void o_004322d0(void);
