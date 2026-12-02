@@ -53,13 +53,14 @@ int season_tie_counts(const char *file, int season, int *used, int *bench, int *
     return found;
 }
 
-int season_tie_round(int golden, int away, int legs, uint16_t *first, uint16_t *deciding, uint16_t *second)
+int season_tie_round(int golden, int away, int legs, int second_used, uint16_t *first, uint16_t *deciding,
+                     uint16_t *second)
 {
     uint16_t f = *first, d = *deciding, s = *second;
     if (golden == SEASON_TIE_NONE || golden == SEASON_TIE_SILVER) {
         f &= (uint16_t)~SEASON_TIE_FLAG_GOLDEN;
         d &= (uint16_t)~SEASON_TIE_FLAG_GOLDEN;
-        s &= (uint16_t)~SEASON_TIE_FLAG_GOLDEN;
+        if (second_used) s &= (uint16_t)~SEASON_TIE_FLAG_GOLDEN;
     }
     if (legs == 2 && away == SEASON_TIE_AWAY_NO) {
         f &= (uint16_t)~SEASON_TIE_FLAG_AWAY_AFTER_ET;

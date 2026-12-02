@@ -46,6 +46,7 @@
 #include "season_change.h"
 #include "season_cups.h"
 #include "fixture_season_end.h"
+#include "season_tie_rules.h"
 
 void season_fifa_snap_fixture(uint32_t fix, uint32_t ret);   /* season_friendly_dates.c */
 
@@ -360,7 +361,6 @@ RT_WRAP(005aa680, cup_breaks_add_fixture)
  * outer cup and round. */
 void season_fifa_tie_begin(uint32_t cup, int round, uint32_t *saved_cup, int *saved_round);
 void season_fifa_tie_end(uint32_t cup, int round);
-void season_ties_round(uint32_t cup, int round);   /* 0.7.4 slice 7: the tie rules of the round (season_ties.c) */
 void o_0051cb90(void);
 RT_WRAP(0051cb90, cup_create_tie_fixtures)
 {

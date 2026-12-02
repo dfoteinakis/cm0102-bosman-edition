@@ -55,10 +55,19 @@ int season_tie_counts(const char *file, int season, int *used, int *bench, int *
 
 /* The three flag words of a round record (+0x0d the first match or both legs, +0x0f the deciding match, +0x11 a
  * second replay or the play-off after two legs) after the rules golden and away (SEASON_TIE_KEEP leaves a rule as
- * it is). golden NONE or SILVER clears the golden goal bit in all three. away NO on a round of two legs sets the no
- * away goals bit in the deciding word and clears the League Cup bit 0x4000 in both; away YES on a round of two legs
- * clears the no away goals bit in both. A round of one match keeps its away goals bits. Returns 1 when a word
- * changed. */
-int season_tie_round(int golden, int away, int legs, uint16_t *first, uint16_t *deciding, uint16_t *second);
+ * it is). golden NONE or SILVER clears the golden goal bit in the first two, and in +0x11 when second_used is 1
+ * (the round has a second replay or a play-off after two legs; else +0x11 can hold heap bytes and stays). away NO on
+ * a round of two legs sets the no away goals bit in the deciding word and clears the League Cup bit 0x4000 in both;
+ * away YES on a round of two legs clears the no away goals bit in both. A round of one match keeps its away goals
+ * bits. Returns 1 when a word changed. */
+int season_tie_round(int golden, int away, int legs, int second_used, uint16_t *first, uint16_t *deciding,
+                     uint16_t *second);
+
+/* The game part (season_ties.c). The competition whose rules a cup object plays, with its class file in *file: the
+ * object itself, or for a knockout stage (Cup_Stage) the object of its record in the competition table. 0 (and
+ * "?") when none is known. */
+uint32_t season_ties_competition(uint32_t obj, const char **file);
+/* Before Cup::create_tie_fixtures 0x51cb90 makes the fixtures of a round (the wrap in season_kind_cup_breaks.c). */
+void season_ties_round(uint32_t cup, int round);
 
 #endif

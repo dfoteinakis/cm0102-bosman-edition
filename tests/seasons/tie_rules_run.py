@@ -6,10 +6,13 @@ Usage:
         [--keep <folder>]
 
 Each run is a season jump of tests/seasons/rules_report_check.py with changing rules off (the start season's rules
-stay) and RECOMP_SEASON_SUBS_LOG=1. The runs:
+stay), RECOMP_SEASON_SUBS_LOG=1 and RECOMP_SEASON_TIES_LOG=1 (a line for each round, changed or kept). The runs:
     cl2002   Summer 2002 (own database), England, the season 2002/03: the UEFA silver goal plays as full extra time,
-             so the Champions League final (round code 150) loses the golden goal bit
+             so the Champions League final (round code 150, a knockout stage of the original's 13) loses the golden
+             goal bit, and so does the UEFA Cup final
     cl2004   Summer 2004, England, the season 2004/05: no golden goal in the Champions League final (issue 223)
+    cl2026   October 2026, England, the season 2026/27: no golden goal in the Champions League final (the forum
+             report of issue 223 on the October 2026 database)
     bel2026  October 2026, Belgium, the season 2026/27 (issues 223 and 224): the Belgian Cup semi-finals (two legs,
              round code 130) have no away goals rule, and the Belgian Cup fixtures get 5 substitutes used and the
              engine's 9 on the bench
@@ -29,16 +32,20 @@ import rules_report_check as rrc  # noqa: E402
 import uefa_formats_run as ufr  # noqa: E402
 
 DB = "/Users/max/Projects/cm0102/test-fixtures/databases"
-ENV = {"RECOMP_SEASON_SUBS_LOG": "1"}
+ENV = {"RECOMP_SEASON_SUBS_LOG": "1", "RECOMP_SEASON_TIES_LOG": "1"}
 
 
 def tie_lines(log, file, season):
-    """The ties lines of a file and season: (round code, legs, new first word, new deciding word, text)."""
+    """The ties lines of a file and season: (round code, legs, first word, deciding word, text) after the change,
+    or as kept (text "kept")."""
     key = f"{season}/{(season + 1) % 100:02d}"
-    pat = re.compile(rf"recomp: ties: {re.escape(file)} {key} round \d+ \(code (-?\d+), (\d) legs?\): flags \S+ \S+ \S+ "
-                     r"-> ([0-9a-f]{4}) ([0-9a-f]{4}) ([0-9a-f]{4}) \((.*)\)")
-    return [(int(m.group(1)), int(m.group(2)), int(m.group(3), 16), int(m.group(4), 16), m.group(6))
-            for m in pat.finditer(log)]
+    head = rf"recomp: ties: {re.escape(file)} {key} round \d+ \(code (-?\d+), (\d) legs?\): flags "
+    changed = re.compile(head + r"\S+ \S+ \S+ -> ([0-9a-f]{4}) ([0-9a-f]{4}) [0-9a-f]{4} \((.*)\)")
+    kept = re.compile(head + r"([0-9a-f]{4}) ([0-9a-f]{4}) [0-9a-f]{4} kept")
+    out = [(int(m.group(1)), int(m.group(2)), int(m.group(3), 16), int(m.group(4), 16), m.group(5))
+           for m in changed.finditer(log)]
+    return out + [(int(m.group(1)), int(m.group(2)), int(m.group(3), 16), int(m.group(4), 16), "kept")
+                  for m in kept.finditer(log)]
 
 
 def jump(name, work, season, database, nations, own_tmp=None):
@@ -64,16 +71,20 @@ def golden_final(name, log, season, word):
     for code, _legs, first, deciding, text in lines:
         if first & 0x80 or deciding & 0x80:
             fails.append(f"{name}: the final keeps the golden goal bit ({first:04x} {deciding:04x})")
-        if f"golden goal {word}" not in text:
+        if text != "kept" and f"golden goal {word}" not in text:
             fails.append(f"{name}: final line says {text!r}, want golden goal {word}")
     return fails
 
 
-def run_cl(name, season, word):
+def run_cl(name, season, word, database=None):
     def run(program, game, work):
         with tempfile.TemporaryDirectory(prefix="cm0102-ties-db-") as tmp:
-            fails, log = jump(name, work, season, None, ["England"], tmp)(program, game)
+            fails, log = jump(name, work, season, database, ["England"], tmp)(program, game)
         fails += golden_final(name, log, season, word)
+        if season == 2002:        # the UEFA Cup final of 2002/03 (silver goal) loses the bit too
+            ucf = [t for t in tie_lines(log, "uefa_cup", season) if t[0] == 150]
+            if not ucf or any(t[2] & 0x80 for t in ucf):
+                fails.append(f"{name}: the UEFA Cup final of 2002/03: {ucf or 'no ties line'}")
         print(f"{name}: {len(tie_lines(log, 'european_cup', season))} Champions League rounds changed")
         return fails
     return run
@@ -97,6 +108,7 @@ def run_bel(program, game, work):
 
 RUNS = {"cl2002": run_cl("cl2002", 2002, "silver goal, played as full extra time"),
         "cl2004": run_cl("cl2004", 2004, "none"),
+        "cl2026": run_cl("cl2026", 2026, "none", os.path.join(DB, "October 2026")),
         "bel2026": run_bel}
 
 

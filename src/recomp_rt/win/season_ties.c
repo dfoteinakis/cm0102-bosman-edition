@@ -31,9 +31,12 @@
 #include "season_tie_rules.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define COMP_TABLE 0xadadfcu            /* Comp **, one slot per competition record id */
+#define COMP_SLOTS 0xadadf8u            /* the slot count of COMP_TABLE (season_divisions.c) */
+#define CUP_STAGE_VTABLE 0x00969468u    /* Cup_Stage, set at 0x522e80 */
 #define COMP_RECORD 0x04u               /* the competition record */
 #define COMP_YEAR 0x40u                 /* s16 */
 #define CUP_ROUNDS 0x3cu                /* s16: the round count */
@@ -43,28 +46,42 @@
 #define ROUND_FIRST 0x0du
 #define ROUND_DECIDING 0x0fu
 #define ROUND_SECOND 0x11u
+#define ROUND_REPLAYS 0x20u
 #define ROUND_LEGS 0x21u
-#define RECORD_IDS 4096                 /* far above the record count of any database */
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
+
+static int logging(void)
+{
+    static int on = -1;
+    if (on < 0) on = getenv("RECOMP_SEASON_TIES_LOG") && *getenv("RECOMP_SEASON_TIES_LOG");
+    return on;
+}
 
 static int active(void)
 {
     return season_code_on() && (season_start_year() != SEASON_FIRST_YEAR || season_changing_rules());
 }
 
-/* The competition whose rules the cup plays: the cup itself, or for a knockout stage of no class the object of its
- * record. NULL file when none is known. */
-static uint32_t competition(uint32_t cup, const char **file)
+uint32_t season_ties_competition(uint32_t obj, const char **file)
 {
-    *file = season_change_file(cup);
-    if (strcmp(*file, "?")) return cup;
-    uint32_t rec = rd32(g_mem, cup + COMP_RECORD), table = rd32(g_mem, COMP_TABLE);
-    if (!readable(rec) || !readable(table)) return 0;
-    uint32_t id = rd32(g_mem, rec);
-    if (id >= RECORD_IDS) return 0;
-    uint32_t parent = rd32(g_mem, table + 4u * id);
-    if (!readable(parent) || parent == cup || rd32(g_mem, parent + COMP_RECORD) != rec) return 0;
+    *file = "?";
+    if (!readable(obj)) return 0;
+    if (rd32(g_mem, obj) != CUP_STAGE_VTABLE) {
+        *file = season_change_file(obj);
+        return strcmp(*file, "?") ? obj : 0;
+    }
+    /* A knockout stage: season_change_file gives the class "cup_stage". Its competition is the object of its record
+     * id in the competition table, below the slot count, with the same record. */
+    uint32_t rec = rd32(g_mem, obj + COMP_RECORD), table = rd32(g_mem, COMP_TABLE);
+    int32_t slots = (int32_t)rd32(g_mem, COMP_SLOTS);
+    if (!readable(rec) || !readable(table) || slots <= 0) return 0;
+    int32_t id = (int32_t)rd32(g_mem, rec);
+    if (id < 0 || id >= slots) return 0;
+    uint32_t parent = rd32(g_mem, table + 4u * (uint32_t)id);
+    if (!readable(parent) || parent == obj || rd32(g_mem, parent) == CUP_STAGE_VTABLE ||
+        rd32(g_mem, parent + COMP_RECORD) != rec)
+        return 0;
     *file = season_change_file(parent);
     return strcmp(*file, "?") ? parent : 0;
 }
@@ -82,7 +99,7 @@ void season_ties_round(uint32_t cup, int round)
     uint32_t table = rd32(g_mem, cup + CUP_ROUND_TABLE);
     if (round < 0 || round >= rounds || rounds > 64 || !readable(table)) return;
     const char *file;
-    uint32_t comp = competition(cup, &file);
+    uint32_t comp = season_ties_competition(cup, &file);
     if (!comp) return;
     int season = season_rule_year((int16_t)rd16(g_mem, comp + COMP_YEAR));
     int golden = season_tie_golden(file, season), away = season_tie_away(file, season);
@@ -92,7 +109,25 @@ void season_ties_round(uint32_t cup, int round)
     uint16_t second = (uint16_t)rd16(g_mem, r + ROUND_SECOND);
     uint16_t f = first, d = deciding, s = second;
     int legs = g_mem[r + ROUND_LEGS];
-    if (!season_tie_round(golden, away, legs, &f, &d, &s)) return;
+    /* +0x11 is read only for a second replay (+0x20 above 1, 0x51aa26) or the play-off after a level two-leg tie
+     * whose deciding match has no penalties (0x51ac80, 0x51ae44). Else it can hold heap bytes (the record is not
+     * zeroed), so it stays as it is. */
+    int second_used = g_mem[r + ROUND_REPLAYS] > 1 || (legs == 2 && !(deciding & 0x1u));
+    if (!season_tie_round(golden, away, legs, second_used, &f, &d, &s)) {
+        /* Test log, RECOMP_SEASON_TIES_LOG=1: a round whose words already hold the rules, once per round and season. */
+        static struct { uint32_t r; int season; } seen[512];
+        static int nseen;
+        int known = 0;
+        for (int i = 0; i < nseen && !known; i++) known = seen[i].r == r && seen[i].season == season;
+        if (!known && logging() && nseen < (int)(sizeof seen / sizeof seen[0])) {
+            seen[nseen].r = r;
+            seen[nseen++].season = season;
+            fprintf(stderr, "recomp: ties: %s %d/%02d round %d (code %d, %d leg%s): flags %04x %04x %04x kept\n", file,
+                    season, (season + 1) % 100, round, (int16_t)rd16(g_mem, r + ROUND_CODE), legs, legs == 2 ? "s" : "",
+                    first, deciding, second);
+        }
+        return;
+    }
     wr16(g_mem, r + ROUND_FIRST, f);
     wr16(g_mem, r + ROUND_DECIDING, d);
     wr16(g_mem, r + ROUND_SECOND, s);

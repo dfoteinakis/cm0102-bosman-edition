@@ -3,7 +3,7 @@
  * The checks: the golden goal of the Champions League by season (golden goal to 2001/02, silver goal in 2002/03 and
  * 2003/04, none from 2004/05), the IFAB end of 2004 for a competition with no row of its own and for one whose own
  * row says golden before it, no rule before 2004 for a competition with no row; the away goals rule of the Belgian
- * Cup (on to 2020/21, off from 2021/22) and of the Copa Libertadores (off, on from the 2005 edition, off from 2022);
+ * Cup (on to 2020/21, off from 2021/22) and of the Copa Libertadores (off, on from the 2005 edition, off from 2022, each held as the year before);
  * the bench and substitutes of the Belgian Cup in 2026/27 (5 and 12, before the clamp of the substitutes rule) and a
  * count that an unknown row carries; and the flag words of a round after the rules (golden goal bit 0x80, no away
  * goals bit 0x4, League Cup bit 0x4000, a single match that keeps its away goals bits). */
@@ -16,11 +16,11 @@ static int failures;
 #define CHECK(cond, ...) do { if (!(cond)) { failures++; fprintf(stderr, "FAIL %s:%d: ", __FILE__, __LINE__); \
     fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } } while (0)
 
-static void round_case(int golden, int away, int legs, uint16_t f, uint16_t d, uint16_t s, uint16_t wf, uint16_t wd,
+static void round_case(int golden, int away, int legs, int second_used, uint16_t f, uint16_t d, uint16_t s, uint16_t wf, uint16_t wd,
                        uint16_t ws, int want_changed)
 {
     uint16_t a = f, b = d, c = s;
-    int changed = season_tie_round(golden, away, legs, &a, &b, &c);
+    int changed = season_tie_round(golden, away, legs, second_used, &a, &b, &c);
     CHECK(a == wf && b == wd && c == ws && changed == want_changed,
           "round %d %d %d %04x %04x %04x: got %04x %04x %04x changed %d, want %04x %04x %04x changed %d", golden, away,
           legs, f, d, s, a, b, c, changed, wf, wd, ws, want_changed);
@@ -45,9 +45,10 @@ int main(void)
     CHECK(season_tie_away("bel_fa_cup", 2020) == SEASON_TIE_AWAY_YES, "Belgian Cup 2020");
     CHECK(season_tie_away("bel_fa_cup", 2021) == SEASON_TIE_AWAY_NO, "Belgian Cup 2021");
     CHECK(season_tie_away("bel_fa_cup", 2040) == SEASON_TIE_AWAY_NO, "Belgian Cup 2040 (the last row stays)");
-    CHECK(season_tie_away("conmebol_liber", 2004) == SEASON_TIE_AWAY_NO, "Libertadores 2004");
-    CHECK(season_tie_away("conmebol_liber", 2005) == SEASON_TIE_AWAY_YES, "Libertadores 2005");
-    CHECK(season_tie_away("conmebol_liber", 2022) == SEASON_TIE_AWAY_NO, "Libertadores 2022");
+    /* The Libertadores object holds edition Y as year Y - 1 (its constructor takes the game year, 0x831a96). */
+    CHECK(season_tie_away("conmebol_liber", 2003) == SEASON_TIE_AWAY_NO, "Libertadores 2003");
+    CHECK(season_tie_away("conmebol_liber", 2004) == SEASON_TIE_AWAY_YES, "Libertadores 2004 (the 2005 edition)");
+    CHECK(season_tie_away("conmebol_liber", 2021) == SEASON_TIE_AWAY_NO, "Libertadores 2021 (the 2022 edition)");
     CHECK(season_tie_away("no_such_cup", 2022) == SEASON_TIE_KEEP, "no row away");
     /* Issue 224: the Belgian Cup bench and substitutes. */
     int used = -1, bench = -1, uf = -1, bf = -1;
@@ -64,15 +65,17 @@ int main(void)
     m = season_tie_counts("bel_fa_cup", 2010, NULL, &bench, NULL, &bf);
     CHECK(m == 2 && bench == 7 && bf == 2008, "Belgian Cup 2010 bench: %d %d %d", m, bench, bf);
     /* Round words. */
-    round_case(SEASON_TIE_NONE, SEASON_TIE_KEEP, 1, 0x83, 0, 0, 0x03, 0, 0, 1);         /* the CL final, 0x5844e5 */
-    round_case(SEASON_TIE_SILVER, SEASON_TIE_KEEP, 1, 0x383, 0x83, 0x83, 0x303, 0x03, 0x03, 1);
-    round_case(SEASON_TIE_GOLDEN, SEASON_TIE_KEEP, 1, 0x83, 0, 0, 0x83, 0, 0, 0);
-    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_NO, 2, 0, 3, 0, 0, 7, 0, 1);              /* Belgian Cup semi-final */
-    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_NO, 2, 0x4200, 0x4003, 0, 0x200, 0x7, 0, 1);  /* League Cup rule */
-    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_NO, 1, 0x3, 0, 0, 0x3, 0, 0, 0);          /* one match: kept */
-    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_YES, 2, 0x4, 0x1, 0, 0, 0x1, 0, 1);       /* the Libertadores */
-    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_YES, 2, 0, 0x3, 0, 0, 0x3, 0, 0);
-    round_case(SEASON_TIE_NONE, SEASON_TIE_AWAY_NO, 2, 0x80, 0x83, 0, 0, 0x7, 0, 1);
+    round_case(SEASON_TIE_NONE, SEASON_TIE_KEEP, 1, 0, 0x83, 0, 0, 0x03, 0, 0, 1);         /* the CL final, 0x5844e5 */
+    round_case(SEASON_TIE_SILVER, SEASON_TIE_KEEP, 1, 1, 0x383, 0x83, 0x83, 0x303, 0x03, 0x03, 1);
+    /* +0x11 of a round with no second replay and no play-off stays (heap bytes, as the 0.7.4 log showed 00f5). */
+    round_case(SEASON_TIE_NONE, SEASON_TIE_KEEP, 1, 0, 0x03, 0, 0xf5, 0x03, 0, 0xf5, 0);
+    round_case(SEASON_TIE_GOLDEN, SEASON_TIE_KEEP, 1, 0, 0x83, 0, 0, 0x83, 0, 0, 0);
+    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_NO, 2, 0, 0, 3, 0, 0, 7, 0, 1);              /* Belgian Cup semi-final */
+    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_NO, 2, 0, 0x4200, 0x4003, 0, 0x200, 0x7, 0, 1);  /* League Cup rule */
+    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_NO, 1, 0, 0x3, 0, 0, 0x3, 0, 0, 0);          /* one match: kept */
+    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_YES, 2, 1, 0x4, 0x1, 0, 0, 0x1, 0, 1);       /* the Libertadores */
+    round_case(SEASON_TIE_KEEP, SEASON_TIE_AWAY_YES, 2, 0, 0, 0x3, 0, 0, 0x3, 0, 0);
+    round_case(SEASON_TIE_NONE, SEASON_TIE_AWAY_NO, 2, 0, 0x80, 0x83, 0, 0, 0x7, 0, 1);
     if (failures) {
         fprintf(stderr, "season_ties: %d failures\n", failures);
         return 1;
