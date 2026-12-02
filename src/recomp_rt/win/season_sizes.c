@@ -1253,6 +1253,10 @@ static int place_moves(uint32_t league, int up)
 uint32_t rt_promote_expected(uint32_t league, uint32_t up, uint32_t original)
 {
     if (!sizes_on()) return original;
+    /* 0.7.4 slice 9b (P08): in 2003/04 Serie A's 15th and Serie B's 6th play one tie, so 4 or 3 go down and 6 or 5 go
+     * up: the statuses that the season left (season_playoffs.h season_playoffs_tie_moves). */
+    int tie = season_playoffs_tie_moves(league, up != 0);
+    if (tie >= 0) return (uint32_t)tie;
     int n = place_moves(league, up != 0);
     return n >= 0 ? (uint32_t)n : original;
 }

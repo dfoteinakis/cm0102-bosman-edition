@@ -70,6 +70,8 @@
 #define UP 0xbeu                        /* promotion places (League::has_automatic_promotion 0x684790) */
 #define DOWN 0xc1u                      /* relegation places (ItaSerA +0xc1 at 0x6416a4, read at 0x642992) */
 #define YEAR 0x40u                      /* s16: the season of the edition */
+#define TABLE 0xb1u                     /* the table, ROW_SIZE bytes a row: +0 the club */
+#define ROW_POINTS 0x19u                /* s16 */
 #define F_PROGRESS 0x004a4850u          /* thiscall (club) on [league + 8]: the club's progress record (0x64bd89) */
 
 #define SERIE_A_CLASS 18
@@ -95,7 +97,31 @@ uint32_t rt_ita_zone(uint32_t obj, uint32_t serie_b, uint32_t row, uint32_t at)
         if (serie_b) return (uint32_t)ita_serie_b_zone(year, n, (int8_t)g_mem[obj + UP], (int8_t)g_mem[obj + DOWN], i);
         /* Serie A with the sizes on: the zones of its era (open item 254). The original wrote bytes for its 18 rows
          * only, so a row past them has no class byte. */
-        return (uint32_t)ita_serie_a_zone(year, n, (int8_t)g_mem[obj + DOWN], i, i < SERIE_A_CLASS ? g_mem[at] : 0);
+        int down = (int8_t)g_mem[obj + DOWN];
+        int zone = ita_serie_a_zone(year, n, down, i, i < SERIE_A_CLASS ? g_mem[at] : 0);
+        if (year < ITA_SERIE_A_UEFA_FINAL_FIRST || !season_changing_rules()) return (uint32_t)zone;
+        /* From 2026/27 (0.7.4 slice 9b): no tie-break of a UEFA club competition finalist. The zones of the rows
+         * above and below, and whether they are level on points (s16 +0x19 of a row, as 0x6429d9..0x6429dd). */
+        uint32_t rows = rd32(g_mem, obj + TABLE);
+        if (!readable(rows)) return (uint32_t)zone;
+        int pts = (int16_t)rd16(g_mem, rows + (uint32_t)i * ROW_SIZE + ROW_POINTS);
+        int zp = -1, zn = -1, lp = 0, ln = 0;
+        if (i > 0) {
+            zp = ita_serie_a_zone(year, n, down, i - 1, i - 1 < SERIE_A_CLASS ? g_mem[at - 1] : 0);
+            lp = (int16_t)rd16(g_mem, rows + (uint32_t)(i - 1) * ROW_SIZE + ROW_POINTS) == pts;
+        }
+        if (i + 1 < n) {
+            zn = ita_serie_a_zone(year, n, down, i + 1, i + 1 < SERIE_A_CLASS ? g_mem[at + 1] : 0);
+            ln = (int16_t)rd16(g_mem, rows + (uint32_t)(i + 1) * ROW_SIZE + ROW_POINTS) == pts;
+        }
+        if (!((lp && zp != zone) || (ln && zn != zone))) return (uint32_t)zone;
+        uint32_t club = rd32(g_mem, rows + (uint32_t)i * ROW_SIZE);
+        int finalist = season_ita_uefa_finalist(club);
+        int z = ita_serie_a_final_zone(year, zone, finalist, zp, lp, zn, ln);
+        if (z != zone)
+            fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: %.40s plays a UEFA club final, no tie-break with "
+                            "the level club (head-to-head)\n", year, win_str(club + 4));
+        return (uint32_t)z;
     }
     if (n == cls || n < 2 || i < 0 || i >= n) return g_mem[at];
     if (!serie_b) {

@@ -1198,14 +1198,25 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * or 3rd against the Super League's place above its direct places, and the Druga HNL's 2nd against the Prva HNL's. Only
  * with changing rules on, and only in a season of one group: the two groups of the Greek second tier (2013/14, 2014/15,
  * 2021/22 to 2025/26) and of the Druga HNL (to 2005/06) have no single club for the tie. GreSecond (vtable 0x96b61c) is a
- * plain league. CroA2a (vtable 0x969178) has its own advance_stage 0x516060 and result 0x7ebc40 (wraps below). */
+ * plain league. CroA2a (vtable 0x969178) has its own advance_stage 0x516060 and result 0x7ebc40 (wraps below).
+ *
+ * Italy (0.7.4 slice 9b, item P08): Serie B 2003/04 has the tie of its 6th with Serie A's 15th (rows ita-36 and
+ * ita-37, po_up 1 and po_down 1), and a play-out in the same season. ItaSerB is a class with its own stage code, so the
+ * ladder of season_ladder.c (a row with upper_tie) owns Serie B's side: its places, its stages (the tie, then the
+ * play-out) and its results, through season_playoffs_upper_tie and season_playoffs_upper_tie_won below. This code
+ * gives Serie A its play-off place (tie_rules, upper side), waits for Serie A's table and its tie-break (upper_done)
+ * and gives the club. Only with the league sizes on: Serie A grows from 18 to 20 that season (6 up, 4 down), which only
+ * the size step plays (season_sizes.c). */
 #define KEY_GRE_SECOND 0x009cf870u      /* the division index of the National B Division (0x5ebd54) */
 #define COMP_CLOSED 0x4cu               /* s32: not 0 keeps League::update_for_date from closing the season (0x6849e8) */
 #define COMP_TIE_FLAG 0xe6u             /* s32: a tie-break of level clubs is still open (0x516394, 0x684a1e) */
 
 static const char *const TIE_PAIRS[][2] = {
-    {"por_second", "por_prm"}, {"gre_second", "gre_prm"}, {"cro_a2a", "cro_a1"},
+    {"por_second", "por_prm"}, {"gre_second", "gre_prm"}, {"cro_a2a", "cro_a1"}, {"ita_ser_b", "ita_ser_a"},
 };
+
+/* The lower division of a pair whose own stages are the ladder's (season_ladder.c, upper_tie). */
+static int tie_by_ladder(const char *f) { return f && !strcmp(f, "ita_ser_b"); }
 
 static const char *tie_upper_of(const char *lower)
 {
@@ -1242,6 +1253,7 @@ static int tie_shape(uint32_t lower, int season, uint32_t *upper)
     uint32_t up = tie_lower(lf) ? league_above(lower) : 0;
     const char *uf = up ? season_change_file(up) : NULL;
     if (!uf || strcmp(uf, tie_upper_of(lf))) return 0;
+    if (tie_by_ladder(lf) && !season_sizes_on()) return 0;
     const SeasonRule *lr = row_of_season(lf, season), *ur = row_of_season(uf, season);
     const SeasonLeagueRule *le = lr ? league_rule(lf, lr->season) : NULL, *ue = ur ? league_rule(uf, ur->season) : NULL;
     if (!le || !ue) return 0;
@@ -1328,7 +1340,7 @@ static int cross_marked(uint32_t obj)
     const char *f = season_change_file(obj);
     if (over_marked(obj)) return 1;
     if ((int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) != 1) return 0;
-    if (tie_lower(f)) return (int8_t)g_mem[obj + UP_PLAYOFF] == 1;
+    if (tie_lower(f)) return !tie_by_ladder(f) && (int8_t)g_mem[obj + UP_PLAYOFF] == 1;
     if (jap_lower(f)) return (int8_t)g_mem[obj + UP_PLAYOFF] == CROSS_JAPAN;
     return sco_division(f) && strcmp(f, "sco_prm") && (int8_t)g_mem[obj + UP_PLAYOFF] == CROSS_LOWER;
 }
@@ -1350,6 +1362,7 @@ static int tie_rules(uint32_t obj, const char *file)
         }
         return want;
     }
+    if (tie_by_ladder(file)) return 0;          /* season_ladder_rules gave its places, or the class keeps its own */
     if (!tie_shape(obj, season, &upper)) {
         if (!cross_marked(obj)) return 0;
         drop_stage(obj);
@@ -1476,7 +1489,10 @@ static int upper_done(uint32_t up)
     /* CroA1 decides its tie-break after the table. CroA2a::update_for_date 0x516360, which CroA1 shares, clears +0xe6 when
      * no clubs are level (0x5163e5), else it makes one stage (0x516400, 0x516416): a Cup_Stage of 0xb2 bytes (0x514dce), so
      * its end is asked of the stage itself, as League::update_for_date does (vtable +0x10 with 0 and 1, 0x6849b3..0x6849be). */
-    if (!strcmp(season_change_file(up), "cro_a1")) {
+    /* ItaSerA (P08) the same: ItaSerA::update_for_date 0x642880 tests its level rows when +0x2c is 0 and +0xe6 is set
+     * (0x6428f5..0x64290c), clears +0xe6 when none is level (0x642a05), else makes its tie-break stage
+     * (create_tiebreak_playoffs 0x641a70, a Cup_Stage of 0xb2 bytes at 0x641d08). */
+    if (!strcmp(season_change_file(up), "cro_a1") || !strcmp(season_change_file(up), "ita_ser_a")) {
         int32_t made = (int32_t)rd32(g_mem, up + COMP_STAGE_COUNT), now = (int32_t)rd32(g_mem, up + COMP_STAGE_NOW);
         if (made == 0) return rd32(g_mem, up + COMP_TIE_FLAG) == 0;
         uint32_t slots = rd32(g_mem, up + COMP_STAGES), stage = readable(slots) ? rd32(g_mem, slots) : 0;
@@ -1549,6 +1565,58 @@ uint32_t season_playoffs_tie_club(uint32_t lower, int edition, const uint32_t *c
         if (skip-- <= 0) return club[i];
     }
     return 0;
+}
+
+int season_playoffs_upper_tie_shape(uint32_t lower)
+{
+    const char *file = readable(lower) ? season_change_file(lower) : NULL;
+    return playoffs_on() && tie_by_ladder(file) && tie_shape(lower, season_now(lower, file), NULL);
+}
+
+int season_playoffs_upper_tie(uint32_t lower, uint32_t *club)
+{
+    const char *file = readable(lower) ? season_change_file(lower) : NULL;
+    uint32_t up = 0;
+    *club = 0;
+    if (!playoffs_on() || !tie_by_ladder(file) || !tie_shape(lower, season_now(lower, file), &up)) return 0;
+    if (!upper_done(up)) return rt_unwinding ? 0 : -1;
+    int urow = upper_row(up);
+    uint32_t u = urow >= 0 ? row_club(up, urow) : 0;
+    if (!readable(u)) return 0;
+    *club = u;
+    return 1;
+}
+
+void season_playoffs_upper_tie_won(uint32_t lower)
+{
+    uint32_t up = readable(lower) ? league_above(lower) : 0;
+    int urow = up ? upper_row(up) : -1;
+    if (urow < 0) return;
+    g_mem[rd32(g_mem, up + COMP_TABLE) + (uint32_t)urow * ROW_SIZE + ROW_STATUS] = STATUS_DOWN;
+}
+
+/* The rows of a league of status a or b, -1 for no table. */
+static int rows_of_status(uint32_t league, int a, int b)
+{
+    uint32_t table = readable(league) ? rd32(g_mem, league + COMP_TABLE) : 0;
+    int n = readable(league) ? (int16_t)rd16(g_mem, league + COMP_CLUBS) : 0, k = 0;
+    if (!readable(table) || n <= 0 || n > 64) return -1;
+    for (int i = 0; i < n; i++) {
+        int st = g_mem[table + (uint32_t)i * ROW_SIZE + ROW_STATUS];
+        k += st == a || st == b;
+    }
+    return k;
+}
+
+int season_playoffs_tie_moves(uint32_t league, int up)
+{
+    const char *file = readable(league) ? season_change_file(league) : NULL;
+    if (!playoffs_on() || !file) return -1;
+    uint32_t lower = up ? league : league_below(league);
+    const char *lf = readable(lower) ? season_change_file(lower) : NULL;
+    if (!tie_by_ladder(lf) || !tie_shape(lower, season_now(lower, lf), NULL)) return -1;
+    if (!up && (!tie_upper(file) || league_above(lower) != league)) return -1;
+    return up ? rows_of_status(league, 0, 5) : rows_of_status(league, STATUS_DOWN, STATUS_DOWN);
 }
 
 /* One round of two clubs over two legs: EngFirst's semi-final round (two legs, extra time and penalties in the second

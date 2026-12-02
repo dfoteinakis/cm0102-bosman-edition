@@ -102,3 +102,12 @@ int ita_serie_a_tiebreak_form(int year, int title, ItaTiebreakForm *f)
     f->lower_home_first = 1;
     return 1;
 }
+
+int ita_serie_a_final_zone(int year, int zone, int finalist, int zone_prev, int level_prev, int zone_next,
+                           int level_next)
+{
+    if (year < ITA_SERIE_A_UEFA_FINAL_FIRST || !finalist) return zone;
+    if (zone_prev >= 0 && level_prev && zone_prev != zone) return zone_prev;
+    if (zone_next >= 0 && level_next && zone_next != zone) return zone_next;
+    return zone;
+}

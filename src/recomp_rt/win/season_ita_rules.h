@@ -100,4 +100,18 @@ typedef struct {
  * (title 1) or not. 0 for a season before 2022/23: the class's round stays. */
 int ita_serie_a_tiebreak_form(int year, int title, ItaTiebreakForm *f);
 
+/* From 2026/27 Serie A's tie-break play-off is not held when a club in it is a finalist of a UEFA club competition:
+ * the head-to-head table decides (FIGC C.U. 244/A, 27 May 2026, point iv; rows ita-427 and ita-444). */
+#define ITA_SERIE_A_UEFA_FINAL_FIRST 2026
+
+/* The tie-break zone of a Serie A row in the season of `year` (the rules row's start year): `zone` its zone
+ * (ita_serie_a_zone), `finalist` 1 when its club is a UEFA club competition finalist this season, `zone_prev` and
+ * `zone_next` the zones of the rows above and below (-1 for none), `level_prev` and `level_next` 1 when those rows have
+ * its points. From 2026/27 a finalist's row that is level with a row of another zone takes that row's zone, the row
+ * above first: the pair then has one zone, so no tie-break pairs them (the original pairs two adjacent level rows of
+ * different zones, ItaSerA::update_for_date 0x6429d9..0x6429ed) and the table's head-to-head order stands. Else
+ * `zone`. Three level clubs across a line with a finalist among them: only the finalist's pair is waived. */
+int ita_serie_a_final_zone(int year, int zone, int finalist, int zone_prev, int level_prev, int zone_next,
+                           int level_next);
+
 #endif

@@ -35,4 +35,9 @@ int season_ita_playout_final(uint32_t obj, ItaPlayout *p, int *gone, int *safe);
  * round of 2022/23 on in its real form (0.7.4 slice 9, item P17; season_ita_tiebreak.c). */
 void season_ita_tiebreak_schedule(uint32_t obj, int stage, uint32_t count_at);
 
+/* 1 when club is one of the two clubs of the final of a UEFA club competition this season (the Champions League, the
+ * UEFA Cup or Europa League, the Conference League): the last round of one tie of a knockout stage (a Cup_Stage, type
+ * 1 at +0x43) of that competition's object, once the round is drawn (season_ita_tiebreak.c). Reads memory only. */
+int season_ita_uefa_finalist(uint32_t club);
+
 #endif
