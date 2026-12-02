@@ -36,10 +36,12 @@
  * 150 as the play-off of six), +0x18 clubs, +0x1a ties, +0x1c new clubs, +0x1e their first list slot, +0x0d the match
  * flags with the fixed pairs bit 0x200 (Cup::draw_round 0x51c410 then skips the draw 0x51e220 at 0x51c5e4..0x51c5f1),
  * +0x0b without bits 0x01 and 0x08 (no home swap of Cup::set_home_teams_for_round 0x51e870 at 0x51e8b7, 0x51e9c7), +0x0f
- * the flags that 0x51a6b3 ORs into a second leg (0x521d76). The play-out is a second Cup_Stage of one two-leg round,
- * stage id 1 (the eighth argument of 0x522e00, as ItaSerC1a::create_playoff_stages 0x64ba70 builds its play-out at
- * 0x64bca6). Both are in the stage array, and +0x30 is the last one: the league closes its season when all are complete
- * (0x6849b3..0x6849cf).
+ * the flags that 0x51a6b3 ORs into a second leg (0x521d76). The play-out is a second Cup_Stage of one two-leg round.
+ * Both are in the stage array, and +0x30 is the last one: the league closes its season when all are complete
+ * (0x6849b3..0x6849cf). A stage's id (the eighth argument of 0x522e00, kept at +0x44; ItaSerC1a::create_playoff_stages
+ * 0x64ba70 gives its play-out 1 at 0x64bca6) is its slot in the array: each fixture carries it (+0x42, 0x51cd2d) and
+ * League +0x04 0x685d30 finds the stage by it (0x685dd0..0x685dec, box league.cpp 3214 when it is past +0x30). So the
+ * play-out alone, when the ladder is not held, has id 0.
  *
  * The ties. Before Cup::draw_round builds a round, season_ladder_draw_round writes its ties by table place (the stage
  * does not keep the list order, season_playoffs.c item 273): the round's sides in seed order (new clubs by place, then
@@ -65,8 +67,8 @@
  * Championship's semi-finals from 2026/27). Else a preliminary winner takes the seed of its tie (a fixed bracket).
  *
  * Results. Stage results reach the English handler 0x576c50: code 1 (the final's winner) gives the row status 0 at
- * 0x576d9e, so the chain 0x689c80 moves it up. A play-out result (stage id 1) goes to play-out code here: the loser's row
- * gets status 3 and goes down with the direct places.
+ * 0x576d9e, so the chain 0x689c80 moves it up. A result of a club of the play-out goes to play-out code here: the
+ * loser's row gets status 3 and goes down with the direct places.
  *
  * The points gap and no time. When the gap rule holds, or the ladder cannot end before its season change can wait
  * (season_playoffs_hold, 60 days), the first club goes up (status 0) and the play-out loser down (status 3), with no
@@ -129,7 +131,6 @@
 #define TIE_SIZE 0x35u
 #define TIE_BUILT 0x34u
 #define WAIT_DAYS 60                    /* season_playoffs.c: the longest wait of a season change */
-#define PLAYOUT_STAGE_ID 1
 
 #define FLAG_ET 0x0002u
 #define FLAG_FIXED 0x0200u
@@ -408,13 +409,12 @@ static uint32_t make_ladder(uint32_t obj, const SeasonLadder *l, const int *rows
 }
 
 /* The play-out's stage: one round of two legs, the lower place at home first. */
-static uint32_t make_playout(uint32_t obj, int high, int low, uint32_t eng, int gap, uint32_t year)
+static uint32_t make_playout(uint32_t obj, int high, int low, uint32_t eng, uint32_t year, uint32_t id)
 {
     uint32_t table = game_malloc(ROUND_SIZE);
     if (!table) return 0;
     write_round(table, eng, 0, 150, 2, 1, 2, 0, 2, LADDER_HIGHER_PLACE, 1);
     season_playoffs_round_dates(table, 0, 1, 3, 2, 0, year);
-    (void)gap;
     uint32_t list = rt_unwinding ? 0 : game_malloc(8);
     if (!list) {
         game_free(table);
@@ -422,7 +422,7 @@ static uint32_t make_playout(uint32_t obj, int high, int low, uint32_t eng, int 
     }
     wr32(g_mem, list, row_club(obj, low));
     wr32(g_mem, list + 4, row_club(obj, high));
-    uint32_t stage = new_stage(obj, 2, list, 1, table, year, PLAYOUT_STAGE_ID);
+    uint32_t stage = new_stage(obj, 2, list, 1, table, year, id);
     game_free(list);
     game_free(table);
     return stage;
@@ -494,7 +494,7 @@ static void build(uint32_t obj)
         set_status(obj, rows[0], STATUS_UP);
     }
     if (po) {
-        uint32_t s = make_playout(obj, high, low, eng, gap, year);
+        uint32_t s = make_playout(obj, high, low, eng, year, (uint32_t)k);
         if (rt_unwinding) return;
         if (s) wr32(g_mem, arr + 4u * (uint32_t)k++, s);
         else set_status(obj, low, STATUS_DOWN), po = 0;
@@ -575,17 +575,19 @@ RT_WRAP(00646e70, ladder_ita_ser_b_result)
 /* ---- Results ---- */
 
 /* EngFirst +0x44 0x576c50 (club, code, stage, &status, fixture, arg) ret 0x18, also the handler of the ladder of a plain
- * league and of ItaSerB: a result of a play-out stage (stage id 1). Code 1 is the winner of the last round, 0 the loser
- * of the final and 2 a loser before it (0x576d23..0x576d52). The loser's row gets status 3: it goes down. */
+ * league and of ItaSerB: a stage result (stage not 0xff) of a club of the play-out's two places is a play-out result.
+ * Code 1 is the winner of the last round, 0 the loser of the final and 2 a loser before it (0x576d23..0x576d52). The
+ * loser's row gets status 3: it goes down. */
 void o_00576c50(void);
 RT_WRAP(00576c50, ladder_result)
 {
     uint32_t obj = cpu.ecx, club = rd32(g_mem, cpu.esp + 4);
     int code = (int8_t)g_mem[cpu.esp + 8], stage = g_mem[cpu.esp + 0xc];
-    if (stage == PLAYOUT_STAGE_ID && season_ladder_marked(obj)) {
+    if (stage != 0xff && season_ladder_marked(obj)) {
         const SeasonLadder *l = ladder_now(obj);
-        int place = place_of(obj, club);
-        if (l && l->playout_direct > 0 && place) {
+        int place = place_of(obj, club), count = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
+        if (l && l->playout_direct > 0 && place && place >= count - l->playout_direct - 1 &&
+            place <= count - l->playout_direct) {
             if (code == 0 || code == 2) set_status(obj, place - 1, STATUS_DOWN);
             if (code == 0 || code == 1 || code == 2)
                 fprintf(stderr, "recomp: ladder: %s %d: play-out %s: %.40s (place %d)\n", season_change_file(obj),
@@ -696,11 +698,14 @@ static uint32_t fixture_league(uint32_t f)
     return readable(league) && season_ladder_marked(league) ? league : 0;
 }
 
-/* The round record of the ladder stage (stages[0]) that a fixture of the league plays (round index +0x34), or 0. */
+/* The round record that a fixture of the league plays: its stage index +0x42 (the Cup_Stage's +0x44, 0x51cd2d; League
+ * +0x04 0x685d30 indexes the stage array with it, 0x685dd0..0x685dec) and its round index +0x34, or 0. */
 static uint32_t fixture_round(uint32_t league, uint32_t f)
 {
-    uint32_t arr = rd32(g_mem, league + COMP_STAGES), stage = readable(arr) ? rd32(g_mem, arr) : 0;
-    if (!readable(stage) || (int32_t)rd32(g_mem, league + COMP_STAGE_NOW) < 0) return 0;
+    int index = (int8_t)g_mem[f + 0x42], now = (int32_t)rd32(g_mem, league + COMP_STAGE_NOW);
+    uint32_t arr = rd32(g_mem, league + COMP_STAGES);
+    uint32_t stage = readable(arr) && index >= 0 && index <= now && index < 2 ? rd32(g_mem, arr + 4u * (uint32_t)index) : 0;
+    if (!readable(stage)) return 0;
     int round = (int16_t)rd16(g_mem, f + 0x34), nr = (int16_t)rd16(g_mem, stage + CUP_ROUND_COUNT);
     uint32_t rounds = rd32(g_mem, stage + CUP_ROUNDS);
     if (round < 0 || round >= nr || nr > 3 || !readable(rounds)) return 0;
@@ -731,7 +736,6 @@ void season_ladder_fixture(uint32_t f)
     uint16_t flags = rd16(g_mem, f + 0x38);
     if (!(flags & (FLAG_HOME_THROUGH | FLAG_AWAY_THROUGH)) || (flags & FLAG_ET)) return;
     uint32_t league = fixture_league(f), rt = league ? fixture_round(league, f) : 0;
-    /* A play-out fixture has round index 0 too, but its words never hold 0x800 or 0x1000 (two legs, write_round). */
     if (!rt || g_mem[rt + 0x21] == 2 ||
         (rd16(g_mem, rt + 0x0d) & (FLAG_HOME_THROUGH | FLAG_ET)) != (FLAG_HOME_THROUGH | FLAG_ET))
         return;
