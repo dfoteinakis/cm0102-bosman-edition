@@ -37,20 +37,6 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2008	RS	ties	B.a1,B.b2,B.b1,B.a2	-	-	-	-	-	1	listed	first	pens	B	-	Fluminense 1-1 Vasco (pen. 5-4), Botafogo 3-0 Flamengo
 2008	RF	ties	RS.w1,RS.w2	-	-	-	-	-	1	listed	lot	usual	B	-	Botafogo 1-0 Fluminense
 2008	F	ties	GF.w1,RF.w1	-	-	-	-	-	2	listed	second	usual	*	GF.w1!=RF.w1	Flamengo 1-0 Botafogo, Botafogo 1-3 Flamengo
-2009	A	table	all	8+8	1	0	-	-	-	-	-	-	-	-	dentro do próprio grupo (Art. 2 § 1)
-2009	GS	ties	A.a1,A.b2,A.b1,A.a2	-	-	-	-	-	1	listed	neutral	pens	A	-	1º do grupo A x 2º do grupo B; penalties (Art. 6)
-2009	GF	ties	GS.w1,GS.w2	-	-	-	-	-	1	listed	neutral	pens	A	-	one match (Art. 2 § 3); penalties (Art. 7)
-2009	B	table	A.a1-8,A.b1-8	8+8	0	1	-	-	-	-	-	-	-	-	contra as associações do outro grupo (Art. 2 § 4)
-2009	RS	ties	B.a1,B.b2,B.b1,B.a2	-	-	-	-	-	1	listed	neutral	pens	B	-	1º do grupo A x 2º do grupo B; penalties (Art. 6)
-2009	RF	ties	RS.w1,RS.w2	-	-	-	-	-	1	listed	neutral	pens	B	-	one match (Art. 2 § 6); penalties (Art. 7)
-2009	F	ties	GF.w1,RF.w1	-	-	-	-	-	2	listed	second	pens	*	GF.w1!=RF.w1	duas partidas (Art. 2 § 8), not if one wins both; penalties (Art. 8)
-2010	A	table	all	8+8	1	0	-	-	-	-	-	-	-	-	dentro do próprio grupo (Art. 2 § 1)
-2010	GS	ties	A.a1,A.b2,A.b1,A.a2	-	-	-	-	-	1	listed	neutral	pens	A	-	1º do grupo A x 2º do grupo B; penalties (Art. 6)
-2010	GF	ties	GS.w1,GS.w2	-	-	-	-	-	1	listed	neutral	pens	A	-	one match (Art. 2 § 3); penalties (Art. 7)
-2010	B	table	A.a1-8,A.b1-8	8+8	0	1	-	-	-	-	-	-	-	-	contra as associações do outro grupo (Art. 2 § 4)
-2010	RS	ties	B.a1,B.b2,B.b1,B.a2	-	-	-	-	-	1	listed	neutral	pens	B	-	1º do grupo A x 2º do grupo B; penalties (Art. 6)
-2010	RF	ties	RS.w1,RS.w2	-	-	-	-	-	1	listed	neutral	pens	B	-	one match (Art. 2 § 6); penalties (Art. 7)
-2010	F	ties	GF.w1,RF.w1	-	-	-	-	-	2	listed	second	pens	*	GF.w1!=RF.w1	duas partidas (Art. 2 § 8), not if one wins both; penalties (Art. 8)
 2011	A	table	all	8+8	1	0	-	-	-	-	-	-	-	-	7 matches a club inside the group
 2011	GS	ties	A.a1,A.b2,A.b1,A.a2	-	-	-	-	-	1	listed	first	pens	A	-	Fluminense 2-2 Boavista (pen. 2-4), Flamengo 1-1 Botafogo (pen. 3-1)
 2011	GF	ties	GS.w1,GS.w2	-	-	-	-	-	1	listed	lot	usual	A	-	Boavista 0-1 Flamengo
@@ -58,19 +44,12 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2011	RS	ties	B.a1,B.b2,B.b1,B.a2	-	-	-	-	-	1	listed	first	pens	B	-	Vasco 1-0 Olaria, Fluminense 1-1 Flamengo (pen. 4-5)
 2011	RF	ties	RS.w1,RS.w2	-	-	-	-	-	1	listed	lot	pens	B	-	Vasco 0-0 Flamengo (pen. 1-3)
 2011	F	ties	GF.w1,RF.w1	-	-	-	-	-	2	listed	second	usual	*	GF.w1!=RF.w1	dois jogos finais; not if one club wins both turns
-2012	A	table	all	8+8	1	0	-	-	-	-	-	-	-	-	dentro do próprio grupo (Art. 2 § 1)
-2012	GS	ties	A.a1,A.b2,A.b1,A.a2	-	-	-	-	-	1	listed	neutral	pens	A	-	1º do grupo A x 2º do grupo B; penalties (Art. 4)
-2012	GF	ties	GS.w1,GS.w2	-	-	-	-	-	1	listed	neutral	pens	A	-	one match (Art. 2 § 3); penalties (Art. 4)
-2012	B	table	A.a1-8,A.b1-8	8+8	0	1	-	-	-	-	-	-	-	-	contra as associações do outro grupo (Art. 2 § 4)
-2012	RS	ties	B.a1,B.b2,B.b1,B.a2	-	-	-	-	-	1	listed	neutral	pens	B	-	1º do grupo A x 2º do grupo B; penalties (Art. 4)
-2012	RF	ties	RS.w1,RS.w2	-	-	-	-	-	1	listed	neutral	pens	B	-	one match (Art. 2 § 6); penalties (Art. 4)
-2012	F	ties	GF.w1,RF.w1	-	-	-	-	-	2	listed	second	pens	*	GF.w1!=RF.w1	duas partidas (Art. 2 § 8), not if one wins both; penalties (Art. 5)
 2013	A	table	all	8+8	0	1	-	-	-	-	-	-	-	-	8 matches a club, A v B
-2013	GS	ties	A.a1,A.b2,A.b1,A.a2	-	-	-	-	-	1	listed	first	better	A	-	Vasco 3-2 Fluminense, Flamengo 0-2 Botafogo; jogaram pelo empate (melhor campanha)
-2013	GF	ties	GS.w1,GS.w2	-	-	-	-	-	1	listed	better	better	A	-	Vasco 0-1 Botafogo; Vasco played for the draw
+2013	GS	ties	A.a1,A.b2,A.b1,A.a2	-	-	-	-	-	1	listed	first	better	A^	-	Vasco 3-2 Fluminense, Flamengo 0-2 Botafogo; jogaram pelo empate (melhor campanha)
+2013	GF	ties	GS.w1,GS.w2	-	-	-	-	-	1	listed	better	better	A^	-	Vasco 0-1 Botafogo; Vasco played for the draw
 2013	B	table	A.a1-8,A.b1-8	8+8	1	0	-	-	-	-	-	-	-	-	7 matches a club inside the group
-2013	RS	ties	B.a1,B.b2,B.b1,B.a2	-	-	-	-	-	1	listed	first	better	B	-	Botafogo 5-0 Resende, Fluminense 4-1 Volta Redonda; the 1st for the draw
-2013	RF	ties	RS.w1,RS.w2	-	-	-	-	-	1	listed	better	better	B	-	Botafogo 1-0 Fluminense; Botafogo played for the draw
+2013	RS	ties	B.a1,B.b2,B.b1,B.a2	-	-	-	-	-	1	listed	first	better	B^	-	Botafogo 5-0 Resende, Fluminense 4-1 Volta Redonda; the 1st for the draw
+2013	RF	ties	RS.w1,RS.w2	-	-	-	-	-	1	listed	better	better	B^	-	Botafogo 1-0 Fluminense; Botafogo played for the draw
 2013	F	ties	GF.w1,RF.w1	-	-	-	-	-	2	listed	second	usual	*	GF.w1!=RF.w1	Botafogo won both, não houve necessidade das partidas finais
 2014	A	table	all	16	1	0	-	-	-	-	-	-	-	-	turno único, 15 rodadas (Art. 3)
 2014	S	ties	A.1,A.4,A.2,A.3	-	-	-	-	-	2	listed	better	usual	A	-	1º, 4º and 2º, 3º; ida e volta (Art. 4)
@@ -121,7 +100,7 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2027	A	table	all	6+6	0	1	-	-	-	-	-	-	-	-	two groups, opponents of the other group, six rounds (Art. 3, 4)
 2027	Q	ties	A.a1,A.a4,A.b1,A.b4,A.a2,A.a3,A.b2,A.b3	-	-	-	-	-	1	listed	first	pens	A	-	1A x 4A, 1B x 4B, 2A x 3A, 2B x 3B; penalties (Art. 5)
 2027	S	ties	Q.w1,Q.w3,Q.w2,Q.w4	-	-	-	-	-	2	listed	better	pens	A	-	Vencedor de C x Vencedor de E, Vencedor de D x Vencedor de F
-2027	F	ties	S.w1,S.w2	-	-	-	-	-	1	listed	better	pens	A	-	Art. 7: one match, better placed is home, penalties
+2027	F	ties	S.w1,S.w2	-	-	-	-	-	1	listed	better	pens	A^	-	Art. 7: one match, better placed is home, penalties
 2027	T	ties	Q.l1,Q.l3,Q.l2,Q.l4	-	-	-	-	-	2	listed	better	pens	A	-	Perdedor C x Perdedor de E, Perdedor D x Perdedor de F
-2027	TF	ties	T.w1,T.w2	-	-	-	-	-	1	listed	better	pens	A	-	Art. 11: one match, better placed is home, penalties
+2027	TF	ties	T.w1,T.w2	-	-	-	-	-	1	listed	better	pens	A^	-	Art. 11: one match, better placed is home, penalties
 2027	X	table	A.a5-6,A.b5-6	4	2	0	-	-	-	-	-	-	-	-	Art. 14, 15: home and away, last is relegated
