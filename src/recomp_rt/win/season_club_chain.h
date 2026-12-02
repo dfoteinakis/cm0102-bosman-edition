@@ -9,7 +9,7 @@
  *   @d.m,d.m  the dates of a step: the legs of a tie, or the match days. "+" after a date is the next year, "++" two
  *   years on. @E:... the dates of the East when they differ;
  *   m1 one meeting a group (two is the default); sz4,3,4 the group sizes; neu a neutral ground;
- *   a pairing rule: b pairs in the order of the sources, N two clubs of one nation, n two nations, s the first half
+ *   a pairing rule: d the sources in the order of their results (groups, third places), first against last, b pairs in the order of the sources, N two clubs of one nation, n two nations, s the first half
  *   of the sources (seeded, at home in the deciding leg) against the rest, x West against East, t place 1 against 8
  *   of a zone's table; none: by chance;
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the
@@ -28,6 +28,7 @@
 #define CHAIN_SRC 18
 #define CHAIN_DAYS 10
 #define CHAIN_STAGES 40
+#define CHAIN_ROWS 128                  /* at least season_chain_row_count (ctest season_club_chain) */
 #define CHAIN_CLUBS 96                  /* the clubs of one step, and of a club list */
 
 typedef struct { int8_t day, month, year; } ChainDay;      /* month 1 to 12, year 0 to 2 after the edition's year */
@@ -42,7 +43,7 @@ typedef struct {
 typedef struct {
     char kind;                          /* K G L */
     char zone;                          /* 0 none, 'z' both with their own counts, 'W', 'E' */
-    char rule;                          /* 0 b N n s x t */
+    char rule;                          /* 0 b d N n s x t */
     int8_t neutral, meetings;
     int16_t west, east, all;            /* ties or groups (L: the columns of a zone in each) */
     int8_t size;                        /* clubs a group or column */
@@ -89,6 +90,10 @@ int season_chain_list_at(const SeasonChain *c, int phase, int step);
 /* The form of a chain for the format-row check: each step's kind, counts, legs or meetings, rule and the clubs of
  * other competitions, without spaces. */
 void season_chain_form(const SeasonChain *c, char *out, size_t n);
+
+/* The level rule of a tie of a step (CUP_PENALTIES 1, CUP_EXTRA_TIME 2, 4 no away goals; season_club_chain_rows.c):
+ * chain c of a file, the step's legs, final 1 for the last step of one tie. */
+int season_chain_level(const char *file, int from, int legs, int final);
 
 /* Days since 1970 of a chain day in year y. */
 long season_chain_abs(const ChainDay *d, int y);

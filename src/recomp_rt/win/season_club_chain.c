@@ -110,7 +110,7 @@ static int read_step(const char **p, ChainStep *s, int phase)
             }
         } else if (*q == 'm') {
             q++, s->meetings = (int8_t)number(&q);
-        } else if (is(*q, "bNnsxt")) {
+        } else if (is(*q, "bdNnsxt")) {
             s->rule = *q++;
         } else {
             return 0;
@@ -225,18 +225,17 @@ int season_chain_is_file(const char *file)
 
 const SeasonChain *season_chain(const char *file, int y)
 {
-    static struct { const SeasonChainRow *row; SeasonChain c; int ok; } cache[8];
-    static int next;
+    static struct { int state; SeasonChain c; } rows[CHAIN_ROWS];       /* one a row, so a pointer stays valid */
     const SeasonChainRow *r = season_chain_row(file, y);
-    if (!r) return NULL;
-    for (int i = 0; i < 8; i++)
-        if (cache[i].row == r) return cache[i].ok ? &cache[i].c : NULL;
-    int i = next++ % 8;
-    cache[i].row = r;
-    cache[i].ok = season_chain_parse(r->form, &cache[i].c);
-    cache[i].c.file = r->file, cache[i].c.from = r->from;
-    if (!cache[i].ok) fprintf(stderr, "recomp: club chain: the row of %s %d does not read\n", r->file, r->from);
-    return cache[i].ok ? &cache[i].c : NULL;
+    if (!r || r - season_chain_rows >= CHAIN_ROWS) return NULL;
+    SeasonChain *c = &rows[r - season_chain_rows].c;
+    int *state = &rows[r - season_chain_rows].state;
+    if (!*state) {
+        *state = season_chain_parse(r->form, c) ? 1 : -1;
+        c->file = r->file, c->from = r->from;
+        if (*state < 0) fprintf(stderr, "recomp: club chain: the row of %s %d does not read\n", r->file, r->from);
+    }
+    return *state > 0 ? c : NULL;
 }
 
 int season_chain_list_at(const SeasonChain *c, int phase, int step)
@@ -264,12 +263,16 @@ void season_chain_form(const SeasonChain *c, char *out, size_t n)
             if (s->zone == 'W' || s->zone == 'E') ADD("%c", s->zone);
             if (s->zone == 'z' && s->kind != 'L') ADD("%d/%d", s->west, s->east);
             else ADD("%d", s->all);
-            if (s->kind == 'K') ADD("x%d", s->days);
+            int level = season_chain_level(c->file, c->from, s->days, ph == c->phases - 1 && s->all == 1);
+            if (s->kind == 'K')
+                ADD("x%d%s%s%s", s->days, level & 2 ? "e" : "", s->days == 2 && !(level & 4) ? "a" : "", s->neutral ? "c" : "");
             else ADD("x%dm%d", s->size, s->kind == 'L' ? 1 : s->meetings);
             for (int i = 0; i < s->size_count; i++) ADD("%c%d", i ? ',' : 'z', s->sizes[i]);
             if (s->rule) ADD("%c", s->rule);
             for (int i = 0; i < s->srcs; i++)
                 if (is(s->src[i].kind, "HXQA")) ADD("%c%d", s->src[i].kind, s->src[i].count);
+                else if (is(s->src[i].kind, "gt")) ADD("%c%d", s->src[i].kind, s->src[i].place);
+                else if (s->src[i].kind == 'b') ADD("b%d,%d", s->src[i].place, s->src[i].count);
         }
 #undef ADD
 }
@@ -372,6 +375,11 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
     if (n < 2 || n > CHAIN_CLUBS || n % 2) return 0;
     if (rule == 'b') {
         for (int i = 0; i < n; i++) out[i] = i;
+        return 1;
+    }
+    if (rule == 'd') {                              /* first against last; the first at home in the deciding leg */
+        for (int i = 0; i < n / 2; i++)
+            out[k++] = legs == 2 ? n - 1 - i : i, out[k++] = legs == 2 ? i : n - 1 - i;
         return 1;
     }
     if (rule == 't') {                              /* by zone: first against last in the order of the sources */

@@ -129,9 +129,17 @@ def check(name, log):
                 failed.append(f"{name}: {file} {year}: no winner")
     # Step L1: each CONMEBOL seeding gives exactly 32 Libertadores places (collect_entrants 0x4c3f40 needs 32).
     places = [int(n) for n in re.findall(r"libertadores places: (\d+) clubs", text)]
-    # 0.7.4 slice 27: less the places of the qualifying (6 to 2016, 4 from 2017), which its winners take later.
-    marked = [int(n) for n in re.findall(r"libertadores qualifying \d+: \d+ clubs marked for (\d+) places", text)]
-    ok = bool(places) and all(n in (32, 32 - (marked[0] if marked else 0), 26, 28) for n in places)
+    # 0.7.4 slice 27: less the places of the qualifying that the line before gives (its winners take them later).
+    want, places, bad_places = 32, [], []
+    for m in re.finditer(r"libertadores qualifying \d+: \d+ clubs marked for (\d+) places|libertadores places: (\d+) clubs", text):
+        if m.group(1):
+            want = 32 - int(m.group(1))
+            continue
+        places.append(int(m.group(2)))
+        if places[-1] != want:
+            bad_places.append((places[-1], want))
+        want = 32
+    ok = bool(places) and not bad_places
     late = re.findall(r"libertadores: \d+ clubs hold a place on the day of the draw", text)
     if late:
         failed.append(f"{name}: the Libertadores qualifying was not over on the day of the draw: {late[:2]}")

@@ -247,7 +247,7 @@ uint32_t season_chain_table_club(uint32_t cup, const ChainStep *s, int g, int pl
 }
 
 /* Points a match, then goal difference, then goals (as season_cup_groups.c row_score: 0x683210). */
-static double row_score(uint32_t stage, uint32_t row)
+double season_chain_row_score(uint32_t stage, uint32_t row)
 {
     uint32_t at = row + 0xeu * (uint32_t)(int32_t)rd32(g_mem, stage + 0xad);
     int played = (int8_t)g_mem[row + 0x11], points = (int16_t)rd16(g_mem, at + 0x19);
@@ -337,7 +337,24 @@ static int from_tables(uint32_t cup, const SeasonChain *c, const ChainStep *s, c
     for (int k = 0; k < c->steps[x->phase]; k++) {
         const ChainStep *t = &c->step[x->phase][k];
         int parts = t->kind == 'G' ? t->all : t->kind == 'L' ? 2 : 0;
-        if (x->kind == 'g' && t->kind == 'G')
+        if (x->kind == 'g' && t->kind == 'G' && s->rule == 'd') {       /* in the order of their results */
+            int done[CHAIN_STAGES] = {0};
+            for (int i = 0; i < parts; i++) {
+                int best = -1;
+                double score = 0;
+                uint32_t club = 0;
+                for (int g = 0; g < parts; g++) {
+                    uint32_t row = done[g] ? 0 : row_at(stage_at(cup, t->stage + g), x->place - 1);
+                    if (rt_unwinding) return n;
+                    if (!row) continue;
+                    double sc = season_chain_row_score(stage_at(cup, t->stage + g), row);
+                    if (best < 0 || sc > score) best = g, score = sc, club = rd32(g_mem, row);
+                }
+                if (best < 0) break;
+                done[best] = 1;
+                n = add(e, n, club, t->stage + best);
+            }
+        } else if (x->kind == 'g' && t->kind == 'G')
             for (int g = 0; g < parts; g++) {
                 uint32_t club = season_chain_table_club(cup, t, g, x->place - 1);
                 if (rt_unwinding) return n;
@@ -361,7 +378,7 @@ static int from_tables(uint32_t cup, const SeasonChain *c, const ChainStep *s, c
                 if (rt_unwinding) return n;
                 if (!row) continue;
                 best[m].club = rd32(g_mem, row), best[m].group = t->stage + g;
-                best[m++].score = row_score(stage_at(cup, t->stage + g), row);
+                best[m++].score = season_chain_row_score(stage_at(cup, t->stage + g), row);
             }
             for (int i = 0; i < x->count && i < m; i++) {
                 int b = i;
@@ -487,7 +504,7 @@ static void failed(uint32_t cup, const SeasonChain *c, const char *why)
     int32_t now = (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW);
     fprintf(stderr, "recomp: club chain: %s %d: FAILED (%s), the cup ends\n", c->file, object_year(cup), why);
     wr32(g_mem, cup + CUP_STAGE_COUNT, (uint32_t)(now + 1));
-    season_shape_form(cup, season_chain_year(cup), "failed");
+    season_chain_note(cup, "failed");
 }
 
 /* The round's name (season_new_cup_round_code): final 150, semi-final 130, quarter-final 120, else by number. */
@@ -529,9 +546,10 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
         wr32(g_mem, list + 4u * (uint32_t)i, e[pair[i]].club);
         g_mem[seeds + (uint32_t)i] = (uint8_t)(i + 1);
     }
-    int code = round_code(c, ph, s), flags = CUP_PENALTIES | CUP_EXTRA_TIME;
+    int code = round_code(c, ph, s);
+    int flags = season_chain_level(c->file, c->from, legs, ph == c->phases - 1 && s->all == 1);
     wr16(g_mem, table + 7, (uint16_t)code);
-    wr16(g_mem, table + 0xd, (uint16_t)(legs == 2 ? 0x200 : 0x200 | flags));        /* fixed pairs (0x519279) */
+    wr16(g_mem, table + 0xd, (uint16_t)(legs == 2 ? 0x200 | (flags & 4) : 0x200 | flags));        /* fixed pairs (0x519279) */
     wr16(g_mem, table + 0xf, (uint16_t)(legs == 2 ? flags : 0));
     wr16(g_mem, table + 0x11, (uint16_t)(legs == 2 ? flags : 0));
     g_mem[table + 0x17] = (uint8_t)(code >= 120 ? 6 : 4);
@@ -560,8 +578,8 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
     if (!rt_unwinding) call_this(F_SET_UP_ROUND, obj, 1, r0);
     if (rt_unwinding) return 0;
     wr32(g_mem, cup + CUP_STAGE_NOW, (uint32_t)s->stage);
-    fprintf(stderr, "recomp: club chain: %s %d phase %d: %d ties of %d legs (round %d, %s%c) %d.%d.%d:", c->file, year, ph,
-            n / 2, legs, code, s->neutral ? "neutral, " : "", s->rule ? s->rule : 'r', m.day, m.month + 1, year + m.year);
+    fprintf(stderr, "recomp: club chain: %s %d phase %d: %d ties of %d legs (round %d, %s%c, level %d) %d.%d.%d:", c->file, year, ph,
+            n / 2, legs, code, s->neutral ? "neutral, " : "", s->rule ? s->rule : 'r', flags, m.day, m.month + 1, year + m.year);
     for (int i = 0; i + 1 < n; i += 2)
         fprintf(stderr, "%s %.40s v %.40s", i ? "," : "", club_name(e[pair[i]].club), club_name(e[pair[i + 1]].club));
     fprintf(stderr, "\n");
@@ -772,7 +790,7 @@ void season_chain_advance(uint32_t cup, const SeasonChain *c)
         if (rt_unwinding) return;
         if (n < want) {
             fprintf(stderr, "recomp: club chain: %s %d phase %d: %d clubs of %d\n", c->file, object_year(cup), ph, n, want);
-            season_shape_form(cup, season_chain_year(cup), "short");
+            season_chain_note(cup, "short");
         }
         int ok = s->kind == 'K' ? draw_knockout(cup, c, ph, s, e, n)
                  : s->kind == 'G' ? draw_groups(cup, c, ph, s, e, n)

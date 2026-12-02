@@ -77,22 +77,23 @@ static void rows(void)
 /* The club counts and forms that the pages give. */
 static void forms(void)
 {
+    CHECK(season_chain_row_count <= CHAIN_ROWS, "%d rows", season_chain_row_count);
     static const struct { const char *file; int y, list; const char *form; } want[] = {
-        {"asia_club_champ", 2006, 27, "G4/3x4m2z4,3,4,4,4,4,4|K4x2nH1|K2x2|K1x2"},
-        {"asia_club_champ", 2005, 24, "G4/3x4m2z4,4,4,4,4,2,2|K4x2nH1|K2x2|K1x2"},
-        {"asia_club_champ", 2014, 49, "K0/2x1|K3/4x1|K4/4x1|G4/4x4m2|K4/4x2s|K2/2x2|K1/1x2|K1x2x"},
+        {"asia_club_champ", 2006, 27, "G4/3x4m2z4,3,4,4,4,4,4|K4x2eang1H1|K2x2ea|K1x2ea"},
+        {"asia_club_champ", 2005, 24, "G4/3x4m2z4,4,4,4,4,2,2|K4x2eang1H1|K2x2ea|K1x2ea"},
+        {"asia_club_champ", 2014, 49, "K0/2x1e|K3/4x1e|K4/4x1e|G4/4x4m2|K4/4x2easg1g2|K2/2x2ea|K1/1x2ea|K1x2eax"},
         {"asia_club_champ", 2016, 47, NULL}, {"asia_club_champ", 2017, 46, NULL}, {"asia_club_champ", 2018, 51, NULL},
         {"asia_club_champ", 2013, 47, NULL}, {"asia_club_champ", 2015, 45, NULL}, {"asia_club_champ", 2012, 35, NULL},
         {"asia_club_champ", 2011, 37, NULL},
-        {"asia_club_champ", 2024, 27, "KW1x1|K1/1x1|L3x4m1|K4/4x2t|K4x1x|K2x1|K1x1"},
-        {"asia_club_champ", 2026, 36, "K2/2x1|L4x4m1|K4/4x2t|K4x1x|K2x1|K1x1"},
-        {"new_acl_two", 2024, 32, "KW2x1|G4/4x4m2A2|K4/4x2s|K2/2x2|K1/1x2|K1x1x"},
+        {"asia_club_champ", 2024, 27, "KW1x1e|K1/1x1e|L3x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
+        {"asia_club_champ", 2026, 36, "K2/2x1e|L4x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
+        {"new_acl_two", 2024, 32, "KW2x1e|G4/4x4m2A2|K4/4x2esg1g2|K2/2x2e|K1/1x2e|K1x1ecx"},
         {"new_sudamericana", 2002, 21, NULL}, {"new_sudamericana", 2003, 35, NULL}, {"new_sudamericana", 2004, 35, NULL},
         {"new_sudamericana", 2005, 33, NULL}, {"new_sudamericana", 2006, 33, NULL}, {"new_sudamericana", 2007, 34, NULL},
         {"new_sudamericana", 2008, 33, NULL}, {"new_sudamericana", 2009, 30, NULL}, {"new_sudamericana", 2010, 38, NULL},
         {"new_sudamericana", 2012, 46, NULL}, {"new_sudamericana", 2017, 44, NULL}, {"new_sudamericana", 2021, 44, NULL},
-        {"new_sudamericana", 2023, 44, "K16x1N|G8x4m2Q4|K8x2sX8|K8x2s|K4x2|K2x2|K1x1"},
-        {"new_liber_qual", 2005, 12, "K6x2n"}, {"new_liber_qual", 2017, 19, "K3x2n|K8x2n|K4x2"},
+        {"new_sudamericana", 2023, 44, "K16x1N|G8x4m2Q4|K8x2dg2X8|K8x2sg1|K4x2|K2x2|K1x1ec"},
+        {"new_liber_qual", 2005, 12, "K6x2an"}, {"new_liber_qual", 2017, 19, "K3x2an|K8x2an|K4x2a"},
     };
     for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
         const SeasonChain *c = season_chain(want[i].file, want[i].y);

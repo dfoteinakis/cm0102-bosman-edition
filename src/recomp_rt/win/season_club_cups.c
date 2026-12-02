@@ -818,23 +818,39 @@ RT_WRAP(0092b8b0, world_club_cup_pick)
     rt_ret_cdecl(ok ? 1u : 0xffffffffu);
 }
 
-/* The note of the format-row check, in the season of the rules row. */
-static void chain_shape(const ClubCup *k, uint32_t obj, const SeasonChain *c)
+/* The note of the format-row check, in the season of the rules row. The Libertadores qualifying has no rows: its note
+ * is the Libertadores' of the edition. The row of 2016/17 holds two editions of the Sudamericana: both forms. */
+static void chain_note(const ClubCup *k, uint32_t obj, const char *form)
 {
     Edition e;
-    char form[160];
-    if (c && k == LIBER_QUAL) {                                 /* the note is the Libertadores' (its rows) */
+    int year = (int16_t)rd16(g_mem, obj + YEAR_AT), y = season_rule_year(year);
+    if (k == LIBER_QUAL) {
         uint32_t objects = rd32(g_mem, 0xadadfcu);
         int32_t id = (int32_t)rd32(g_mem, KEY_LIBERTADORES);
         uint32_t lib = objects && id >= 0 ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
-        int y = season_rule_year((int16_t)rd16(g_mem, obj + YEAR_AT));
-        season_chain_form(c, form, sizeof form);
         if (lib) season_shape_form(lib, y == 2002 ? 2002 : y - 1, form);
-        return;
+    } else if (edition(k, year, &e) && e.row) {
+        char both[170], first[80] = "";
+        const SeasonChain *c = k == &cups[0] && y == 2017 ? season_chain(k->def->file, 2016) : NULL;
+        if (c && e.row->season == 2016) season_chain_form(c, first, sizeof first);
+        snprintf(both, sizeof both, "%s%s%s", first, *first ? ";" : "", form);
+        season_shape_form(obj, e.row->season, both);
     }
-    if (!c || !edition(k, (int16_t)rd16(g_mem, obj + YEAR_AT), &e) || !e.row) return;
+}
+
+static void chain_shape(const ClubCup *k, uint32_t obj, const SeasonChain *c)
+{
+    char form[160];
+    if (!c) return;
     season_chain_form(c, form, sizeof form);
-    season_shape_form(obj, e.row->season, form);
+    chain_note(k, obj, form);
+}
+
+void season_chain_note(uint32_t cup, const char *text)
+{
+    const ClubCup *k = cup_of_object(cup);
+    if (k) chain_note(k, cup, text);
+    else season_shape_form(cup, season_chain_year(cup), text);
 }
 
 /* World_Club_Cup::create_schedule (char stage, short *rounds, short *code, int *is_league), ret 0x10. */
@@ -886,6 +902,16 @@ void season_chain_start(uint32_t obj, const char *file)
     int next = chain_next_year(obj, file);
     if (!next || season_chain_today() < season_chain_first_day(file, next) - CHAIN_START_BEFORE) return;
     int was = (int16_t)rd16(g_mem, obj + YEAR_AT);
+    if (!season_changing_rules() && season_chain_today() > season_chain_first_day(file, next)) {
+        /* The form of 2021/22 with changing rules off: an edition ends after the next one's first day, so every
+         * second one is played. */
+        uint32_t a[2] = {1, 1};
+        if (!(call_this(rd32(g_mem, rd32(g_mem, obj) + 0x10), obj, 2, a) & 0xff) || rt_unwinding) return;
+        if (season_chain_first_day(file, next + 1) - CHAIN_START_BEFORE > season_chain_today()) {
+            wr16(g_mem, obj + YEAR_AT, (uint16_t)(next));
+            return;
+        }
+    }
     if (season_change_late_start(obj))
         fprintf(stderr, "recomp: club chain: %s starts its edition of %d after %d\n", file, (int16_t)rd16(g_mem, obj + YEAR_AT),
                 was);
@@ -909,7 +935,7 @@ static void liber_qual_results(uint32_t obj)
     int n = season_chain_result(obj, c, c->phases - 1, 1, win, CHAIN_CLUBS), moved = 0;
     if (n < c->step[c->phases - 1][0].all) return;
     for (int i = 0; i < n; i++)
-        if (rd32(g_mem, win[i] + CLUB_CONTINENTAL) == mark) {
+        if (rd32(g_mem, win[i] + CLUB_CONTINENTAL) != lib) {
             wr32(g_mem, win[i] + CLUB_CONTINENTAL, lib);
             g_mem[win[i] + CLUB_ROUND] = 2;
             moved++;
@@ -940,14 +966,24 @@ static int liber_thirds(uint32_t cup, uint32_t *out, int max)
         (int32_t)rd32(g_mem, lib + 0x30) < 7 || !rd32(g_mem, lib + 0xc) || !rd32(g_mem, rd32(g_mem, lib + 0xc) + 0x1c))
         return 0;
     int m = 0;
+    double score[8];
     for (int grp = 0; grp < 8 && m < max; grp++) {
         uint32_t league = grp == 0 ? lib : rd32(g_mem, rd32(g_mem, lib + 0xc) + 4u * (uint32_t)(grp - 1));
         if (!league || (int16_t)rd16(g_mem, league + CLUB_COUNT_AT) < 3) continue;
         uint32_t a[1] = {2};
         uint32_t row = call_this(0x6826d0u, league, 1, a);
         if (rt_unwinding) return 0;
-        if (row && rd32(g_mem, row)) out[m++] = rd32(g_mem, row);
+        if (!row || !rd32(g_mem, row)) continue;
+        out[m] = rd32(g_mem, row);
+        score[m++] = season_chain_row_score(league, row);
     }
+    for (int i = 1; i < m; i++)                                 /* the best first (seeds 17 to 24 from 2023) */
+        for (int j = i; j > 0 && score[j] > score[j - 1]; j--) {
+            uint32_t c = out[j];
+            double s = score[j];
+            out[j] = out[j - 1], out[j - 1] = c;
+            score[j] = score[j - 1], score[j - 1] = s;
+        }
     return m;
 }
 
@@ -1017,8 +1053,9 @@ static void cup_honours(void)
     const ClubCup *k = cup_of_object(cpu.ecx);
     const SeasonChain *c = k ? season_chain_playing(cpu.ecx, k->def->file) : NULL;
     uint32_t last = c ? season_chain_last(cpu.ecx, c) : 0;
-    /* A chain that ends with a group or several ties (the Libertadores qualifying) has no winner. */
-    if (c && (!last || c->step[c->phases - 1][0].kind != 'K' || c->step[c->phases - 1][0].all != 1)) {
+    /* A chain that stopped (a draw that failed) and one that ends with a group or several ties (the Libertadores qualifying) has no winner. */
+    int stopped = k && !c && season_chain_for(cpu.ecx, k->def->file) && (int32_t)rd32(g_mem, cpu.ecx + 0x2c) > 0;
+    if (stopped || (c && (!last || c->step[c->phases - 1][0].kind != 'K' || c->step[c->phases - 1][0].all != 1))) {
         rt_ret_cdecl(0);
         return;
     }
@@ -1030,22 +1067,33 @@ static void cup_honours(void)
     rt_jump(rd32(g_mem, rd32(g_mem, last) + 0x30));
 }
 
+/* The Cup's own (0x519890) does its work for a cup with no stages (0x5198a3): the records of the winner (fate 1,
+ * 0x86a800) and the runner-up. Every step of a chain is a Cup_Stage of one round whose winners have fate 1, so only the
+ * final counts (argument 3, the stage, as 0x40c5b0 reads it). */
+int season_chain_staff_records(uint32_t self, const SeasonChain *c)
+{
+    uint32_t count = rd32(g_mem, self + 0x2c), a[6];
+    const ChainStep *last = &c->step[c->phases - 1][0];
+    if ((int8_t)(rt_arg(2) & 0xffu) != last->stage || last->kind != 'K' || last->all != 1) {
+        rt_ret_stdcall(0, 6);
+        return 1;
+    }
+    for (int i = 0; i < 6; i++) a[i] = rt_arg(i);
+    Cpu saved = cpu;
+    wr32(g_mem, self + 0x2c, 0);
+    uint32_t r = call_this(0x519890u, self, 6, a);
+    if (rt_unwinding) return 1;
+    wr32(g_mem, self + 0x2c, count);
+    cpu = saved;
+    rt_ret_stdcall(r, 6);
+    return 1;
+}
+
 static void cup_staff_records(void)
 {
-    uint32_t self = cpu.ecx, count = rd32(g_mem, self + 0x2c);
-    const ClubCup *k = cup_of_object(self);
-    if (k && season_chain_playing(self, k->def->file)) {        /* as for a cup with no stages (0x5198a3) */
-        uint32_t a[6];
-        for (int i = 0; i < 6; i++) a[i] = rt_arg(i);
-        Cpu saved = cpu;
-        wr32(g_mem, self + 0x2c, 0);
-        uint32_t r = call_this(0x519890u, self, 6, a);
-        if (rt_unwinding) return;
-        wr32(g_mem, self + 0x2c, count);
-        cpu = saved;
-        rt_ret_stdcall(r, 6);
-        return;
-    }
+    const ClubCup *k = cup_of_object(cpu.ecx);
+    const SeasonChain *c = k ? season_chain_playing(cpu.ecx, k->def->file) : NULL;
+    if (c && season_chain_staff_records(cpu.ecx, c)) return;
     rt_jump(0x519890u);
 }
 

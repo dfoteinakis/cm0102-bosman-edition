@@ -292,6 +292,10 @@ RT_WRAP(00401b90, acl_honours)
 {
     const SeasonChain *c = playing(cpu.ecx);
     uint32_t ko = c ? season_chain_last(cpu.ecx, c) : 0;
+    if (!ko && chain(cpu.ecx) && (int32_t)rd32(g_mem, cpu.ecx + 0x2cu) != 4) {
+        rt_ret_cdecl(0);                                    /* a chain that stopped: no winner */
+        return;
+    }
     if (!ko) {
         o_00401b90();
         return;
@@ -325,9 +329,7 @@ RT_WRAP(0040b460, acl_fate_text)
  * round table +0xa3 at a group round's index otherwise). */
 RT_WRAP(0040c5b0, acl_staff_records)
 {
-    if (playing(cpu.ecx)) {
-        rt_jump(0x00519890u);
-        return;
-    }
+    const SeasonChain *c = playing(cpu.ecx);
+    if (c && season_chain_staff_records(cpu.ecx, c)) return;
     o_0040c5b0();
 }

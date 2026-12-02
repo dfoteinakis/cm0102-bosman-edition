@@ -39,10 +39,17 @@ char season_chain_zone(uint32_t club, int y);
 /* The record address of a nation by the code of a row (ARG, BRA), or 0. */
 uint32_t season_chain_nation(const char *code);
 
+/* Points a match, goal difference and goals of a table row, as one number. */
+double season_chain_row_score(uint32_t stage, uint32_t row);
+/* Slot 17 (update_staff_records_for_status) of a cup that plays its chain: 1 when it did the call. */
+int season_chain_staff_records(uint32_t self, const SeasonChain *c);
+
 /* ---- Given by the cups (season_club_cups.c) ---- */
 
 /* The clubs of another competition for a source (X, Q, A) or the holder (H), at most max into out; the count. */
 int season_chain_outside(uint32_t cup, char kind, uint32_t *out, int max);
+/* The note of the format-row check for a chain that did not get its clubs, in the season of its row. */
+void season_chain_note(uint32_t cup, const char *text);
 /* A club for a place that nothing fills: not in skip[0..n); zone 0, 'W' or 'E'. */
 uint32_t season_chain_spare(uint32_t cup, char zone, const uint32_t *skip, int n);
 
