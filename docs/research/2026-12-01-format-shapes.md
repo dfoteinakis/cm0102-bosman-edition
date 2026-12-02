@@ -85,6 +85,26 @@ Rules for the slices:
 - A nation or cup slice calls a shape. It does not change one (build brief). When a shape needs a change, it tells the lead.
 - A shape that the table cannot give yet (`rounds:N` of a cup needs the round table of slice 5) is added to the table side by the slice that brings it, in `make_format_table.py`, with the rows that it covers.
 
+## The ladder and the play-out (slice 2)
+
+Slice 2 owns `ladder:N` and `playout:N`. The code is `src/recomp_rt/win/season_ladder.c`, the interface `season_ladder.h`, and the forms are rows of `season_ladder_table.c`.
+
+A ladder is a promotion play-off of 2 to 8 clubs in places in a row. The lower places play one-match preliminary ties at the higher place. The higher places have byes to the semi-finals. The semi-finals have one or two legs, and the final is at a neutral ground, at the higher or the lower place, or over two legs. In each round seed i plays seed 2k - 1 - i. In a fixed bracket a preliminary winner takes the seed of the higher club of its tie: with 6 clubs (3rd to 8th) that is 5th v 8th and 6th v 7th, then the 3rd v the winner of 6th v 7th and the 4th v the winner of 5th v 8th. With re-seeding every club keeps its own place, so the 3rd plays the lowest place left (the Championship from 2026/27). A two-leg tie has its second leg at the higher place. A level tie goes to extra time and penalties (`LADDER_PENALTIES`), to the higher place with no extra time and no away goals (`LADDER_HIGHER_PLACE`), or to extra time and then the higher place (`LADDER_ET_HIGHER`). Two rules of points can apply. With the gap rule, the ladder is not held when the first club leads the second by more than N points, and the first club goes up. With the window rule, only the clubs within N points of the first club play (2 to the clubs of the row).
+
+A play-out is a two-leg tie of the two places just above the direct relegation places. Its loser goes down, and the higher place stays on a level aggregate. It can have a gap rule too: when the higher place leads by more than N points, the lower place goes down with no tie.
+
+How a nation slice calls it:
+
+1. Add one row to `season_ladder_rows` in `season_ladder_table.c`, on a line of its own. The row gives the file, the first and last season of the rules rows (0 for every later row), a part of the row's playoffs text, the clubs, the first place, the semi-final legs, the final (`LADDER_NEUTRAL`, `LADDER_AT_HIGHER`, `LADDER_AT_LOWER`, `LADDER_TWO_LEGS`), the level rule of the preliminary ties, semi-finals and final, the gap and window in points (0 for none), the direct relegation places below a play-out (0 for none), a part of the down text, the play-out gap (-1 for none), and 1 for re-seeding or 0 for a fixed bracket. A rules row whose text no longer holds the part plays no ladder, so the format-row check shows a changed row.
+2. A plain league (advance_stage 0x5a8f60, result 0x686940) needs nothing more. A class with its own play-off code needs two wraps, as `season_ladder.c` does for EngFirst and ItaSerB: its stage builder calls `season_ladder_build(obj)` and returns when it gives 1, and its result handler jumps to 0x576c50 when `season_ladder_to_english(obj, stage)` gives 1. Its vtable goes into `ladder_class` of `season_ladder.c`. That is a change of the shape, so tell the lead.
+3. Set the item to done in the items file and run the format-row check over the nation.
+
+The game sets the places at set_up_rules: +0xbe the places above the ladder, +0xbf its clubs, and with a play-out +0xc0 2 and +0xc1 the direct places. It calls `season_shape_ladder` and `season_shape_playout` there. It acts only when the division above relegates the direct places and one more. Otherwise the class keeps its own form, as the play-off of four does.
+
+Item P12 is split: slice 2 brings the Serie B play-out of 2004/05 to 2012/13 with P09, because those format rows hold both. P12 keeps 2003/04 and 2013/14 on for slice 9.
+
+Limits: a ladder of two or more divisions is the cross play-off of `season_playoffs.c` (Scotland, J2), not this shape.
+
 ## The items and the statuses
 
 `docs/research/2026-12-01-format-items.tsv` holds the 145 in-scope items of the item list of 19 November 2026 (L1, O15 to O30 left out), and the items X01 on that the format-row check found (lead decision of slice 1): a real format that the game does not show in its key, given to the nation slice, with the shape slice that it needs. X10 and X11 are the seasons of 2019/20 that the pandemic cut short. Columns: item, slice, status, comp_files, seasons, competition. An item covers the rows of its files in its seasons. `bra_reg_*` is a file prefix. `new (X)` names the rows of comp_file `new` whose comp is X, or whose nation and comp are X. An item with no row is a format row of its own, with the shape `new`.

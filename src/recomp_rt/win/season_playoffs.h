@@ -16,6 +16,15 @@ int season_playoffs_shape(const char *file, int season, int *direct);
 /* The draw and match days of a round of a stage, in days from today (season_ned_playoff.c). */
 void season_playoffs_round_dates(uint32_t table, int round, int draw_in, int match_in, uint32_t a7, uint32_t venue,
                                  uint32_t year);
+/* For the ladder of season_ladder.c (0.7.4 slice 2): the days from today to the league's season change (-1 when its
+ * entry is not found), the `want` table rows from row `first` that no reserve side of a club above holds (the count
+ * found), 1 when the division above relegates direct + 1 clubs, the season of the league's rules now, and 1 while
+ * this kind acts (a season game with changes, RECOMP_PLAYOFFS not off). */
+int season_playoffs_days_left(uint32_t obj);
+int season_playoffs_rows(uint32_t obj, int first, int rows[], int want);
+int season_playoffs_balanced(uint32_t obj, int direct);
+int season_playoffs_season_now(uint32_t obj, const char *file);
+int season_playoffs_on(void);
 /* The semi-finals of the play-off of six before Cup::draw_round 0x51c410 builds them (item 273). */
 void season_playoffs_draw_round(uint32_t cup, int round);
 

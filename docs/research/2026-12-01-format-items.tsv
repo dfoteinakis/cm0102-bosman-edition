@@ -1,5 +1,5 @@
 item	slice	status	comp_files	seasons	competition
-P01	2,8	open	eng_first	2026/27 to 2027/28	EFL Championship
+P01	2,8	done	eng_first	2026/27 to 2027/28	EFL Championship
 P02	8	open	sco_third	2014/15 to 2027/28	League Two
 P03	8	open	ger_first;ger_second	2008/09 to 2027/28	Bundesliga and 2. Bundesliga
 P04	8	open	ger_second;ger_regional	2008/09 to 2027/28	2. Bundesliga and 3. Liga
@@ -7,10 +7,10 @@ P05	8	open	fra_first;fra_second	2016/17	Ligue 1 and Ligue 2
 P06	8	open	fra_second;fra_first	2017/18 to 2021/22, 2023/24 to 2027/28	Ligue 2 play-off to Ligue 1
 P07	8	open	fra_second;fra_third	2016/17 to 2021/22, 2024/25 to 2025/26	Ligue 2 and National
 P08	9	open	ita_ser_a;ita_ser_b	2003/04	Serie A and Serie B
-P09	2,9	open	ita_ser_b	2004/05 to 2012/13	Serie B promotion play-off
+P09	2,9	done	ita_ser_b	2004/05 to 2012/13	Serie B promotion play-off
 P10	9	open	ita_ser_b	2013/14 to 2016/17	Serie B promotion play-off
 P11	9	open	ita_ser_b	2017/18 to 2027/28	Serie B promotion play-off
-P12	9	open	ita_ser_b	2003/04 to 2027/28	Serie B play-out
+P12	9	open	ita_ser_b	2003/04, 2013/14 to 2027/28	Serie B play-out (2004/05 to 2012/13 brought by slice 2 with P09)
 P13	10	open	ita_ser_c1a;ita_ser_c1b	2013/14	Serie C1 promotion play-off
 P14	10	open	ita_ser_c1a;ita_ser_c1b;ita_ser_c2a	2014/15 to 2015/16	Serie C promotion play-off
 P15	10	open	ita_ser_c1a;ita_ser_c1b;ita_ser_c2a	2016/17 to 2027/28	Serie C promotion play-off

@@ -47,6 +47,7 @@
 #include "season_cups.h"
 #include "fixture_season_end.h"
 #include "season_tie_rules.h"
+#include "season_ladder.h"
 
 void season_fifa_snap_fixture(uint32_t fix, uint32_t ret);   /* season_friendly_dates.c */
 
@@ -339,6 +340,7 @@ void season_split_add_fixture(void);    /* item 288: a section match never on th
 void o_005aa680(void);
 RT_WRAP(005aa680, cup_breaks_add_fixture)
 {
+    season_ladder_fixture(rt_arg(0));       /* 0.7.4 slice 2: extra time, then the higher place (season_ladder.c) */
     season_records_fixture_log(rt_arg(0), rd32(g_mem, cpu.esp));     /* test log of slice 15b's fix */
     season_fifa_snap_fixture(rt_arg(0), rd32(g_mem, cpu.esp));        /* row A18: qualifiers on FIFA days */
     if (rt_unwinding) return;

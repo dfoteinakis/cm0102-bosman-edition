@@ -306,6 +306,18 @@ _Avoid_: promotion/relegation play-off (that can be a play-off inside one divisi
 A relegation play-off whose winner meets the winner of a play-off of four clubs of the division below, such as in Norway, Ireland, J1 and J2, and Ligue 2 and Ligue 3 (0.7.3).
 _Avoid_: five-club play-off (in docs for players), ladder
 
+**Play-off ladder**:
+A promotion play-off of 2 to 8 clubs of one division in places in a row, with one-match preliminary ties for the lower places, byes for the higher places, semi-finals and a final, such as the Championship's 3rd to 8th from 2026/27. Its shape word is `ladder:N` (0.7.4).
+_Avoid_: ladder for a play-off between two divisions (that is a cross play-off or a play-off over four), mini-league
+
+**Play-out**:
+A relegation tie of two legs between the two places just above the direct relegation places of one division. Its loser goes down, such as Serie B's 4th-last against its 5th-last. Its shape word is `playout:N` (0.7.4).
+_Avoid_: relegation play-off (that can be a tie between two divisions), playoff-out
+
+**Points-gap rule**:
+The rule that a play-off or play-out is not held when one club leads the other by more than a set number of points, such as Serie B's 3rd ahead of the 4th by more than 9 points. The leading club then goes up, or the trailing club goes down (0.7.4).
+_Avoid_: gap rule of a split (a split text that the encoder cannot read), points cap
+
 **League phase pot**:
 One of the groups of clubs that the league phase draw of a UEFA competition takes its opponents from, from 2024/25. The pots follow club reputation, highest first (0.7.3).
 _Avoid_: seeding band, coefficient pot
