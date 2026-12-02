@@ -62,10 +62,9 @@ void season_chain_note(uint32_t cup, const char *text);
 /* A club for a place that nothing fills: not in skip[0..n); zone 0, 'W' or 'E'. */
 uint32_t season_chain_spare(uint32_t cup, char zone, const uint32_t *skip, int n);
 
-/* Fills the club list out[0..n) of a chain with zones: best[0..bn) first (bn -1: none, and not the clubs of the AFC
- * Champions League), then the clubs of the zone by reputation, never holder. Returns the count. */
-int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, int bn, uint32_t holder,
-                            uint32_t *out, int n);
+/* Fills the club list out[0..n) of the AFC Champions League or ACL Two by the nations' places of the chain (0: an empty
+ * place, L28), never holder. Returns the count. */
+int season_chain_fill_afc(uint32_t obj, const SeasonChain *c, int y, uint32_t holder, uint32_t *out, int n);
 /* Starts the next edition of a cup on its own day; 1 when the pass must not start it yet. */
 void season_chain_start(uint32_t obj, const char *file);
 int season_chain_waits(uint32_t obj, const char *file);

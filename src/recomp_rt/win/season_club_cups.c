@@ -35,6 +35,7 @@
  * the base game (season_comps_on). */
 #include "win.h"
 #include "season.h"
+#include "season_afc_clubs.h"
 #include "season_change.h"
 #include "season_club_editions.h"
 #include "season_con_champ.h"
@@ -474,59 +475,148 @@ static int acl_clubs(uint32_t *out, int max)
     return n;
 }
 
-/* The Asian club of the highest reputation of a zone that is not in skip[0..n), from a nation with less than cap clubs
- * in used[0..un) (cap 0: any nation). */
-static uint32_t zone_club(char zone, int y, const uint32_t *skip, int n, const uint32_t *used, int un, int cap)
+/* ---- 0.7.4 slice i1 (C24, C25): the clubs of the AFC club cups by nation and place (season_afc_clubs.h) ----
+ *
+ * The form of the edition (season_club_chain_rows.c) gives the places of each nation in each entry round. The clubs:
+ *   - Japan, South Korea and Australia, when their league plays in the game and the game has played the season that
+ *     gives the places: the clubs in the order of the league, the winner of the national cup in his place;
+ *   - every other nation, and these three before that: the clubs of the real edition by name. After the table and for
+ *     a place that its row does not have, the clubs of the nation's last rows;
+ *   - a club that is in the edition already (the holder): the nation's next club by its league place;
+ *   - a club that the database lacks: the place stays empty (L28, logged).
+ * From 2023/24 the holder of the Champions League (from 2026/27 also that of ACL Two) has a place of its nation: the
+ * pages of 2023-24 to 2027-28. */
+#define KEY_J_LEAGUE 0x9cf65cu
+#define KEY_EMPEROR_CUP 0x9cf660u
+#define KEY_K_LEAGUE 0x9cfa00u
+#define KEY_KOREAN_FA_CUP 0x9cfa04u
+#define KEY_AUSTRALIAN_LEAGUE 0x9cf89cu
+
+static int game_year(void) { return (int16_t)rd16(g_mem, GAME_DAY + 2); }
+
+/* The league (and the cup) of a nation that can play in the game: 0 for the other nations. */
+static uint32_t afc_league(const char *code, uint32_t *cup)
 {
-    uint32_t clubs = rd32(g_mem, CLUBS), best = 0, asia = rd32(g_mem, CONT_ASIA);
+    *cup = !strcmp(code, "JPN") ? KEY_EMPEROR_CUP : !strcmp(code, "KOR") ? KEY_KOREAN_FA_CUP : 0;
+    return !strcmp(code, "JPN") ? KEY_J_LEAGUE : !strcmp(code, "KOR") ? KEY_K_LEAGUE
+         : !strcmp(code, "AUS") ? KEY_AUSTRALIAN_LEAGUE : 0;
+}
+
+/* 1 when the game has played the season of the nation's league that gives the places of the object's edition. Japan and
+ * South Korea play a calendar year: the edition that is picked in the year after the start has a season of the game. */
+static int afc_played(const char *code, int year)
+{
+    uint32_t cup, key = afc_league(code, &cup), objects = rd32(g_mem, 0xadadfcu);
+    int32_t id = key ? (int32_t)rd32(g_mem, key) : -1;
+    int start = season_start_year();
+    if (id < 0 || !objects || !rd32(g_mem, objects + 4u * (uint32_t)id)) return 0;
+    if (!strcmp(code, "AUS")) return year > start;
+    return game_year() > start && history_club(record_of_key(key), start, 9999, 0) != 0;
+}
+
+/* The club of the database with the names of a club of the table (the highest reputation), or 0. */
+static uint32_t afc_named(uint32_t nation, const char *code, const char *club)
+{
+    uint32_t clubs = rd32(g_mem, CLUBS), best = 0;
     int32_t count = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT) - 2 * (int32_t)rd32(g_mem, 0xae2350u);
-    int best_rep = -100000;
-    for (int32_t i = 0; clubs && i < count; i++) {          /* the walk of season_comps_top_club */
-        uint32_t c = clubs + (uint32_t)i * CLUB_ROW, nat = rd32(g_mem, c + 0x53);
-        uint32_t cont = nat ? rd32(g_mem, nat + 0x71) : 0;
-        int rep = (int16_t)rd16(g_mem, c + 0x80);
-        if (!cont || rd32(g_mem, cont) != asia || rep <= best_rep || season_chain_zone(c, y) != zone) continue;
-        if (listed(skip, n, c)) continue;
-        int same = 0;
-        for (int j = 0; cap && j < un; j++) same += club_nation(used[j]) == nat;
-        if (!cap || same < cap) best = c, best_rep = rep;
+    for (int32_t i = 0; clubs && nation && club && i < count; i++) {
+        uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
+        if (rd32(g_mem, c + 0x53) != nation) continue;
+        if (!season_afc_match(code, club, win_str(c + 4), win_str(c + 0x38))) continue;
+        if (!best || (int16_t)rd16(g_mem, c + 0x80) > (int16_t)rd16(g_mem, best + 0x80)) best = c;
     }
     return best;
 }
 
-int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, int bn, uint32_t holder,
-                            uint32_t *out, int n)
+/* The club of place `place` of a nation, or 0; *text the real club of the place. */
+static uint32_t afc_club(char cup, const char *code, int y, int year, int place, const uint32_t *used, int un,
+                         const char **text)
 {
-    uint32_t skip[3 * CHAIN_CLUBS];
-    int m = 0, filled = 0, cap = 4;                         /* a nation's clubs: the most that the pages give */
-    memset(out, 0, sizeof out[0] * (size_t)n);
-    if (bn < 0) {                                           /* ACL Two: not the clubs of the Champions League */
-        m = acl_clubs(skip, CHAIN_CLUBS);
-        bn = 0, cap = 2;
+    uint32_t nation = season_chain_nation(code), cup_key, c = 0;
+    *text = NULL;
+    if (!nation) return 0;
+    afc_league(code, &cup_key);
+    if (afc_played(code, year)) {
+        if (cup_key && place == season_afc_cup_place(cup, code, y)) {
+            int now = game_year();
+            c = history_club(record_of_key(cup_key), now - 1, now, 0);
+            if (c && (club_nation(c) != nation || listed(used, un, c))) c = 0;
+        }
+        return c ? c : next_league_club(nation, used, un);
     }
-    if (holder) skip[m++] = holder;
-    uint32_t used[CHAIN_CLUBS];
-    int un = 0;
-    /* The last phase first: the best clubs go straight to it. */
-    for (int ph = c->phases - 1; ph >= 0; ph--)
+    *text = season_afc_club(cup, code, y, place);
+    if (*text) {
+        c = afc_named(nation, code, *text);
+        return c && listed(used, un, c) ? next_league_club(nation, used, un) : c;
+    }
+    for (int last = season_afc_last_year(cup, code, y); last; last = season_afc_last_year(cup, code, last - 1))
+        for (int i = 0; (*text = season_afc_club(cup, code, last, i)) != NULL; i++) {
+            c = afc_named(nation, code, *text);
+            if (c && !listed(used, un, c)) return c;
+        }
+    return 0;
+}
+
+/* The winner of an edition that the game has played, for its place of the next one: the code of its nation in *code. */
+static uint32_t afc_holder(uint32_t rec, const SeasonChain *c, const char **code)
+{
+    uint32_t club = rec ? history_club(rec, season_start_year(), 9999, 0) : 0;
+    for (int ph = 0; club && ph < c->phases; ph++)
+        for (int i = 0; i < c->step[ph][0].srcs; i++) {
+            const ChainSrc *x = &c->step[ph][0].src[i];
+            if (x->kind == 'n' && season_chain_nation(x->nation) == club_nation(club)) {
+                *code = x->nation;
+                return club;
+            }
+        }
+    return 0;
+}
+
+int season_chain_fill_afc(uint32_t obj, const SeasonChain *c, int y, uint32_t holder, uint32_t *out, int n)
+{
+    char cup = !strcmp(c->file, "new_acl_two") ? 'B' : 'A';
+    int year = (int16_t)rd16(g_mem, obj + YEAR_AT), un = 0, filled = 0, sn = 0;
+    uint32_t used[3 * CHAIN_CLUBS];
+    const char *champion_code = "", *second_code = "";
+    uint32_t champion = cup == 'A' && y >= 2023 ? afc_holder(record_of_key(KEY_ASIA), c, &champion_code) : 0;
+    uint32_t second = cup == 'A' && y >= 2026 ? afc_holder(season_comps_record(cups[4].def->record), c, &second_code) : 0;
+    struct { const char *code; int places, main; } seen[2 * CHAIN_SRC];
+    memset(out, 0, sizeof out[0] * (size_t)n);
+    if (cup == 'B') un = acl_clubs(used, CHAIN_CLUBS);          /* not the clubs of the Champions League */
+    if (holder) used[un++] = holder;
+    for (int ph = c->phases - 1; ph >= 0; ph--)                 /* the last phase first: the first places of a nation */
         for (int k = c->steps[ph] - 1; k >= 0; k--) {
             const ChainStep *s = &c->step[ph][k];
             int at = season_chain_list_at(c, ph, k);
-            for (int z = 0; z < 2; z++) {
-                int want = z ? s->fresh_e : s->fresh_w, to = at + (z ? s->fresh_w : 0);
-                char zone = z ? 'E' : 'W';
-                for (int i = 0; i < want && to < n; i++) {
+            for (int i = 0; i < s->srcs; i++) {
+                const ChainSrc *x = &s->src[i];
+                int q = 0;
+                if (x->kind != 'n') continue;
+                while (q < sn && strcmp(seen[q].code, x->nation)) q++;
+                if (q == sn) {
+                    if (sn >= 2 * CHAIN_SRC) return filled;
+                    seen[sn].code = x->nation, seen[sn].main = 0, seen[sn++].places = 0;
+                }
+                for (int j = 0; j < x->count && at < n; j++, at++) {
+                    const char *text;
+                    int last = j == x->count - 1, qual = s->kind == 'K';
                     uint32_t club = 0;
-                    for (int b = 0; b < bn && !club; b++)
-                        if (season_chain_zone(best[b], y) == zone && !listed(used, un, best[b])) club = best[b];
-                    if (!club) {
-                        memcpy(skip + m, used, sizeof used[0] * (size_t)un);
-                        club = zone_club(zone, y, skip, m + un, used, un, cap);
-                        if (!club) club = zone_club(zone, y, skip, m + un, used, un, 0);
+                    /* The last direct place (2023: the play-off place) of the holder's nation; of ACL Two's winner the last
+                     * place of the qualifying. */
+                    if (champion && last && qual == (y == 2023) && !strcmp(x->nation, champion_code) && !listed(used, un, champion))
+                        club = champion;
+                    else if (second && last && qual && !strcmp(x->nation, second_code) && !listed(used, un, second))
+                        club = second;
+                    if (club) text = NULL, seen[q].places++;
+                    else club = afc_club(cup, x->nation, y, year, seen[q].places++, used, un, &text);
+                    if (rt_unwinding) return filled;
+                    if (club && un < 3 * CHAIN_CLUBS) {
+                        out[at] = used[un++] = club;
+                        filled++;
+                        continue;
                     }
-                    if (!club || un >= CHAIN_CLUBS) break;
-                    out[to++] = used[un++] = club;
-                    filled++;
+                    fprintf(stderr, "recomp: club chain: %s %d: place of %s empty, %.*s is not in the database (L28)\n", c->file,
+                            year, x->nation, text ? (int)strcspn(text, ";|") : 4, text ? text : "club");
                 }
             }
         }
@@ -535,10 +625,9 @@ int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, i
 
 static int pick_acl_two(const ClubCup *k, uint32_t obj, int year, uint32_t *out, int n)
 {
-    (void)obj;
     const SeasonChain *c = season_chain(k->def->file, season_rule_year(year));
     if (c) {
-        season_chain_fill_zones(c, season_rule_year(year), NULL, -1, 0, out, n);
+        season_chain_fill_afc(obj, c, season_rule_year(year), 0, out, n);
         return n;
     }
     int m = 0;
@@ -742,14 +831,15 @@ static int fill_clubs(const ClubCup *k, uint32_t obj, int again)
     uint32_t out[MAX_CLUBS] = {0};
     int m = k->pick(k, obj, year, out, n);
     if (rt_unwinding) return 0;
-    /* 0.7.4 slice 27: a place of a chain's list with no club (its nation or zone has too few in the database, L5). */
-    for (int i = 0; i < m && season_chain(k->def->file, season_rule_year(year)); i++) {
+    /* 0.7.4 slice 27: a place of a chain's list with no club (its nation has too few in the database, L5). In ACL Two
+     * it stays empty (slice i1, L28). */
+    for (int i = 0; i < m && k != &cups[4] && season_chain(k->def->file, season_rule_year(year)); i++) {
         if (out[i]) continue;
         uint32_t skip[MAX_CLUBS];
         int s = 0;
         for (int j = 0; j < m; j++)
             if (out[j]) skip[s++] = out[j];
-        out[i] = k == &cups[4] ? season_comps_top_club(CONT_ASIA, skip, s) : free_top_club(skip, s);
+        out[i] = free_top_club(skip, s);
         if (!out[i]) out[i] = season_comps_top_club(CONT_EUROPE, skip, s);
         fprintf(stderr, "recomp: club cup %s %d: place %d has no club of its own, %.50s takes it\n", k->def->file, year, i,
                 out[i] ? win_str(out[i] + 4) : "none");
@@ -1006,10 +1096,10 @@ int season_chain_outside(uint32_t cup, char kind, uint32_t *out, int max)
     } else if (kind == 'A') {
         uint32_t acl = acl_object();
         const SeasonChain *c = acl ? season_chain_playing(acl, "asia_club_champ") : NULL;
-        /* The losers of the last qualifying phase. */
+        /* The losers of every qualifying phase (2024: the preliminary stage and the play-off round). */
         if (c && (int16_t)rd16(g_mem, acl + YEAR_AT) == year)
             for (int ph = 0; ph < c->phases && c->step[ph][0].kind == 'K'; ph++)
-                if (c->step[ph + 1][0].kind != 'K') n = season_chain_result(acl, c, ph, 0, out, max);
+                n += season_chain_result(acl, c, ph, 0, out + n, max - n);
     }
     for (int i = 0; i < n; i++)
         fprintf(stderr, "recomp: club chain: %s %d: %.50s joins (source %c)\n", season_change_file(cup), year,
@@ -1022,9 +1112,9 @@ uint32_t season_chain_spare(uint32_t cup, char zone, const uint32_t *skip, int n
     const ClubCup *k = cup_of_object(cup);
     /* 0.7.4 slice 28b (L28): no other club takes a place of the CONCACAF and Oceania cups. */
     if (season_ofc_champ_is(cup) || season_con_champ_is(cup) || season_nat_qual_is(cup)) return 0;
-    if (!is_acl(cup) && k != &cups[4]) return free_top_club(skip, n);
-    uint32_t c = zone ? zone_club(zone, season_chain_year(cup), skip, n, NULL, 0, 0) : 0;
-    return c ? c : season_comps_top_club(CONT_ASIA, skip, n);
+    (void)zone;
+    if (is_acl(cup) || k == &cups[4]) return 0;             /* slice i1: nor of the AFC cups */
+    return free_top_club(skip, n);
 }
 
 /* Slots of the vtable copy: advance_stage (10), honours (12), staff records (17), fate text (18). The classes' own

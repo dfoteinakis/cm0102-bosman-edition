@@ -197,88 +197,142 @@ const SeasonChainRow season_chain_rows[] = {
      "<NCL1 <PNG1 <SOL1 <TAH1 <VAN1 | K2 neu s @9.4+ <g1.1 <g1.2 | K1 neu @12.4+",
      "W 2026 OFC Men's Champions League (the finals on the days of 2025, Q277)"},
     /* AFC Champions League. 2001/02 keeps the original's zones (the last Asian Club Championship). */
-    {ACL, 2002, "K3/0 @13.8,28.8 | K8/2 @11.9,25.9 | K8/8 @9.10,23.10 | K4/4 @13.11,27.11 | "
-     "G2/2x4 m1 @9.3+,12.3+,15.3+ | K2 x @9.4+,23.4+ <g4.1 | K1 @3.10+,11.10+",
+    {ACL, 2002, "K3/0 @13.8,28.8 <JOR1 <LIB2 <OMA1 <PLE1 <KGZ1 | K8/2 @11.9,25.9 <w <BHR2 <KUW1 <TKM1 <SYR1 <UAE1 <QAT1 "
+     "<TJK1 <UZB1 <YEM1 <JOR1 <PLE1 <SYR1 <IND1 <SRI2 <MDV1 | K8/8 @9.10,23.10 <w <IRN1 <IRQ1 <KSA1 <KUW1 <QAT1 "
+     "<TJK1 <TKM1 <UZB1 <CHN1 <JPN1 <KOR1 <THA1 <VIE1 <HKG1 <MDV1 <SIN1 <MAC1 <BRU1 <IDN2 <IND1 <SIN1 | K4/4 "
+     "@13.11,27.11 | G2/2x4 m1 @9.3+,12.3+,15.3+ <w <IRN1 <IRQ1 <KSA1 <UAE1 <CHN1 <JPN1 <KOR1 <THA1 | K2 x "
+     "@9.4+,23.4+ <g4.1 | K1 @3.10+,11.10+",
      "W 2002-03 AFC Champions League (and its qualification page); R ascup03 (dates)"},
-    {ACL, 2003, "G4/3x4 @11.2+,25.2+,6.4+,20.4+,5.5+,19.5+ | K4 n @14.9+,21.9+ <g0.1 <H1 | K2 @19.10+,26.10+ | "
-     "K1 @24.11+,1.12+", "W 2004 AFC Champions League; R ascup04 (group days)"},
-    {ACL, 2004, "G4/3x4 @9.3+,16.3+,6.4+,20.4+,11.5+,25.5+ | K4 n @14.9+,21.9+ <g0.1 <H1 | K2 @28.9+,12.10+ | "
-     "K1 @26.10+,5.11+", "W 2005 AFC Champions League"},
-    {ACL, 2005, "G4/3x4 sz4,4,4,4,4,2,2 @8.3+,22.3+,12.4+,26.4+,3.5+,17.5+ | K4 n @13.9+,20.9+ <g0.1 <H1 | "
-     "K2 @27.9+,18.10+ | K1 @1.11+,8.11+",
+    {ACL, 2003, "G4/3x4 @11.2+,25.2+,6.4+,20.4+,5.5+,19.5+ <BHR2 <IRN2 <IRQ2 <KUW2 <QAT2 <KSA2 <UAE2 <UZB2 <CHN2 <IDN2 <JPN2 "
+     "<KOR2 <THA2 <VIE2 | K4 n @14.9+,21.9+ <g0.1 <H1 | K2 @19.10+,26.10+ | K1 @24.11+,1.12+",
+     "W 2004 AFC Champions League; R ascup04 (group days)"},
+    {ACL, 2004, "G4/3x4 @9.3+,16.3+,6.4+,20.4+,11.5+,25.5+ <IRN2 <IRQ2 <KUW2 <QAT2 <KSA2 <SYR2 <UAE2 <UZB2 <CHN2 <IDN2 <JPN2 "
+     "<KOR2 <THA2 <VIE2 | K4 n @14.9+,21.9+ <g0.1 <H1 | K2 @28.9+,12.10+ | K1 @26.10+,5.11+",
+     "W 2005 AFC Champions League"},
+    {ACL, 2005, "G4/3x4 sz4,4,4,4,4,2,2 @8.3+,22.3+,12.4+,26.4+,3.5+,17.5+ <IRN2 <IRQ2 <KUW2 <QAT2 <KSA2 <SYR2 <UAE2 <UZB2 "
+     "<CHN2 <JPN2 <KOR2 <VIE2 | K4 n @13.9+,20.9+ <g0.1 <H1 | K2 @27.9+,18.10+ | K1 @1.11+,8.11+",
      "W 2006 AFC Champions League (groups F and G of two clubs after the disqualifications)"},
-    {ACL, 2006, "G4/3x4 sz4,3,4,4,4,4,4 @7.3+,21.3+,11.4+,25.4+,9.5+,23.5+ | K4 n @19.9+,26.9+ <g0.1 <H1 | "
-     "K2 @3.10+,24.10+ | K1 @7.11+,14.11+",
+    {ACL, 2006, "G4/3x4 sz4,3,4,4,4,4,4 @7.3+,21.3+,11.4+,25.4+,9.5+,23.5+ <IRN1 <IRQ2 <KUW2 <QAT2 <KSA2 <SYR2 <UAE2 <UZB2 "
+     "<AUS2 <CHN2 <IDN2 <JPN2 <KOR2 <THA1 <VIE1 | K4 n @19.9+,26.9+ <g0.1 <H1 | K2 @3.10+,24.10+ | K1 "
+     "@7.11+,14.11+",
      "W 2007 AFC Champions League (28 entered the groups, group B was reduced to three, and the holder)"},
-    {ACL, 2007, "G4/3x4 @12.3+,19.3+,9.4+,23.4+,8.5+,21.5+ | K4 n @17.9+,24.9+ <g0.1 <H1 | K2 @8.10+,22.10+ | "
-     "K1 @5.11+,12.11+", "W 2008 AFC Champions League"},
-    {ACL, 2008, "K0/1 @18.2+ | K1/1 @25.2+ | G4/4x4 @10.3+,17.3+,7.4+,21.4+,5.5+,19.5+ | KW4 s @27.5+ <g2.1 <g2.2 | "
-     "KE4 s @24.6+ <g2.1 <g2.2 | K4 n @23.9+,30.9+ <w3 <w4 | K2 @21.10+,28.10+ | K1 neu @7.11+",
+    {ACL, 2007, "G4/3x4 @12.3+,19.3+,9.4+,23.4+,8.5+,21.5+ <IRN2 <IRQ2 <KUW2 <QAT2 <KSA2 <SYR2 <UAE2 <UZB2 <AUS2 <CHN2 <JPN2 "
+     "<KOR2 <THA2 <VIE2 | K4 n @17.9+,24.9+ <g0.1 <H1 | K2 @8.10+,22.10+ | K1 @5.11+,12.11+",
+     "W 2008 AFC Champions League"},
+    {ACL, 2008, "K0/1 @18.2+ <SIN1 <THA1 | K1/1 @25.2+ <w <UAE1 <IND1 <IDN1 | G4/4x4 @10.3+,17.3+,7.4+,21.4+,5.5+,19.5+ <w "
+     "<KSA4 <UAE3 <IRN4 <UZB2 <QAT2 <JPN4 <KOR4 <CHN4 <AUS2 <IDN1 | KW4 s @27.5+ <g2.1 <g2.2 | KE4 s @24.6+ <g2.1 "
+     "<g2.2 | K4 @23.9+,30.9+ <w3 <w4 | K2 @21.10+,28.10+ | K1 neu @7.11+",
      "W 2009 AFC Champions League, and its qualifying play-off"},
-    {ACL, 2009, "K1/2 @30.1+ | K1/1 @6.2+ | G4/4x4 @23.2+,9.3+,23.3+,30.3+,13.4+,27.4+ | K4/4 s @11.5+ <g2.1 <g2.2 | "
-     "K4 n @15.9+,22.9+ | K2 @6.10+,20.10+ | K1 neu @13.11+", "W 2010 AFC Champions League"},
-    {ACL, 2010, "K1/1 @12.2+ | K1/1 @19.2+ | G4/4x4 @1.3+,15.3+,5.4+,19.4+,3.5+,10.5+ | K4/4 s @24.5+ <g2.1 <g2.2 | "
-     "K4 n @14.9+,27.9+ | K2 @19.10+,26.10+ | K1 @5.11+", "W 2011 AFC Champions League"},
-    {ACL, 2011, "K2/0 @10.2+ | K1/2 @18.2+ | G4/4x4 @6.3+,20.3+,3.4+,17.4+,1.5+,15.5+ | KW4 s @22.5+ <g2.1 <g2.2 | "
-     "KE4 s @29.5+ <g2.1 <g2.2 | K4 n @19.9+,2.10+ <w3 <w4 | K2 @24.10+,31.10+ | K1 @10.11+",
+    {ACL, 2009, "K1/2 @30.1+ <SYR1 <UAE1 <IDN1 <SIN1 <THA1 <VIE1 | K1/1 @6.2+ <w <IND1 | G4/4x4 "
+     "@23.2+,9.3+,23.3+,30.3+,13.4+,27.4+ <w <IRN4 <KSA4 <UAE3 <QAT2 <UZB2 <CHN4 <JPN4 <KOR4 <AUS2 <IDN1 | K4/4 s "
+     "@11.5+ <g2.1 <g2.2 | K4 n @15.9+,22.9+ | K2 @6.10+,20.10+ | K1 neu @13.11+",
+     "W 2010 AFC Champions League"},
+    {ACL, 2010, "K1/1 @12.2+ <QAT1 <SYR1 <IDN1 <THA1 | K1/1 @19.2+ <w <IND1 <UAE1 | G4/4x4 @1.3+,15.3+,5.4+,19.4+,3.5+,10.5+ "
+     "<w <IRN4 <KSA4 <UAE3 <QAT2 <UZB2 <JPN4 <CHN4 <KOR4 <AUS2 <IDN1 | K4/4 s @24.5+ <g2.1 <g2.2 | K4 n "
+     "@14.9+,27.9+ | K2 @19.10+,26.10+ | K1 @5.11+",
+     "W 2011 AFC Champions League"},
+    {ACL, 2011, "K1/0 @10.2+ <IRN2 | K2/2 @18.2+ <w <KSA1 <UAE1 <UZB1 <KOR1 <AUS1 <THA1 <IDN1 | G4/4x4 "
+     "@6.3+,20.3+,3.4+,17.4+,1.5+,15.5+ <w <QAT4 <KSA3 <UAE3 <UZB2 <IRN2 <UZB1 <JPN4 <KOR3 <CHN3 <AUS2 <THA1 | "
+     "KW4 s @22.5+ <g2.1 <g2.2 | KE4 s @29.5+ <g2.1 <g2.2 | K4 n @19.9+,2.10+ <w3 <w4 | K2 @24.10+,31.10+ | K1 "
+     "@10.11+",
      "W 2012 AFC Champions League"},
-    {ACL, 2012, "K2/1 @9.2+ | G4/4x4 @26.2+,12.3+,2.4+,9.4+,23.4+,30.4+ | K4/4 s @14.5+,21.5+ <g1.1 <g1.2 | "
-     "K4 n @21.8+,18.9+ | K2 @25.9+,2.10+ | K1 @26.10+,9.11+", "W 2013 AFC Champions League"},
-    {ACL, 2013, "K3/2 @2.2+ | K4/2 @8.2+ | K2/2 @15.2+ | G4/4x4 @25.2+,11.3+,18.3+,1.4+,15.4+,22.4+ | "
-     "K4/4 s @6.5+,13.5+ <g3.1 <g3.2 | K2/2 @19.8+,26.8+ | K1/1 @16.9+,30.9+ | K1 x @25.10+,1.11+",
+    {ACL, 2012, "K2/1 @9.2+ <IRN1 <UAE2 <UZB1 <AUS1 <THA1 | G4/4x4 @26.2+,12.3+,2.4+,9.4+,23.4+,30.4+ <w <KSA4 <QAT4 <IRN3 "
+     "<UAE2 <UZB1 <UZB1 <JPN4 <KOR4 <CHN4 <AUS1 <THA1 | K4/4 s @14.5+,21.5+ <g1.1 <g1.2 | K4 n @21.8+,18.9+ | K2 "
+     "@25.9+,2.10+ | K1 @26.10+,9.11+",
+     "W 2013 AFC Champions League"},
+    {ACL, 2013, "K3/2 @2.2+ <JOR1 <OMA1 <BHR1 <IRQ1 <KUW2 <IND1 <SIN1 <HKG1 <VIE1 | K4/2 @8.2+ <w <UAE1 <QAT2 <UZB2 <THA2 | "
+     "K2/2 @15.2+ <w <CHN1 <AUS1 | G4/4x4 @25.2+,11.3+,18.3+,1.4+,15.4+,22.4+ <w <IRN4 <KSA4 <UAE3 <QAT2 <UZB1 "
+     "<JPN4 <KOR4 <CHN3 <AUS2 <THA1 | K4/4 s @6.5+,13.5+ <g3.1 <g3.2 | K2/2 @19.8+,26.8+ | K1/1 @16.9+,30.9+ | K1 "
+     "x @25.10+,1.11+",
      "W 2014 AFC Champions League"},
-    {ACL, 2014, "K0/2 @4.2+ | K3/4 @10.2+ | K4/4 @17.2+ | G4/4x4 @24.2+,3.3+,17.3+,7.4+,21.4+,5.5+ | "
+    {ACL, 2014, "K0/2 @4.2+ <MYA1 <MAS1 <IND1 <SIN1 | K3/4 @10.2+ <w <QAT2 <KUW1 <JOR1 <OMA1 <BHR1 <CHN1 <THA2 <VIE1 <IDN1 "
+     "<HKG1 | K4/4 @17.2+ <w <KSA1 <IRN1 <UZB1 <UAE2 <KOR1 <JPN1 <AUS1 <CHN1 | G4/4x4 "
+     "@24.2+,3.3+,17.3+,7.4+,21.4+,5.5+ <w <KSA3 <IRN3 <UZB3 <UAE2 <QAT1 <KOR3 <JPN3 <AUS2 <CHN2 <THA1 <VIE1 | "
      "K4/4 s @19.5+,26.5+ <g3.1 <g3.2 | K2/2 @25.8+,15.9+ | K1/1 @29.9+,20.10+ | K1 x @7.11+,21.11+",
      "W 2015 AFC Champions League, and its qualifying play-off"},
-    {ACL, 2015, "K0/1 @27.1+ | K0/4 @2.2+ | K4/4 @9.2+ | G4/4x4 @23.2+,1.3+,15.3+,5.4+,19.4+,3.5+ | "
-     "K4/4 s @17.5+,24.5+ <g3.1 <g3.2 | K2/2 @23.8+,13.9+ | K1/1 @27.9+,18.10+ | K1 x @19.11+,26.11+",
+    {ACL, 2015, "K0/1 @27.1+ <IND1 <SIN1 | K0/4 @2.2+ <w <CHN1 <THA2 <VIE1 <HKG1 <MYA1 <MAS1 | K4/4 @9.2+ <w <KSA1 <IRN1 "
+     "<UZB1 <UAE2 <QAT2 <JOR1 <KOR1 <JPN1 <AUS1 <CHN1 | G4/4x4 @23.2+,1.3+,15.3+,5.4+,19.4+,3.5+ <w <KSA3 <IRN3 "
+     "<UZB3 <UAE2 <QAT1 <KOR3 <JPN3 <AUS2 <CHN2 <THA1 <VIE1 | K4/4 s @17.5+,24.5+ <g3.1 <g3.2 | K2/2 @23.8+,13.9+ "
+     "| K1/1 @27.9+,18.10+ | K1 x @19.11+,26.11+",
      "W 2016 AFC Champions League, and its qualifying play-off"},
-    {ACL, 2016, "K0/1 @24.1+ | K2/4 @31.1+ | K4/4 @7.2+ | G4/4x4 @20.2+,27.2+,13.3+,10.4+,24.4+,8.5+ | "
-     "K4/4 s @22.5+,29.5+ <g3.1 <g3.2 | K2/2 @21.8+,11.9+ | K1/1 @26.9+,17.10+ | K1 x @18.11+,25.11+",
+    {ACL, 2016, "K0/1 @24.1+ <PHI1 <SIN1 | K2/4 @31.1+ <w <UZB1 <JOR1 <IND1 <BHR1 <AUS1 <THA2 <HKG1 <VIE1 <MAS1 <MYA1 | K4/4 "
+     "@7.2+ <w <UAE1 <KSA1 <IRN1 <QAT2 <UZB1 <KOR1 <JPN1 <CHN2 | G4/4x4 @20.2+,27.2+,13.3+,10.4+,24.4+,8.5+ <w "
+     "<UAE3 <KSA3 <IRN3 <QAT2 <UZB1 <KOR3 <JPN3 <CHN2 <AUS2 <THA1 <HKG1 | K4/4 s @22.5+,29.5+ <g3.1 <g3.2 | K2/2 "
+     "@21.8+,11.9+ | K1/1 @26.9+,17.10+ | K1 x @18.11+,25.11+",
      "W 2017 AFC Champions League, and its qualifying play-offs"},
-    {ACL, 2017, "K0/2 @16.1+ | K0/4 @23.1+ | K4/4 @30.1+ | G4/4x4 @12.2+,19.2+,5.3+,12.3+,2.4+,16.4+ | "
-     "K4/4 s @7.5+,14.5+ <g3.1 <g3.2 | K2/2 @27.8+,17.9+ | K1/1 @2.10+,23.10+ | K1 x @3.11+,10.11+",
+    {ACL, 2017, "K0/2 @16.1+ <IDN1 <MYA1 <PHI1 <SIN1 | K0/4 @23.1+ <w <AUS1 <THA2 <HKG1 <VIE1 <MAS1 | K4/4 @30.1+ <w <UAE1 "
+     "<IRN1 <QAT1 <UZB2 <JOR1 <IND1 <BHR1 <KOR1 <JPN1 <CHN2 | G4/4x4 @12.2+,19.2+,5.3+,12.3+,2.4+,16.4+ <w <UAE3 "
+     "<KSA2 <IRN3 <QAT3 <UZB1 <KOR3 <JPN3 <CHN2 <AUS2 <THA1 <HKG1 | K4/4 s @7.5+,14.5+ <g3.1 <g3.2 | K2/2 "
+     "@27.8+,17.9+ | K1/1 @2.10+,23.10+ | K1 x @3.11+,10.11+",
      "W 2018 AFC Champions League, and its qualifying play-offs"},
-    {ACL, 2018, "K1/2 @5.2+ | K4/4 @12.2+ | K4/4 @19.2+ | G4/4x4 @4.3+,11.3+,8.4+,22.4+,6.5+,20.5+ | "
-     "KE4 s @18.6+,25.6+ <g3.1 <g3.2 | KW4 s @5.8+,12.8+ <g3.1 <g3.2 | K2/2 @26.8+,16.9+ <w4 <w5 | "
-     "K1/1 @1.10+,22.10+ | K1 x @9.11+,24.11+", "W 2019 AFC Champions League, and its qualifying play-offs"},
+    {ACL, 2018, "K1/2 @5.2+ <JOR1 <KUW1 <PHI1 <SIN1 <IDN1 <MYA1 | K4/4 @12.2+ <w <IRN2 <UZB2 <IRQ1 <TJK1 <IND1 <AUS1 <THA2 "
+     "<MAS1 <HKG1 <VIE1 | K4/4 @19.2+ <w <UAE1 <KSA1 <QAT2 <KOR1 <CHN1 <JPN2 | G4/4x4 "
+     "@4.3+,11.3+,8.4+,22.4+,6.5+,20.5+ <w <UAE3 <KSA3 <QAT2 <IRN2 <UZB1 <IRQ1 <KOR3 <CHN3 <JPN2 <AUS2 <THA1 "
+     "<MAS1 | KE4 s @18.6+,25.6+ <g3.1 <g3.2 | KW4 s @5.8+,12.8+ <g3.1 <g3.2 | K2/2 @26.8+,16.9+ <w4 <w5 | K1/1 "
+     "@1.10+,22.10+ | K1 x @9.11+,24.11+",
+     "W 2019 AFC Champions League, and its qualifying play-offs"},
     /* Q277: the original schedule of 2020, the single matches of the real knockout. */
-    {ACL, 2019, "K2/2 @14.1+ | K4/4 @21.1+ | K4/4 @28.1+ | G4/4x4 @10.2+,17.2+,2.3+,6.4+,20.4+,4.5+ | "
-     "KW4 s @18.5+ <g3.1 <g3.2 | KE4 s @26.5+ <g3.1 <g3.2 | K2/2 @24.8+ <w4 <w5 | K1/1 @29.9+ | K1 x neu @19.12+",
+    {ACL, 2019, "K2/2 @14.1+ <IND1 <JOR1 <KUW1 <BHR1 <PHI1 <SIN1 <IDN1 <MYA1 | K4/4 @21.1+ <w <IRN2 <UZB2 <IRQ1 <TJK1 <AUS1 "
+     "<THA2 <MAS1 <HKG1 <VIE1 | K4/4 @28.1+ <w <UAE1 <KSA1 <QAT2 <KOR1 <CHN1 <JPN2 | G4/4x4 "
+     "@10.2+,17.2+,2.3+,6.4+,20.4+,4.5+ <w <UAE3 <KSA3 <QAT2 <IRN2 <UZB1 <IRQ1 <KOR3 <CHN3 <JPN2 <AUS2 <THA1 "
+     "<MAS1 | KW4 s @18.5+ <g3.1 <g3.2 | KE4 s @26.5+ <g3.1 <g3.2 | K2/2 @24.8+ <w4 <w5 | K1/1 @29.9+ | K1 x neu "
+     "@19.12+",
      "W 2020 AFC Champions League (the original schedule and the knockout), and its qualifying play-offs"},
-    {ACL, 2020, "KW4 @7.4+ | GW5x4 @14.4+,17.4+,20.4+,23.4+,26.4+,29.4+ | KE2 @20.6+ | KE4 @23.6+ | "
-     "GE5x4 @26.6+,29.6+,2.7+,5.7+,8.7+,11.7+ | K4/4 s @14.9+ <g1.1 <g4.1 <b1.2x3 <b4.2x3 | K2/2 @16.10+ | "
-     "K1/1 @19.10+ | K1 x @23.11+", "W 2021 AFC Champions League, its qualifying play-offs and its group stage"},
-    {ACL, 2021, "KE2 @8.3+ | K3/4 @15.3+ | G5/5x4 @7.4+,10.4+,14.4+,18.4+,22.4+,26.4+ "
-     "@E:15.4+,18.4+,21.4+,24.4+,27.4+,30.4+ | KE4 s @18.8+ <g2.1 <b2.2x3 | KE2 @22.8+ | KE1 @25.8+ | "
-     "KW4 s @19.2++ <g2.1 <b2.2x3 | KW2 @23.2++ | KW1 @26.2++ | K1 x @29.4++,6.5++ <w5 <w8",
+    {ACL, 2020, "KW4 @7.4+ <QAT1 <KSA1 <IRN1 <UAE2 <IRQ2 <UZB1 | GW5x4 @14.4+,17.4+,20.4+,23.4+,26.4+,29.4+ <w <QAT3 <KSA3 "
+     "<IRN3 <UAE2 <IRQ1 <UZB1 <JOR1 <IND1 <TJK1 | KE2 @20.6+ <AUS2 <PHI1 <MYA1 | KE4 @23.6+ <w <CHN1 <JPN1 <KOR2 "
+     "<THA2 | GE5x4 @26.6+,29.6+,2.7+,5.7+,8.7+,11.7+ <w <CHN3 <JPN3 <KOR2 <THA2 <AUS1 <PHI1 <VIE1 <MAS1 <SIN1 "
+     "<HKG1 | K4/4 s @14.9+ <g1.1 <g4.1 <b1.2x3 <b4.2x3 | K2/2 @16.10+ | K1/1 @19.10+ | K1 x @23.11+",
+     "W 2021 AFC Champions League, its qualifying play-offs and its group stage"},
+    {ACL, 2021, "KE2 @8.3+ <AUS2 <PHI1 <MYA1 | K3/4 @15.3+ <w <KSA1 <UAE2 <IRQ1 <UZB1 <SYR1 <CHN1 <JPN1 <KOR2 <THA2 | G5/5x4 "
+     "@7.4+,10.4+,14.4+,18.4+,22.4+,26.4+ @E:15.4+,18.4+,21.4+,24.4+,27.4+,30.4+ <w <QAT4 <KSA3 <IRN2 <UAE2 <IRQ1 "
+     "<UZB1 <JOR1 <IND1 <TJK1 <TKM1 <CHN3 <JPN3 <KOR2 <THA2 <AUS1 <PHI1 <VIE1 <MAS1 <SIN1 <HKG1 | KE4 s @18.8+ "
+     "<g2.1 <b2.2x3 | KE2 @22.8+ | KE1 @25.8+ | KW4 s @19.2++ <g2.1 <b2.2x3 | KW2 @23.2++ | KW1 @26.2++ | K1 x "
+     "@29.4++,6.5++ <w5 <w8",
      "W 2022 AFC Champions League, its qualifying play-offs and its group stage"},
     {ACL, 2022, NULL, "no edition starts in 2022/23"},
-    {ACL, 2023, "K3/2 @15.8 | K4/4 @22.8 | G5/5x4 @18.9,2.10,23.10,6.11,27.11,4.12 | "
-     "K4/4 s @13.2+,20.2+ <g2.1 <b2.2x3 | K2/2 @4.3+,11.3+ | K1/1 @17.4+,24.4+ | K1 x @11.5+,25.5+",
+    {ACL, 2023, "K3/2 @15.8 <UZB1 <UAE2 <JOR1 <BAN1 <OMA1 <HKG2 <VIE1 <IDN1 | K4/4 @22.8 <w <KSA1 <IRN1 <QAT2 <UZB1 <KOR1 "
+     "<JPN1 <CHN2 <THA2 | G5/5x4 @18.9,2.10,23.10,6.11,27.11,4.12 <w <KSA3 <IRN3 <QAT2 <UZB2 <UAE1 <JOR1 <TJK1 "
+     "<IRQ1 <TKM1 <IND1 <KOR3 <JPN3 <CHN2 <THA2 <HKG1 <VIE1 <PHI1 <MAS1 <AUS1 <SIN1 | K4/4 s @13.2+,20.2+ <g2.1 "
+     "<b2.2x3 | K2/2 @4.3+,11.3+ | K1/1 @17.4+,24.4+ | K1 x @11.5+,25.5+",
      "W 2023-24 AFC Champions League, its qualifying play-offs and its group stage"},
-    {ACL, 2024, "KW1 @6.8 | K1/1 @13.8 <w <f | L3x4 @16.9,30.9,21.10,4.11,25.11,2.12,3.2+,17.2+ "
-     "@E:17.9,1.10,22.10,5.11,26.11,3.12,11.2+,18.2+ | K4/4 t @3.3+,10.3+ <t2.8 | K4 x neu @25.4+ | K2 neu @29.4+ | "
-     "K1 neu @3.5+", "W 2024-25 AFC Champions League Elite, its league stage and its knockout stage"},
-    {ACL, 2025, "K1/1 @12.8 | L3x4 @15.9,29.9,20.10,3.11,24.11,22.12,9.2+,16.2+ "
-     "@E:16.9,30.9,21.10,4.11,25.11,9.12,10.2+,17.2+ | KE4 t @3.3+,10.3+ <t1.8 | KW4 t @13.4+ <t1.8 | "
-     "K4 x neu @16.4+ <w2 <w3 | K2 neu @20.4+ | K1 neu @25.4+", "W 2025-26 AFC Champions League Elite, its league stage"},
+    {ACL, 2024, "KW1 @6.8 <IRN1 <UAE1 | K1/1 @13.8 <w <QAT1 <CHN1 <THA1 | L3x4 @16.9,30.9,21.10,4.11,25.11,2.12,3.2+,17.2+ "
+     "@E:17.9,1.10,22.10,5.11,26.11,3.12,11.2+,18.2+ <w <UAE2 <KSA3 <QAT2 <IRN2 <UZB1 <IRQ1 <JPN3 <KOR3 <CHN2 "
+     "<THA1 <AUS1 <MAS1 | K4/4 t @3.3+,10.3+ <t2.8 | K4 x neu @25.4+ | K2 neu @29.4+ | K1 neu @3.5+",
+     "W 2024-25 AFC Champions League Elite, its league stage and its knockout stage"},
+    {ACL, 2025, "K1/1 @12.8 <QAT1 <IRN1 <CHN1 <THA1 | L3x4 @15.9,29.9,20.10,3.11,24.11,22.12,9.2+,16.2+ "
+     "@E:16.9,30.9,21.10,4.11,25.11,9.12,10.2+,17.2+ <w <KSA3 <UAE3 <QAT2 <IRN1 <UZB1 <IRQ1 <JPN3 <KOR3 <CHN2 "
+     "<THA1 <AUS1 <MAS1 | KE4 t @3.3+,10.3+ <t1.8 | KW4 t @13.4+ <t1.8 | K4 x neu @16.4+ <w2 <w3 | K2 neu @20.4+ "
+     "| K1 neu @25.4+",
+     "W 2025-26 AFC Champions League Elite, its league stage"},
     /* The page gives 23 to 30 April for the quarter-finals and semi-finals. */
-    {ACL, 2026, "K2/2 @11.8 | L4x4 @14.9,12.10,26.10,2.11,23.11,7.12,8.2+,15.2+ "
-     "@E:15.9,13.10,27.10,3.11,24.11,1.12,9.2+,16.2+ | K4/4 t @9.3+,16.3+ <t1.8 | K4 x neu @23.4+ | K2 neu @27.4+ | "
-     "K1 neu @1.5+", "W 2026-27 AFC Champions League Elite, its league stage"},
+    {ACL, 2026, "K2/2 @11.8 <KSA1 <UAE1 <UZB1 <JOR1 <JPN1 <KOR1 <AUS1 <VIE1 | L4x4 "
+     "@14.9,12.10,26.10,2.11,23.11,7.12,8.2+,15.2+ @E:15.9,13.10,27.10,3.11,24.11,1.12,9.2+,16.2+ <w <KSA4 <UAE3 "
+     "<QAT3 <IRN2 <UZB1 <IRQ1 <JPN4 <KOR3 <THA3 <CHN2 <AUS1 <MAS1 | K4/4 t @9.3+,16.3+ <t1.8 | K4 x neu @23.4+ | "
+     "K2 neu @27.4+ | K1 neu @1.5+",
+     "W 2026-27 AFC Champions League Elite, its league stage"},
 
     /* AFC Champions League Two. */
-    {AC2, 2024, "KW2 @14.8 | G4/4x4 @17.9,1.10,22.10,5.11,26.11,3.12 @E:18.9,2.10,23.10,6.11,27.11,4.12 <w <A2 | "
-     "K4/4 s @11.2+,18.2+ <g1.1 <g1.2 | K2/2 @4.3+,11.3+ | K1/1 @8.4+,15.4+ | K1 x neu @18.5+",
-     "W 2024-25 AFC Champions League Two; the two losers of the Elite play-off round: W 2024-25 AFC Champions League "
-     "Elite"},
-    {AC2, 2025, "K2/1 @13.8 | G4/4x4 @16.9,30.9,21.10,4.11,25.11,23.12 @E:17.9,1.10,22.10,5.11,26.11,10.12 <w <A2 | "
-     "K4/4 s @10.2+,17.2+ <g1.1 <g1.2 | KE2 @4.3+,11.3+ | KE1 @8.4+,15.4+ | KW2 @19.4+ <w2 | KW1 @22.4+ | "
-     "K1 x neu @16.5+ <w4 <w6", "W 2025-26 AFC Champions League Two"},
-    {AC2, 2026, "KW2 @12.8 | KE1 @31.8 <f | G4/4x4 @15.9,13.10,27.10,3.11,24.11,8.12 "
-     "@E:16.9,14.10,28.10,4.11,25.11,2.12 <w0 <w1 <A4 | K4/4 s @9.2+,16.2+ <g2.1 <g2.2 | KW2 @2.3+,16.3+ & "
-     "KE2 @10.3+,17.3+ | K1/1 @6.4+,13.4+ | K1 x neu @15.5+", "W 2026-27 AFC Champions League Two"},
+    /* 2027-28: the nations' places and the first and the last day are the page's (25 November 2026); the form is that of
+     * 2026-27 and the other days are those of 2026-27 a day earlier (inference: the page has no rounds yet). */
+    {ACL, 2027, "K2/2 @10.8 <KSA1 <UAE1 <UZB1 <IRQ1 <JPN1 <KOR1 <AUS1 <SIN1 | L4x4 "
+     "@13.9,11.10,25.10,1.11,22.11,6.12,7.2+,14.2+ @E:14.9,12.10,26.10,2.11,23.11,30.11,8.2+,15.2+ <w <KSA4 <UAE3 "
+     "<IRN3 <QAT2 <UZB1 <JOR1 <JPN4 <KOR3 <THA3 <CHN2 <AUS1 <MAS1 | K4/4 t @7.3+,14.3+ <t1.8 | K4 x neu @21.4+ | "
+     "K2 neu @25.4+ | K1 neu @29.4+", "W 2027-28 AFC Champions League Elite"},
+    {AC2, 2024, "KW2 @14.8 <IND1 <BHR1 <KUW1 <TKM1 | G4/4x4 @17.9,1.10,22.10,5.11,26.11,3.12 "
+     "@E:18.9,2.10,23.10,6.11,27.11,4.12 <w <A2/1 <KSA1 <QAT1 <IRN1 <UAE1 <UZB1 <IRQ1 <JOR2 <TJK2 <IND1 <BHR1 "
+     "<JPN1 <KOR1 <CHN1 <THA2 <AUS1 <MAS1 <VIE1 <HKG2 <PHI2 <SIN2 <IDN1 | K4/4 s @11.2+,18.2+ <g1.1 <g1.2 | K2/2 "
+     "@4.3+,11.3+ | K1/1 @8.4+,15.4+ | K1 x neu @18.5+",
+     "W 2024-25 AFC Champions League Two; the three losers of the Elite qualifying: W 2024-25 AFC Champions League Elite"},
+    {AC2, 2025, "K2/1 @13.8 <IND1 <TKM1 <TJK1 <OMA1 <IDN1 <PHI1 | G4/4x4 @16.9,30.9,21.10,4.11,25.11,23.12 "
+     "@E:17.9,1.10,22.10,5.11,26.11,10.12 <w <A1/1 <KSA1 <UAE1 <QAT1 <IRN1 <UZB1 <IRQ1 <JOR2 <BHR2 <IND1 <TJK1 "
+     "<TKM1 <JPN1 <KOR1 <CHN1 <THA2 <AUS1 <MAS1 <VIE2 <HKG2 <SIN2 <PHI1 | K4/4 s @10.2+,17.2+ <g1.1 <g1.2 | KE2 "
+     "@4.3+,11.3+ | KE1 @8.4+,15.4+ | KW2 @19.4+ <w2 | KW1 @22.4+ | K1 x neu @16.5+ <w4 <w6",
+     "W 2025-26 AFC Champions League Two"},
+    {AC2, 2026, "KW2 @12.8 <IND2 <TKM1 <KUW1 | KE1 @31.8 <IDN1 <PHI1 | G4/4x4 @15.9,13.10,27.10,3.11,24.11,8.12 "
+     "@E:16.9,14.10,28.10,4.11,25.11,2.12 <w0 <w1 <A2/2 <KSA1 <UAE1 <QAT1 <IRN1 <UZB1 <IRQ1 <JOR1 <BHR2 <OMA2 "
+     "<KUW1 <JPN1 <KOR1 <THA1 <CHN1 <AUS1 <MAS1 <VIE1 <SIN2 <HKG2 <CAM2 | K4/4 s @9.2+,16.2+ <g2.1 <g2.2 | KW2 "
+     "@2.3+,16.3+ & KE2 @10.3+,17.3+ | K1/1 @6.4+,13.4+ | K1 x neu @15.5+",
+     "W 2026-27 AFC Champions League Two"},
 
     /* Copa Sudamericana (edition year). */
     {SUD, 2002, "K5 b @28.8,6.9 <VEN2 <ECU2 <PER2 <BOL2 <PAR2 | "
@@ -308,64 +362,63 @@ const SeasonChainRow season_chain_rows[] = {
      "K7 b @13.8,28.8 <ARG4 <H1 <HON1 <BRA8 & K7 n @13.8,28.8 <w0 <URU1 <PAR1 <ECU1 <BOL1 <COL1 <CHI1 <PER1 <VEN1 <MEX2 | "
      "K8 @24.9,1.10 <w1 <ARG2 | K4 @22.10,5.11 | K2 @12.11,19.11 | K1 @26.11,3.12",
      "W 2008 Copa Sudamericana; R sudamcup08 (dates)"},
-    {SUD, 2009, "K7 b @12.8,26.8 <ARG6 <BRA8 & K8 n @12.8,26.8 <BOL2 <CHI2 <COL2 <ECU2 <PAR2 <PER2 <URU2 <VEN2 | "
-     "K8 @23.9,30.9 <w0 <H1 | K4 @21.10,4.11 | K2 @11.11,18.11 | K1 @25.11,2.12",
+    {SUD, 2009, "K7 b @12.8,26.8 <ARG6 <BRA8 & K8 n @12.8,26.8 <BOL2 <CHI2 <COL2 <ECU2 <PAR2 <PER2 <URU2 <VEN2 | K8 v "
+     "@23.9,30.9 <H1 <w0 | K4 T1 @21.10,4.11 | K2 T1 @11.11,18.11 | K1 T1 @25.11,2.12",
      "W 2009 Copa Sudamericana; R sudamcup09 (dates)"},
-    {SUD, 2010, "K4 n @4.8,10.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @4.8,10.8 <ECU2 <PER2 <VEN2 <COL2 | "
-     "K7 b @26.8,9.9 <ARG6 <BRA8 & K8 n @26.8,9.9 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | "
-     "K8 @29.9,12.10 <w1 <H1 | K4 @27.10,11.11 | K2 @17.11,25.11 | K1 @1.12,8.12",
+    {SUD, 2010, "K4 n @4.8,10.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @4.8,10.8 <ECU2 <PER2 <VEN2 <COL2 | K7 b @26.8,9.9 <ARG6 "
+     "<BRA8 & K8 n @26.8,9.9 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | K8 v @29.9,12.10 <H1 <w1 | K4 "
+     "T2 @27.10,11.11 | K2 T2 own @17.11,25.11 | K1 T2 @1.12,8.12",
      "W 2010 Copa Sudamericana; R sudamcup2010 (dates)"},
-    {SUD, 2011, "K4 n @10.8,17.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @10.8,17.8 <ECU2 <PER2 <VEN2 <COL2 | "
-     "K7 b @31.8,14.9 <ARG6 <BRA8 & K8 n @31.8,14.9 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | "
-     "K8 @28.9,12.10 <w1 <H1 | K4 @2.11,9.11 | K2 @23.11,30.11 | K1 @8.12,14.12", "W 2011 Copa Sudamericana"},
-    {SUD, 2012, "K8 n @25.7,8.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @25.7,8.8 <ECU4 <PER4 <VEN4 <COL4 | "
-     "K7 b @15.8,29.8 <ARG6 <BRA8 & K8 n @15.8,29.8 <w0 | K8 @26.9,24.10 <w1 <H1 | K4 @31.10,7.11 | K2 @21.11,28.11 | "
-     "K1 @5.12,12.12", "W 2012 Copa Sudamericana"},
-    {SUD, 2013, "K8 n @31.7,7.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @31.7,7.8 <ECU4 <PER4 <VEN4 <COL4 | "
-     "K7 b @14.8,28.8 <ARG6 <BRA8 & K8 n @14.8,28.8 <w0 | K8 @18.9,25.9 <w1 <H1 | K4 @30.10,6.11 | K2 @20.11,27.11 | "
-     "K1 @4.12,11.12", "W 2013 Copa Sudamericana"},
-    {SUD, 2014, "K8 n @20.8,27.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @20.8,27.8 <ECU4 <PER4 <VEN4 <COL4 | "
-     "K7 b @3.9,17.9 <ARG6 <BRA8 & K8 n @3.9,17.9 <w0 | K8 @1.10,15.10 <w1 <H1 | K4 @29.10,5.11 | K2 @19.11,26.11 | "
-     "K1 @3.12,10.12", "W 2014 Copa Sudamericana"},
-    {SUD, 2015, "K8 n @12.8,19.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @12.8,19.8 <ECU4 <PER4 <VEN4 <COL4 | "
-     "K7 b @26.8,16.9 <ARG6 <BRA8 & K8 n @26.8,16.9 <w0 | K8 @23.9,30.9 <w1 <H1 | K4 @21.10,28.10 | K2 @4.11,25.11 | "
-     "K1 @2.12,9.12", "W 2015 Copa Sudamericana"},
-    {SUD, 2016, "K8 n @10.8,17.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @10.8,17.8 <ECU4 <PER4 <VEN4 <COL4 | "
-     "K7 b @24.8,14.9 <ARG6 <BRA8 & K8 n @24.8,14.9 <w0 | K8 @21.9,28.9 <w1 <H1 | K4 @19.10,26.10 | K2 @2.11,23.11 | "
-     "K1 @30.11,7.12", "W 2016 Copa Sudamericana (the final's planned days)"},
-    {SUD, 2017, "K22 n @28.2,9.5 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "K16 n @27.6,25.7 <w0 <X8 <Q2 | K8 @22.8,12.9 | K4 @24.10,31.10 | K2 @21.11,28.11 | K1 @6.12,13.12",
+    {SUD, 2011, "K4 n @10.8,17.8 <CHI2 <BOL2 <URU2 <PAR2 & K4 n @10.8,17.8 <ECU2 <PER2 <VEN2 <COL2 | K7 b @31.8,14.9 <ARG6 "
+     "<BRA8 & K8 n @31.8,14.9 <w0 <BOL1 <CHI1 <COL1 <ECU1 <PAR1 <PER1 <URU1 <VEN1 | K8 v @28.9,12.10 <H1 <w1 | K4 "
+     "T2 @2.11,9.11 | K2 T2 own @23.11,30.11 | K1 T2 @8.12,14.12", "W 2011 Copa Sudamericana"},
+    {SUD, 2012, "K8 n @25.7,8.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @25.7,8.8 <ECU4 <PER4 <VEN4 <COL4 | K7 b @15.8,29.8 <ARG6 "
+     "<BRA8 & K8 n @15.8,29.8 <w0 | K8 V @26.9,24.10 <H1 <w1 | K4 T2 @31.10,7.11 | K2 T2 own @21.11,28.11 | K1 T2 "
+     "@5.12,12.12", "W 2012 Copa Sudamericana"},
+    {SUD, 2013, "K8 n @31.7,7.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @31.7,7.8 <ECU4 <PER4 <VEN4 <COL4 | K7 b @14.8,28.8 <ARG6 "
+     "<BRA8 & K8 n @14.8,28.8 <w0 | K8 V @18.9,25.9 <H1 <w1 | K4 T2 @30.10,6.11 | K2 T2 own @20.11,27.11 | K1 T2 "
+     "@4.12,11.12", "W 2013 Copa Sudamericana"},
+    {SUD, 2014, "K8 n @20.8,27.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @20.8,27.8 <ECU4 <PER4 <VEN4 <COL4 | K7 b @3.9,17.9 <ARG6 "
+     "<BRA8 & K8 n @3.9,17.9 <w0 | K8 V @1.10,15.10 <w1.7 <w1.8 <w1.9 <w1.10 <w1.11 <w1.12 <w1.13 <w1.14 <H1 "
+     "<w1.0 <w1.1 <w1.2 <w1.3 <w1.4 <w1.5 <w1.6 | K4 T2 @29.10,5.11 | K2 T2 own @19.11,26.11 | K1 T2 @3.12,10.12", "W 2014 Copa Sudamericana"},
+    {SUD, 2015, "K8 n @12.8,19.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @12.8,19.8 <ECU4 <PER4 <VEN4 <COL4 | K7 b @26.8,16.9 <ARG6 "
+     "<BRA8 & K8 n @26.8,16.9 <w0 | K8 e @23.9,30.9 <w1 <H1 | K4 T2 @21.10,28.10 | K2 T2 own @4.11,25.11 | K1 T2 "
+     "@2.12,9.12", "W 2015 Copa Sudamericana"},
+    {SUD, 2016, "K8 n @10.8,17.8 <CHI4 <BOL4 <URU4 <PAR4 & K8 n @10.8,17.8 <ECU4 <PER4 <VEN4 <COL4 | K7 b @24.8,14.9 <ARG6 "
+     "<BRA8 & K8 n @24.8,14.9 <w0 | K8 e @21.9,28.9 <w1 <H1 | K4 T2 @19.10,26.10 | K2 T2 @2.11,23.11 | K1 T2 "
+     "@30.11,7.12", "W 2016 Copa Sudamericana (the final's planned days)"},
+    {SUD, 2017, "K22 n @28.2,9.5 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | K16 s res mix @27.6,25.7 <X8 "
+     "<Q2 <w0 | K8 t @22.8,12.9 | K4 T2 @24.10,31.10 | K2 T2 @21.11,28.11 | K1 T2 @6.12,13.12",
      "W 2017 Copa Sudamericana"},
-    {SUD, 2018, "K22 n @13.2,6.3 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "K16 n @17.7,31.7 <w0 <X8 <Q2 | K8 @21.8,18.9 | K4 @23.10,30.10 | K2 @7.11,28.11 | K1 @5.12,12.12",
+    {SUD, 2018, "K22 n @13.2,6.3 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | K16 s res mix @17.7,31.7 <X8 "
+     "<Q2 <w0 | K8 t @21.8,18.9 | K4 T2 @23.10,30.10 | K2 T2 @7.11,28.11 | K1 T2 @5.12,12.12",
      "W 2018 Copa Sudamericana"},
-    {SUD, 2019, "K22 n @5.2,19.2 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "K16 n @21.5,28.5 <w0 <X8 <Q2 | K8 @23.7,30.7 | K4 @20.8,27.8 | K2 @18.9,25.9 | K1 neu @9.11",
+    {SUD, 2019, "K22 n @5.2,19.2 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | K16 s res mix @21.5,28.5 <X8 "
+     "<Q2 <w0 | K8 t @23.7,30.7 | K4 T2 @20.8,27.8 | K2 T2 @18.9,25.9 | K1 T2 neu @9.11",
      "W 2019 Copa Sudamericana"},
-    {SUD, 2020, "K22 n @4.2,18.2 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "K16 n @19.5,26.5 <w0 <X8 <Q2 | K8 @21.7,28.7 | K4 @18.8,25.8 | K2 @22.9,29.9 | K1 neu @7.11",
+    {SUD, 2020, "K22 n @4.2,18.2 <ARG6 <BRA6 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | K16 s res mix @19.5,26.5 <X8 "
+     "<Q2 <w0 | K8 t @21.7,28.7 | K4 T2 @18.8,25.8 | K2 T2 @22.9,29.9 | K1 T2 neu @7.11",
      "W 2020 Copa Sudamericana (the original days, Q277)"},
-    {SUD, 2021, "K16 N @16.3,6.4 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @20.4,27.4,4.5,11.5,18.5,25.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @13.7,20.7 <g1.1 <X8 | K4 @10.8,17.8 | "
-     "K2 @22.9,29.9 | K1 neu @20.11", "W 2021 Copa Sudamericana"},
-    {SUD, 2022, "K16 N @8.3,15.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @5.4,12.4,26.4,3.5,17.5,24.5 <w0 <ARG6 <BRA6 <Q4 | K8 s @28.6,5.7 <g1.1 <X8 | K4 @2.8,9.8 | "
-     "K2 @31.8,7.9 | K1 neu @1.10", "W 2022 Copa Sudamericana"},
-    {SUD, 2023, "K16 N @7.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @4.4,18.4,2.5,23.5,6.6,27.6 <w0 <ARG6 <BRA6 <Q4 | K8 d @11.7,18.7 <g1.2 <X8 | K8 s @1.8,8.8 <g1.1 <w2 | "
-     "K4 @22.8,29.8 | K2 @26.9,3.10 | K1 neu @28.10", "W 2023 Copa Sudamericana"},
-    {SUD, 2024, "K16 N @5.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @2.4,9.4,23.4,7.5,14.5,28.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @16.7,23.7 <g1.2 <X8 | K8 s @13.8,20.8 <g1.1 <w2 | "
-     "K4 @17.9,24.9 | K2 @23.10,30.10 | K1 neu @23.11", "W 2024 Copa Sudamericana"},
-    {SUD, 2025, "K16 N @4.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @1.4,8.4,22.4,6.5,13.5,27.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @15.7,22.7 <g1.2 <X8 | K8 s @12.8,19.8 <g1.1 <w2 | "
-     "K4 @16.9,23.9 | K2 @21.10,28.10 | K1 neu @22.11", "W 2025 Copa Sudamericana"},
-    {SUD, 2026, "K16 N @3.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @7.4,14.4,28.4,5.5,19.5,26.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @21.7,28.7 <g1.2 <X8 | K8 s @11.8,18.8 <g1.1 <w2 | "
-     "K4 @8.9,15.9 | K2 @13.10,20.10 | K1 neu @21.11", "W 2026 Copa Sudamericana"},
-    {SUD, 2027, "K16 N @2.3,9.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | "
-     "G8x4 @6.4,13.4,27.4,4.5,18.5,25.5 <w0 <ARG6 <BRA6 <Q4 | K8 d @20.7,27.7 <g1.2 <X8 | K8 s @10.8,17.8 <g1.1 <w2 | "
-     "K4 @7.9,14.9 | K2 @12.10,19.10 | K1 neu @20.11", "W 2027 Copa Sudamericana"},
+    {SUD, 2021, "K16 N @16.3,6.4 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | G8x4 @20.4,27.4,4.5,11.5,18.5,25.5 <w0 "
+     "<ARG6 <BRA6 <Q4 | K8 s res mix @13.7,20.7 <g1.1 <X8 | K4 T2 @10.8,17.8 | K2 T2 @22.9,29.9 | K1 T2 neu "
+     "@20.11", "W 2021 Copa Sudamericana"},
+    {SUD, 2022, "K16 N @8.3,15.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | G8x4 @5.4,12.4,26.4,3.5,17.5,24.5 <w0 "
+     "<ARG6 <BRA6 <Q4 | K8 s res mix @28.6,5.7 <g1.1 <X8 | K4 T2 @2.8,9.8 | K2 T2 @31.8,7.9 | K1 T2 neu @1.10", "W 2022 Copa Sudamericana"},
+    {SUD, 2023, "K16 N @7.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | G8x4 @4.4,18.4,2.5,23.5,6.6,27.6 <w0 <ARG6 "
+     "<BRA6 <Q4 | K8 d @11.7,18.7 <g1.2 <X8 | K8 s res mix @1.8,8.8 <g1.1 <w2 | K4 T3 @22.8,29.8 | K2 T3 "
+     "@26.9,3.10 | K1 T3 neu @28.10", "W 2023 Copa Sudamericana"},
+    {SUD, 2024, "K16 N @5.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | G8x4 @2.4,9.4,23.4,7.5,14.5,28.5 <w0 <ARG6 "
+     "<BRA6 <Q4 | K8 d @16.7,23.7 <g1.2 <X8 | K8 s res mix @13.8,20.8 <g1.1 <w2 | K4 T3 @17.9,24.9 | K2 T3 "
+     "@23.10,30.10 | K1 T3 neu @23.11", "W 2024 Copa Sudamericana"},
+    {SUD, 2025, "K16 N @4.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | G8x4 @1.4,8.4,22.4,6.5,13.5,27.5 <w0 <ARG6 "
+     "<BRA6 <Q4 | K8 d @15.7,22.7 <g1.2 <X8 | K8 s res mix @12.8,19.8 <g1.1 <w2 | K4 T3 @16.9,23.9 | K2 T3 "
+     "@21.10,28.10 | K1 T3 neu @22.11", "W 2025 Copa Sudamericana"},
+    {SUD, 2026, "K16 N @3.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | G8x4 @7.4,14.4,28.4,5.5,19.5,26.5 <w0 <ARG6 "
+     "<BRA6 <Q4 | K8 d @21.7,28.7 <g1.2 <X8 | K8 s res mix @11.8,18.8 <g1.1 <w2 | K4 T3 @8.9,15.9 | K2 T3 "
+     "@13.10,20.10 | K1 T3 neu @21.11", "W 2026 Copa Sudamericana"},
+    {SUD, 2027, "K16 N @2.3,9.3 <BOL4 <CHI4 <COL4 <ECU4 <PAR4 <PER4 <URU4 <VEN4 | G8x4 @6.4,13.4,27.4,4.5,18.5,25.5 <w0 "
+     "<ARG6 <BRA6 <Q4 | K8 d @20.7,27.7 <g1.2 <X8 | K8 s res mix @10.8,17.8 <g1.1 <w2 | K4 T3 @7.9,14.9 | K2 T3 "
+     "@12.10,19.10 | K1 T3 neu @20.11", "W 2027 Copa Sudamericana"},
 
     /* Copa Libertadores qualifying (C26). The row of 2002 is the Pre-Libertadores of October and November 2002, whose
      * first two clubs play the 2003 edition (seven seasons of other clubs enter the groups directly). */

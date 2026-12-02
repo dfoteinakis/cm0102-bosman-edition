@@ -647,7 +647,7 @@ if(NOT WIN32)
     set_tests_properties(season_subs PROPERTIES FIXTURES_REQUIRED rules_table)
     # The chains of the Asian and South American club cups (0.7.4 slice 27).
     add_executable(season_club_chain_test tests/seasons/test_season_club_chain.c
-        src/recomp_rt/win/season_club_chain.c src/recomp_rt/win/season_club_chain_rows.c
+        src/recomp_rt/win/season_afc_clubs.c src/recomp_rt/win/season_club_chain.c src/recomp_rt/win/season_club_chain_rows.c
         src/recomp_rt/win/season_uefa_days.c src/recomp_rt/win/season_fifa_days_table.c)
     target_include_directories(season_club_chain_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_club_chain COMMAND season_club_chain_test)
