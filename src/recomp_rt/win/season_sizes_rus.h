@@ -5,8 +5,6 @@
 
 #include <stdint.h>
 
-#include <stdint.h>
-
 /* RusFirst::create_table 0x7ea6c0 takes the clubs of the division into a stack array of 18 pointers at esp + 0x10
  * (`cmp bl, 0x12` at 0x7ea77d, store at 0x7ea787). The array runs into the text buffer at esp + 0x58, which only the
  * error path of a failed allocation uses (0x7ea6eb..0x7ea741, before the loop). The next buffer starts at

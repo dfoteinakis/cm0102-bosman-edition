@@ -64,7 +64,9 @@ def overruns(insns):
 
 def main(argv):
     found = overruns(code(argv[1]))
-    bad = [f for f in found if f[0] not in league_sizes.INSNS]
+    # The replaced instruction must give another size than the original's: a row that still pushes it is no fix.
+    bad = [f for f in found if f[0] not in league_sizes.INSNS or f"W32(esp, {f[1]:#x})" in league_sizes.INSNS[f[0]][1]
+           or f"W32(esp, {f[1]})" in league_sizes.INSNS[f[0]][1] or league_sizes.INSNS[f[0]][0] == league_sizes.INSNS[f[0]][1]]
     for push, size, index, call in bad:
         print(f"FAIL record {index} written at {call:#x} into the block of {size:#x} bytes of {push:#x}")
     print(f"{len(found)} writes past a block in the original, {len(bad)} with the original's block")
