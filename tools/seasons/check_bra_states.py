@@ -38,7 +38,7 @@ HOME = ("better", "second", "first", "lot", "neutral")
 LEVEL = ("better", "pens", "et-pens", "et-better", "away-pens", "away-better", "usual")
 CLUBS_MAX, GROUPS_MAX, STAGES_MAX, TIES_MAX = 24, 6, 10, 8
 ID = re.compile(r"[A-Z][A-Z0-9]{0,3}\Z")
-REF = re.compile(r"([A-Z][A-Z0-9]{0,3}(?:\+[A-Z][A-Z0-9]{0,3})*|\*|@)\.(?:(w|l)(\d+)|([a-f])(\d+)|(\d+)|r(\d)\.(\d+)|(next)|(last)(\d+)?)\Z")
+REF = re.compile(r"([A-Z][A-Z0-9]{0,3}(?:\+[A-Z][A-Z0-9]{0,3})*|\*|@)\.(?:(w|l)(\d+)|([a-f])(\d+)|(\d+)|r(\d)\.(\d+)|(next)|(last)([1-9]\d*)?)\Z")
 RANGE = re.compile(r"(.*?)(\d+)-(\d+)\Z")
 
 
@@ -151,6 +151,9 @@ def stage_fields(s, stages, clubs):
         raise Fault(f"rank {s['rank']!r}")
     if s["when"] != "-":
         m = re.match(r"(\S+?)(!=|==)(\S+)\Z", s["when"])
+        for x in re.findall(r"([A-Z][A-Z0-9]*)\.", s["when"]):
+            if x in stages and stages[x]["when"] != "-":
+                raise Fault(f"when {s['when']}: a stage with a condition of its own")
         if not m:
             raise Fault(f"when {s['when']!r}")
         check_ref(m.group(1), stages, clubs)
@@ -230,6 +233,16 @@ def check_row(r, stages_in):
             return faults
     if stages_in[0]["from"] != "all" and sorted(field) != sorted(f"@.{i + 1}" for i in range(clubs)):
         faults.append("each club of the field enters once ('@.1' to '@.<clubs>')")
+    for s in stages.values():
+        for x in s["rank"].rstrip("^").split("+"):
+            if x in stages and stages[x]["when"] != "-":
+                faults.append(f"stage {s['stage']}: rank {s['rank']} counts a stage with a condition")
+    for name, text, most in (("champion", r["champion"], 2), ("down", r["down"], 8)):
+        if len(expand(text)) > most:
+            faults.append(f"{name}: more than {most}")
+    for s in stages.values():
+        if s["bonus"] != "-" and len(s["bonus"].split(",")) > 4:
+            faults.append(f"stage {s['stage']}: more than 4 bonus points")
     if usual != (r["status"] == "level"):
         faults.append("status level and a tie of level 'usual' go together")
     if r["status"] == "level" and "level rule not proved" not in r["note"]:
@@ -335,6 +348,12 @@ def self_test():
     e = dict(s, **{"from": "B.1,B.4,B.2,B.3", "rank": "B"})
     assert run({"matches": "57", "down": "A.3-4"}, p, q, e, dict(f, rank="B")) == []
     assert run({"matches": "57", "down": "A.3-4"}, p, dict(q, **{"from": "@.1-9,A.2"}), e, f)
+    assert run({"matches": "132", "champion": "F.w1", "down": "*.last0"}, a, b, fin)
+    assert run({"matches": "132", "champion": "F.w1,A.1,B.1", "down": "-"}, a, b, fin)
+    g2 = dict(fin, stage="G", **{"from": "A.1,B.2", "when": "F.w1!=A.1"})
+    assert any("condition of its own" in x for x in run({"matches": "132", "down": "-"}, a, b, fin, g2))
+    g3 = dict(f, stage="G", rank="F", **{"from": "A.1,B.2"})
+    assert any("counts a stage with a condition" in x for x in run({"matches": "132", "down": "-"}, a, b, fin, g3))
     print("self-test ok")
 
 

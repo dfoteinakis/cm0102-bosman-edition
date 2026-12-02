@@ -61,29 +61,13 @@ def not_played(row, stages):
     """Why the engine does not play a row that the checker accepts, or None."""
     if sum_too_late(row, stages):
         return "a sum of a stage after the 8th"
-    ties_before = False
     for s in stages:
-        refs = rows.expand(s["from"]) if s["from"] != "all" else []
         if s["carry"] != "-" or s["bonus"] != "-":
             return f"{s['stage']}: carry and bonus points"
-        before = [t["stage"] for t in stages if t["kind"] == "ties"]
-        if any(x in before for x in s["rank"].split("+")):
-            return f"{s['stage']}: rank counts knockout matches"
-        if "*" in s["when"] and ties_before:
-            return f"{s['stage']}: '*' counts knockout matches"
-        overall = any(x.startswith("*") for x in refs) or s["kind"] == "ties" and (
-            s["rank"] in ("*", "-") and (s["pair"] == "best" or s["home"] == "better" or "better" in s["level"]))
-        if overall and ties_before:
-            return f"{s['stage']}: '*' counts knockout matches"
-        if s["kind"] == "ties":
-            ties_before = True
-            if s["level"] in ("et-better", "away-better"):
-                return f"{s['stage']}: level {s['level']}"
-            if s["legs"] == "2" and s["level"] == "better" and s["home"] != "better":
-                return f"{s['stage']}: the better ranked club through with the second leg away"
-    for x in rows.expand(row["champion"]) + (rows.expand(row["down"]) if row["down"] != "-" else []):
-        if x.startswith("*") and ties_before:
-            return f"{x} counts knockout matches"
+        if s["level"] == "et-better":
+            return f"{s['stage']}: level {s['level']}"
+        if s["kind"] == "ties" and s["legs"] == "2" and s["level"] in ("better", "away-better") and s["home"] != "better":
+            return f"{s['stage']}: the better ranked club through with the second leg away"
     if row["down"] != "-" and len(rows.expand(row["down"])) > 8:
         return "more than 8 clubs down"
     return None
@@ -109,7 +93,7 @@ def stage_text(s, index):
     return "{" + ", ".join(f) + "}"
 
 
-WORD2 = {"better": 0x804, "pens": 5, "et-pens": 7, "away-pens": 1, "usual": 3}     # season_bra_champ.c make_ties
+WORD2 = {"better": 0x804, "pens": 5, "et-pens": 7, "away-pens": 1, "away-better": 0, "usual": 3}     # season_bra_champ.c make_ties
 WORD1 = {"better": 0xa00, "pens": 0x201, "et-pens": 0x203, "usual": 0x203}
 
 

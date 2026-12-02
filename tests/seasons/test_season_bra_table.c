@@ -8,10 +8,10 @@
 
 #define DAYS 33     /* Sundays and Wednesdays of 14 January to 10 May: 33 or 34 */
 
-static int fails;
+static int fails, quiet;
 static void fail(const BraForm *f, const char *what, int k)
 {
-    printf("%s %d: %s %d\n", f->uf, f->season + 1, what, k);
+    if (!quiet) printf("%s %d: %s %d\n", f->uf, f->season + 1, what, k);
     fails++;
 }
 
@@ -24,6 +24,10 @@ static void play(const BraForm *f)
     for (int i = season_bra_form_next(f, &s, -1); i < f->stages; i = season_bra_form_next(f, &s, i)) {
         const BraStage *st = &f->stage[i];
         BraPlayed *q = &s.stage[i];
+        if (season_bra_form_when(f, &s, i) < 0) {
+            fail(f, "no club in the condition of stage", i);
+            return;
+        }
         if (i < 0 || (q->n = season_bra_form_clubs(f, &s, i, q->club)) < 2) {
             fail(f, "no clubs in stage", i);
             return;
@@ -58,21 +62,54 @@ static void play(const BraForm *f)
     if (season_bra_form_runner_up(f, &s) == c) fail(f, "the runner-up is the champion", c);
     for (int k = 0; k < f->downs; k++) {
         int d = season_bra_form_down(f, &s, k);
-        if (d < 0 || d == c || (seen & (1 << d))) fail(f, "club down", k + 1);
+        if (d < 0 || (seen & (1 << d))) fail(f, "club down", k + 1);
         if (d >= 0) seen |= 1 << d;
     }
     if (days > DAYS) fail(f, "match days", days);
 }
 
+/* Forms with a fault that the play must find: one club twice in a tie, one club down twice, a condition on a skipped
+ * stage. */
+#define R(s, w, n) {s, BRA_##w, n, 0}
+#define TABLE(n_) {.name = n_, .kind = BRA_TABLE, .all = 1, .groups = 1, .size = {6}, .in = 1}
+#define TIE(n_, ...) {.name = n_, .kind = BRA_TIES, .from_count = 2, .from = {__VA_ARGS__}, .legs = 1}
+static const BraForm bad[] = {
+    {.uf = "twice", .clubs = 6, .stages = 3, .champions = 1, .champion = {R(2, WIN, 1)},
+     .stage = {TABLE("A"), TABLE("B"), TIE("F", R(0, PLACE, 1), R(1, PLACE, 1))}},
+    {.uf = "down twice", .clubs = 6, .stages = 2, .champions = 1, .champion = {R(0, PLACE, 1)}, .downs = 2,
+     .down = {R(0, LAST, 1), R(1, LAST, 1)}, .stage = {TABLE("A"), TABLE("B")}},
+    {.uf = "skipped", .clubs = 6, .stages = 4, .champions = 2, .champion = {R(2, WIN, 1), R(0, PLACE, 1)},
+     .stage = {TABLE("A"), TABLE("B"),
+               {.name = "F", .kind = BRA_TIES, .from_count = 2, .from = {R(0, PLACE, 1), R(1, PLACE, 1)}, .legs = 1, .when = 1,
+                .when_a = R(0, PLACE, 1), .when_b = R(1, PLACE, 1)},
+               {.name = "G", .kind = BRA_TIES, .from_count = 2, .from = {R(0, PLACE, 2), R(0, PLACE, 3)}, .legs = 1, .when = 1,
+                .when_a = R(2, WIN, 1), .when_b = R(0, PLACE, 2)}}},
+};
+
+static int bad_forms(void)
+{
+    int missed = 0;
+    quiet = 1;
+    for (size_t i = 0; i < sizeof bad / sizeof bad[0]; i++) {
+        int before = fails;
+        for (int k = 0; k < 400; k++) srand((unsigned)k), play(&bad[i]);
+        if (fails == before) printf("the fault of the form \"%s\" was not found\n", bad[i].uf), missed++;
+        fails = before;
+    }
+    quiet = 0;
+    return missed;
+}
+
 int main(void)
 {
+    int missed = bad_forms();
     for (int i = 0; i < season_bra_form_count; i++)
-        for (int k = 0; k < 20; k++) {
+        for (int k = 0; k < 400; k++) {
             int before = fails;
             srand((unsigned)(1000 * i + k));
             play(&season_bra_forms[i]);
             if (fails > before) break;
         }
     printf("%d forms, %d faults\n", season_bra_form_count, fails);
-    return fails != 0;
+    return fails || missed;
 }

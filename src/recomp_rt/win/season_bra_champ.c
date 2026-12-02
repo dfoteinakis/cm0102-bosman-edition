@@ -94,7 +94,9 @@
 #define ROUND_SIZE 0x68u
 #define STAGE_TYPE 0x43u                    /* 1 Cup_Stage, 2 League_Stage */
 #define CUP_ENTRIES 0xa7u
-#define CUP_COMPLETE 0xb1u
+#define CUP_TIES 0xadu
+#define TIE_SIZE 0x35u
+#define AWAY_HOST_MARK 0x800              /* season_po_tie_result: away goals, then the second leg's home side */
 #define MARK 0x40
 #define STATUS_CHAMPION 5
 #define STATUS_DOWN 3
@@ -595,6 +597,39 @@ static int table_played(const BraForm *f, int i, const uint32_t *own, int n, uin
     return 1;
 }
 
+/* The figures of a complete round of ties into p, 3 1 0 (Cup::process_fixture 0x51a150): the ties of round 0 are at
+ * [[stage +0xad]], 0x35 bytes each (0x51a3c4..0x51a3ce); +0 and +2 the entries of the first leg's home and away side; a
+ * played match copies 10 bytes of the fixture from +0x43 to +0x14, +0x1e (the second leg, its own home side first) or +0x28
+ * (0x51a431..0x51a461): the goals, +4 the score after extra time or 0xff (as League::add_result reads +0x47, 0x68601d). */
+static int read_ties(const BraForm *f, const uint32_t *club, uint32_t stage, int ties, int legs, BraPlayed *p)
+{
+    uint32_t rounds = rd32(g_mem, stage + CUP_TIES), e = rd32(g_mem, stage + CUP_ENTRIES);
+    uint32_t t = readable(rounds) ? rd32(g_mem, rounds) : 0;
+    if (!readable(t) || !readable(e)) return 0;
+    for (int k = 0; k < ties; k++) {
+        uint32_t rec = t + TIE_SIZE * (uint32_t)k;
+        int a = (int16_t)rd16(g_mem, rec), b = (int16_t)rd16(g_mem, rec + 2);
+        if (a < 0 || b < 0 || a >= 2 * ties || b >= 2 * ties) return 0;
+        int side[2] = {number_of(f, club, rd32(g_mem, e + 6u * (uint32_t)a)),
+                       number_of(f, club, rd32(g_mem, e + 6u * (uint32_t)b))};
+        if (side[0] < 0 || side[1] < 0) return 0;
+        for (int l = 0; l < legs; l++) {
+            uint32_t m = rec + (l ? 0x1eu : 0x14u);
+            if (g_mem[m + 4] != 0xff) m += 4;
+            int home = side[l], away = side[!l], gh = (int8_t)g_mem[m], ga = (int8_t)g_mem[m + 1];
+            p->points[home] += gh > ga ? 3 : gh == ga;
+            p->points[away] += ga > gh ? 3 : gh == ga;
+            p->wins[home] += gh > ga;
+            p->wins[away] += ga > gh;
+            p->gd[home] += gh - ga;
+            p->gd[away] += ga - gh;
+            p->gf[home] += gh;
+            p->gf[away] += ga;
+        }
+    }
+    return 1;
+}
+
 /* The state of the edition: s gets the stages that are complete. Returns the index of the stage to play or that is being
  * played (form->stages at the end), or -1 for a fault; *slot the stage slots used by the stages before it. */
 static int replay(uint32_t obj, const BraForm *f, const uint32_t *club, BraSeason *s, int *slot)
@@ -626,6 +661,7 @@ static int replay(uint32_t obj, const BraForm *f, const uint32_t *club, BraSeaso
                 if (p->win[k] < 0) return -1;
                 p->lose[k] = p->win[k] == home[k] ? away[k] : home[k];
             }
+            if (!read_ties(f, club, st, t, f->stage[i].legs, p)) return -1;
         }
         p->done = 1;
         if (i) (*slot)++;
@@ -750,6 +786,7 @@ static int make_ties(uint32_t obj, int slot, const BraStage *s, const uint32_t *
     wr16(g_mem, table + 0x07, (uint16_t)round_id(t));
     wr16(g_mem, table + 0x0d, (uint16_t)(s->legs == 2 ? 0x200 : word));
     wr16(g_mem, table + 0x0f, (uint16_t)(s->legs == 2 ? word : 0));
+    if (s->legs == 2 && s->level == BRA_LV_AWAY_BETTER) wr16(g_mem, table + 0x11, AWAY_HOST_MARK);
     g_mem[table + 0x17] = 6;
     wr16(g_mem, table + 0x18, (uint16_t)n);
     wr16(g_mem, table + 0x1a, (uint16_t)t);
@@ -1026,7 +1063,7 @@ static int downs_last(uint32_t obj, uint32_t *own)
     for (int i = 0; i < n; i++) own[i] = rd32(g_mem, row_at(obj, i));
     for (int k = f->downs - 1; k >= 0; k--) {
         int d = season_bra_form_down(f, &s, k);
-        for (int i = 0; d >= 0 && i < last; i++)
+        for (int i = 0; d >= 0 && d != season_bra_form_champion(f, &s) && i < last; i++)
             if (rd32(g_mem, row_at(obj, i)) == club[d]) {
                 last--;
                 wr32(g_mem, row_at(obj, i), rd32(g_mem, row_at(obj, last)));
