@@ -874,6 +874,7 @@ RT_WRAP(0041ee80, bel_second_chain)
         send_down(second, 2, "the Second Division");
         for (int l = 0; l < nt; l++) send_down(third[l], 3, l ? "Third Division group B" : "Third Division group A");
     }
+    season_bel_third_share();
     if (!season_bel_third_chain(cpu.ecx)) o_0041ee80();
     else if (!rt_unwinding) rt_ret_stdcall(0, 1);
     if (!rt_unwinding) {

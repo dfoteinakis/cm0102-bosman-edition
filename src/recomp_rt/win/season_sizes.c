@@ -1998,7 +1998,8 @@ static void size_step_run(uint32_t trigger)
     /* The step never sends down a club with a human manager (review 2: a club that finished safe). */
     for (int d = 0; d < ndiv; d++)
         for (int r = 0; r < div[d].nrows; r++) {
-            club[div[d].rows[r]].down_ok = !is_human(at[div[d].rows[r]]);
+            club[div[d].rows[r]].down_ok = !is_human(at[div[d].rows[r]]) &&
+                                           !season_bel_third_stays(at[div[d].rows[r]]);   /* 0.7.4 slice 13b */
             if (rt_unwinding) goto done;
         }
     /* A division outside the table that cannot keep its count (no row of its last table to send out, no club of its

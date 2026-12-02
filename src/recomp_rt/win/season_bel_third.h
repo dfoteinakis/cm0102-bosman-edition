@@ -23,6 +23,8 @@ void season_bel_third_update(uint32_t obj);
 /* Before the promotion chain 0x41ee80: the statuses that the stages decided. And the chain of a season of one division:
  * 1 when it ran. */
 void season_bel_third_settle(void);
+void season_bel_third_share(void);          /* just before the chain */
+int season_bel_third_stays(uint32_t club);  /* 1: the size step does not send it down */
 int season_bel_third_chain(uint32_t first);
 
 /* League::record_season_honours 0x684640 and 0x68aa30: the winner of the mini league is the champion. */

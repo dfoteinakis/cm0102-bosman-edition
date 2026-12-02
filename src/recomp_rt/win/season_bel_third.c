@@ -28,6 +28,9 @@
  * 2008/09: the class's structure with the stages 8 (preliminary tie), 10 to 13 (the four ties) and 14 (semi-finals and
  * final), 15 in all.
  *
+ * The pairs of 0x689c80 take the rows of status 3 of the Second Division from the top (0x689d1a), so with more of them
+ * than clubs that go up only the lowest keep it (season_bel_third_share); the size step sends the others.
+ *
  * RECOMP_BEL_THIRD=off (test switch) keeps the class. */
 #include "win.h"
 #include "season.h"
@@ -174,7 +177,7 @@ static int own(uint32_t third, SeasonBelThird *f)
     if (form_made(third, f) == SEASON_BEL3_CLASS) return 0;
     int count = (int32_t)rd32(g_mem, third + COMP_STAGE_COUNT), full = base_stage(f) + f->stages;
     /* A round that could not be made takes its stage off the count (no_more). */
-    return count >= base_stage(f) && count <= full;
+    return count >= 0 && count <= full;
 }
 
 static int x24(uint32_t third)
@@ -355,6 +358,26 @@ static void deal(uint32_t third, const SeasonBelThird *f, int creating)
         move(c, rec, 1, 0);
         list[n++] = c;
     }
+    /* Each wing keeps its count: a club too many of one goes down, the best club of the other comes up. */
+    for (int g = 0; f->acff && !creating && g < 2 && !rt_unwinding; g++)
+        while (n == want && wings[g] > f->size[g] && !rt_unwinding) {
+            uint32_t c = best_fourth(!g, NULL, 0);
+            int worst = -1;
+            for (int i = 0; i < n; i++)
+                if (wing_of(list[i]) == g && !season_sizes_is_human(list[i]) &&
+                    (worst < 0 || (int16_t)rd16(g_mem, list[i] + ST_CLUB_REPUTATION) <
+                                      (int16_t)rd16(g_mem, list[worst] + ST_CLUB_REPUTATION)))
+                    worst = i;
+            if (!c || worst < 0 || rt_unwinding) break;
+            if (nwent < MAX_CLUBS) went[nwent++] = list[worst];
+            move(list[worst], fourth_for(list[worst]), 0, 0);
+            if (rt_unwinding) break;
+            move(c, rec, 1, 0);
+            list[worst] = c;
+            wings[g]--;
+            wings[!g]++;
+            came++, left++;
+        }
     nwent = 0;
     if (rt_unwinding) return;
     if (f->groups == 1) {
@@ -719,7 +742,10 @@ static int make_bracket(uint32_t third, uint32_t league, int index, const char *
 static void advance(uint32_t third, const SeasonBelThird *f)
 {
     int index = (int32_t)rd32(g_mem, third + COMP_STAGE_LAST) + 1, base = base_stage(f);
-    if (f->acff) return;                            /* season_bel_third_update */
+    if (f->acff) {                                  /* season_bel_third_update */
+        if (!group_b(third)) no_more(third, "no ACFF division");
+        return;
+    }
     if (f->reform) {
         uint32_t w, l[2];
         if (index == base) {
@@ -873,6 +899,18 @@ RT_WRAP(00423310, bel_third_news)
     else o_00423310();
 }
 
+/* BelThird +0x68 0x4241b0, the progress of a club (club, stage, three codes), thiscall, ret 0x14: it scales the codes by
+ * three in the stages 0 and 1 (0x4241c4), which are groups in the class and stages of this file here. */
+void o_004241b0(void);
+RT_WRAP(004241b0, bel_third_progress)
+{
+    uint32_t at = cpu.esp + 8;
+    int stage = (int8_t)g_mem[at];
+    if (stage >= 0 && stage < 2 && st_readable(cpu.ecx) && rd32(g_mem, cpu.ecx) == VT_THIRD && own_stage(cpu.ecx, stage))
+        wr32(g_mem, at, 2);
+    o_004241b0();
+}
+
 /* ---- The season change ---- */
 
 /* The group's winner that may go up: more points, then no rounding, then the group's order. */
@@ -897,10 +935,14 @@ static uint32_t group_winner(uint32_t league, uint32_t stage, uint32_t *second)
     return order[best];
 }
 
+/* The second-division club that won the round of 2008/09: it stays up (the size step does not send it down). */
+static uint32_t stays_club;
+
 static void settle_x24(uint32_t third)
 {
     uint32_t s[3], win = 0, lose = 0, second = st_league_of(KEY_SECOND), b = class_b(third);
     int down[3];
+    stays_club = 0;
     if (!x24_second(s)) return;
     if (!season_po_knockout_winners(season_po_stage_at(third, X24_LAST), &win, &lose)) {
         say(third, "fault: the round of 2008/09 has no winner\n");
@@ -908,6 +950,7 @@ static void settle_x24(uint32_t third)
     }
     for (int k = 0; k < 3; k++) {
         down[k] = s[k] != win;
+        if (!down[k]) stays_club = s[k];
         set_row(second, s[k], down[k] ? ST_DOWN : ST_NONE);
     }
     set_row(third, win, ST_UP);
@@ -919,6 +962,7 @@ void season_bel_third_settle(void)
 {
     uint32_t third = third_league(), win = 0, lose = 0;
     SeasonBelThird f;
+    stays_club = 0;
     if (!third || !on()) return;
     if (x24(third)) {
         settle_x24(third);
@@ -988,11 +1032,33 @@ void season_bel_third_settle(void)
     }
 }
 
+int season_bel_third_stays(uint32_t club) { return club && club == stays_club; }
+
+void season_bel_third_share(void)
+{
+    uint32_t third = third_league(), second = st_league_of(KEY_SECOND);
+    SeasonBelThird f;
+    if (!third || !st_readable(second) || !(own(third, &f) || x24(third))) return;
+    uint32_t tables[2] = {third, x24(third) ? class_b(third) : group_b(third)};
+    int ups = 0, downs = 0, n = rows_of(second);
+    for (int g = 0; g < 2; g++)
+        for (int i = 0; st_readable(tables[g]) && i < rows_of(tables[g]); i++) {
+            int st = *status_at(tables[g], i);
+            ups += st == ST_UP || st == ST_TITLE;
+        }
+    for (int i = 0; i < n; i++) downs += *status_at(second, i) == ST_DOWN;
+    for (int i = 0; i < n && downs > ups; i++)
+        if (*status_at(second, i) == ST_DOWN) {
+            *status_at(second, i) = ST_NONE;
+            downs--;
+        }
+}
+
 int season_bel_third_chain(uint32_t first)
 {
     uint32_t third = third_league(), second = st_league_of(KEY_SECOND);
     SeasonBelThird f;
-    if (!third || !st_readable(second) || !own(third, &f) || f.groups == 2) return 0;
+    if (!third || !st_readable(second) || !own(third, &f) || group_b(third)) return 0;
     /* 0x41ee80 without group B. */
     uint32_t finish[3] = {first, second, third}, pair[2][2] = {{first, second}, {second, third}};
     for (int i = 0; i < 3 && !rt_unwinding; i++)
@@ -1091,7 +1157,22 @@ int season_bel_third_takes(uint32_t club, uint32_t rec)
 {
     SeasonBelThird f;
     if (!on() || rec != st_comp_of(KEY_THIRD) || form_next(third_league(), &f) != SEASON_BEL3_OWN) return 1;
-    return is_fourth(division_of(club)) || division_of(club) == rec;
+    if (division_of(club) == rec) return 1;
+    if (!is_fourth(division_of(club)) || just_down(club)) return 0;
+    if (!f.acff) return 1;
+    /* From 2024/25 each wing takes as many as it lacks: the club is one of the best of its wing. */
+    int count, w = wing_of(club), room = f.size[w], better = 0;
+    uint32_t t = club_table(&count);
+    for (int i = 0; t && i < count; i++) {
+        uint32_t c = t + (uint32_t)i * ST_CLUB_SIZE;
+        if (division_of(c) == rec) room -= wing_of(c) == w;
+        else if (c != club && is_fourth(division_of(c)) && st_nation_is(c, KEY_BELGIUM) && !just_down(c) && wing_of(c) == w &&
+                 !season_clubs_reserve_name(name_of(c)) && !season_bel_barred(c, rec)) {
+            int a = (int16_t)rd16(g_mem, c + ST_CLUB_REPUTATION), b = (int16_t)rd16(g_mem, club + ST_CLUB_REPUTATION);
+            better += a > b || (a == b && c < club);
+        }
+    }
+    return better < room;
 }
 
 uint32_t season_bel_third_below(const char *file)
