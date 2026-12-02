@@ -51,9 +51,13 @@ int season_nat_qual_record(uint32_t rec);
 /* The chain's list of national teams (season_club_chain_game.c collect); a place with no team is 0. */
 int season_nat_qual_list(uint32_t obj, const SeasonChain *c, int phase, uint32_t *out);
 int season_nat_qual_through(uint32_t obj);
-/* The teams that qualified for the finals of a year, in the order of the ties or groups: the count, 0 when this game
- * does not play the qualifying or it is not over. */
+/* The teams that qualified for the finals of a year, in the order of the ties or groups (0: an empty place): the count, 0
+ * when this game does not play the qualifying or it is not over. */
 int season_nat_qual_winners(int gold, int finals, uint32_t *out, int max);
+/* The teams that went straight to the Gold Cup of a year by the Nations League, as the object kept them, and the same from
+ * the Nations League now (season_gold_cup.c). The count. */
+int season_nat_qual_direct(int finals, uint32_t *out, int max);
+int season_gold_cup_direct(int finals, uint32_t *out, int max);
 /* The losers of its last ties, in the order of the ties. */
 int season_nat_qual_losers(int gold, int finals, uint32_t *out, int max);
 /* The last match day of the qualifying of those finals (days since 1970), 0 when this game does not play it. */

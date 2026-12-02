@@ -370,8 +370,9 @@ static int qualifiers(int year, int real, uint32_t *out, int max)
     for (size_t i = 0; i < sizeof editions / sizeof editions[0]; i++)
         if (real && editions[i].year == year) groups = editions[i].groups;
     for (int k = 0, l = 0; groups && k < n && !rt_unwinding; k++) {
+        if (!out[k]) continue;
         const char *name = win_str(rd32(g_mem, out[k] + 0x53u) + NATION_NAME), *at = strstr(groups, name);
-        while (l < m && at && (at == groups || at[-1] == ';' || at[-1] == '|')) {     /* a direct place, no star */
+        while (l < m && at && out[k] && (at == groups || at[-1] == ';' || at[-1] == '|')) {     /* a direct place, no star */
             out[k] = losers[l++];
             name = win_str(rd32(g_mem, out[k] + 0x53u) + NATION_NAME), at = strstr(groups, name);
         }
@@ -394,6 +395,39 @@ static int gold_random(int n, void *ctx)
     return rt_unwinding ? -1 : k < 0 || k >= n ? 0 : k;
 }
 
+/* The results of the Nations League edition that gives the places of a Gold Cup. */
+static int results_of(int year, SeasonNlRow *rows, int winners[4], int *nw)
+{
+    int edition = year == 2021 ? 2019 : year - 1;
+    *nw = 0;
+    int m = year >= 2021 && season_changing_rules() ? season_nl_concacaf_results(edition, rows, winners, nw) : 0;
+    /* After the table an autumn can hold no edition (item 209): the one before gives the places. */
+    if (!m && year > 2027 && season_changing_rules() && !rt_unwinding) m = season_nl_concacaf_results(edition - 1, rows, winners, nw);
+    return m;
+}
+
+/* The direct places: the quarter-final winners, or the first two of each group of League A, and the winners of League B. */
+static int direct_of(const SeasonNlRow *rows, int m, const int winners[4], int nw, uint32_t *teams, int max)
+{
+    int n = 0;
+    for (int i = 0; i < nw && !rt_unwinding; i++) n = add_nation(teams, n, max, winners[i]);
+    for (int i = 0; i < m && !rt_unwinding; i++)
+        if ((rows[i].league == 0 && !nw && rows[i].group > 0 && rows[i].pos <= 2) || (rows[i].league == 1 && rows[i].pos == 1))
+            n = add_nation(teams, n, max, rows[i].nation);
+    return rt_unwinding ? 0 : n;
+}
+
+int season_gold_cup_direct(int year, uint32_t *out, int max)
+{
+    SeasonNlRow rows[NL_MAX_NATIONS];
+    uint32_t teams[16] = {0};
+    int winners[4], nw, m = results_of(year, rows, winners, &nw);
+    if (rt_unwinding || m < 16 || (year >= 2025 && nw < 4)) return 0;
+    int n = direct_of(rows, m, winners, nw, teams, max < 15 ? max : 15);
+    for (int i = 0; i < n; i++) out[i] = teams[i];
+    return n;
+}
+
 /* From 2021 the Nations League gives the places (the pages of the editions and of their qualifying): 2019-20 and
  * 2022-23 the first two of each group of League A and the winners of League B, 2024-25 and 2026-27 the winners of the
  * League A quarter-finals and of League B. The guest: Qatar (2021, 2023), Saudi Arabia (2025, 2027). The other places go to
@@ -406,20 +440,23 @@ static int from_nations_league(int year, int want, int groups, uint32_t *list)
 {
     SeasonNlRow rows[NL_MAX_NATIONS];
     uint32_t teams[16] = {0}, won[16] = {0};
-    int winners[4], nw = 0, n = 0, edition = year == 2021 ? 2019 : year - 1;
-    int m = year >= 2021 && season_changing_rules() ? season_nl_concacaf_results(edition, rows, winners, &nw) : 0;
-    /* After the table an autumn can hold no edition (item 209): the one before gives the places. */
-    if (!m && year > 2027 && season_changing_rules() && !rt_unwinding) m = season_nl_concacaf_results(--edition, rows, winners, &nw);
-    if (rt_unwinding || m < want) return 0;
+    uint32_t kept[16];
+    int winners[4], nw = 0, n = 0, m = results_of(year, rows, winners, &nw), held = 0;
+    if (rt_unwinding || year < 2021 || !season_changing_rules()) return 0;
     int q = qualifiers(year, 0, won, 16);
+    /* The teams that the qualifying's object kept (the Nations League can have drawn its next edition by now). */
+    if (!rt_unwinding) held = season_nat_qual_direct(year, kept, 16);
     if (rt_unwinding) return 0;
-    for (int i = 0; i < nw && !rt_unwinding; i++) n = add_nation(teams, n, want, winners[i]);
-    for (int i = 0; i < m && !rt_unwinding; i++)
-        if ((rows[i].league == 0 && !nw && rows[i].group > 0 && rows[i].pos <= 2) || (rows[i].league == 1 && rows[i].pos == 1))
-            n = add_nation(teams, n, want - 1, rows[i].nation);
+    for (int i = 0; i < held && n < want - 1; i++)
+        if (kept[i] && !has_team(teams, n, kept[i])) teams[n++] = kept[i];
+    if (!n) {
+        if (m < want) return 0;
+        n = direct_of(rows, m, winners, nw, teams, want - 1);
+    }
+    if (rt_unwinding) return 0;
     int direct = n;
     for (int i = 0; i < q && n < want - 1; i++)
-        if (!has_team(teams, n, won[i])) teams[n++] = won[i];
+        if (won[i] && !has_team(teams, n, won[i])) teams[n++] = won[i];
     for (int pass = 0; !q && pass < 3 && !rt_unwinding; pass++)     /* not played: A, B seconds, C winners */
         for (int i = 0; i < m && !rt_unwinding; i++)
             if (pass == 0 ? rows[i].league == 0 && rows[i].pos <= 4 : rows[i].league == pass && rows[i].pos == 3 - pass)
@@ -431,8 +468,7 @@ static int from_nations_league(int year, int want, int groups, uint32_t *list)
     if (rt_unwinding || !season_gold_pots(n, groups, gold_random, NULL, at) || rt_unwinding) return 0;
     for (int i = 0; i < n; i++) list[filled[at[i]]++ * groups + at[i]] = teams[i];
     if (logging())
-        fprintf(stderr, "recomp: season gold cup %d: %d teams from the Nations League of %d, %d of them qualified\n", year, n,
-                edition, q);
+        fprintf(stderr, "recomp: season gold cup %d: %d teams from the Nations League, %d of them qualified\n", year, n, q);
     return n;
 }
 
@@ -442,7 +478,9 @@ static int real_groups(int year, int groups, uint32_t *list)
     const char *p = NULL;
     for (size_t i = 0; i < sizeof editions / sizeof editions[0]; i++)
         if (editions[i].year == year) p = editions[i].groups;
-    if (!p) return 0;
+    int rows = 1;
+    for (const char *c = p; c && *c; c++) rows += *c == '|';
+    if (!p || rows != groups) return 0;                 /* changing rules off can repeat another shape (L2) */
     uint32_t won[16] = {0}, have[16];
     int q = season_changing_rules() ? qualifiers(year, 1, won, 16) : 0, n = 0;
     for (int g = 0, place = 0; p && *p && g < groups && !rt_unwinding;) {

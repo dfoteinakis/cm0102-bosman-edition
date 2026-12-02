@@ -64,6 +64,8 @@
 #define ROW_SIZE 0x3bu
 #define CLUB_REPUTATION 0x80u
 #define START_BEFORE 25
+#define F_CUP_LIST 0xa7u                 /* Cup: entries of 6 bytes, +0 the club, +4 a seed byte (0x57a51e) */
+#define KEPT_DIRECT 100
 
 extern const SeasonCompDef season_nl_concacaf_comp;
 extern const SeasonCompDef season_goldcup_qual_comp, season_ofc_qual_comp;
@@ -259,6 +261,61 @@ static int nl_teams(int finals, int phase, uint32_t *out)
     return n;
 }
 
+/* What the object keeps of its edition, in the cup's own list of clubs (+0xa7, +0x3e), which the base cup never plays and a
+ * save holds: the seed byte (+4) is the place in the chain's list from 1, or from KEPT_DIRECT + 1 a team that goes straight
+ * to the Gold Cup. The Nations League can draw its next edition before the Gold Cup's draw (June 2023: its finals end on 18
+ * June, the qualifying on the 20th), and its tables are then gone. The list has no empty entry. */
+static int kept(uint32_t obj, int direct, uint32_t *out, int max)
+{
+    uint32_t list = readable(obj) ? rd32(g_mem, obj + F_CUP_LIST) : 0;
+    int n = readable(list) ? (int16_t)rd16(g_mem, obj + F_TEAMS) : 0, count = 0;
+    memset(out, 0, sizeof out[0] * (size_t)max);
+    for (int i = 0; i < n; i++) {
+        uint32_t at = list + 6u * (uint32_t)i;
+        int place = (int)g_mem[at + 4] - 1 - (direct ? KEPT_DIRECT : 0);
+        if (place < 0 || place >= max || (!direct && place >= KEPT_DIRECT)) continue;
+        out[place] = rd32(g_mem, at);
+        if (place >= count) count = place + 1;
+    }
+    return count;
+}
+
+static void keep(uint32_t obj, const uint32_t *team, int n, const uint32_t *direct, int m)
+{
+    uint32_t old = rd32(g_mem, obj + F_CUP_LIST), sz[1] = {6u * (uint32_t)(n + m > 2 ? n + m : 2)}, fr[1] = {old};
+    int count = 0;
+    for (int i = 0; i < n; i++) count += team[i] != 0;
+    for (int i = 0; i < m; i++) count += direct[i] != 0;
+    if (count < 2) return;
+    uint32_t list = call_cdecl(GAME_MALLOC, 1, sz);
+    if (rt_unwinding || !readable(list)) return;
+    memset(g_mem + list, 0, sz[0]);
+    uint32_t at = list;
+    for (int i = 0; i < n + m; i++) {
+        uint32_t t = i < n ? team[i] : direct[i - n];
+        if (!t) continue;
+        wr32(g_mem, at, t);
+        g_mem[at + 4] = (uint8_t)(i < n ? i + 1 : KEPT_DIRECT + 1 + i - n);
+        at += 6;
+    }
+    if (readable(old)) call_cdecl(GAME_FREE, 1, fr);
+    wr32(g_mem, obj + F_CUP_LIST, list);
+    wr16(g_mem, obj + F_TEAMS, (uint16_t)count);
+}
+
+/* An edition that starts keeps nothing yet: the seed bytes are 0. */
+static void forget(uint32_t obj)
+{
+    uint32_t list = rd32(g_mem, obj + F_CUP_LIST);
+    for (int i = 0; readable(list) && i < (int16_t)rd16(g_mem, obj + F_TEAMS); i++) g_mem[list + 6u * (uint32_t)i + 4] = 0;
+}
+
+int season_nat_qual_direct(int finals, uint32_t *out, int max)
+{
+    uint32_t obj = object_of(1);
+    return readable(obj) && year_of(obj) == season_nat_qual_start(1, finals) ? kept(obj, 1, out, max) : 0;
+}
+
 /* The entrants of an edition into out (the chain's list): from the Nations League, else the real ones. The count. */
 static int entrants(int gold, int finals, int phase, uint32_t *out, int log)
 {
@@ -288,7 +345,8 @@ int season_nat_qual_list(uint32_t obj, const SeasonChain *c, int phase, uint32_t
     uint32_t teams[NATQ_MAX];
     int gold = which(obj), n = season_chain_list(c);
     memset(out, 0, sizeof out[0] * CHAIN_CLUBS);
-    int have = entrants(gold, finals_of(gold, year_of(obj)), phase, teams, 1);
+    int have = kept(obj, 0, teams, NATQ_MAX);
+    if (!have) have = entrants(gold, finals_of(gold, year_of(obj)), phase, teams, 1);
     for (int i = 0; i < have && i < n; i++) out[i] = teams[i];
     return n;
 }
@@ -306,15 +364,20 @@ int season_nat_qual_through(uint32_t obj)
 static int can_play(int gold, int finals, const SeasonChain *c, uint32_t *only)
 {
     uint32_t teams[NATQ_MAX];
-    int n = entrants(gold, finals, 0, teams, 0), at = 0, plays = 0;
+    uint32_t obj = object_of(gold);
+    int n = readable(obj) && year_of(obj) == season_nat_qual_start(gold, finals) ? kept(obj, 0, teams, NATQ_MAX) : 0;
+    if (!n) n = entrants(gold, finals, 0, teams, 0);
+    int at = 0, plays = 0;
     *only = 0;
     for (int k = 0; k < c->steps[0]; k++) {
         const ChainStep *s = &c->step[0][k];
         int per = s->kind == 'K' ? 2 * s->all : s->all * s->size, have = 0;
         for (int i = 0; i < per && at + i < n; i++)
             if (teams[at + i]) have++, *only = teams[at + i];
+        if (s->kind == 'K' && s->rule == 'b')
+            for (int t = 0; t < s->all && at + 2 * t + 1 < n; t++) plays |= teams[at + 2 * t] && teams[at + 2 * t + 1];
+        else plays |= s->kind == 'K' ? have > s->all : have >= 2;
         at += per;
-        plays |= s->kind == 'K' && (s->all > 1 || s->rule == 'Y') ? have > s->all : have >= 2;
     }
     return plays;
 }
@@ -402,6 +465,26 @@ void season_nat_qual_form(int gold, int finals, char *out, int room)
 
 /* ---- The object ---- */
 
+/* Each day from 12 days before the first match of a phase to its draw: the teams of the edition as they are now. The places
+ * of a phase that is drawn do not change. */
+static void refresh(uint32_t obj)
+{
+    const SeasonChain *c = playing(obj);
+    int32_t now = (int32_t)rd32(g_mem, obj + F_STAGE_NOW);
+    int gold = which(obj), finals = finals_of(gold, year_of(obj)), ph = -1;
+    for (int p = 0; c && p < c->phases; p++)
+        if (c->step[p][0].stage == now + 1) ph = p;
+    if (ph < 0 || season_chain_today() < season_chain_abs(&c->step[ph][0].day[0], year_of(obj)) - 12) return;
+    uint32_t have[NATQ_MAX], team[NATQ_MAX], direct[16];
+    int n = entrants(gold, finals, ph, team, 0), m = 0, h = kept(obj, 0, have, NATQ_MAX);
+    if (rt_unwinding || !n) return;
+    int drawn = ph ? season_chain_list_at(c, ph, 0) : 0;
+    for (int i = 0; i < drawn && h; i++) team[i] = have[i];
+    if (gold && finals >= 2021) m = season_gold_cup_direct(finals, direct, 16);
+    if (gold && !m && !rt_unwinding) m = kept(obj, 1, direct, 16);
+    if (!rt_unwinding) keep(obj, team, n > drawn ? n : drawn, direct, m);
+}
+
 static void set_up(uint32_t obj)
 {
     const SeasonChain *c = chain_of(obj);
@@ -429,6 +512,7 @@ static void next_edition(uint32_t obj)
     if (!rt_unwinding && readable(stats)) call_this(STATS_ARCHIVE, stats, 1, one);
     if (rt_unwinding) return;
     wr16(g_mem, obj + F_YEAR, (uint16_t)start);
+    forget(obj);
     set_up(obj);
     if (!rt_unwinding) fprintf(stderr, "recomp: national qualifying: %s of %d starts\n", gold ? "gold cup" : "ofc nations cup", y);
 }
@@ -445,7 +529,9 @@ static void qual_update(void)                               /* slot 5, thiscall 
 {
     if (which(cpu.ecx) >= 0) {
         Cpu saved = cpu;
-        next_edition(cpu.ecx);
+        uint32_t obj = cpu.ecx;
+        next_edition(obj);
+        if (!rt_unwinding) refresh(obj);
         if (rt_unwinding) return;
         cpu = saved;
     }
@@ -494,8 +580,11 @@ static void host_rows(uint32_t rec, int gold)
         const NatQualEdition *e = &season_nat_qual_editions[i];
         int id = *e->host && !strcmp(e->file, gold ? NATQ_GOLD : NATQ_OFC) ? season_nl_nation_by_name(e->host) : -1, have = 0;
         for (int k = 0; k < count; k++)
-            have |= rd32(g_mem, rows + (uint32_t)k * HOST_ROW) == key &&
-                    (int16_t)rd16(g_mem, rows + (uint32_t)k * HOST_ROW + 4u) == e->start;
+            if (rd32(g_mem, rows + (uint32_t)k * HOST_ROW) == key) {
+                /* A row with a cycle moves on once its year is past (daily_update 0x5faafa..0x5fab01). */
+                int y = (int16_t)rd16(g_mem, rows + (uint32_t)k * HOST_ROW + 4u), cycle = g_mem[rows + (uint32_t)k * HOST_ROW + 0x21u];
+                have |= y == e->start || (cycle > 0 && y > e->start && (y - e->start) % cycle == 0);
+            }
         if (id < 0 || have) continue;
         /* After the table the last row's form stays (Q248): the OFC host of 2024 every four years. */
         int last = !gold && i + 1 == season_nat_qual_edition_count;

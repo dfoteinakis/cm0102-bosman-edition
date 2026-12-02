@@ -123,6 +123,7 @@ Decisions:
 - The seeds are the order of reputation (the game has no CONCACAF ranking).
 - The entrants come from the Nations League that the game holds, else the real nations. Leagues A and C end before B, so the play-in reads them alone.
 - After the table the last row repeats. When the year before a Gold Cup has no Nations League (item 209), the one before it gives the places. Days of March 2027: inference (the page gives the month).
+- The object of the qualifying keeps its teams and the direct teams in the unplayed club list of its base cup (`keep`), because the Nations League of 2023 is drawn the day before the Gold Cup's draw and its tables are then gone.
 - Changing rules off: no qualifying, as in the Nations League path of slice 28b.
 - The draw of the Gold Cup and of the OFC Nations Cup moves to the day after the last match of its qualifying, when that is later. `add_fixture` 0x5aa680 calls up the squads of a fixture that is less than two weeks away (0x5aab15).
 - Group draws: the real groups where the real teams play. With teams of the Nations League: pots by reputation, the first pot in order of rank, in 2021 and 2023 the guest and the qualified teams in the last pot, from 2025 the guest in it. The pages give the seeds of 2021 to 2025 in no rule.

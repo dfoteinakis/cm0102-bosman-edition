@@ -36,7 +36,7 @@ int season_chain_result(uint32_t cup, const SeasonChain *c, int ph, int won, uin
  * difference, goals, away goals (W 2017 Copa Libertadores qualifying stages). */
 int season_chain_losers_ranked(uint32_t cup, const SeasonChain *c, int ph, uint32_t *out, int max);
 /* Slice 28c: the same with the ties that have an empty place (L28), whose other club is through; and 1 when every tie of
- * phase ph that is played has a winner. */
+ * phase ph that is played has a winner. The winners are one a tie, 0 for a tie of two empty places. */
 int season_chain_through(uint32_t cup, const SeasonChain *c, int ph, int won, uint32_t *out, int max);
 int season_chain_decided(uint32_t cup, const SeasonChain *c, int ph);
 /* The club at a place (from 0) of group g of a step; 0 when there is none. */

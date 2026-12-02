@@ -453,6 +453,8 @@ static int add_hole(Entrant *e, int n)
     return n + 1;
 }
 
+static int rank(uint32_t club);
+
 /* 1 for a rule whose pairs are the order of the sources: a tie with a hole keeps its number. With every other rule
  * the ties with a hole come last (put_byes_last). */
 static int fixed_pairs(char rule) { return rule == 'b' || rule == 'B' || rule == 'h' || rule == 'c'; }
@@ -481,9 +483,21 @@ static int step_club(uint32_t cup, const SeasonChain *c, int ph, int k, int t, i
         }
         return 0;
     }
+    uint32_t list = rd32(g_mem, stage + CUP_TEAM_LIST);
+    if (s->rule == 'Y' || s->rule == 'Z') {             /* slice 28c: tie t holds the t-th seed, whatever ties are left out */
+        for (int i = 1; i < n; i++)
+            for (int j = i; j > 0 && rank(e[j].club) > rank(e[j - 1].club); j--) {
+                Entrant x = e[j];
+                e[j] = e[j - 1], e[j - 1] = x;
+            }
+        uint32_t seed = t < n ? e[t].club : 0;
+        for (int j = 0; seed && j < 2 * held && readable(list); j++)
+            if (rd32(g_mem, list + 6u * (uint32_t)j) == seed) return tie_club(stage, j / 2, won, out);
+        *out = won ? seed : 0;
+        return *out != 0;
+    }
     if (t < held) return tie_club(stage, t, won, out);
     if (!won) return 0;
-    uint32_t list = rd32(g_mem, stage + CUP_TEAM_LIST);
     for (int i = 0, at = held; i < n; i++) {            /* the clubs that no tie holds, in the order of the sources */
         int in = !e[i].club;
         for (int j = 0; j < 2 * held && !in && readable(list); j++) in = rd32(g_mem, list + 6u * (uint32_t)j) == e[i].club;
@@ -500,7 +514,11 @@ int season_chain_through(uint32_t cup, const SeasonChain *c, int ph, int won, ui
     int n = 0;
     for (int k = 0; k < c->steps[ph] && !rt_unwinding; k++)
         for (int t = 0; c->step[ph][k].kind == 'K' && t < c->step[ph][k].all && n < max && !rt_unwinding; t++)
-            n += step_club(cup, c, ph, k, t, won, &out[n]);
+            {
+                uint32_t club = 0;
+                int got = step_club(cup, c, ph, k, t, won, &club);
+                if (got || won) out[n++] = got ? club : 0;      /* a tie of two empty places has no winner: 0 */
+            }
     return rt_unwinding ? 0 : n;
 }
 
