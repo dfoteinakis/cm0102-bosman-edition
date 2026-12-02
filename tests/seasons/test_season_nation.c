@@ -80,6 +80,10 @@ int main(void)
           s.squad_foreign);
     season_nation_state("Turkey", 2015, &s);
     CHECK(s.squad_foreign == 11 && s.sign_foreign == 14, "Turkey 2015: %d %d", s.squad_foreign, s.sign_foreign);
+    season_nation_state("Turkey", 2021, &s);
+    CHECK(s.squad_foreign == 8 && s.sign_foreign == 14, "Turkey 2021: %d %d", s.squad_foreign, s.sign_foreign);
+    season_nation_state("Turkey", 2022, &s);
+    CHECK(s.squad_foreign == 8 && s.sign_foreign == 14, "Turkey 2022: %d %d", s.squad_foreign, s.sign_foreign);
     season_nation_state("Turkey", 2024, &s);
     CHECK(s.squad_foreign == 12 && s.sign_foreign == 14, "Turkey 2024: %d %d", s.squad_foreign, s.sign_foreign);
     /* Issue 205: no limit of either kind in the Ekstraklasa lifts the signing caps (5 and 5 of POLAND_RULES). */

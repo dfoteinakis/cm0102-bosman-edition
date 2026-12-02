@@ -814,9 +814,9 @@ static void sign_test_one(const char *name, int pick_most)
     if (rt_unwinding) return;
     cpu = saved;
     fprintf(stderr, "recomp: season nation: sign test %s %d %s: %s holds %d foreign (first division clubs %d, fewest %d, most %d), caps "
-            "foreign %u non-EU %u; a foreign player (%s, EU %u): can_sign_player 0x%x answers %u code 0x%x, "
+            "foreign %u non-EU %u; a foreign player (id %d, EU %u): can_sign_player 0x%x answers %u code 0x%x, "
             "can_make_offer 0x%x answers %u code 0x%x\n", name, season, pick_most ? "most" : "fewest", win_str(club + 4u), held, tops, best, most,
-            rd8(g_mem, rules + R_CAP_FOREIGN), rd8(g_mem, rules + R_CAP_NON_EU), win_str(player + 4u), eu, fs, rs,
+            rd8(g_mem, rules + R_CAP_FOREIGN), rd8(g_mem, rules + R_CAP_NON_EU), (int32_t)rd32(g_mem, player), eu, fs, rs,
             rs ? 0 : cs, fo, ro, ro ? 0 : co);
 }
 

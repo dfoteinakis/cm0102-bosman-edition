@@ -433,7 +433,8 @@ def turkey_matchday(season, low, vals):
         squad = int(m.group(1))
     m = re.search(r"at most (\d+) on the pitch", low)
     if m and squad == "keep":              # 2021/22, 2022/23: 8 on the pitch. The game's record has no pitch slot;
-        squad = int(m.group(1))            # the match squad slot holds it, so no more than 8 can play
+        squad = int(m.group(1))            # the match squad slot (the eleven and the named substitutes) holds it,
+                                           # so no more than 8 can play, and the bench holds no more beyond them
     if season in TURKEY_MATCHDAY:
         squad = TURKEY_MATCHDAY[season][0]
     return (vals[0], squad if squad != "keep" else vals[1], vals[2], vals[3])
