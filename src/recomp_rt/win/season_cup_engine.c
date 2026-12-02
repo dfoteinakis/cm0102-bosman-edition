@@ -66,6 +66,7 @@
 #include "season.h"
 #include "season_change.h"
 #include "season_cups.h"
+#include "season_rules.h"
 #include "season_shape.h"
 #include "season_cup_engine.h"
 #include "season_clubs.h"
@@ -170,10 +171,16 @@ static int engine_on(void)
 /* The season whose row a cup takes: its year (+0x40) with changing rules on, the start year with them off. */
 static int cup_season(uint32_t cup) { return season_rule_year((int16_t)rd16(g_mem, cup + COMP_YEAR)); }
 
+const SeasonCupRow *season_cup_engine_lookup(const char *file, int season)
+{
+    const SeasonCupRow *row = season_cups_row(file, season);
+    return season_cup_engine_row(row) && !season_rules_count() ? NULL : row;
+}
+
 static const SeasonCupRow *engine_row_of(uint32_t cup)
 {
     if (!engine_on() || !readable(cup)) return NULL;
-    const SeasonCupRow *row = season_cups_row(season_change_file(cup), cup_season(cup));
+    const SeasonCupRow *row = season_cup_engine_lookup(season_change_file(cup), cup_season(cup));
     return season_cup_engine_row(row) ? row : NULL;
 }
 

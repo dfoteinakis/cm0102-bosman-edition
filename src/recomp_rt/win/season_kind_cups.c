@@ -20,6 +20,7 @@
 #include "season.h"
 #include "season_change.h"
 #include "season_cups.h"
+#include "season_cup_engine.h"
 #include "season_names.h"
 
 #include <stdio.h>
@@ -92,7 +93,7 @@ static void table_made_stage(uint32_t self, uint32_t stage, uint32_t count_ptr, 
     if (stage != want || !season_code_on() || cups_off() || !readable(count_ptr)) return;
     const char *file = season_change_file(self);
     int season = cup_season(self);
-    const SeasonCupRow *row = season_cups_row(file, season);
+    const SeasonCupRow *row = season_cup_engine_lookup(file, season);
     /* 0.7.4 slice 23: a season with no phases after one with phases (a Cup class) */
     if (want == 0xffu && count_ptr == self + CUP_ROUND_COUNT && !season_cup_engine_groups_row(row)) {
         season_cup_phases_end(self);
@@ -125,7 +126,7 @@ static void table_made(uint32_t self, uint32_t stage, uint32_t count_ptr)
 static void cups_after(const SeasonChange *c)
 {
     if (!c->started || cups_off()) return;
-    const SeasonCupRow *row = season_cups_row(c->file, c->season);
+    const SeasonCupRow *row = season_cup_engine_lookup(c->file, c->season);
     if (!row || row->season != c->season) return;
     /* ItaCup and HolCup are League classes: their knockout stage is made later in the season (slice 21b). With an
      * engine row (0.7.4 slice 5) HolCup builds its knockout at its draw, after this hook, so the sentence does not

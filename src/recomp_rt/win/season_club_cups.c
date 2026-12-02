@@ -1026,6 +1026,7 @@ RT_WRAP(0092b770, world_club_cup_schedule)
 static int chain_next_year(uint32_t obj, const char *file)
 {
     int y = (int16_t)rd16(g_mem, obj + YEAR_AT) + 1;
+    if (!season_chain_on()) return 0;
     if (!season_changing_rules()) return season_chain(file, season_start_year()) ? y : 0;
     for (int i = 0; i < 3; i++)
         if (season_chain(file, y + i)) return y + i;

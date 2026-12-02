@@ -791,8 +791,8 @@ void season_cup_phases_load(uint32_t cup)
 {
     if (!season_cup_engine_on() || !rd(cup) || rd(rd32(g_mem, cup + COMP_STAGES))) return;
     int year = (int16_t)rd16(g_mem, cup + COMP_YEAR);
-    const SeasonCupRow *a = season_cups_row(season_change_file(cup), season_rule_year(year));
-    const SeasonCupRow *b = season_cups_row(season_change_file(cup), season_rule_year(year - 1));
+    const SeasonCupRow *a = season_cup_engine_lookup(season_change_file(cup), season_rule_year(year));
+    const SeasonCupRow *b = season_cup_engine_lookup(season_change_file(cup), season_rule_year(year - 1));
     if (!season_cup_engine_groups_row(a) && !season_cup_engine_groups_row(b)) return;
     Cpu saved = cpu;
     big_array(cup, 0);

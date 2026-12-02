@@ -102,7 +102,7 @@ static int on(void)
 {
     static int off = -1;
     if (off < 0) off = getenv("RECOMP_KOR_STAGES") && !strcmp(getenv("RECOMP_KOR_STAGES"), "off");
-    return !off && season_game_changes();
+    return !off && season_game_changes() && season_rules_count();
 }
 
 static uint32_t call_this(uint32_t fn, uint32_t self, int nargs, const uint32_t *args)
