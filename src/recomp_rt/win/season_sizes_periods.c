@@ -47,6 +47,7 @@
  * The base game and RECOMP_LEAGUE_SIZES=off: every function returns the original (season_sizes_on). */
 #include "win.h"
 #include "../rt_host.h"
+#include "season_bel_playoffs.h"
 #include "season_change.h"
 #include "season_league.h"
 #include "season_ned_playoff.h"
@@ -320,7 +321,12 @@ void o_005f73d0(void);
 RT_WRAP(005f73d0, hol_first_stage_match) { with_handler(o_005f73d0); }
 
 void o_00420d40(void);
-RT_WRAP(00420d40, bel_second_stage_match) { with_handler(o_00420d40); }
+RT_WRAP(00420d40, bel_second_stage_match)
+{
+    int stage = (int8_t)g_mem[cpu.esp + 8];
+    if (stage >= 0 && season_bel_second_stage(cpu.ecx, stage)) rt_jump(0x0048e380u);    /* 0.7.4 slice 13 */
+    else with_handler(o_00420d40);
+}
 
 /* The last stage of a season: League::update_for_date 0x6849aa ends it when +0x30 reaches +0x2c - 1 (0x6849d1..
  * 0x6849da) and else calls advance_stage, which makes the same test (HolFirst 0x5f6659, BelSecond 0x4201a0), as does

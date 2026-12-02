@@ -32,3 +32,15 @@ usa_mls	2020	2021	7+7+0.0111.fixed	https://en.wikipedia.org/wiki/2021_MLS_Cup_pl
 usa_mls	2022	2025	9+9+0.1311.fixed	https://en.wikipedia.org/wiki/2023_MLS_Cup_playoffs ; MLS_Cup_playoffs (no re-seeding in any round)
 usa_mls	2026	2026	8+8+0.0111.fixed	https://en.wikipedia.org/wiki/2027_Major_League_Soccer_season
 usa_mls	2027	2027	9+9+0.1311.fixed	no source (row arg-usa-243: size unknown): the form of 2026 stays (Q248)
+bel_second	2005	2006	P3+T17,g4x2	https://www.rsssf.org/tablesb/belg06.html ; https://www.rsssf.org/tablesb/belg07.html
+bel_second	2007	2007	2-5,g4x2	https://www.rsssf.org/tablesb/belg08.html
+bel_second	2008	2008	4v2.2,5v3.2,W1+W2+T15+T16,g4x2	https://www.rsssf.org/tablesb/belg09.html ; https://nl.wikipedia.org/wiki/Tweede_klasse_2008-09_(voetbal_België)
+bel_second	2009	2009	2-4+T15,g4x2	https://www.rsssf.org/tablesb/belg2010.html
+bel_second	2016	2018	P1vP2.2,last4g4x2half	https://en.wikipedia.org/wiki/2016–17_Belgian_First_Division_B (to the 2018–19 page)
+bel_second	2019	2019	P1vP2.2,up2	https://www.rsssf.org/tablesb/belg2020.html
+bel_second	2020	2021	2vT17.2	https://www.rsssf.org/tablesb/belg2021.html ; https://www.rsssf.org/tablesb/belg2022.html
+bel_second	2023	2024	6v3.2,5v4.2,W.2,WvT14.2	https://www.rsssf.org/tablesb/belg2024.html ; https://www.rsssf.org/tablesb/belg2025.html
+bel_second	2025	2025	6v3.2,5v4.2,W.2,WvT16.2	https://www.rsssf.org/tablesb/belg2026.html
+bel_second	2026	2026	5v2.2,4v3.2,W.2	https://www.proleague.be/nieuws/challenger-pro-league-heeft-nieuw-format-zonder-quota-voor-u23
+bel_first	2020	2022	W2v4.2	https://en.wikipedia.org/wiki/2020–21_Belgian_First_Division_A
+bel_first	2023	2025	W2v4.1h	https://en.wikipedia.org/wiki/2023–24_Belgian_Pro_League (to the 2025–26 page)
