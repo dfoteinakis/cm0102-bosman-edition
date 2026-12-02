@@ -58,10 +58,10 @@ arg_prm	2015	2015	1Av1B.1en,2Av2B.1en	https://en.wikipedia.org/wiki/2016_Argenti
 arg_prm	2022	2022	leveltab.1en	https://en.wikipedia.org/wiki/2023_AFA_Liga_Profesional_de_Fútbol
 arg_prm	2024	2025	leveltab.1en	https://en.wikipedia.org/wiki/2025_AFA_Liga_Profesional_de_Fútbol ; https://en.wikipedia.org/wiki/2026_AFA_Liga_Profesional_de_Fútbol
 arg_prm	2026	2027	leveltab.1en	the rule of 2026, the last known (Q248)
-arg_second	2002	2002	APvCL.2e,LvBEST.2e,17vNEXT.2b,18vL.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2002-03 ; https://www.rsssf.org/tablesa/arg2-03.html
-arg_second	2003	2003	APvCL.2e,LvBEST.2e,next2.2b,17vR.2b,18vL.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2003-04 ; https://www.rsssf.org/tablesa/arg2-04.html
-arg_second	2004	2006	APvCL.2e,LvBEST.2e,next4.2b,17vR.2b,18vL.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2004-05 ; 2005-06 ; 2006-07 ; https://www.rsssf.org/tablesa/arg2-07.html
-arg_second	2007	2011	17v4.2b,18v3.2b	https://es.wikipedia.org/wiki/Campeonato_de_Primera_División_2010-11_(Argentina) (Promociones) ; 2008-09 ; 2009-10 ; 2011-12
+arg_second	2002	2002	APvCL.2e,LvBEST.2e,17vNEXT.2b,18vL.2b,downavg.affil	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2002-03 ; https://www.rsssf.org/tablesa/arg2-03.html
+arg_second	2003	2003	APvCL.2e,LvBEST.2e,next2.2b,17vR.2b,18vL.2b,downavg.affil	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2003-04 ; https://www.rsssf.org/tablesa/arg2-04.html
+arg_second	2004	2006	APvCL.2e,LvBEST.2e,next4.2b,17vR.2b,18vL.2b,downavg	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2004-05 ; 2005-06 ; 2006-07 ; https://www.rsssf.org/tablesa/arg2-07.html
+arg_second	2007	2011	17v4.2b,18v3.2b,downavg	https://es.wikipedia.org/wiki/Campeonato_de_Primera_División_2010-11_(Argentina) (Promociones) ; 2008-09 ; 2009-10 ; 2011-12 ; https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2007-08 (Descensos) ; 2008-09 ; 2009-10 ; 2010-11 ; 2011-12
 arg_second	2013	2013	level3v4.1en	https://es.wikipedia.org/wiki/Campeonato_de_Primera_B_Nacional_2013-14
 arg_second	2014	2014	2-5,4.2b,2.2e	https://en.wikipedia.org/wiki/2015_Primera_B_Nacional
 arg_second	2017	2017	2-9,8.1b,4.2b,2.2e	https://en.wikipedia.org/wiki/2017–18_Primera_B_Nacional

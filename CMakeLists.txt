@@ -380,6 +380,11 @@ if(NOT WIN32)
     add_executable(season_swe_groups_test tests/seasons/test_season_swe_groups.c src/recomp_rt/win/season_swe_groups_plan.c)
     target_include_directories(season_swe_groups_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_swe_groups COMMAND season_swe_groups_test)
+    # The Finnish leagues: the second tier in one table and the European play-off (0.7.4 slice 16).
+    add_executable(season_fin_first_test tests/seasons/test_season_fin_first.c src/recomp_rt/win/season_fin_first_plan.c
+        src/recomp_rt/win/season_europe_po_plan.c)
+    target_include_directories(season_fin_first_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_fin_first COMMAND season_fin_first_test)
     add_executable(season_closed_test tests/seasons/test_season_closed.c src/recomp_rt/win/season_closed.c
                    src/recomp_rt/win/season_mls_plan.c)
     target_include_directories(season_closed_test PRIVATE src/recomp_rt/win)
@@ -623,6 +628,12 @@ if(NOT WIN32)
         src/recomp_rt/win/season_uefa_days.c src/recomp_rt/win/season_fifa_days_table.c)
     target_include_directories(season_club_chain_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_club_chain COMMAND season_club_chain_test)
+    # The qualifying of the Gold Cup and the OFC Nations Cup (0.7.4 slice 28c).
+    add_executable(season_nat_qual_test tests/seasons/test_season_nat_qual.c src/recomp_rt/win/season_nat_qual_rules.c
+        src/recomp_rt/win/season_club_chain.c src/recomp_rt/win/season_club_chain_rows.c
+        src/recomp_rt/win/season_uefa_days.c src/recomp_rt/win/season_fifa_days_table.c)
+    target_include_directories(season_nat_qual_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_nat_qual COMMAND season_nat_qual_test)
     # The club cup editions after the rules table (0.6.2 slice 9a): every year to 2301, the Club World Cup every 4.
     add_executable(season_club_editions_test tests/seasons/test_season_club_editions.c
         src/recomp_rt/win/season_club_editions.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c

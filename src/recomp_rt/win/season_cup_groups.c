@@ -34,6 +34,9 @@
  * The base game (2001/02, changing rules off) and RECOMP_SEASON_CODE=off get none of it (Q152, Q342). */
 #include "win.h"
 #include "season.h"
+#include "season_fin_first.h"
+#include "season_con_champ.h"
+#include "season_ofc_champ.h"
 #include "season_change.h"
 #include "season_cups.h"
 #include "season_pol_first.h"
@@ -817,7 +820,7 @@ void season_cup_groups_mapped(uint32_t self)
 RT_WRAP(00519890, groups_staff_records)
 {
     uint32_t self = cpu.ecx;
-    if (!layout(self)) {
+    if (!layout(self) && !season_con_champ_playing(self)) {
         o_00519890();
         return;
     }
@@ -863,7 +866,9 @@ RT_WRAP(00595160, groups_stage_honours)
 {
     if (season_intl_ofc_honours(cpu.ecx)) return;   /* the OFC Nations Cup of one group (season_intl_ofc.c) */
     if (season_pol_first_honours(cpu.ecx)) return;  /* the Ekstraklasa in one table (season_pol_first.c) */
+    if (season_fin_first_honours(cpu.ecx)) return;  /* the Ykkonen in one table (season_fin_first.c) */
     uint32_t self = cpu.ecx, ko = season_cup_groups_ko(self);
+    if (!ko) ko = season_ofc_champ_final(self);
     if (!ko) {
         o_00595160();
         return;

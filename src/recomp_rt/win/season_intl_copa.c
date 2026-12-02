@@ -27,7 +27,9 @@
  * 0x10 at 0x5e16d0), and a knockout from the top four of two groups. So it keeps the shape of 12. */
 #include "win.h"
 #include "season_change.h"
+#include "season_club_chain_game.h"         /* season_chain_row_score */
 #include "season_intl.h"
+#include "season_nat_qual.h"               /* slice 28c: the brackets of three groups */
 #include "season_nl.h"                     /* slice 28: the Gold Cup */
 
 #include <stdio.h>
@@ -80,6 +82,16 @@ static const struct {
      {"1A", "2B", "1B", "2A", "1C", "2D", "1D", "2C"}},
 };
 #define EDITIONS ((int)(sizeof editions / sizeof editions[0]))
+
+/* 0.7.4 slice 28b (C33): the quarter-finals of the Gold Cups of four groups, from the year on (W 2002 and 2003 CONCACAF
+ * Gold Cup, W 2019, 2021, 2023 and 2025 CONCACAF Gold Cup knockout stage: the matches and the winners and runners-up of
+ * the groups; the three last have one bracket, and later editions keep it). */
+static const struct { int from; const char *bracket[8]; } gold_brackets[] = {
+    {2002, {"1C", "2D", "1A", "2B", "1D", "2C", "1B", "2A"}},
+    {2003, {"1C", "2D", "1B", "2A", "1A", "2B", "1D", "2C"}},
+    {2019, {"1B", "2A", "1A", "2B", "1C", "2D", "1D", "2C"}},
+    {2021, {"1D", "2A", "1B", "2C", "1A", "2D", "1C", "2B"}},
+};
 
 static int logging(void)
 {
@@ -134,9 +146,9 @@ static int year_of(uint32_t self) { return (int16_t)rd16(g_mem, self + 0x40u); }
 /* The index into editions[] when the object is a Copa America of 16 teams in a season game, else -1. */
 static int copa16(uint32_t self)
 {
-    /* Slice 28 part b: the CONCACAF Gold Cup object (season_gold_cup.c, by its record) of 16 teams takes the
-     * shape and the bracket of the 2024 edition (decision). */
-    if (season_gold_cup_of(self)) return season_gold_cup_teams(self) == TEAMS ? EDITIONS - 1 : -1;
+    /* Slice 28 part b: the CONCACAF Gold Cup object (season_gold_cup.c, by its record) with four groups takes the
+     * shape of the 2024 edition, with its own bracket (bracket_of). */
+    if (season_gold_cup_of(self)) return season_gold_cup_groups(self) == GROUPS ? EDITIONS - 1 : -1;
     if (!season_intl_on() || !readable(self) || rd32(g_mem, self) != COPA_VTABLE) return -1;
     const SeasonIntlEdition *e = season_intl_edition("goldcup", year_of(self));
     if (!e || e->teams != TEAMS) return -1;
@@ -161,6 +173,25 @@ uint32_t rt_intl_copa_ko(uint32_t self, uint32_t original)
 uint32_t rt_intl_copa_groups(uint32_t self, uint32_t original)
 {
     return copa16(self) >= 0 ? (uint32_t)GROUPS : original;
+}
+
+/* C33: the teams of group `group` (0 is A): 4, or for the Gold Cup the places of its list that hold a team (the groups
+ * take every Gth place from their own on, the empty ones last). Both readers run on the draw day, after the entrants. */
+uint32_t rt_intl_copa_group_size(uint32_t self, uint32_t group)
+{
+    if (!season_gold_cup_of(self)) return 4u;
+    uint32_t groups = rt_intl_copa_groups(self, 3u), n = rd32(g_mem, self + TEAM_COUNT), list = rd32(g_mem, self + TEAMS_OF), held = 0;
+    if (!readable(list) || n < groups * 2u || group >= groups || n > TEAMS) return 4u;
+    for (uint32_t k = group; k < n; k += groups) held += rd32(g_mem, list + 4u * k) != 0;
+    return held;
+}
+
+static const char *bracket_of(int e, uint32_t self, int k)
+{
+    const char *b = editions[e].bracket[k];
+    for (size_t i = 0; season_gold_cup_of(self) && i < sizeof gold_brackets / sizeof gold_brackets[0]; i++)
+        if (gold_brackets[i].from <= year_of(self)) b = gold_brackets[i].bracket[k];
+    return b;
 }
 
 /* start_new_season 0x5e1530 keeps the stage array of the ctor. After the step of the year (0x5e1590) an
@@ -191,12 +222,23 @@ void rt_intl_copa_stages(uint32_t self)
  * and final for 8 teams (0x5e0be0..0x5e0f38). So group D takes the template of group A (inference: then its
  * kick-off flags are those of group A) with the id 0x420 + index (0x5e0940, the text of 0x422 is unknown), and
  * the knockout is the original's with index 2. */
+#define CUP_ROUND 0x68u                 /* a knockout round record; +0xd the rule flags of its first match, 2 extra time */
+static void no_extra_time(uint32_t self, uint32_t tmpl)
+{
+    for (uint32_t r = 0; r < 2 && season_gold_cup_pens(self) && readable(tmpl); r++)
+        wr16(g_mem, tmpl + r * CUP_ROUND + 0xdu, rd16(g_mem, tmpl + r * CUP_ROUND + 0xdu) & ~2u);
+}
+
 uint32_t season_intl_copa_template(void (*original)(void))
 {
     uint32_t self = cpu.ecx, sp = cpu.esp;
     int idx = (int8_t)rd8(g_mem, sp + 4u);
     if (copa16(self) < 0 || idx < -1 || idx > KO) {
+        uint32_t rounds = rd32(g_mem, sp + 8u);
         original();
+        if (!rt_unwinding && idx == 2 && season_gold_cup_of(self) && !season_gold_cup_third(self) && readable(rounds))
+            wr16(g_mem, rounds, 3);             /* C33: the third place match is the last of the 4 records */
+        if (!rt_unwinding && idx == 2) no_extra_time(self, cpu.eax);
         return cpu.eax;
     }
     int mapped = idx == KO ? 2 : (idx + 1) % 3 - 1;
@@ -215,6 +257,9 @@ uint32_t season_intl_copa_template(void (*original)(void))
     original();
     season_intl_shift_more(-delay);
     if (rt_unwinding) return cpu.eax;
+    if (idx == KO && season_gold_cup_of(self) && !season_gold_cup_third(self) && readable(rd32(g_mem, sp + 8u)))
+        wr16(g_mem, rd32(g_mem, sp + 8u), 3);
+    if (idx == KO) no_extra_time(self, cpu.eax);
     if (idx < KO && mapped != idx && readable(out_id)) wr16(g_mem, out_id, (uint32_t)(idx + 0x420));
     if (idx < KO && mapped != idx) season_intl_twin_venues(cpu.eax, rd32(g_mem, sp + 8u));
     return cpu.eax;
@@ -438,11 +483,13 @@ void o_005e2340(void);
  * (0x5e243f..0x5e24dc). With 16 teams: 1, 2, 3, 3, 5 x 4, 9 x 8. */
 RT_WRAP(005e2340, copa_predicted)
 {
+    static const int pos12[12] = {1, 2, 3, 3, 5, 5, 5, 5, 9, 10, 10, 10};
     static const int pos16[TEAMS] = {1, 2, 3, 3, 5, 5, 5, 5, 9, 9, 9, 9, 9, 9, 9, 9};
     uint32_t self = cpu.ecx, stats = readable(self) ? rd32(g_mem, self + 8u) : 0;
     uint32_t teams = readable(self) ? rd32(g_mem, self + TEAMS_OF) : 0;
     int n = readable(self) ? (int)rd32(g_mem, self + TEAM_COUNT) : 0;
-    if (copa16(self) < 0 || !stats || !readable(teams) || n <= 0) {
+    int gold = season_gold_cup_of(self);
+    if ((copa16(self) < 0 && !gold) || !stats || !readable(teams) || n <= 0) {
         o_005e2340();
         return;
     }
@@ -450,14 +497,19 @@ RT_WRAP(005e2340, copa_predicted)
     uint32_t list = game_malloc((uint32_t)n * 4u);
     if (rt_unwinding) return;
     if (list) {
-        memcpy(g_mem + list, g_mem + teams, (size_t)n * 4u);
+        int held = 0;                       /* an empty place of a Gold Cup (L28) is not sorted */
+        for (int k = 0; k < n; k++) {
+            uint32_t club = rd32(g_mem, teams + 4u * (uint32_t)k);
+            if (club) wr32(g_mem, list + 4u * (uint32_t)held++, club);
+        }
+        n = held;
         uint32_t qa[4] = {list, (uint32_t)n, 4, CLUB_COMPARE};
         call_cdecl(GAME_QSORT, 4, qa);
         if (rt_unwinding) return;
         for (int k = 0; k < n; k++) {
             uint32_t club = rd32(g_mem, list + 4u * (uint32_t)k);
             if (!club) continue;
-            uint32_t pa[2] = {club, (uint32_t)pos16[k]};
+            uint32_t pa[2] = {club, (uint32_t)(gold && season_gold_cup_teams(self) == 12 && k < 12 ? pos12[k] : pos16[k])};
             call_this(SET_FINAL_POSITION, stats, 2, pa);
             if (rt_unwinding) return;
         }
@@ -518,17 +570,14 @@ static uint32_t table_club(uint32_t stage, int pos)
 /* The knockout of 16 teams: the top two of 4 groups in the bracket of the edition. The original (0x5e18a0)
  * ranks the thirds of 3 groups, draws the 8 at random (0x4afb40 at 0x5e1b94), makes the template (index 2,
  * 0x5e1bab) and the Cup_Stage of 8 at stage[2] (0x5e1bfc, argument 11 is 0) and starts it (0x5e1c9c). */
-static void knockout16(int e, uint32_t self)
+static void knockout_stage(uint32_t self, uint32_t ko, const uint32_t club[8])
 {
     uint32_t stages = rd32(g_mem, self + 0xcu);
-    if ((int)rd32(g_mem, self + 0x2cu) <= KO || !readable(stages)) {
+    if ((int)rd32(g_mem, self + 0x2cu) <= (int)ko || !readable(stages)) {
         fprintf(stderr, "recomp: season intl: goldcup %d: %d stages, no room for the knockout\n", year_of(self),
                 (int)rd32(g_mem, self + 0x2cu));
         return;
     }
-    uint32_t g[GROUPS];
-    g[0] = self;
-    for (int i = 1; i < GROUPS; i++) g[i] = rd32(g_mem, stages + 4u * (uint32_t)(i - 1));
     uint32_t teams = game_malloc(8u * 4u), out = game_malloc(8);
     if (rt_unwinding) return;
     if (!teams || !out) {                               /* no leak when only one block came */
@@ -536,11 +585,8 @@ static void knockout16(int e, uint32_t self)
         if (out) game_free(out);
         return;
     }
-    for (int k = 0; k < 8; k++) {
-        const char *b = editions[e].bracket[k];
-        wr32(g_mem, teams + 4u * (uint32_t)k, table_club(g[b[1] - 'A'], b[0] - '1'));
-    }
-    uint32_t xa[4] = {KO, out, out + 4u, 0};
+    for (int k = 0; k < 8; k++) wr32(g_mem, teams + 4u * (uint32_t)k, club[k]);
+    uint32_t xa[4] = {ko, out, out + 4u, 0};
     uint32_t tmpl = vcall(self, 0x3cu, 4, xa);
     if (rt_unwinding) return;
     uint32_t ba[1] = {0xb2}, zero[1] = {0};
@@ -548,13 +594,13 @@ static void knockout16(int e, uint32_t self)
     if (rt_unwinding) return;
     if (readable(cup)) {
         uint32_t ca[15] = {self, 8, teams, (uint32_t)(int16_t)rd16(g_mem, out), rd32(g_mem, self + 4u), tmpl,
-                           (uint32_t)year_of(self), KO, 4, (uint32_t)(int16_t)rd16(g_mem, out + 4u), 0x14, 0, 0, 0, 0};
+                           (uint32_t)year_of(self), ko, 4, (uint32_t)(int16_t)rd16(g_mem, out + 4u), 0x14, 0, 0, 0, 0};
         cup = call_this(CUP_STAGE_NEW, cup, 15, ca);
         if (rt_unwinding) return;
     } else {
         cup = 0;
     }
-    wr32(g_mem, stages + 4u * KO, cup);
+    wr32(g_mem, stages + 4u * ko, cup);
     game_free(teams);
     game_free(tmpl);
     game_free(out);
@@ -565,8 +611,47 @@ static void knockout16(int e, uint32_t self)
     }
     call_this(CUP_START, cup, 1, zero);
     if (rt_unwinding) return;
-    wr32(g_mem, self + 0x30u, KO);
-    if (logging()) fprintf(stderr, "recomp: season intl: goldcup %d quarter-finals of 16 teams\n", year_of(self));
+    wr32(g_mem, self + 0x30u, ko);
+    if (logging()) fprintf(stderr, "recomp: season intl: goldcup %d quarter-finals\n", year_of(self));
+}
+
+static void knockout16(int e, uint32_t self)
+{
+    uint32_t stages = rd32(g_mem, self + 0xcu), g[GROUPS], club[8];
+    g[0] = self;
+    for (int i = 1; i < GROUPS; i++) g[i] = readable(stages) ? rd32(g_mem, stages + 4u * (uint32_t)(i - 1)) : 0;
+    for (int k = 0; k < 8; k++) {
+        const char *b = bracket_of(e, self, k);
+        club[k] = table_club(g[b[1] - 'A'], b[0] - '1');
+    }
+    knockout_stage(self, KO, club);
+}
+
+/* 0.7.4 slice 28c (C33): the quarter-finals of a Gold Cup of three groups in the bracket of its edition, in place of the
+ * class's draw by chance (0x4afb40 at 0x5e1b94). The two best thirds by points, goal difference and goals, per match, as a
+ * group can be a team short (L28); level: the first group (the pages name no case). Returns 0 when a place has no team. */
+static int knockout12(uint32_t self)
+{
+    uint32_t stages = rd32(g_mem, self + 0xcu), g[3] = {self, 0, 0}, club[8];
+    double score[3];
+    for (int i = 0; i < 2 && readable(stages); i++) g[i + 1] = rd32(g_mem, stages + 4u * (uint32_t)i);
+    for (int i = 0; i < 3; i++) {
+        uint32_t table = readable(g[i]) ? rd32(g_mem, g[i] + TABLE) : 0;
+        if (!readable(table) || (int16_t)rd16(g_mem, g[i] + 0x3eu) < 2) return 0;
+        score[i] = (int16_t)rd16(g_mem, g[i] + 0x3eu) < 3 ? -1e9 : season_chain_row_score(g[i], table + 2u * ROW_SIZE);
+    }
+    int worst = 0;
+    for (int i = 1; i < 3; i++)
+        if (score[i] <= score[worst]) worst = i;
+    char thirds[2] = {(char)(worst == 0 ? 'B' : 'A'), (char)(worst == 2 ? 'B' : 'C')}, place[8][3];
+    if (!season_gold_bracket12(year_of(self), thirds, place)) return 0;
+    for (int k = 0; k < 8; k++) {
+        int row = place[k][0] - '1', group = place[k][1] - 'A';
+        club[k] = row < (int16_t)rd16(g_mem, g[group] + 0x3eu) ? table_club(g[group], row) : 0;
+        if (!readable(club[k])) return 0;
+    }
+    knockout_stage(self, 2u, club);
+    return 1;
 }
 
 void o_005e18a0(void);
@@ -578,6 +663,14 @@ RT_WRAP(005e18a0, copa_knockout)
     uint32_t self = cpu.ecx;
     int e = copa16(self);
     if (e < 0) {
+        int made = season_gold_cup_of(self) && knockout12(self);
+        if (rt_unwinding) return;
+        if (made) {
+            rt_ret_stdcall(cpu.eax, 0);
+            return;
+        }
+        if (season_gold_cup_of(self))
+            fprintf(stderr, "recomp: season gold cup %d: no bracket, the class draws the quarter-finals\n", year_of(self));
         o_005e18a0();
         return;
     }

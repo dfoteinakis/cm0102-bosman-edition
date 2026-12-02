@@ -128,7 +128,8 @@ TARGETS = [
     ("nor-fin", r"Veikkausliiga", "Finnish Premier Division"),
     ("nor-fin", r"Ykkönen North zone", "Finnish First Division North"),
     ("nor-fin", r"Ykkönen South zone", "Finnish First Division South"),
-    ("nor-fin", r"Ykkönen|Ykkösliiga", None, SKIP_GROUPS),
+    # 0.7.4 slice 16: one table; the game joins the two group records in the First Division (season_fin_first.c)
+    ("nor-fin", r"Ykkönen|Ykkösliiga", "Finnish First Division North"),
     ("por", r"Primeira Liga", "Portuguese Premier League"),
     ("por", r"Liga de Honra|Segunda Liga|LigaPro|Liga Portugal 2", "Portuguese Second League"),
     ("por", r"Segunda Divisão( B)? Zona Norte", "Portuguese Second Division B North"),

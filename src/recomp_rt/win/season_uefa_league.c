@@ -21,6 +21,7 @@
  * count, 8 or 6. */
 #include "win.h"
 #include "season_sizes_arg.h"
+#include "season_nl.h"
 #include "season_records.h"
 #include "season.h"
 #include "season_uefa.h"
@@ -152,6 +153,8 @@ RT_WRAP(006835c0, league_create_fixtures)
         arg = season_arg_fixtures(league);
         if (rt_unwinding) return;
         if (!arg) arg = season_arg_second_zone_fixtures(league);    /* 0.7.3 item 291: two zones in one table */
+        if (rt_unwinding) return;
+        if (!arg) arg = season_nl_fixtures(league);                 /* 0.7.4 C32: League A of the CONCACAF NL */
         if (rt_unwinding) return;
         if (!arg) arg = season_subgroups_fixtures(league);          /* 0.7.4 S14: phase 1 of a subgroups season */
         if (rt_unwinding) return;

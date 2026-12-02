@@ -25,6 +25,7 @@
 #include "season_clubs.h"
 #include "season_second_teams.h"
 #include "season_fin_second.h"
+#include "season_swe_playoffs.h"
 #include "season_bel_second.h"
 #include "season_esp_second.h"
 #include "season_sizes_arg.h"
@@ -1240,6 +1241,7 @@ void season_sizes_rules(uint32_t obj)
     if (!rt_unwinding) season_ned_playoff_rules(obj);  /* issue 150: the Eredivisie's places from 2020/21 */
     if (!rt_unwinding && readable(obj)) class_playoff_rules(obj, season_change_file(obj));
     if (!rt_unwinding) season_playoffs_rules(obj);   /* slice 19: a play-off in a league with none */
+    if (!rt_unwinding) season_swe_po_rules(obj);     /* 0.7.4 slice 16: Superettan's 3rd v 4th (season_swe_playoffs.c) */
     if (!rt_unwinding) season_europe_po_rules(obj);  /* 0.7.4 slice 3: a European play-off (season_europe_po.h) */
     if (!rt_unwinding) season_uk_po_rules(obj);      /* 0.7.4 slice 18: Wales and the two Irelands (season_uk_po.h) */
     if (!rt_unwinding) season_divisions_rules(obj);  /* slice 20: the places towards a new division */
@@ -2159,13 +2161,23 @@ static int seen_at(uint32_t obj, int add)
     return nseen++;
 }
 
+/* The places of the news. The second division of Argentina moves its clubs outside the place bytes (ties, zones,
+ * averages): the news names the clubs that move, as the rules report does. */
+static void news_places(uint32_t obj, int *up, int *down)
+{
+    int po_up = 0, po_down = 0;
+    *up = (int8_t)g_mem[obj + UP];
+    *down = (int8_t)g_mem[obj + DOWN];
+    if (season_changing_rules() && !strcmp(season_change_file(obj), "arg_second"))
+        season_arg_report_places(obj, up, &po_up, &po_down, down);
+}
+
 static void note(uint32_t obj)
 {
     int i = seen_at(obj, 1);
     if (i < 0) return;
     seen[i].clubs = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
-    seen[i].up = (int8_t)g_mem[obj + UP];
-    seen[i].down = (int8_t)g_mem[obj + DOWN];
+    news_places(obj, &seen[i].up, &seen[i].down);
 }
 
 static void sizes_after(const SeasonChange *c)
@@ -2175,8 +2187,8 @@ static void sizes_after(const SeasonChange *c)
     int i = seen_at(c->comp, 0);
     if (i >= 0 && seen[i].clubs >= 0 && !c->start) {
         const char *name = record_name(c->comp);
-        int clubs = (int16_t)rd16(g_mem, c->comp + COMP_CLUBS), up = (int8_t)g_mem[c->comp + UP],
-            down = (int8_t)g_mem[c->comp + DOWN];
+        int clubs = (int16_t)rd16(g_mem, c->comp + COMP_CLUBS), up, down;
+        news_places(c->comp, &up, &down);
         if (clubs != seen[i].clubs)
             season_change_news("The %.50s now has %d clubs (%d last season).", name, clubs, seen[i].clubs);
         if (up != seen[i].up)

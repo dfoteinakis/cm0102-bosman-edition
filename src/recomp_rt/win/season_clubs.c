@@ -6,6 +6,7 @@
 #include "season_closed.h"
 #include "season_clubs.h"
 #include "season_second_teams.h"
+#include "season_fin_first.h"
 #include "season_fin_second.h"
 #include "season_bel_second.h"
 #include "season_esp_second.h"
@@ -296,6 +297,8 @@ static int class_size(const char *name, int season)
 {
     int new_division = season_divisions_class_size(name, season);   /* slice 20 */
     if (new_division >= 0) return new_division;
+    int fin = season_fin_first_class_size(name, season);             /* 0.7.4 slice 16: the Ykkonen in one table */
+    if (fin >= 0) return fin;
     int mls = season_mls_division_size(name, season);                /* gap row 7: the MLS of real life */
     if (mls >= 0) return mls;
     if (!strncmp(name, "Polish First Division", 52)) {                 /* issue 92: one table of 14, 16 or 18 */
@@ -787,6 +790,7 @@ static void move_clubs(int season)
         to_div[r - first] = -1;
         if (rows[r].season != season_clubs_list_season(rows[r].division, season)) continue;
         if (!season_divisions_list_on(rows[r].division, season)) continue;     /* slice 20 */
+        if (!season_fin_first_list_on(rows[r].division, season)) continue;     /* 0.7.4 slice 16 */
         int t = find_division(div, ncomps, rows[r].division);
         if (t < 0) {
             unknown_division++;
@@ -1129,6 +1133,7 @@ static void move_clubs(int season)
         Club *c = &club[i];
         if (c->div || !c->db_div || c->national || !c->nation) continue;
         uint32_t d = season_divisions_leaver_division(c->db_div, season);
+        if (!d) d = season_fin_first_leaver(c->db_div, season);         /* 0.7.4 slice 16: to the Second Division */
         if (!d) continue;
         c->div = d;
         to_lower++;

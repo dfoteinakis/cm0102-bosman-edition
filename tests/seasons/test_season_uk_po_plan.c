@@ -46,6 +46,14 @@ static void tie(const char *what, const FinPlan *p, int t, const int *win, int h
 
 int main(int argc, char **argv)
 {
+    /* The texts of the nir_prm rows: 2020/21 has no play-off with the First Division (no club went down). */
+    same("none", uk_prm_no_tie("none"), 1);
+    same("2020", uk_prm_no_tie("pos 4,5,6,7: European play-off"), 1);
+    same("2021", uk_prm_no_tie("pos 3,5,6,7: European play-off; pos 11: promotion/relegation play-off"), 0);
+    same("2015", uk_prm_no_tie("pos 4,5,6: European play-off; pos 11: relegation play-off"), 0);
+    same("2024", uk_prm_no_tie("11th: play-off with Championship runner-up; 3rd to 7th: European play-off"), 0);
+    same("2002", uk_prm_no_tie("pos 12: promotion/relegation play-off"), 0);
+    same("2027", uk_prm_no_tie("unknown"), 0);
     /* Wales. 2010/11: Llanelli (4th) had the cup's place. 2011/12: the taker was outside the table (Neath, 3rd, had no
      * licence, which the game does not play). 2012/13: Prestatyn 5th. 2013/14: Aberystwyth 7th. 2014/15: the champion. */
     entrants("wel_first", 2009, 3, 0, "");
