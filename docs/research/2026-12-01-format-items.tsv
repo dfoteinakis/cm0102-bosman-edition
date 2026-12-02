@@ -121,11 +121,11 @@ C27	27	done	new (sudamericana)	2002/03 to 2027/28	Copa Sudamericana
 C28	27	done	new (recopa)	2005/06 to 2013/14	Recopa Sudamericana
 C29	28	done	con_champ	2001/02 to 2027/28	CONCACAF Champions Cup
 C30	28	done	oceania_club_champ	2001/02 to 2027/28	Oceania Champions Cup
-C31	29	open	new (UEFA Nations League)	2020/21 to 2026/27	Nations League play-outs, play-offs and quarter-finals
+C31	29	done	new (UEFA Nations League)	2020/21 to 2026/27	Nations League play-outs, play-offs and quarter-finals
 C32	28	done	new (CONCACAF Nations League)	2023/24 to 2026/27	Nations League League A
 C33	28	done	new (CONCACAF Gold Cup)	2001/02 to 2026/27	Gold Cup
-C34	29	open	asia_nations	2003/04 to 2014/15	Asian Cup of 16
-C35	28,29	open	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and OFC Nations Cup
+C34	29	done	asia_nations	2003/04 to 2014/15	Asian Cup of 16
+C35	28,29	done	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and OFC Nations Cup
 C36	29	open	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying
 O01	26	open	new	2011/12 to 2027/28	Copa Argentina
 O02	26	open	new	2019/20 to 2024/25	Copa de la Liga Profesional
@@ -171,3 +171,6 @@ X94	13	open	bel_third	2008/09	third place match of the promotion round (it ranks
 X95	13	open	bel_third	2023/24	play-off of the lowest VV club with a Division 2 club when it ends 15th or higher (not played in real life, no source for its legs)
 X22	22	accepted: outside the game: J3 League	jap_j2	2025/26	J2 and J3 special season of 2026 (four groups of ten with the J3 clubs; the game plays its 20 J2 clubs in two groups)
 X25	22	done	usa_mls	2026/27	MLS sprint season of 2027 and the move to July to May (O31)
+X96	29	open	wc_europe_league;euro_champ_qual	2024/25, 2026/27	European qualifying of the 2026 World Cup and of Euro 2028: the draw after the Nations League phase (13 December 2024; December 2026), with the 24 nations of the March ties in the groups of four or resting in March in a group of five (found by slice 29: the game draws in March of the campaign year, so the March matchdays of a group of five can meet a tie of C31)
+X97	29	open	new (UEFA Nations League)	2025/26	UEFA Nations League C/D play-offs of March 2026 in a game that starts in 2025/26: the game holds no 2024-25 edition then (decision 6 of 2026-10-18-nations-league.md), so it plays no late ties; the 2026-27 leagues are the real ones (found by slice 29)
+X98	29	open	asia_nations	2018/19, 2022/23, 2026/27	Asian Cup qualifying of 2019, 2023 and 2027: the first and second rounds were joint with the World Cup (8 groups of 5 for 2019 and 2023, 9 groups of 4 for 2027; first round of 2027 with 20 teams). The game's World Cup Asian section plays the original's rounds, so the teams that the second round sent straight to the finals and to the third round are the real ones (found by slice 29c)

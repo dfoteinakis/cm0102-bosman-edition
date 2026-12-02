@@ -15,6 +15,8 @@
 #define OFC "oceania_club_champ"
 #define GQ "new_goldcup_qual"
 #define OQ "new_ofc_qual"
+#define AQ "new_acn_qual"
+#define SQ "new_asian_qual"
 
 const SeasonChainRow season_chain_rows[] = {
     /* The qualifying of the Gold Cup and of the OFC Nations Cup (slice 28c, items C33 and C35): national teams, the year of
@@ -37,6 +39,38 @@ const SeasonChainRow season_chain_rows[] = {
     {OQ, 2011, "G1x4 P neu m1 @22.11,24.11,26.11 <f", "W 2014 FIFA World Cup qualification - OFC first round"},
     {OQ, 2015, "G1x4 P neu m1 @31.8,2.9,4.9 <f", "W 2018 FIFA World Cup qualification - OFC first round"},
     {OQ, 2024, "G1x3 P neu m1 @20.3,23.3,26.3 <f", "W 2024 OFC Men's Nations Cup qualification"},
+    /* The qualifying of the Africa Cup of Nations and of the Asian Cup (slice 29c, C36), the year of the first match. W is the
+     * page "<year> Africa Cup of Nations qualification" or "<year> AFC Asian Cup qualification"; the days are the most common
+     * day of each matchday. The level rule of the African ties: away goals, then penalties (W 2013, 2015 and W 2021
+     * qualification preliminary round; 2019, 2023 to 2027: inference). Of the Asian ties: away goals, extra time (W 2019 and
+     * 2023 play-off round; 2007 and 2011: inference), with no away goals in 2024 (inference). */
+    {AQ, 2002, "G13x4 sz3,4,4,4,4,4,4,3,4,3,3,3,3 F @7.9,12.10,29.3+,7.6+,21.6+,5.7+ <f", "W 2004"},
+    {AQ, 2006, "G12x4 sz3,4,4,4,4,4,4,4,4,4,4,3 F @2.9,7.10,25.3+,2.6+,16.6+,8.9+ <f", "W 2008"},
+    {AQ, 2010, "G10x4 sz4,4,4,4,4,3,4,4,4,4 F @4.9,10.10,26.3+,5.6+,3.9+,8.10+ <f & "
+     "G1x5 F @1.7,9.7,11.8,4.9,9.10,17.11,26.3+,5.6+,3.9+,8.10+ <f", "W 2012"},
+    {AQ, 2012, "K2 b pen @15.1,22.1 <f | K14 b pen @29.2,16.6 <NAT12 <w0.1 <NAT5 <w0.0 <NAT9 | "
+     "K15 D pen @8.9,13.10 <NAT12 <w1.1 <w1.4 <w1.7 <NAT4 <w1.0 <w1.2 <w1.3 <w1.5 <w1.6 <w1.8 <w1.9 <w1.10 <w1.11 <w1.12 <w1.13",
+     "W 2013"},
+    {AQ, 2014, "K2 b pen @12.4,20.4 <f | K14 b pen @18.5,31.5 <NAT6 <w0.0 <NAT20 <w0.1 | K7 b pen @20.7,2.8 | "
+     "G7x4 F @6.9,10.9,11.10,15.10,15.11,19.11 <w <f", "W 2015"},
+    {AQ, 2015, "G13x4 sz4,4,4,4,4,4,4,4,3,4,4,4,4 F @13.6,5.9,25.3+,28.3+,4.6+,3.9+ <f", "W 2017"},
+    {AQ, 2017, "K3 b pen @22.3,28.3 <f | G12x4 F @10.6,8.9+,12.10+,16.10+,17.11+,24.3++ <w <f", "W 2019"},
+    {AQ, 2019, "K4 b pen @9.10,13.10 <f | G12x4 F @14.11,18.11,25.3+,29.3+,5.6+,5.9+ <w <f", "W 2021 (the revised dates)"},
+    {AQ, 2022, "K6 b pen @23.3,28.3 <f | G12x4 sz4,4,3,4,4,4,4,4,4,4,3,4 F @4.6,8.6,23.9,27.9,24.3+,28.3+ <w <f",
+     "W 2023, revision of 14 June 2022 (the dates)"},
+    {AQ, 2024, "K4 b pen @21.3,26.3 <f | G12x4 F @6.9,10.9,11.10,15.10,14.11,18.11 <w <f", "W 2025"},
+    {AQ, 2026, "K6 b pen @26.3,30.3 <f | G12x4 F @26.9,3.10,13.11,17.11,25.3+,29.3+ <w <f",
+     "W 2027 (the windows of two matchdays; the days inside them: inference)"},
+    /* 2004: one calendar for the seven groups, that of group E (the groups of one place had each its own days). */
+    {SQ, 2003, "G6x3 F m1 @21.3,23.3,25.3 <f & K1 b @24.3,30.3 <f | G7x4 F @25.9,27.9,29.9,19.10,21.10,24.10 <g0.1 <w <f", "W 2004"},
+    {SQ, 2005, "K1 b @22.12,26.12 <f | G6x4 F @22.2+,1.3+,16.8+,6.9+,11.10+,15.11+ <w <l <f", "W 2007"},
+    {SQ, 2008, "K1 b @9.4,23.4 <f | G5x4 sz4,4,3,4,4 F @14.1+,28.1+,14.11+,18.11+,6.1++,3.3++ <w <f", "W 2011"},
+    {SQ, 2013, "G5x4 F @6.2,22.3,15.10,15.11,19.11,5.3+ <f", "W 2015"},
+    {SQ, 2016, "K5 b @2.6,7.6 <f | K3 b @6.9,11.10 <l0.1 <l0.4 <l0.2 <NAT1 <l0.3 <l0.0 | "
+     "G6x4 F @28.3+,13.6+,5.9+,10.10+,14.11+,27.3++ <w0 <w1 <f", "W 2019 and its play-off and third round pages"},
+    {SQ, 2021, "K2 b @7.10,11.10 <f | G6x4 F m1 @8.6+,11.6+,14.6+ <w <f", "W 2023 and its play-off and third round pages"},
+    {SQ, 2024, "K3 b nag @5.9,10.9 <f | G6x4 F @25.3+,10.6+,9.10+,14.10+,18.11+,31.3++ <w <f",
+     "W 2027 and its play-off and third round pages"},
 
     /* CONCACAF Champions Cup (slice 28, item C29): +0x40 is the start year of the season. MEX, USA, ... a nation's clubs,
      * CAM Central America, CAR the Caribbean. From 2024 the Leagues Cup places are MLS places (Q333; in
@@ -443,7 +477,8 @@ int season_chain_level(const char *file, int from, int legs, int final)
 {
     int south = !strcmp(file, SUD) || !strcmp(file, LQ);
     /* Slice 28: extra time, and away goals over two legs, but for the steps with pen and nag (the pages of the rows). */
-    if (!strcmp(file, CC) || !strcmp(file, OFC) || !strcmp(file, GQ) || !strcmp(file, OQ)) return 1 | 2;
+    if (!strcmp(file, CC) || !strcmp(file, OFC) || !strcmp(file, GQ) || !strcmp(file, OQ) || !strcmp(file, AQ) || !strcmp(file, SQ))
+        return 1 | 2;
     if (!south) return legs == 2 ? 1 | 2 | (from >= 2023 ? 4 : 0) : 1 | 2;
     if (legs == 1) return final ? 1 | 2 : 1;
     if (final && from >= 2008) return 1 | 2 | 4;

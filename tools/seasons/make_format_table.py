@@ -161,6 +161,9 @@ def read_forms(path=FORMS):
 
 
 PLAY_OFF_FORMS = read_forms()
+# 0.7.4 slice 29: the form of an international competition by file ("new:" and the comp of a new one) and season, from the
+# sources (the columns of play_off_forms.tsv). The game notes the form that it built (season_shape_form).
+COMP_FORMS = read_forms(os.path.join(HERE, "comp_forms.tsv"))
 
 
 def league_shape(e, r=None):
@@ -226,6 +229,9 @@ def shape_of(r, encoded):
     m = CHAIN_FORM.search(r.get("notes") or "")
     if m:
         return f"comp form:{m.group(1)}"
+    form = COMP_FORMS.get((r["comp_file"] if r["comp_file"] != "new" else "new:" + r["comp"], int(r["season"])))
+    if form:
+        return "comp form:" + form
     return "comp"
 
 
@@ -327,6 +333,15 @@ def same(table, game):
         gp = {w: n for w, n in gp.items() if w not in PLAYOFF_WORDS}
     if set(tp) != set(gp):
         return False
+    # 0.7.4 C31: the late ties of a Nations League are cancelled when a side of them plays the European play-offs (the
+    # rule of the pages; season_nl.c late_wait).
+    if gp.get("form") == "late:cancelled" and str(tp.get("form")).startswith("late:"):
+        return True
+    # 0.7.4 C36: a qualifying that began before the game did ("q:real", season_nat_qual_note) is not compared; the
+    # finals hold the real teams. "q:none" (a qualifying that the game should have played) is compared and fails.
+    if "q:real" in str(gp.get("form")).split("|") and "q:" in str(tp.get("form")):
+        return same_form("|".join(p for p in tp["form"].split("|") if not p.startswith("q:")),
+                         "|".join(p for p in gp["form"].split("|") if p != "q:real"))
     return all(tp[w] is None or tp[w] == gp[w] or (w == "form" and gp[w] in tp[w].split("/")) or
                (w == "form" and gp[w] is not None and same_form(tp[w], gp[w])) for w in tp)
 

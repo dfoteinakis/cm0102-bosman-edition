@@ -256,8 +256,11 @@ PATCHES = {
     # stage[3] the knockout. Group g takes the teams g, g + groups, ... of +0xee. rt_intl_copa_ko gives the
     # knockout stage index (2), rt_intl_copa_groups the group count (3). Both give the original's value in the
     # base game and for an edition of 12 teams. this in esi or ecx.
-    0x5E0710: (0xC, "(4u * (rt_intl_copa_ko(esi, 2u) + 1u))"),     # ctor: malloc of the stage array
-    0x5E0729: (0x3, "(rt_intl_copa_ko(esi, 2u) + 1u)"),             # ctor: stage count +0x2c
+    0x5E0710: (0xC, "(4u * (rt_intl_copa_ko_ctor(esi, 2u) + 1u))"),  # ctor: malloc of the stage array
+    0x5E0729: (0x3, "(rt_intl_copa_ko_ctor(esi, 2u) + 1u)"),        # ctor: stage count +0x2c
+    # Copa America of two zones of 6 (0.7.4 slice 29, C35): rt_intl_copa_size gives the teams of a group (4).
+    0x5E11E9: (0xEC, "(0x3bu * rt_intl_copa_size(esi))"),           # group A 0x5e11e0: malloc of the table
+    0x5E16D0: (0x10, "(4u * rt_intl_copa_size(esi))"),              # group builder 0x5e16b0: malloc of the teams
     0x5E0F56: (0x2, "rt_intl_copa_ko(ecx, 2u)"),                    # result news (vtable +0x48)
     0x5E13B5: (0x2, "rt_intl_copa_ko(ecx, 2u)"),                    # stage news (vtable +0x44)
     0x5E1437: (0x8, "(4u * rt_intl_copa_ko(esi, 2u))"),             # stage news: round record of stage[ko]
