@@ -236,19 +236,22 @@ void season_sizes_ita_playout_places(uint32_t obj)
 {
     if (!season_sizes_on() || !readable(obj)) return;
     /* At a season start set_up_rules runs after League::free_table 0x687970 (start_new_season 0x64b830, 0x653c50) and
-     * before create_table, so the count +0x3e is 0 here: the count is then the clubs of the division (club +0x57, the
-     * record +4), at most 20, as create_table takes them (the size engine's store and the era's own count, after the
-     * chain and the regroup) (0.7.4 slice 10: in 2013/14 the class's 4 play-out places and 1 direct place stayed, so
+     * before create_table, so the count +0x3e is 0 here: the count is then the one that create_table takes, after the
+     * chain and the regroup: for C1/A and C1/B the size engine's (season_sizes_count, or the class's 18 when the
+     * dates keep the class, season_sizes_kept), for group C the clubs of its division (club +0x57, the record +4), at
+     * most 20, as the era's own count (0.7.4 slice 10: in 2013/14 the class's 4 play-out places and 1 direct place stayed, so
      * the play-out rows had status 2 and the last row went down, where the rows have no play-out and no relegation;
      * in 2017/18 the last row went down directly and played the play-out). */
     int n = count_of(obj);
-    if (n < 2) {
+    if (n < 2 && season_ita_group(obj) == 2) {
         uint32_t rec = rd32(g_mem, obj + 4), table = rd32(g_mem, CLUBS);
         int count = (int)rd32(g_mem, CLUB_COUNT);
         n = 0;
         for (int i = 0; rec && readable(table) && i < count; i++)
             n += rd32(g_mem, table + CLUB_SIZE * (uint32_t)i + CLUB_DIVISION) == rec;
         if (n > 20) n = 20;
+    } else if (n < 2) {
+        n = season_sizes_kept(obj) ? C1_CLASS : season_sizes_count(obj);
     }
     if (n < 2) return;
     ItaPlayout p;

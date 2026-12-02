@@ -49,7 +49,7 @@
 #define HUMANS 0xb7431cu                /* the manager list: 0x7875e0 (club) tells a human manager (0x6426ec) */
 
 #define F_RELEGATE_TO 0x006831a0u       /* thiscall (club, record, 1) ret 0xc: the club's division becomes record */
-#define F_PROMOTE_TO 0x006830b0u        /* thiscall (club, record, 1): as 0x64230c */
+#define F_PROMOTE_TO 0x006830b0u        /* thiscall (club, record, vacancy): 1 as 0x6422f4, 0 as 0x689d68 */
 #define F_PROMOTE_RELEGATE 0x00689c80u  /* league_promote_and_relegate, thiscall (upper, lower, 1, pairwise, up, down) */
 #define F_TIER_LIMIT 0x0068a980u        /* League::limit_club_division_tier, thiscall (1, 3, -3, 1) (0x6418e0) */
 #define F_SHUFFLE 0x004afbd0u           /* cdecl (array, count, k), as 0x6422de */
