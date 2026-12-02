@@ -245,10 +245,10 @@ def check_row(r, stages_in):
             faults.append(f"stage {s['stage']}: more than 4 bonus points")
     if r["status"] == "part" and "left out:" not in r["note"]:
         faults.append("note: 'left out:' and the side stage that the row does not have")
-    if r["status"] != "part" and usual != (r["status"] == "level"):
-        faults.append("status level and a tie of level 'usual' go together")
-    if r["status"] == "level" and "level rule not proved" not in r["note"]:
-        faults.append("note: 'level rule not proved' and the ties")
+    if usual and r["status"] == "done":
+        faults.append("a tie of level 'usual': the row is level")
+    if r["status"] == "level" and ("level rule not proved" if usual else "not proved:") not in r["note"]:
+        faults.append("note: 'level rule not proved' and the ties, or 'not proved:' and what else")
     try:
         for ref in expand(r["champion"]):
             check_ref(ref, stages, clubs)

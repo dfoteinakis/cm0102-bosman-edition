@@ -106,13 +106,6 @@ const char *season_shape_form_of(uint32_t comp, int season)
     return "";
 }
 
-void season_shape_form(uint32_t comp, int season, const char *form)
-{
-    char piece[PIECE_MAX];
-    if (snprintf(piece, sizeof piece, "form:%s", form) >= (int)sizeof piece && shape_on) lost++;
-    note_text(comp, season, "form", piece, 0);
-}
-
 static int cmp_piece(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
 
 static const ShapeNote *find(uint32_t comp, int season, const char *word)

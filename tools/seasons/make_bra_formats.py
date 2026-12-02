@@ -15,7 +15,8 @@ sys.path.insert(0, HERE)
 import check_bra_states as rows  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "..", "src", "recomp_rt", "win", "season_bra_form_table.c")
-PLAY_PART = False           # the rows of status part: not played until the lead says so
+PLAY_PART = True            # the rows of status part play their form (Max, 2 December); never counted as done
+PART = os.path.join(rows.FOLDER, "part-rows.txt")
 PAIR = {"listed": "BRA_PAIR_LISTED", "best": "BRA_PAIR_BEST"}
 HOME = {h: f"BRA_HOME_{h.upper()}" for h in rows.HOME}
 LEVEL = {v: "BRA_LV_" + v.upper().replace("-", "_") for v in rows.LEVEL}
@@ -168,15 +169,32 @@ def keys():
     return {r["row"]: "table form:" + shape(st) for uf, r, st in played_rows()[0] if r["status"] != "part"}
 
 
+def part_text():
+    """The rows of status part, with the side stage that each leaves out (the not-exact list)."""
+    out = ["state\trow\tyear\tleft out"]
+    for uf, r, st in played_rows()[0]:
+        if r["status"] == "part":
+            out.append(f"{uf}\t{r['row']}\t{r['year']}\t" + r["note"].split("left out:")[1].split(";")[0].strip())
+    return "\n".join(out) + "\n"
+
+
 def main():
     new, left, n = text()
+    parts = part_text()
     if "--check" in sys.argv:
         with open(OUT, encoding="utf-8") as f:
             if f.read() != new:
                 sys.exit("season_bra_form_table.c is not made from the rows: run make_bra_formats.py")
+        with open(PART, encoding="utf-8") as f:
+            if f.read() != parts:
+                sys.exit("part-rows.txt is not made from the rows: run make_bra_formats.py")
+        if left:
+            sys.exit("a row that is not open is not played by the engine: " + ", ".join(f"{u} {r['year']}" for u, r, w in left))
         return
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(new)
+    with open(PART, "w", encoding="utf-8") as f:
+        f.write(parts)
     for uf, r, why in left:
         print(f"{uf} {r['year']}: not played by the engine: {why}")
     print(f"{n} forms, {len(left)} rows that the engine does not play")
