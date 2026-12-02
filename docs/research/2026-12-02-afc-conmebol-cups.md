@@ -1,62 +1,67 @@
 # Asian and South American club cups (0.7.4 slice 27, items C24 to C28, issue 193)
 
-Spec: `docs/specs/2026-12-01-release-0.7.4-spec.md`, slice 27. Rows: `docs/research/rules-0.6.0/continental.tsv` (comp `asian_champions`, `acl_two`, `libertadores`, `sudamericana`, `recopa`). Code: `src/recomp_rt/win/season_club_groups.c` (formats and dates, no game memory), `season_acl_groups.c` (the AFC Champions League object), `season_club_cups.c` (ACL Two, the Sudamericana, the Recopa), `season_cup_groups.c` (the cup group engine of 0.6.0), `season_club_editions.c` (the Sudamericana's knockout rounds). Tests: ctest `season_club_groups`, the format-row check over AFC and CONMEBOL. Addresses are of the original 3.9.68. "Inference" marks a statement that the code does not prove.
+Spec: `docs/specs/2026-12-01-release-0.7.4-spec.md`, slice 27. Rows: `docs/research/rules-0.6.0/continental.tsv` (comp `asian_champions`, `acl_two`, `libertadores`, `sudamericana`, `recopa`). Code: `src/recomp_rt/win/season_club_chain.c` and `season_club_chain_rows.c` (the language, the forms and the dates, no game memory), `season_club_chain_game.c` (the stages), `season_acl_groups.c` (the AFC Champions League object), `season_club_cups.c` (the other cups, the Libertadores places, days and qualifying). Tests: ctest `season_club_chain`, the format-row check. Addresses are of the original 3.9.68. "Inference" marks a statement that the code does not prove.
 
-## 1. One engine for the group stages
+## 1. One engine: the chain
 
-The AFC Champions League (class AsiaClubChamp, a Cup) and the World_Club_Cup objects of ACL Two and the Copa Sudamericana are Cup classes. So the cup group engine of 0.6.0 (`season_cup_groups.c`) plays their group stages: an optional first stage (the cup's own round table), groups (League_Stage), then a knockout (Cup_Stage). The generic Cup slots already reach the engine for World_Club_Cup (vtable 0x971250: slot 10 0x5a8f60, slot 12 0x519a90, slot 6 0x51fc00, slot 37 0x518790; all wrapped for the engine in `season_uefa_cup.c` and `season_uefa_qual.c`).
+Each edition is a chain of phases. A phase has one to three steps that are drawn together. A step is a knockout round (a Cup_Stage of one round), groups (League_Stage objects) or a league stage (one League_Stage for each zone). The steps take the stages of the Cup object, so the Cup's own stage loop plays them: Cup::update_for_date 0x51f890 calls slot 10 (advance_stage) each day while every stage up to +0x30 is complete and +0x30 is below +0x2c - 1 (0x51f8da..0x51f8f5). The evidence of that loop, of the League_Stage (0x68b100) and Cup_Stage (0x522e00) arguments is in `season_cup_groups.c`. The cup's own round table (+0xa3) is one round that it never plays (+0xb1 is set).
 
-`season_cup_groups(file, season)` (`season_cups_more.c`) asks `season_club_groups_make` for these files. The format comes from a row of `season_club_groups.c` and the dates are made from it: the group match days from the first day at a fixed step, moved off the FIFA days (`season_club_meets_duty`); the knockout rounds evenly from 14 days after the last group match day to the final.
+- Pairs. Cup_Stage::map_fixture_tree 0x5241e0 keeps the pairs of the list (round flag 0x200) and puts the first club of a pair at home (`season_bel_playoffs.c` make_tie).
+- League stage. League::create_fixtures 0x6835c0 plays the fixed match list at +0xea when its year fits (0x68382e..0x68383d), as the UEFA league phase (`season_uefa_league.c`). The stage ends after 8 matches a club (argument 20, +0xa7).
+- Draw day. A phase is drawn when the phases before it are complete and its first match is at most 6 days away (10 for the first phase).
+- Late days. When a match day lies before the day of the draw plus 3 (a game that starts inside an edition, a tie that ended late), it moves to 3 days after that day, and the log says so.
+- Load. Cup::load_from_disk 0x51fc00 makes the stage array of the saved count when +0xc is null (0x520c69..0x520c92).
 
-Two additions to the engine (`SeasonCupGroups`, trailing fields, 0 for every older row):
+The language of a row is in `season_club_chain.h`. Example, the AFC Champions League of 2014/15: three qualifying rounds, 4 groups of 4 in the West and 4 in the East, a two-legged round of 16 of group winners (second leg at home) against runners-up of other groups of their zone, quarter-finals and semi-finals in the zones, and a final of West against East.
 
-- `bye_kind` 1: the bye is the holder (the last winner in the history rows of the cup's record, [0xae23d4], rows of 0x1a bytes, 0x4afce0).
-- `extra_kind` 1: the third places of the Copa Libertadores groups join the knockout after the group winners (`season_club_groups_extra`, `season_club_cups.c`).
+## 2. The form key
 
-## 2. AsiaClubChamp (C24)
+`season_club_chain_form` writes the whole form of a chain: each step's kind, its counts by zone, the legs or meetings, the group sizes, the pairing rule and the clubs of other competitions. The game notes it as the piece `form:TEXT` when it sets up the stages (`season_shape_form`), and notes `form:short` or `form:failed` when a draw does not get its clubs or fails. The table side takes the form from the notes of the row ("Form (0.7.4 slice 27): TEXT."), and the check compares the texts as they are. So a nearer form (a missing stage, another group count, one match in place of two legs, a draw with no zones) fails. The Libertadores row carries the form of its qualifying.
 
-Facts read in 3.9.68:
+The club counts of the forms are checked in ctest against the counts of the pages (for example 47, 49, 45, 47, 46 and 51 clubs for the AFC Champions Leagues of 2014 to 2019, 21, 35, 35, 34, 34, 34 and 34 for the Copas Sudamericanas of 2002 to 2008 with the holder).
+
+## 3. Sources
+
+Read on 2 December 2026, the wikitext or page of each: en.wikipedia.org, the page of each edition of the AFC Champions League (2002-03 to 2023-24), the AFC Champions League Elite and Two (2024-25 to 2026-27), the Copa Libertadores and the Copa Sudamericana (2002 to 2027); the qualifying play-off pages of 2002-03, 2009 and 2015 to 2023-24; the group stage pages of 2021, 2022 and 2023-24; the league stage pages of 2024-25 to 2026-27 and the knockout page of 2024-25. rsssf.org: ascup03, ascup04, sudamcup02 to sudamcup09, sudamcup2010, copa02 to copa09, copa2010. Each row of `season_club_chain_rows.c` names its pages.
+
+What the sources settle:
+
+- 2007 AFC Champions League: 28 clubs entered the groups, Esteghlal was disqualified and group B was reduced to three, and the holder Jeonbuk entered in the quarter-finals. So 27 clubs play in the groups and the holder makes 28. The page's box says 27 clubs.
+- 2006: groups F and G had two clubs each after the disqualifications.
+- 2004: 28 clubs and the holder. Group A lost a club during the edition (its record was expunged): the row plays the draw's 7 groups of 4.
+- ACL Elite 2024/25 and 2025/26: 12 clubs in each region, a grid of 3 columns of 4, every club plays the 8 clubs of the other columns, the first eight of each region in a round of 16 (1 against 8), quarter-finals of West against East. 2026/27: 16 clubs in each region, 4 columns, the club plays the clubs of the column to its right at home and of the column to its left away.
+- 2025/26: the round of 16 of the West was one match. The quarter-finals and semi-finals of the West of ACL Two were one match.
+- Copa Sudamericana from 2023: the group runners-up play the Libertadores third places, the winners play the group winners.
+- Libertadores qualifying: 2003 (the Pre-Libertadores of October and November 2002, two clubs of Mexico and two of Venezuela, the first two enter), none in 2004, 12 clubs for 6 places from 2005 to 2016, 19 clubs in three stages for 4 places from 2017.
+
+## 4. Where the game differs, and why
+
+- Dates. A page that gives two or three days for a round gives its first day here. The quarter-finals and semi-finals of the ACL Elite of 2026/27 lie in the window that the page gives (23 to 30 April). The editions of 2020 play on their original days (Q277).
+- 2021 and 2022 AFC Champions League qualifying: the ties that were cancelled because clubs withdrew are played (the regulation form).
+- The Libertadores clubs of the second stage of the Sudamericana from the qualifying (2 of 4 from 2017 to 2020): the page says the two best losers; the game takes the two of the highest reputation.
+- Entrants. The AFC places of Japan, South Korea and Australia come from the rows; the other Asian clubs are those of the highest reputation of their zone. A nation with too few clubs in the database leaves places that other clubs take (L5); the log names each.
+- Zones: the two nation lists of AsiaClubChamp::select_qualified_clubs 0x40b950 (0x40b96e..0x40bb68). Bangladesh, India, the Maldives, Nepal, Pakistan and Sri Lanka are in the East until 2016 and in the West from 2017 (the qualifying pages: India in the East in 2015 and 2016, in the West in 2017).
+- An edition that is under way on the day a game starts is not played (the Copa Sudamericana of 2025 in a game that starts in July 2025, the AFC Champions League of 2010 in a game that starts in July 2010).
+- The Copa Libertadores of 2004 plays 8 groups of 4, not the 9 groups and two play-offs of the page (a League object with 8 fixed groups, 0x4c3b10). It is outside C26, which is the qualifying; see the open items.
+
+## 5. The AFC Champions League object
 
 | Fact | Address |
 |---|---|
-| Constructor: +0x2c = 4, +0x30 = -1; select_qualified_clubs, build_team_table, create_round_table (vtable +0x3c, stage -1, &+0x3c), create_second_zone_cup_stage, free of +0xb2, map_fixture_tree, rank_teams | 0x40aae0, 0x40b950, 0x40b620, 0x40ae90, 0x40bec0, 0x40acb1 |
-| +0xb2: 32 Club pointers, West 0 to 15, East 16 to 31 | 0x40b6ca, 0x40bf33 |
-| build_team_table: +0x3e = 16, team list +0xa7 of the first 16 (6 bytes a club) | 0x40b620 |
-| start_new_season: frees the season, +0x30 = -1, +0x40 + 1, then 0x40b950, 0x40b620, slot 35 0x40d800, slot 37, 0x40bec0, slot 23 | 0x40b700, 0x40b7e1 |
+| Constructor: the load of a save first (0x40ab71), then +0xc = 4 stages, select_qualified_clubs, build_team_table, create_round_table (vtable +0x3c), create_second_zone_cup_stage, free of +0xb2, map_fixture_tree, rank_teams | 0x40aae0, 0x40ab85, 0x40b950, 0x40b620, 0x40ae90, 0x40bec0, 0x40acb1 |
+| start_new_season: frees the season, +0x30 = -1, +0x40 + 1, then the same calls | 0x40b700, 0x40b7e1 |
 | Own slots that read stages by fixed place: advance_stage (10), honours (12, shared with AfricanNations), staff records (17), fate text (18), rank_teams (23) | 0x40c070, 0x401b90, 0x40c5b0, 0x40b460, 0x40c720 |
-| +0x40 is the start year Y of the season; the original's groups play in March of Y + 1 | 0x831d45, 0x40ae90 |
 
-In a season with a group format the wraps of `season_acl_groups.c` give the team list of the format's club count (the holder, the AFC places of Japan, South Korea and Australia, then West and East in turn, then Asian clubs of the highest reputation for 40 clubs), one own round (the qualifying of 2002/03, or one round on the group draw day that the cup never plays), and the engine's stages. create_second_zone_cup_stage and rank_teams do not run. The honours come from the knockout stage, the staff records and fate text from the Cup and Comp (0x519890, 0x48c6d0), as `season_cup_groups.c` does for the EFL Trophy.
+The start. The entry of the Asian cups (6) starts them on 28 August. The editions of a calendar year (2004 to 2022) play from January to November, and the editions from 2023/24 have qualifying in August. So the object starts its next edition on its own day, 25 days before the first match (`season_change_late_start`), and the pass of 28 August waits. The next edition is the one after the object's own year (`season_kind_club_world.c`), so no edition is left out.
 
-## 3. The Sudamericana (C27)
+## 6. The Copa Libertadores
 
-- 2003 to 2007 (rows 2003/04 to 2007/08): national sections. 12 clubs of Argentina (4) and Brazil (8) in ties of one nation (bit 0x200 of the round's +0x0d keeps the list's pairs), then a first stage with the other clubs, then a last 16 with the clubs of the highest reputation (the rows' Boca Juniors, River Plate and the holder). `season_club_sud_plan`.
-- 2017 to 2020 (rows 2016/17 to 2019/20): 44 clubs in the first stage, 10 Copa Libertadores clubs in the second (32 clubs). The last 10 places of the club list get, on the day before the second stage's draw, the 8 Libertadores group third places and the 2 losers of its last qualifying stage (`season_liber_qual_losers`, C26). Until then they hold the South American clubs of the highest reputation that play in neither cup.
-- 2021 on (rows 2020/21 on): a first stage of 32 clubs in ties of one nation (all but Argentina and Brazil), 16 clubs straight to 8 groups of 4 (12 of Argentina and Brazil and the 4 losers of the Libertadores' last qualifying stage, D11), the group winners and the 8 Libertadores third places to the round of 16.
+ConmebolLiber: set_up_rules 0x4c3890 (the day of the draw +0xb6, 15 January, 0x4c38e1..0x4c392a), create_schedule 0x4c31c0 (stages 0 to 6 the six group days, 0x4c3261..0x4c3334; stage 7 the knockout, 0x4c3407..0x4c366f), collect_entrants 0x4c3f40 (exactly 32 clubs with the mark +0x1db, box at 0x4c3fe2). The seeding assign_libertadores_places 0x4c6430 runs on 10 January.
 
-Libertadores reads (`season_club_groups_extra`): group A is the object (League base, vtable 0x968bf4), groups B to H are stage slots 0 to 6 at +0xc (create_group_stage 0x4c3b10), the knockout slot 7 (0x4c3d10). The groups are complete when +0x30 is 7 and slot 7 is made (0x4c3aff, 0x4c3e9e). Row 2 of each table through League::get_table_row 0x6826d0 (thiscall (index), ret 4). The last group round is 1 April (0x4c3326..0x4c3334), before the Sudamericana's last 16 in every row.
+From the edition of 2005 the days are the pages' (`season_liber_rows`), because the qualifying of 2017 and later ends in February to April, after the original's groups start. From 2019 the final is one match at a neutral ground.
 
-## 4. The Recopa (C28)
+The qualifying is a new competition ("Copa Libertadores Qualifying", one new record, MAX_NEW 24 of 32), a World_Club_Cup object in entry 5 with a chain. On 10 January the seeding marks the clubs of the groups (32 less the places of the qualifying) and the clubs of the qualifying: from 2005 to 2016 one of each nation and Mexico and a twelfth; from 2017 one of Argentina and two of every other nation (the third and the fourth place enter in the second and first stage; Brazil, Argentina, Chile and Colombia only in the second). When the last stage is over, its winners get the Libertadores mark. On the day of the group draw a place that is still open goes to a club that is still in the qualifying, then to the best club in no cup (the box at 0x4c3fe2 wants 32).
+
+## 7. The Recopa (C28)
 
 The rows of 2005/06 to 2013/14 give "points, then goal difference, then penalties, no extra time" over two legs. Over two legs that rule gives the same winner as the aggregate score with no away goals and no extra time: level points come from a win each (the goal difference is the aggregate) or two draws (a level aggregate). The Recopa's two-leg round already has these flags: +0x0d = 4 (no away goals), +0x0f = 1 (penalties, no extra time), so the second leg plays 5 (`season_club_cups.c` round_table, as the Libertadores 0x4c343e..0x4c346a; flag bits: `2026-10-17-cup-round-record.md` section 2). No code change.
-
-## 5. Decisions (lead decisions of the slice, recorded for Max)
-
-- D1. Group stages run on the cup group engine of 0.6.0 (one engine for every cup with groups).
-- D2. Shape keys: `make_format_table.py` gives the rows of `asian_champions`, `acl_two` and `sudamericana` with a group or league stage `comp cupgroups:N rounds:K` (N from "N groups of", no count when the text gives none or for a league stage; K from the first knockout round that the text names: round of 16 4, quarter-finals 3, semi-finals 2, no count when it names none). The game notes `season_shape_cup` only for these objects.
-- D3. C28 needs no change (section 4).
-- D4. The Libertadores keeps its original dates (start 15 January, groups 25 February to 1 April).
-- D5. The AFC Champions League of a calendar year (2004 to 2022) plays its groups on their real days in Y + 1 and its knockout to mid-August of Y + 1. The Asia entry starts the next edition on 28 August, so the real autumn knockout cannot fit.
-- D6. The ACL Elite league stage (2024/25 and 2025/26: two sections of 12, 8 games each) plays as 3 groups of 8 meeting once (7 games), the first five of each and the best sixth to a round of 16. From 2026/27 (a league stage of 32): 4 groups of 8 meeting once (7 games), the first four of each. The engine plays groups of at most 10 clubs and 10 match days.
-- D7. The Sudamericana from 2023 plays the form of 2021 and 2022: the group winners and the Libertadores third places to the round of 16. The real form adds a play-off round of the group runners-up against those third places.
-- D8. The West and East zones of the AFC draw (2002/03 to 2023/24) are not played: all Asian clubs are drawn together. Two clubs of one nation do not meet in a group when a group without their nation is free (all three cups, as the real draws).
-- D9. ACL 2004 to 2008: the holder (from the history rows) goes straight to the quarter-finals (a bye), the other clubs play 6 or 7 groups. The row of 2006/07 counts 27 clubs; the slice plays 29 (7 groups of 4 and the holder), which has no checked source.
-- D10. The Sudamericana's national sections (2003 to 2007, rows 2003/04 to 2007/08) are one plan for every edition: 12 clubs (Argentina 4, Brazil 8) in ties of one nation, a first stage, then a last 16. The Brazilian groups of 2003 (row 2003/04) and the Brazilian third stage of 2004 are not played. The item list says sections to 2008; the row of 2008/09 has none, and the rows hold.
-- D11. Until C26 brings the Libertadores qualifying, its losers' places in the Sudamericana (2 in the second stage of 2017 to 2020, 4 in the groups from 2021) go to the South American clubs of the highest reputation that play in neither cup.
-
-## 6. Not done in this slice
-
-- C26 (Libertadores qualifying) stays open. Design for the next session: a new competition (a World_Club_Cup knockout in entry 5, a new record) that plays the qualifying rounds from 16 January to 20 February (2002 and 2003: 4 clubs; 2005 to 2016: 12 clubs, 6 winners; 2017 on: 19 clubs in three stages, 4 winners); the seeding wrap (0x4c6430) marks its clubs; the Libertadores' select date +0xb6 (set_up_rules 0x4c3890, 0x4c392a) moves to after it; the winners get the Libertadores mark before select_qualified_clubs 0x4c3f40 (which needs exactly 32, box at 0x4c3fe2); the last stage's losers join the Sudamericana. `season_liber_qual_losers` is the hook for the Sudamericana.
-- The 2004 Libertadores of 9 groups (row 2003/04) plays 8 groups.
-- Dates. The rows of `season_club_groups.c` take a first group day, a first-stage day or a final that the rules row does not give from memory or inference, with no checked source (the AFC group days of 2010 to 2016, most Sudamericana first-stage, group and final days, every match-day step). Each needs a source before its item is done.
-- C24, C25 and C27 stay open: D5 to D8, D10 and D11 are nearer forms, and the 2016 and 2025 starts have not run on the head build. The key gives a league stage no count, so it does not show D6.

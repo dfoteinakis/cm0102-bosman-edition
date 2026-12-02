@@ -46,7 +46,7 @@ extern const SeasonCompDef season_def_ger_super, season_def_bra_super, season_de
 
 /* Slice 26c: the new club cups (season_club_cups.c). */
 extern const SeasonCompDef season_cup_sudamericana, season_cup_recopa, season_cup_suruga_bank,
-    season_cup_intercontinental, season_cup_acl_two;
+    season_cup_intercontinental, season_cup_acl_two, season_cup_liber_qual;
 
 /* Slice 20d (season_divisions.c): the second group of the Greek second tier, a GreSecond object. */
 extern const SeasonCompDef season_div_gre_group;

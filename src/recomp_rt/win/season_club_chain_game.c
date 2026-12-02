@@ -496,7 +496,8 @@ static int round_code(const SeasonChain *c, int ph, const ChainStep *s)
     int groups = 0, eq = s->zone == 'W' || s->zone == 'E' ? 2 * s->all : s->all;
     for (int p = 0; p < ph; p++) groups |= c->step[p][0].kind != 'K';
     if (ph == c->phases - 1 && s->all == 1) return 150;
-    if (groups || ph >= c->phases - 3) {
+    int cup = c->step[c->phases - 1][0].all == 1 && c->step[c->phases - 1][0].kind == 'K';
+    if (cup && (groups || ph >= c->phases - 3)) {
         if (eq == 2) return 130;
         if (eq == 4) return 120;
     }
@@ -769,8 +770,10 @@ void season_chain_advance(uint32_t cup, const SeasonChain *c)
         static Entrant e[CHAIN_CLUBS];
         int n = collect(cup, c, ph, k, e), want = season_chain_step_clubs(s, 0);
         if (rt_unwinding) return;
-        if (n < want)
+        if (n < want) {
             fprintf(stderr, "recomp: club chain: %s %d phase %d: %d clubs of %d\n", c->file, object_year(cup), ph, n, want);
+            season_shape_form(cup, season_chain_year(cup), "short");
+        }
         int ok = s->kind == 'K' ? draw_knockout(cup, c, ph, s, e, n)
                  : s->kind == 'G' ? draw_groups(cup, c, ph, s, e, n)
                                   : draw_league(cup, s, e, n);

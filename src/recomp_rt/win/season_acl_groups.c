@@ -19,8 +19,8 @@
  *
  * In a season with a chain (season_club_chain.h, file asia_club_champ) the wraps below give:
  *   - build_team_table: the chain's club list. The clubs of the AFC places of Japan, South Korea and Australia
- *     (season_club_cups.c, A1) and the other entrants of the original first, then the Asian clubs of the highest
- *     reputation, West and East as the chain asks (season_chain_fill_zones). The holder has its own place in the
+ *     (season_club_cups.c, A1) first, then the Asian clubs of the highest reputation, at most 4 of a nation, West and
+ *     East as the chain asks (season_chain_fill_zones). The holder has its own place in the
  *     editions of 2004 to 2008 (source H), so the list leaves it out.
  *   - create_round_table (stage -1, the cup's own +0x3c): one round that the cup never plays, then the chain's stages
  *     (season_chain_set_up) and the note of the format-row check.
@@ -134,14 +134,12 @@ static int team_list(uint32_t obj, const SeasonChain *c, uint32_t list)
     if (!readable(entrants) || want < 2) return 0;
     if (has_holder(c)) season_chain_outside(obj, 'H', &holder, 1);
     uint32_t nations[3] = {nation_of_key(KEY_JAPAN), nation_of_key(KEY_KOREA), nation_of_key(KEY_AUSTRALIA)};
-    for (int pass = 0; pass < 2; pass++)                    /* the places of the three nations, then the others */
-        for (int i = 0; i < 32; i++) {
-            uint32_t club = rd32(g_mem, entrants + 4u * (uint32_t)i);
-            if (!readable(club) || club == holder || listed(best, n, club)) continue;
-            uint32_t nat = rd32(g_mem, club + CLUB_NATION);
-            int three = nat && (nat == nations[0] || nat == nations[1] || nat == nations[2]);
-            if (three == !pass) best[n++] = club;
-        }
+    for (int i = 0; i < 32; i++) {                          /* the places of the three nations */
+        uint32_t club = rd32(g_mem, entrants + 4u * (uint32_t)i);
+        if (!readable(club) || club == holder || listed(best, n, club)) continue;
+        uint32_t nat = rd32(g_mem, club + CLUB_NATION);
+        if (nat && (nat == nations[0] || nat == nations[1] || nat == nations[2])) best[n++] = club;
+    }
     int filled = season_chain_fill_zones(c, y, best, n, out, want);
     for (int i = 0; i < want; i++) {                        /* a zone with too few clubs in the database */
         if (out[i]) continue;

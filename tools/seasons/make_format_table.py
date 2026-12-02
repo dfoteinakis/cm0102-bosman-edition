@@ -59,7 +59,7 @@ OUT_COLUMNS = ["row", "season", "nation", "comp_file", "kind", "shape", "item", 
 NOT_PLAYED = "not played in the game"          # the notes mark of tests/seasons/rules_report_check.py not_played
 STRUCTURES = {"table", "split", "cup", "comp", "stages", "zones", "groups", "gap", "not_held", "not_played", "new"}
 PIECES = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "transition", "rounds", "cupgroups",
-          "unread"}
+          "form", "unread"}
 # The play-off words: a row with "unread" (the encoder cannot read its play-off text) compares none of them.
 PLAYOFF_WORDS = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "unread"}
 
@@ -190,7 +190,15 @@ def shape_of(r, encoded):
         return league_shape(e, r)
     if r["tier"] in ("cup", "super_cup"):
         return cup_shape(r)
+    m = CHAIN_FORM.search(r.get("notes") or "")
+    if m:
+        return f"comp form:{m.group(1)}"
     return "comp"
+
+
+# 0.7.4 slice 27 (src/recomp_rt/win/season_club_chain.h): the whole form of an Asian or South American club cup, or of the
+# Copa Libertadores qualifying, in the notes of its row. The game notes the form that it built (season_shape_form).
+CHAIN_FORM = re.compile(r"Form \(0\.7\.4 slice 27\): (\S+?)\.(?:\s|$)")
 
 
 def cup_shape(r, cups=None):
@@ -256,7 +264,7 @@ def parse_key(key):
     pieces = {}
     for w in words[1:]:
         word, _, n = w.partition(":")
-        pieces[word] = int(n) if n.isdigit() else None
+        pieces[word] = int(n) if n.isdigit() else n if word == "form" else None
     return words[0], pieces
 
 
