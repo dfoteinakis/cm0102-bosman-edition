@@ -509,10 +509,8 @@ KNOWN_GAPS = {
 
 # Splits that the game cannot play, with the reason: {(comp_file, season): reason}. The split is a gap.
 SPLIT_GAPS = {
-    # The 2011-12 FNL: 38 rounds from April to November 2011, then the split of 8 and 12 in spring 2012, 52 rounds in
-    # all. The game year (class dates 3 April to 3 November) holds the first stage only: edition 2011 plays 20 clubs
-    # and 38 rounds (lead decision, 16 November 2026, slice 12).
-    ("rus_first", 2010): "a season that spans two game years: the game plays the first stage only",
+    # The 2011-12 FNL (38 rounds from April to November 2011, then the split of 8 and 12 in spring 2012) was a gap
+    # until 0.7.4: the calendar move of slice 6 plays the long season (src/recomp_rt/win/season_calendar_move.h).
 }
 
 # The forms of a whole text that mean no play-off.

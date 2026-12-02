@@ -184,6 +184,14 @@ GROWN = {
     "nor_prm": (16, 0x7917C0, "shuffled"),
     "por_second": (24, 0x7D0C40, "shuffled"),
     "rus_first": (22, 0x7EA220, "shuffled"),
+    # 0.7.4 slice 6 (the calendar move of 2011 and 2012, src/recomp_rt/win/season_calendar_move.h): RusPrm keeps the
+    # class's 16, but the long season of 2011/12 (a split after 30) and the autumn-spring seasons from 2012/13 need
+    # the template engine. RusPrm::create_table 0x7eb610 allocates 16 rows (push 0x3b0, the object in esi) and stores
+    # 16 at 0x7eb622; create_schedule 0x7ead50 makes 30 dates for stage -1 (D 0x1e at 0x7ead8d, 0x79e bytes at
+    # 0x7ead88): 25 March to 12 November of the edition (0x7eb17f..0x7eb443), or with a break from 31 May to 22 July
+    # when Russia plays at a finals (0x7eadd5..0x7eae6b, 0x7eae82..0x7eb161), and the title play-off for stage 0;
+    # set_up_rules 0x7eb740 sets 2 meetings (0x7eb753) and +0xd9 bit 0x40 (0x7eb7b8): sequential.
+    "rus_prm": (16, 0x7EAD50, "sequential"),
     "tur_first": (21, 0x8FD220, "shuffled"),
     "tur_second": (20, 0x8FE9B0, "shuffled"),
     # Italy (0.7.2 slice 9). All four classes are sequential: set_up_rules sets flag 0x40 (ItaSerA 0x6416b7, ItaSerB
