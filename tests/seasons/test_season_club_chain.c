@@ -386,6 +386,20 @@ static void bracket(void)
     }
 }
 
+/* S11: a Venezuelan club with a mark of no South American cup was no club of its nation's places, and clubs of Brazil took
+ * them. */
+static void marks(void)
+{
+    CHECK(season_chain_mark_free(0xffffffffu, 60, 5, 60, 455), "no mark");
+    CHECK(season_chain_mark_free(0, 60, 5, 60, 455) && season_chain_mark_free(77, 60, 5, 60, 455), "a mark of another value is free");
+    CHECK(season_chain_mark_free(60, 60, 5, 60, 455), "its own mark");
+    CHECK(!season_chain_mark_free(5, 60, 5, 60, 455) && !season_chain_mark_free(455, 60, 5, 60, 455) &&
+          !season_chain_mark_free(60, 5, 5, 60, 455), "a place in another cup");
+    CHECK(season_chain_empty_places("new_sudamericana") && season_chain_empty_places("new_liber_qual") &&
+          season_chain_empty_places("asia_club_champ") && season_chain_empty_places("new_acl_two") &&
+          !season_chain_empty_places("con_champ"), "an empty place, no club of another nation");
+}
+
 static void liber(void)
 {
     ChainDay g[6], ko[4][2];
@@ -429,6 +443,7 @@ int main(void)
     pairs();
     afc();
     bracket();
+    marks();
     liber();
     printf(fails ? "%d failures\n" : "ok\n", fails);
     return fails != 0;

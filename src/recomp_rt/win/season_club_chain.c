@@ -319,6 +319,17 @@ int season_chain_step_level(const SeasonChain *c, int phase, const ChainStep *s)
     return level;
 }
 
+int season_chain_mark_free(uint32_t mark, uint32_t own, uint32_t lib, uint32_t sud, uint32_t qual)
+{
+    return mark == own || (mark != lib && mark != sud && mark != qual);
+}
+
+int season_chain_empty_places(const char *file)
+{
+    return file && (!strcmp(file, "asia_club_champ") || !strcmp(file, "new_acl_two") ||
+                    !strcmp(file, "new_sudamericana") || !strcmp(file, "new_liber_qual"));
+}
+
 int season_chain_seat(int tie)
 {
     static const int8_t seat[8] = {0, 4, -1, 3, 1, -1, -1, 2};

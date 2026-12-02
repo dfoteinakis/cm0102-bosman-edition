@@ -130,6 +130,14 @@ int season_chain_record_cmp(const ChainRecord *a, const ChainRecord *b);
 /* Days since 1970 of a chain day in year y. */
 long season_chain_abs(const ChainDay *d, int y);
 
+/* Slice i1 (S11): 1 when a club with this mark (club +0x1db) may take a place of cup `own`: it plays in none of the three
+ * South American cups. A mark of any other value is no place of them. */
+int season_chain_mark_free(uint32_t mark, uint32_t own, uint32_t lib, uint32_t sud, uint32_t qual);
+
+/* 1 when a place of the chain of a file with no club of its own stays empty, so that no club of another nation takes it
+ * (L28): every chain but the one of the Oceania League object and the CONCACAF cups, which have their own rule. */
+int season_chain_empty_places(const char *file);
+
 typedef int (*ChainRandom)(int n, void *ctx);           /* 0 to n - 1, or -1 to stop */
 
 /* Slice i1: the match list of a league stage that has fewer clubs than the form (L28), 2 to 15: a round robin in at most

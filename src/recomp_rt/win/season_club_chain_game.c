@@ -380,7 +380,7 @@ static int in_zone(const ChainStep *s, uint32_t club, int y)
 
 /* Slice i1: the AFC Champions League and ACL Two too (L28). A step with no tie left there, and a group of one club,
  * is a table of one club (a League_Stage with no match), so that the stages of the cup stay in order. */
-static int afc_holes(const SeasonChain *c) { return !strcmp(c->file, "asia_club_champ") || !strcmp(c->file, "new_acl_two"); }
+static int afc_holes(const SeasonChain *c) { return season_chain_empty_places(c->file); }     /* and the CONMEBOL cups (S11) */
 
 static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e);
 static int holes_on(uint32_t cup, const SeasonChain *c);
