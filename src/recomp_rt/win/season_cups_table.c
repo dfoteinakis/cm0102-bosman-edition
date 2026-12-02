@@ -4,9 +4,9 @@
 
 const SeasonCupRow season_cup_rows[] = {
     {"bel_fa_cup", 2002, 8, ".....LLE", {0}, {{0}}, "The Belgian Cup quarter-finals and semi-finals are over two legs. The final is a single match.", 0},
-    {"bel_fa_cup", 2012, 10, ".......LLE", {220, 2, 36, 18, 0, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup now has ten rounds. The top flight enters in the sixth round, the last 32.", 0},
-    {"bel_fa_cup", 2013, 10, ".......LLE", {208, 8, 36, 18, 0, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup has 286 clubs this season, eight of them with a bye in the first round.", 0},
-    {"bel_fa_cup", 2014, 10, ".......LLE", {222, 1, 36, 18, 0, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup has 293 clubs this season.", 0},
+    {"bel_fa_cup", 2012, 10, "PPP....LLE", {220, 2, 36, 18, 0, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup now has ten rounds. The top flight enters in the sixth round, the last 32.", 0},
+    {"bel_fa_cup", 2013, 10, "PPP....LLE", {208, 8, 36, 18, 0, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup has 286 clubs this season, eight of them with a bye in the first round.", 0},
+    {"bel_fa_cup", 2014, 10, "PPP....LLE", {222, 1, 36, 18, 0, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup has 293 clubs this season.", 0},
     {"bel_fa_cup", 2015, 10, "PPPEEEEELE", {224, 0, 36, 18, 0, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup quarter-finals are single matches again. Ties in rounds 1 to 3 go straight to penalties after 90 minutes.", 0},
     {"bel_fa_cup", 2016, 10, "PPPEEEEELE", {224, 48, 16, 0, 8, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup now has 312 clubs. The second tier enters in the fifth round.", 0},
     {"bel_fa_cup", 2019, 10, "PPPEEEEELE", {224, 48, 12, 4, 7, 16, 0, 0, 0, 0}, {{0}}, "The Belgian Cup has 311 clubs this season.", 0},

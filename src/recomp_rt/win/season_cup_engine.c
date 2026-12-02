@@ -99,6 +99,7 @@
 #define CLUB_DIVISION 0x57u
 #define CLUB_REPUTATION 0x80u
 #define CLUB_NAME 0x4u
+#define CLUB_LAST_DIVISION 0x5bu
 #define CLUB_LAST_POSITION 0x5fu    /* s8, its last league place (League::record_final_positions 0x68aa30) */
 #define RECORD_NAME 0x4u
 #define RECORD_LEVEL 0x69u
@@ -350,6 +351,15 @@ void season_cup_engine_set_when(uint32_t rec, uint32_t day_at, int serial, int y
     set_when(rec, day_at, serial, year);
 }
 
+/* The place of a club in the last season of the division it plays in now. A club that went up or down since holds the
+ * place of its old division (0x68aa30 writes +0x5b, the division, and +0x5f, the place, before it moves): 127, as for
+ * a club with no place. */
+static int last_place(uint32_t club)
+{
+    int p = (int8_t)g_mem[club + CLUB_LAST_POSITION];
+    return p < 1 || rd32(g_mem, club + CLUB_LAST_DIVISION) != rd32(g_mem, club + CLUB_DIVISION) ? 127 : p;
+}
+
 /* The clubs of an entrant rule (season_cup_engine_who) for a nation, the strongest word first; 0 when a word finds too
  * few clubs. The ranks are the levels (record +0x69) of the divisions that hold clubs of the nation. */
 static int who_clubs(uint32_t some_club, const char *who, uint32_t *out)
@@ -378,9 +388,7 @@ static int who_clubs(uint32_t some_club, const char *who, uint32_t *out)
                 int in = 0;
                 for (int j = 0; j < n && !in; j++) in = out[j] == c;
                 if (in || second_team(c)) continue;
-                int pc = (int8_t)g_mem[c + CLUB_LAST_POSITION], pb = best ? (int8_t)g_mem[best + CLUB_LAST_POSITION] : 0;
-                if (pc < 1) pc = 127;
-                if (pb < 1) pb = 127;
+                int pc = last_place(c), pb = best ? last_place(best) : 127;
                 if (!best || (!plus[w] && pc != pb ? pc < pb : strength_cmp(c, best) > 0)) best = c;
             }
             if (!best) return plus[w] ? n : 0;          /* a last word of fewer clubs: a smaller first round */
@@ -406,11 +414,13 @@ static int follow_row(uint32_t cup, const SeasonCupRow *row, int16_t *layout)
         for (int k = 0; k < n && !dup; k++) dup = clubs[k] == club;
         if (readable(club) && !dup) clubs[n++] = club;
     }
-    int named = n && row->who ? who_clubs(clubs[0], row->who, clubs) : 0;
-    if (n && row->who && !named) {
+    uint32_t rule[MAX_CLUBS];
+    int named = n && row->who ? who_clubs(clubs[0], row->who, rule) : 0;
+    if (n && row->who && !named)
         log_line(cup, "the entrant rule finds too few clubs, the strongest clubs enter");
-    } else if (named) {
+    if (named) {
         n = named;
+        memcpy(clubs, rule, (size_t)n * sizeof clubs[0]);
     }
     if (!named && n == want && n == count) {
         for (int r = 0; r < SEASON_CUP_ENGINE_MAX; r++) layout[r] = row->entry[r];

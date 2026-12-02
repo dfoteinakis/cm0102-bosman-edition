@@ -246,7 +246,7 @@ This part replaces the rows of the tables above where they differ. `tools/season
 
 ### Short squads
 
-The limit of 15 players of the engine was a misreading. `VIRTUAL_STAFF::fill_fixture_squads` 0x90d2f0 tops up both clubs of a fixture (`top_up_club_squad` 0x90dae0, calls at 0x90d3bd and 0x90d3f4) and only then counts 15 players (0x90d43a to 0x90d469). The top-up makes virtual players up to 20 (0x90df2b, 0x90df68) or 25 in the squad (0x90ddbc). It gives none to a club with no nation (0x90db33 to 0x90db38) or with one of two fixed ids (0x90db40, 0x90db54). So a club of the database with a nation plays with any squad, as the 86 of HolCup do (44 to 48 Dutch squads of 15). The engine adds no second team: a name that `season_clubs_reserve_name` knows, or a division whose name starts with Reserve.
+The limit of 15 players of the engine was a misreading. `VIRTUAL_STAFF::fill_fixture_squads` 0x90d2f0 tops up both clubs of a fixture (`top_up_club_squad` 0x90dae0, calls at 0x90d3bd and 0x90d3f4) and only then counts 15 players (0x90d43a to 0x90d469). The top-up makes virtual players up to 20 (0x90df2b, 0x90df68) or 25 in the squad (0x90ddbc). It gives none to a club with no nation (0x90db33 to 0x90db38) or with one of two fixed ids (0x90db40, 0x90db54), and has more refusals for national sides only (0x90dc77, 0x90dd0f to 0x90dd30, behind the test 0x90dc56). So a club of the database with a nation plays with any squad, as the 86 of HolCup do (44 to 48 Dutch squads of 15). The engine adds no second team: a name that `season_clubs_reserve_name` knows, or a division whose name starts with Reserve.
 
 ### Byes
 
@@ -261,5 +261,7 @@ The limit of 15 players of the engine was a misreading. `VIRTUAL_STAFF::fill_fix
 - Greek Cup 2018/19 (round 2 of 5 ties before the groups: byes in a row with groups) and 2022/23 (the page's rounds do not add up).
 - Russian Cup 2015/16: 19, 20 and 12 ties, then two ties of four losers of the 1/64 final for a place in the round of 32. The row of 2014 plays it. The engine has no second chance for a loser.
 - Emperor's Cup of 2020: the entrant rule `2@1 1@2 1@3 48@3+` takes the J1 and J2 clubs by the place of their last finished season. The real clubs were the top two and the champions of the 2020 seasons, which end after the list is made. The databases of 2016 and 2025 hold no J3: their clubs sit in the Administrative Division and their rank 3 is the JFL record.
+- Greek Cup 2023/24: three winners of round 4 have a bye past round 5, in which nine Super League clubs enter. The engine has no byes of winners in a round with new clubs, so three Super League clubs skip round 5 in place of them. The ties are the page's.
+- Second teams: the Dutch cup of 2003/04 to 2006/07 had second teams (Young Ajax and others). The class's own list holds some (0x5f4820). The engine adds none.
 - A field of the real size can hold clubs of the nation that did not enter that season, because the databases hold only a part of the real entrants.
 - The Danish Cup of 2017/18 to 2019/20 has 102 clubs by its ties. The page of 2017/18 says 101. The Turkish Cup of 2003/04 and 2004/05 has 47 and 48 clubs by its ties. The pages say 72. The Russian Cup of 2002/03 has 144 clubs by its ties (the page: 145) and that of 2005/06 has 115 (the page: 117).
