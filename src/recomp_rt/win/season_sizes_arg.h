@@ -229,4 +229,14 @@ void season_arg_honours_restore(uint32_t league, const uint32_t *saved);
 /* The round name wrap (season_round_names_game.c): the names of the zone tables of the Primera, or NULL. */
 const char *season_arg_stage_name(uint32_t context, int id);
 
+/* 0.7.4 slice 22b, the transition of 2014 (season_arg_trans.c). _spec: 1 for that edition. _step_order: the 10 clubs that
+ * go up come first; 1 when it is that edition. _advance: the next tie-break matches, or the clubs up and the end. */
+int season_arg_trans_spec(uint32_t second);
+int season_arg_trans_step_order(uint32_t second, uint32_t *club, int n);
+void season_arg_trans_advance(uint32_t second);
+/* season_arg_stages.c: the zone (0 or 1) of each of n clubs of the edition's zones, 0 when it has none; and the clubs of
+ * a league in the order of the table. */
+int season_arg_tie_result(uint32_t stage, uint32_t *win, uint32_t *lose);
+int season_arg_second_zone_map(uint32_t second, const uint32_t *club, int n, int *zone);
+
 #endif

@@ -8,6 +8,7 @@
 #include "season_po_shapes.h"
 #include "season_shape.h"
 #include "season_sizes_arg_second.h"
+#include "season_arg_cal.h"
 #include "season_sizes.h"
 #include "season.h"
 #include "season_league.h"
@@ -109,6 +110,13 @@ static int form_of(uint32_t obj, int n, Form *f)
         return 0;
     }
     f->season = season_sizes_row_season(obj, "arg_prm");
+    if (f->season == SEASON_ARG_TRANSITION) {
+        /* 0.7.4 slice 22b: the Torneo de Transicion of 2014, one table, each pair once, no derby round. */
+        f->meet = 1;
+        f->rounds = n + (n & 1) - 1;
+        f->matches = n - 1;
+        return 1;
+    }
     const SeasonLeagueRule *r = f->season >= 0 ? season_league_row("arg_prm", f->season) : NULL;
     if (!r) return 0;
     f->halves = r->halves != 0;
@@ -237,6 +245,19 @@ void season_arg_schedule(uint32_t self, int stage, uint32_t count_at)
         return;
     }
     int base = (int16_t)rd16(g_mem, self + COMP_YEAR);
+    /* 0.7.4 slice 22b: an edition of another calendar takes the dates of that calendar. */
+    uint32_t cal;
+    int cal_count;
+    if (season_arg_cal_template(self, stage, f.halves, old, have, &cal, &cal_count)) {
+        uint32_t ct = season_sizes_build_template(self, "arg_prm", cal, cal_count, f.rounds, SEASON_TEMPLATE_SEQUENTIAL);
+        season_sizes_game_free(cal);
+        if (rt_unwinding) return;
+        if (ct) put_template(count_at, old, ct, f.rounds);
+        else if (stage == -1) no_room(self);
+        else fprintf(stderr, "recomp: league sizes: arg_prm %d: no room for the Clausura's %d rounds\n", base, f.rounds);
+        return;
+    }
+    if (rt_unwinding) return;
     if (f.halves && stage == -1 && f.rounds != have && !clausura_room(self, &f, base)) {
         no_room(self);
         return;
@@ -1058,7 +1079,7 @@ void season_arg_report_places(uint32_t obj, int *up, int *po_up, int *po_down, i
             season_arg_down_places(row, &avg, &tab);
         }
         *down = avg + tab;
-        if (row <= SEASON_ARG_PROMO_LAST) *po_down = 2;
+        if (row <= SEASON_ARG_PROMO_LAST && row != SEASON_ARG_TRANSITION) *po_down = 2;
         return;
     }
     if (!readable(obj) || strcmp(season_change_file(obj), "arg_second")) return;
@@ -1075,8 +1096,8 @@ void season_arg_report_places(uint32_t obj, int *up, int *po_up, int *po_down, i
     if (season_arg_second_averages_mode(obj)) *down = season_arg_second_row_down(row);     /* audit H: not by the table */
     int a, b, derbies;
     if (season_arg_second_zones_live(obj, n, &a, &b, &derbies)) {     /* item 291: the final's and the Reducido's winners, and the zones */
-        *up = 2;
-        *down = season_arg_second_row_down(season_arg_second_form_row(row));
+        *up = row == SEASON_ARG_TRANSITION ? 2 * SEASON_ARG_TRANS_UP : 2;
+        *down = row == SEASON_ARG_TRANSITION ? 0 : season_arg_second_row_down(season_arg_second_form_row(row));
     }
 }
 
@@ -1084,7 +1105,8 @@ void season_arg_report_places(uint32_t obj, int *up, int *po_up, int *po_down, i
  * season_arg_step_order reads the Primera's); a club with no record goes after those that have one. */
 void season_arg_second_step_order(uint32_t obj, uint32_t *club, int n)
 {
-    if (!season_sizes_on() || !readable(obj) || n < 1 || n > SNAP_MAX || season_arg_second_one_table(obj)) return;
+    if (!season_sizes_on() || !readable(obj) || n < 1 || n > SNAP_MAX) return;
+    if (season_arg_trans_step_order(obj, club, n) || season_arg_second_one_table(obj)) return;
     uint32_t clubs = rd32(g_mem, CLUBS), recs = rd32(g_mem, obj + AVERAGES);
     int have = (int16_t)rd16(g_mem, obj + AVERAGE_COUNT);
     if (!readable(clubs) || !readable(recs) || have < 1) return;

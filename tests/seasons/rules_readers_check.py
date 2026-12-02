@@ -35,6 +35,7 @@ READERS = {
     "season_mls.c": ("season_rules_find(", "the MLS only (gap row 7)"),
     "season_calendar_move_game.c": ("season_rules_find(", "the transition season of a short calendar move only (the "
                                     "hook of season_league_edition_row)"),
+    "season_arg_cal_game.c": ("season_rules_find(", "the Argentine leagues only (their calendar, 0.7.4 slice 22b)"),
     "season_closed_step.c": ("season_rules_find(", "the A-League (aus_nsl) only"),
     "season_sizes_arg_second.c": ("season_rules_find(", "the Argentine second division (Primera B Nacional) only"),
     "season_sizes_places.c": ("season_rules_find(", "J1 and J2 only"),

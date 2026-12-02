@@ -760,7 +760,7 @@ def encode_split_text(r):
 
 # The transition seasons of a short calendar move (0.7.4 slice 22, src/recomp_rt/win/season_calendar_move.h): the real
 # season is the year alone, as a calendar season's.
-SHORT_TRANSITIONS = {"aus-jap-kor-214", "aus-jap-kor-241", "arg-usa-242"}
+SHORT_TRANSITIONS = {"aus-jap-kor-214", "aus-jap-kor-241", "arg-usa-242", "arg-usa-13b", "arg-usa-40b"}
 
 
 def encode_calendar(r):

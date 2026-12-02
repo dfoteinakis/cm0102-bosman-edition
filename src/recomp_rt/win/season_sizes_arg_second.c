@@ -5,6 +5,7 @@
 #include "season_shape.h"
 #include "season_po_shapes.h"
 #include "season_sizes_arg.h"
+#include "season_arg_cal.h"
 #include "season_sizes.h"
 #include "season_league.h"
 #include "season_rules.h"
@@ -84,6 +85,12 @@ static int form_of(uint32_t obj, Form *f)
     memset(f, 0, sizeof *f);
     if (!season_sizes_on() || !is_second(obj)) return 0;
     f->season = season_sizes_row_season(obj, FILE_SECOND);
+    if (f->season == SEASON_ARG_TRANSITION) {       /* 0.7.4 slice 22b: 2014, two zones of 11, two meetings */
+        f->form = f->season;
+        f->meetings = 2;
+        f->why = "the transition: two zones of two meetings";
+        return 1;
+    }
     f->form = season_changing_rules() ? season_arg_second_form_row(f->season) : f->season;
     const SeasonRule *r = f->season >= 0 ? season_rules_find(f->form, FILE_SECOND, 0) : NULL;
     const SeasonLeagueRule *l = f->season >= 0 ? season_league_row(FILE_SECOND, f->form) : NULL;

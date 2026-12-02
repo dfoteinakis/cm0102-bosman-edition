@@ -34,6 +34,7 @@
 #include "win.h"
 #include "season.h"
 #include "season_change.h"
+#include "season_arg_cal.h"
 #include "season_sizes.h"
 #include "season_sizes_arg.h"
 #include "season_sizes_arg_second.h"
@@ -420,6 +421,7 @@ static int days_to_change(uint32_t obj)
         for (int i = 0; i < n; i++) {
             if (buf[i] != obj) continue;
             int upd = (int16_t)rd16(g_mem, ENTRIES + (uint32_t)e * ENTRY_SIZE + ENTRY_UPDATE_DAY);
+            upd = season_arg_cal_change_day(obj, upd);
             int today = (int16_t)rd16(g_mem, GAME_DATE), y = (int16_t)rd16(g_mem, GAME_DATE + 2);
             int left = upd - today;
             if (left < 0) left += year_days(y);
@@ -872,6 +874,12 @@ static int reducido_spec(uint32_t obj, SeasonArgReducido *s)
 {
     if (!season_sizes_on() || !season_changing_rules() || !readable(obj) || !season_arg_second_one_table(obj)) return 0;
     int row = season_arg_second_form_row(season_sizes_row_season(obj, "arg_second"));
+    if (row == SEASON_ARG_TRANSITION) {     /* 0.7.4 slice 22b: zones, and the tie-break matches as stages */
+        memset(s, 0, sizeof *s);
+        s->zone_last = SEASON_ARG_TRANS_UP;
+        s->stages = SEASON_ARG_TRANS_STAGES;
+        return !season_sizes_kept(obj);
+    }
     const SeasonLeagueRule *l = row >= 0 ? season_league_row("arg_second", row) : NULL;
     if (!l || !season_arg_reducido_of(row, s) || season_arg_second_row_up(row) != 2) return 0;
     /* A zone row names its Reducido in the text only. An edition with no room for its dates plays the class's. */
@@ -885,7 +893,9 @@ int season_arg_reducido_marked(uint32_t obj)
 {
     if (!readable(obj) || rd32(g_mem, obj) != VT_ARG_SECOND) return 0;
     int32_t n = (int32_t)rd32(g_mem, obj + STAGE_COUNT);
-    return n >= 1 && (n != CLASS_STAGES_SECOND || season_arg_halves_live(obj));
+    /* The zone flag: a zone edition whose last tie left 6 stages (the tie-breaks of 2014, 0.7.4 slice 22b). set_up_rules
+     * 0x407e50 writes the flags again each season (3, 0x407ec0). */
+    return n >= 1 && (n != CLASS_STAGES_SECOND || (rd16(g_mem, obj + RULE_FLAGS) & FLAG_ZONE_LISTS) || season_arg_halves_live(obj));
 }
 
 /* The champion goes up directly (+0xbe 1) and the Reducido's winner takes the row's second place. The class's array holds
@@ -915,6 +925,11 @@ void season_arg_reducido_rules(uint32_t obj)
     season_sizes_game_free(rd32(g_mem, obj + STAGES));
     wr32(g_mem, obj + STAGES, block);
     wr32(g_mem, obj + STAGE_COUNT, (uint32_t)stages);
+    if (row == SEASON_ARG_TRANSITION) {
+        wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(rd16(g_mem, obj + RULE_FLAGS) | FLAG_ZONE_LISTS));
+        g_mem[obj + COMP_UP] = g_mem[obj + COMP_UP_PLAYOFF] = g_mem[obj + COMP_DOWN_PLACES] = 0;
+        return;
+    }
     /* 0.7.4 slice 20 (season_shape.h): the play-offs of the row. */
     if (*season_arg_form_text("arg_second", row, form, sizeof form)) season_shape_form(obj, row, form);
     if (halves || (reducido && s.zone_last)) {
@@ -942,7 +957,7 @@ int season_arg_second_zones(uint32_t obj, int n, int *a, int *b, int *derbies)
     SeasonArgReducido s;
     if (!reducido_spec(obj, &s) || !s.zone_last || n < 4) return 0;
     int row = season_arg_second_form_row(season_sizes_row_season(obj, "arg_second"));
-    const SeasonLeagueRule *l = season_league_row("arg_second", row);
+    const SeasonLeagueRule *l = row == SEASON_ARG_TRANSITION ? NULL : season_league_row("arg_second", row);
     *a = l && l->zone_size[0] + l->zone_size[1] == n ? l->zone_size[0] : n - n / 2;
     *b = n - *a;
     *derbies = season_arg_second_derbies(row, *a, *b);
@@ -1045,6 +1060,14 @@ static void zone_pairs(uint32_t obj, const uint32_t *club, const int *zone, int 
             fprintf(stderr, " %.30s~%.30s,", win_str(club[at[i]] + CLUB_NAME), win_str(club[at[a + i]] + CLUB_NAME));
         fprintf(stderr, "\n");
     }
+}
+
+int season_arg_second_zone_map(uint32_t second, const uint32_t *club, int n, int *zone)
+{
+    int a, b, derbies;
+    if (n < 4 || n > TABLE_MAX || !season_arg_second_zones_live(second, n, &a, &b, &derbies)) return 0;
+    zones_of(second, club, n, a, zone);
+    return 1;
 }
 
 static int zone_list_on;
@@ -1237,6 +1260,10 @@ void season_arg_reducido_advance(uint32_t self)
         season_arg_third_advance(self);
         return;
     }
+    if (season_arg_trans_spec(self)) {
+        season_arg_trans_advance(self);
+        return;
+    }
     if (!reducido_spec(self, &s)) {
         /* Loaded with the sizes off: the ties made end the season, and no new stage is made. */
         wr32(g_mem, self + STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, self + STAGE_LAST) + 1));
@@ -1370,7 +1397,9 @@ void season_arg_reducido_chain(uint32_t second)
         w0 = up[0];
         w1 = up[1];
     } else {
-        if (!season_arg_reducido_marked(second) || !reducido_spec(second, &s) || !s.zone_last) return;
+        if (!season_arg_reducido_marked(second) || !reducido_spec(second, &s) || !s.zone_last ||
+            season_arg_trans_spec(second))
+            return;
         ko_winners(stage_at(second, 0), &w0, &l0);
         ko_winners(stage_at(second, (int32_t)rd32(g_mem, second + STAGE_LAST)), &w1, &l1);
     }
@@ -1389,6 +1418,7 @@ int season_arg_reducido_result(uint32_t self, int stage, int result, uint32_t cl
     int count = (int32_t)rd32(g_mem, self + STAGE_COUNT);
     if (season_arg_halves_live(self)) return result == 1 && season_arg_halves_goes_up(self, stage);
     if (season_arg_third_spec(self)) return result == 1 && season_arg_third_goes_up(self, stage);
+    if (season_arg_trans_spec(self)) return 0;      /* 0.7.4 slice 22b: season_arg_trans_advance marks the clubs up */
     int zones = reducido_spec(self, &s) && s.zone_last;
     if (zones && stage == 0) return result == 1;                /* the zone winners' final: the winner goes up */
     if (zones && s.rel_tie && stage == 1) {
@@ -1486,6 +1516,8 @@ static int ko_winners(uint32_t s, uint32_t *win, uint32_t *second)
     }
     return readable(*win) && readable(*second);
 }
+
+int season_arg_tie_result(uint32_t stage, uint32_t *win, uint32_t *lose) { return ko_winners(stage, win, lose); }
 
 /* The Primera's object: g_comp_object_table [0xadadfc] at the key [0x9cf654] (0x405765..0x405775). */
 static uint32_t the_prm(void)

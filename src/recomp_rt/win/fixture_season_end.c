@@ -87,6 +87,7 @@
 #include "fixture_season_end.h"
 #include "duty_log.h"
 #include "season_ned_playoff.h"
+#include "season_arg_cal.h"
 #include "season_sizes_arg.h"
 
 #include <stdio.h>
@@ -173,7 +174,8 @@ static int update_day(uint32_t rec)
     for (int e = 0; e < ENTRY_COUNT; e++) {
         int n = season_change_entry_comps(e, comps, 128);
         for (int i = 0; i < n; i++)
-            if (comps[i] == obj) return (int16_t)rd16(g_mem, ENTRIES + ENTRY_SIZE * (uint32_t)e + ENTRY_UPDATE_DAY);
+            if (comps[i] == obj)
+                return season_arg_cal_change_day(obj, (int16_t)rd16(g_mem, ENTRIES + ENTRY_SIZE * (uint32_t)e + ENTRY_UPDATE_DAY));
     }
     return -1;
 }
