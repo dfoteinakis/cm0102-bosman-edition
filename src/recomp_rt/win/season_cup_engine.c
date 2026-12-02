@@ -869,19 +869,19 @@ RT_WRAP(005ea2d0, engine_gre_club_progress)
 /* record_season_honours (vtable +0x30; ItaCCup 0x63d770, GreCup 0x5e93e0: a jump to slot +0x30 of the stage in the
  * knockout slot, 0x63d773, 0x5e93e3; League::update_for_date calls it at the season's end with no argument). In a
  * season of phases the knockout slot holds the final's stage while it runs. A season of phases whose phase could not
- * be built (season_cup_phases.c, phases_failed) played no final: its knockout slot holds a group or nothing, so no
- * honours. The class's own form leaves its knockout, a Cup_Stage, in the slot. */
+ * be built (season_cup_phases.c, phases_failed) played no final, so no honours. */
 static void honours(void (*original)(void))
 {
     const LeagueCup *k = league_cup(cpu.ecx);
     uint32_t final = k ? season_cup_phases_final(cpu.ecx) : 0, arr = rd32(g_mem, cpu.ecx + COMP_STAGES), old = 0;
-    if (k && !final && engine_on() && season_cup_engine_groups_row(engine_row_of(cpu.ecx)) && readable(arr)) {
-        uint32_t ko = rd32(g_mem, arr + 4u * (uint32_t)k->ko_slot);
-        if (!readable(ko) || rd32(g_mem, ko) != CUP_STAGE_VTABLE) {
-            log_line(cpu.ecx, "no final this season: no honours");
-            rt_ret_cdecl(cpu.eax);
-            return;
-        }
+    /* The phases built the season (the object's own group has no club, as in season_cup_phases_league_start; the
+     * class's own form fills it) but no final: a phase was not built. The knockout slot may hold any stage then (a
+     * group, a knockout of an early phase, nothing). */
+    if (k && !final && engine_on() && season_cup_engine_groups_row(engine_row_of(cpu.ecx)) &&
+        (int16_t)rd16(g_mem, cpu.ecx + LEAGUE_CLUBS) == 0) {
+        log_line(cpu.ecx, "no final this season: no honours");
+        rt_ret_cdecl(cpu.eax);
+        return;
     }
     uint32_t at = final && readable(arr) ? arr + 4u * (uint32_t)k->ko_slot : 0;
     if (at) {
