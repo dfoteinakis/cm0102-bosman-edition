@@ -53,7 +53,6 @@ void season_shape_form(uint32_t comp, int season, const char *form);         /* 
 void season_shape_cup(uint32_t comp, int season, int rounds, int groups);   /* groups 0: no group stage */
 /* 0.7.4 slice 27: the whole form of a club cup chain (season_club_chain_form), as the piece form:TEXT, which the
  * check compares as it is. */
-void season_shape_form(uint32_t comp, int season, const char *form);
 /* A form that was noted but not played (a draw that failed or got too few clubs after the season's end line): the next
  * report line fails the check, as for notes that were not kept. */
 void season_shape_fail(void);
