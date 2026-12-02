@@ -87,11 +87,16 @@ check(foreign("Turkey", 2017, "Süper Lig: 14 foreigners in the 28-man squad; ma
 check(foreign("Turkey", 2024, "Süper Lig: 14 foreigners in the 28-man A list (plan to cut to 12 reversed), 12 of them may "
                               "be in the matchday list; pitch limit unknown")[:2] == ("ok", ("keep", 12, 14, 14)),
       "Turkey 2024: 12 in the matchday list")
-check(foreign("Turkey", 2025, "Süper Lig: at most 14 foreign players on the roster")[:2] == ("ok", ("keep", "none", 14, 14)),
+check(foreign("Turkey", 2025, "Süper Lig: at most 14 foreign players on the roster; no limit in the matchday list or on "
+                              "the pitch (TFF statement of 18 April 2025)")[:2] == ("ok", ("keep", "none", 14, 14)),
       "Turkey 2025: no matchday limit (TFF, 18 April 2025)")
 check(foreign("Turkey", 2026, "Süper Lig: 10+4: at most 14 foreigners in the A list; if 14, at least 4 born on or after 1 "
-                              "January 2003")[:2] == ("ok", ("keep", "none", 14, 14)),
+                              "January 2003; no limit in the matchday list or on the pitch (TFF statement of 21 May "
+                              "2026, unchanged on 30 June 2026)")[:2] == ("ok", ("keep", "none", 14, 14)),
       "Turkey 2026: 14 in the A list, no matchday limit (TFF, 21 May 2026)")
+# The text without the statement keeps the earlier limit (the match squad slot is not set to none).
+check(foreign("Turkey", 2025, "Süper Lig: at most 14 foreign players on the roster")[:2] == ("ok", ("keep", "keep", 14, 14)),
+      "Turkey 2025: no statement in the text, no matchday value")
 check(foreign("Turkey", 2011, "Süper Lig: 6+2 in the matchday squad; no limit on foreigners signed")[:2]
       == ("ok", ("keep", 8, "none", "none")), "Turkey 2011: no limit signed")
 # Issue 205: no limit of either kind lifts the signing caps too (POLAND_RULES sets 5 and 5).

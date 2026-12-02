@@ -409,21 +409,6 @@ def parse_turkey(season, low, permit):
     return "gap", f(), "form", permit
 
 
-# The match squad limit of the Süper Lig where the research text gives no matchday number (issue 200). The values
-# are from the TFF statements; each source is given. The 2027/28 rule was not announced: the 2026/27 one stays.
-TURKEY_MATCHDAY = {
-    2025: ("none", "TFF, Super Lig player eligibility 2025/26 (full text, articles 1 to 4, fanatik.com.tr, 'TFF'den "
-                   "yabanci kurali aciklamasi! Iste yeni sezon duzenlemesi'): article 1, at most 14 foreigners in the A "
-                   "list; article 4 (the matchday list: at most 21 players of the A list and young players) sets no "
-                   "number of foreigners, and no article sets one on the pitch"),
-    2026: ("none", "TFF statement of 21 May 2026 for 2026/27 (beinsports.com.tr, 'TFF yabanci kuralini resmen "
-                   "acikladi'), unchanged on 30 June 2026 (dunya.com, 'TFF'den yabanci kurali karari: 10+4 "
-                   "sisteminde degisiklik yok'): 10+4, at most 14 foreigners in the A list, at least 4 of the 14 "
-                   "born on or after 1 January 2003 (the 2025 text announced 1 January 2004). The pages opened do not "
-                   "give the matchday list article of 2026/27; it is taken as in 2025/26 (inference)"),
-}
-
-
 def turkey_matchday(season, low, vals):
     """The Süper Lig values with the match squad limit of the text from 2015/16 (issue 200). Before 2015/16 the
     forms N+M give it (parse_turkey). Without a number the earlier limit would hold on (8 of 2014/15)."""
@@ -443,8 +428,8 @@ def turkey_matchday(season, low, vals):
     if m and squad == "keep":              # 2021/22, 2022/23: 8 on the pitch. The game's record has no pitch slot;
         squad = int(m.group(1))            # the match squad slot (the eleven and the named substitutes) holds it,
                                            # so no more than 8 can play, and the bench holds no more beyond them
-    if season in TURKEY_MATCHDAY:
-        squad = TURKEY_MATCHDAY[season][0]
+    if "no limit in the matchday list" in low:
+        squad = "none"                     # 2025/26, 2026/27: the TFF statements (sources in the rows of tur.tsv)
     return (vals[0], squad if squad != "keep" else vals[1], vals[2], vals[3])
 
 # ---------------------------------------------------------------- work permits and registration

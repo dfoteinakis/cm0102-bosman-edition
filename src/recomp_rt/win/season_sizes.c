@@ -8,6 +8,8 @@
 #include "season_sizes.h"
 #include "season_closed.h"
 #include "season_closed_step.h"
+#include "season_sizes_rus.h"
+#include "season_tur_groups.h"
 #include "season_sizes_ita.h"
 #include "season_ita_c_playoff.h"
 #include "season_ned_playoff.h"
@@ -1325,7 +1327,8 @@ RT_WRAP(00689c80, promote_relegate)
      * 0x42afe3); the Turkish chain 0x8fe2d4..0x8fe38b pushes 0 and the base chain 0x689c60 passes the class's flag.
      * After a load the set is empty, so the row is read again. */
     if (!ours && !pairwise && season_changing_rules() && !season_change_is_creating() &&
-        size_file(season_change_file(upper)) && !size_file(season_change_file(lower)) && outside_now(upper)) {
+        size_file(season_change_file(upper)) && !size_file(season_change_file(lower)) && outside_now(upper) &&
+        !season_tur_groups_single(upper, lower)) {       /* 0.7.4 slice 17b: its exchange brings the tier to its count */
         wr32(g_mem, cpu.esp + 4 + 12, 1);
         pairwise = 1;
         if (logging())
@@ -1666,11 +1669,14 @@ void season_sizes_step_bar(uint32_t club)
 /* 1 when the step counts the division now of club c as no division: a spare division (A Lower Division, A Premier
  * Division), the Argentine third division, or the lower division of a nation (season_sizes_nir.c: the Northern Irish
  * lower division, where the original keeps the clubs below the First Division). The Greek Lower Division (item 282) is
- * not in that table: GrePrm's exchange 0x5eb120 sends the relegated rows there itself, so lone_send must not. */
+ * not in that table: GrePrm's exchange 0x5eb120 sends the relegated rows there itself, so lone_send must not. The six
+ * zones of the Russian Second Division (0.7.4 slice 17b): no object plays them, and the zone exchange 0x7ebe20 moves only
+ * three clubs each way, so the First Division could not reach its row (18 of 20 in the long season from a 2001 start,
+ * where the data holds 108 clubs in the zones). */
 static int pool_division(uint32_t c, uint32_t now)
 {
     return season_clubs_in_spare(c) || season_arg_third(now) || season_sizes_in_nation_lower(now) ||
-           season_sizes_gre_lower(now) ||
+           season_sizes_gre_lower(now) || season_sizes_rus_zone(now) ||
            /* X20: Sangmoo (Gwangju Sangmu from 2003) is in the Korean Amateur League of the base data */
            (!strcmp(win_str(now + CLUB_NAME), KOR_AMATEUR_RECORD) && season_places_kor_club(win_str(c + CLUB_NAME)));
 }
@@ -1976,7 +1982,10 @@ static void size_step_run(uint32_t trigger)
         /* Item 282: a club that a relegation place (status 3) has just sent to the Greek Lower Division (GrePrm's
          * exchange 0x5eb25d..0x5eb28a) does not come back in the same change. The safe clubs of a second group that
          * ends also go there (gre_swap, season_divisions.c), and they can take a free place. */
-        int just_down = relegated[k] && season_sizes_gre_lower(now);
+        int just_down = (relegated[k] && season_sizes_gre_lower(now)) ||
+                        /* 0.7.4 slice 17b: a club of the last table that the zone exchange 0x7ebe20 (0x7ec100) has just
+                         * sent to a zone, whatever its row's status */
+                        (k < from_tables && season_sizes_rus_zone(now));
         if (now && pool_division(c, now)) now = 0;
         club[k].div = now || just_down ? -3 : STEP_NONE;     /* -3: a division outside the step */
         for (int d = 0; d < ndiv; d++)

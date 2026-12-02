@@ -410,6 +410,12 @@ if(NOT WIN32)
     target_include_directories(season_por_third_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_por_third_plan COMMAND season_por_third_plan_test
              ${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0/por.tsv)
+    # The Turkish third tier by season (0.7.4 slice 17b, S11).
+    add_executable(season_tur_b_plan_test tests/seasons/test_season_tur_b_plan.c src/recomp_rt/win/season_tur_b_plan.c
+                   src/recomp_rt/win/season_tur_b_table.c)
+    target_include_directories(season_tur_b_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_tur_b_plan COMMAND season_tur_b_plan_test ${CMAKE_SOURCE_DIR}/tools/seasons/play_off_forms.tsv
+             ${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0/tur.tsv)
     # Finals series and title play-offs of Korea, Japan and Australia (0.7.4 slice 19).
     add_executable(season_finals_plan_test tests/seasons/test_season_finals_plan.c src/recomp_rt/win/season_finals_plan.c)
     target_include_directories(season_finals_plan_test PRIVATE src/recomp_rt/win)

@@ -34,6 +34,14 @@ int main(void)
     same("a ladder", season_po_group_text("3rd to 6th play off; winner plays the top flight relegation play-off"), 0);
     same("Croatian split group", season_po_group_text("1st of play-off group: promotion play-off"), 0);
     same("no text", season_po_group_text(NULL), 0);
+    /* P43: the Turkish row rus-tur-198 (2009/10), one meeting at a neutral venue. */
+    const char *tur = "3rd to 6th play a single round robin promotion play-off group at a neutral venue for the third place";
+    same("tur 2009/10", season_po_group_text(tur), 1);
+    same("tur meetings", season_po_group_meetings(tur), 1);
+    same("tur neutral", season_po_group_neutral(tur), 1);
+    same("tur rounds", season_po_group_rounds(4, season_po_group_meetings(tur)), 3);
+    same("gre meetings", season_po_group_meetings("3rd-6th: promotion play-off group"), 2);
+    same("gre neutral", season_po_group_neutral("3rd-6th: promotion play-off group"), 0);
 
     /* The start points: the Greek seasons of P49 divide by 4; other files and seasons have none. */
     same("gre 2009 divisor", season_po_group_divisor("gre_second", 2009), 4);
