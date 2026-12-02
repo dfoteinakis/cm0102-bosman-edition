@@ -348,10 +348,11 @@ uint32_t season_po_knockout_make_level(uint32_t league, int index, const uint32_
         wr16(g_mem, t + 9, (uint16_t)r);
         wr16(g_mem, t + 0xb, 0);                    /* no home rule: the tree order (0x51e8b2) */
         /* The fixed bracket (0x200). One match: extra time and penalties on the day (3). Two legs: both in the
-         * second leg (+0xf 3, OR'd in after the first leg, 0x51a6b3). */
+         * second leg (+0xf 3, OR'd in after the first leg, 0x51a6b3); SEASON_PO_LEVEL_AWAY_OFF adds the bit 0x4 there (no
+         * away goals, read at 0x51f751). */
         int home = legs != 2 && level == SEASON_PO_LEVEL_HOME, away = legs == 2 && level == SEASON_PO_LEVEL_AWAY_HOST;
         wr16(g_mem, t + 0xd, (uint16_t)(0x200 | (legs == 2 ? 0 : home ? FLAG_HOME_THROUGH : 3)));
-        wr16(g_mem, t + 0xf, (uint16_t)(legs == 2 && !away ? 3 : 0));
+        wr16(g_mem, t + 0xf, (uint16_t)(legs == 2 && !away ? (level == SEASON_PO_LEVEL_AWAY_OFF ? 7 : 3) : 0));
         if (away) wr16(g_mem, t + 0x11, FLAG_HOME_THROUGH);
         g_mem[t + 0x17] = 6;
         wr16(g_mem, t + 0x18, (uint16_t)teams);
@@ -393,6 +394,13 @@ uint32_t season_po_knockout_make_level(uint32_t league, int index, const uint32_
     if (rt_unwinding) return 0;
     wr32(g_mem, league + COMP_STAGE_LAST, (uint32_t)index);   /* only now: the save reads stages[0..+0x30] */
     return stage;
+}
+
+uint32_t season_po_knockout_make_rules(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
+                                       int final_legs, int name, int final_venue, int away_off)
+{
+    return season_po_knockout_make_level(league, index, club, n, semi_legs, final_legs, name, final_venue,
+                                         away_off ? SEASON_PO_LEVEL_AWAY_OFF : SEASON_PO_LEVEL_PENALTIES);
 }
 
 int season_po_knockout_winners(uint32_t stage, uint32_t *win, uint32_t *second)
