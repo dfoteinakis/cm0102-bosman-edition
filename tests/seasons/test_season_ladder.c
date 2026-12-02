@@ -196,6 +196,9 @@ int main(int argc, char **argv)
         CHECK(season_ladder_find("ita_ser_b", s) == p11, "P11, P12: ita_ser_b %d (the play-out of 2018/19 is the "
               "15th v the 16th of 19)", s);
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
+    /* Open item 309: no season of the Argentine Primera has a row, so the reset of season_ladder_rules (two stages after
+     * a season with a play-out row) leaves its own two stages. */
+    for (int y = 2001; y <= 2030; y++) CHECK(!season_ladder_find("arg_prm", y), "arg_prm %d: no ladder", y);
     flags_test();
 
     if (failures) {
