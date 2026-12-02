@@ -99,11 +99,6 @@ int season_europe_po_advance(uint32_t obj);
 int season_europe_po_result(uint32_t obj, int stage, uint32_t club, int code);
 /* The wrap of 0x68aa30 (season_bel_playoffs.c), after the original: the winners take their places. */
 void season_europe_po_final_places(uint32_t obj);
-/* The wrap of collect_european_clubs 0x904040 (season_uefa_seeding.c), before it reads the places: the ranks of the
- * seeding are sorted then (roll_coefficients 0x903b50 at 0x9036d2, before 0x904040 at 0x9036e5). For a bracket that
- * decides the nation's last league place (first 0), when the rank moved since the draw and that place falls on another
- * entrant, the winner and that entrant change places. */
-void season_europe_po_seeding(void);
 /* season_playoffs_hold: 0 when entry e holds no league of the shape that waits, 1 when all are complete, 2 when one is
  * not (*file gets its file). */
 int season_europe_po_unfinished(int e, int year, const char **file);

@@ -275,13 +275,13 @@ uint32_t season_uefa_cup_winner(uint32_t nation);
 /* 1 when this season's final of the nation's domestic cup is played. */
 int season_uefa_cup_final_played(uint32_t nation);
 
-/* The club that takes the cup place when the cup winner has a place already: the runner-up to 2014/15, else 0 (the
- * best league club with no place). */
-uint32_t season_uefa_cup_runner_up(uint32_t nation, int season);
-
-/* 0.7.4 slice 3: the league places of a nation in the seeding of year (0: the next seeding) by the nation's rank now
- * (season_uefa_seeding.c), -1 when that seeding has no access list or the nation no rank. *season (may be NULL) gets
- * the seeding season. */
-int season_uefa_league_places(uint32_t nation, int year, int *season);
+/* 0.7.4 slice 3 (season_uefa_seeding.c). 1 when the cup runner-up takes the cup place of a winner that has a place
+ * already in the seeding season (to 2014/15), else the best league club with no place does. */
+int season_uefa_cup_runner_up_takes(int season);
+/* The club of this season's played cup final with a fate (1 the winner, 2 the runner-up), else 0. */
+uint32_t season_uefa_cup_final_club(uint32_t nation, int fate);
+/* The league places of a nation in the next seeding, by the rank that the seeding's roll will give; -1 when that
+ * seeding has no access list or the nation no rank. *season (may be NULL) gets the seeding season. */
+int season_uefa_league_places(uint32_t nation, int *season);
 
 #endif
