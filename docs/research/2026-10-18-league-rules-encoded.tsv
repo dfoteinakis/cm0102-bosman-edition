@@ -1904,10 +1904,10 @@ por-155	2018	por_second	2	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 por-156	2018	por_second_b	3	72	1-2	-	-	partial: the places of each group or zone	-	split	2	0	-	0	0	-	142
 por-163	2019	por_prm	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 por-164	2019	por_second	2	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
-por-165	2019	por_second_b	3	72	1-2	-	-	partial: the places of each group or zone	-	split	2	0	-	0	0	-	142
+por-165	2019	por_second_b	3	72	-	-	-	ok	-	split	2	0	-	0	0	-	142
 por-172	2020	por_prm	1	18	-	16	-	ok	-	split	2	0	-	0	0	-	34
 por-173	2020	por_second	2	18	3	-	-	ok	-	split	2	0	-	0	0	-	34
-por-174	2020	por_second_b	3	96	2-5	-	-	ok	-	split	2	0	-	0	0	-	190
+por-174	2020	por_second_b	3	96	-	-	group:4	ok	-	split	2	0	-	0	0	-	190
 por-181	2021	por_prm	1	18	-	16	-	ok	-	split	2	0	-	0	0	-	34
 por-182	2021	por_second	2	18	3	16	-	partial: the 3rd club that is not a reserve team	-	split	2	0	-	0	0	-	34
 por-184	2021	por_second_b	3	24	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	-	split	2	0	-	0	0	-	46

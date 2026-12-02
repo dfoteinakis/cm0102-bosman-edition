@@ -1,79 +1,93 @@
-/* The plans of Portugal's third tier after its series (0.7.4 slice 12). See season_por_third_plan.h. */
+/* The plans of Portugal's third tier after its series (0.7.4 slices 12 and 12b). See season_por_third_plan.h. */
 #include "season_por_third_plan.h"
+#include "season_po_plan.h"
 
+#include <stdio.h>
 #include <string.h>
 
 /* Each row names the rules rows of docs/research/rules-0.6.0/por.tsv that it covers and a part of their text. */
 const PorFormRow season_por_third_rows[] = {
     {2001, 2003, POR_PLAYOUT3, 'p', "16th of each zone to a three-club play-off"},            /* por-3, -12, -21 */
     {2005, 2006, POR_KO4, 'p', "series winners to championship play-off"},                   /* por-39, -48 */
-    {2007, 2008, POR_GROUPS_KO4, 'p', "top 6 of each series to a promotion group"},          /* por-57, -66 */
+    {2007, 2007, POR_GROUPS_KO4, 'p', "top 6 of each series to a promotion group, the rest to two relegation groups"},
+    /* por-57 */
+    {2008, 2008, POR_GROUPS_KO4_ONE, 'p', "top 6 of each series to a promotion group, the rest to a relegation group"},
+    /* por-66 */
     {2009, 2011, POR_GROUP3, 'p', "zone winners to a play-off"},                             /* por-75, -84, -93 */
-    {2013, 2015, POR_GROUPS_TIE, 's', "promotion and relegation groups"},                    /* por-111, -120, -129 */
+    {2013, 2014, POR_GROUPS_TIE, 's', "promotion and relegation groups"},                    /* por-111, -120 */
+    {2015, 2015, POR_GROUPS_TIE2, 's', "promotion and relegation groups"},                   /* por-129 */
     {2016, 2016, POR_GROUPS_CROSS, 's', "promotion and relegation groups"},                  /* por-138 */
     {2017, 2017, POR_KO8, 'p', "5 series winners and the 3 best runners-up"},                /* por-147 */
-    {2018, 2019, POR_KO8, 'p', "top 2 of each series to two-legged play-offs"},              /* por-156, -165 */
+    {2018, 2018, POR_KO8, 'p', "top 2 of each series to two-legged play-offs"},              /* por-156 */
+    {2019, 2019, POR_BEST2, 'u', "most points of all series"},                               /* por-165 (L22) */
     {2020, 2020, POR_GROUPS2, 'p', "series winners to 2 promotion series of 4"},             /* por-174 */
     {2021, 2022, POR_LIGA3_TWO, 'p', "promotion-series runners-up play each other"},         /* por-184, -193 */
     {2023, 0, POR_LIGA3_ONE, 'p', "3rd of promotion series v 16th of Liga Portugal 2"},      /* por-202 on */
 };
 const int season_por_third_row_count = (int)(sizeof season_por_third_rows / sizeof season_por_third_rows[0]);
 
-PorForm season_por_third_form(int season, const char *playoffs_text, const char *split_text)
+PorForm season_por_third_form(int season, const char *playoffs_text, const char *split_text, const char *up_text)
 {
     for (int i = 0; i < season_por_third_row_count; i++) {
         const PorFormRow *r = &season_por_third_rows[i];
         if (season < r->first || (r->last && season > r->last)) continue;
-        const char *text = r->field == 's' ? split_text : playoffs_text;
+        const char *text = r->field == 's' ? split_text : r->field == 'u' ? up_text : playoffs_text;
         return text && strstr(text, r->part) ? r->form : POR_NONE;
     }
     return POR_NONE;
 }
-
-/* The slots of each phase, from the base: {count of phases, size of phase 1, 2, 3, the relegation stages of phase 1
- * (the last slots of phase 1)}. */
-static const int sizes[][5] = {
-    [POR_NONE] = {0, 0, 0, 0, 0},
-    [POR_PLAYOUT3] = {1, 1, 0, 0, 1},          /* the play-out group */
-    [POR_KO4] = {2, 2, 1, 0, 0},               /* two semi-finals; the final */
-    [POR_GROUP3] = {1, 1, 0, 0, 0},            /* the group of the zone winners */
-    [POR_GROUPS_KO4] = {3, 3, 2, 1, 0},        /* three promotion groups; two semi-finals; the final */
-    [POR_GROUPS_TIE] = {2, 3, 1, 0, 1},        /* two promotion groups and the play-out group; the runners-up */
-    [POR_GROUPS_CROSS] = {2, 3, 2, 0, 1},      /* two promotion groups and the play-out group; two cross ties */
-    [POR_LIGA3_TWO] = {3, 4, 1, 1, 2},         /* two promotion and two relegation series; runners-up; the tie */
-    [POR_LIGA3_ONE] = {2, 3, 1, 0, 2},         /* one promotion and two relegation series; the tie */
-    [POR_KO8] = {3, 4, 2, 1, 0},               /* four quarter-finals; two semi-finals; the final */
-    [POR_GROUPS2] = {1, 2, 0, 0, 0},           /* two promotion groups */
-};
-#define FORM_LAST POR_GROUPS2
 
 int season_por_third_playout_down(const char *playoffs_text)
 {
     return playoffs_text && strstr(playoffs_text, "the last club goes down") ? 1 : 2;
 }
 
-int season_por_third_has_rel(PorForm form)
+/* The stages of each phase: {promotion stages, stages that decide who goes down (or the qualification groups)}. */
+static const int stages[POR_FORM_LAST + 1][3][2] = {
+    [POR_PLAYOUT3] = {{0, 1}},                          /* the play-out group */
+    [POR_KO4] = {{1, 0}},                               /* the knockout of four */
+    [POR_GROUP3] = {{1, 0}},                            /* the group of the zone winners */
+    [POR_GROUPS_KO4] = {{3, 12}, {1, 0}},               /* 3 promotion groups, 4 relegation groups a zone; the
+                                                         * knockout */
+    [POR_GROUPS_KO4_ONE] = {{3, 6}, {1, 0}},            /* 3 promotion groups, 2 relegation groups a zone; the
+                                                         * knockout */
+    [POR_GROUPS_TIE] = {{2, 6}, {2, 3}},                /* 2 promotion groups of 8, 2 relegation groups a zone; the
+                                                         * runners-up tie, the final, 3 play-out ties */
+    [POR_GROUPS_TIE2] = {{2, 6}, {2, 3}, {0, 1}},       /* the same; the second play-out round */
+    [POR_GROUPS_CROSS] = {{2, 6}, {3, 3}, {0, 1}},      /* the same groups; 2 cross ties, the final, 3 play-out ties;
+                                                         * the second play-out round */
+    [POR_GROUPS2_NOQ] = {{2, 0}, {1, 0}},               /* 2020/21 with no Liga 3 next season: no qualification */
+    [POR_KO8] = {{4, 0}, {1, 0}},                       /* 4 quarter-finals; the knockout of four */
+    [POR_GROUPS2] = {{2, 8}, {1, 0}},                   /* 2 promotion groups, 8 qualification groups; the final */
+    [POR_LIGA3_TWO] = {{2, 4}, {2, 0}, {1, 0}},         /* 2 promotion series, 4 relegation series; the final, the
+                                                         * runners-up tie; the tie with the 16th above */
+    [POR_LIGA3_ONE] = {{1, 2}, {1, 0}},                 /* the promotion series, 2 relegation series; the tie */
+};
+
+int season_por_third_phase_stages(PorForm form, int k, int *promo, int *rel)
 {
-    return (int)form > 0 && form <= FORM_LAST && sizes[form][4] > 0;
+    if ((int)form <= 0 || form > POR_FORM_LAST || k < 0 || k > 2) return 0;
+    *promo = stages[form][k][0];
+    *rel = stages[form][k][1];
+    return *promo + *rel > 0;
 }
 
-int season_por_third_phases(PorForm form, int base, int rel, int first[4], int last[4])
+int season_por_third_phases(PorForm form, int base, int first[3], int last[3])
 {
-    if ((int)form <= 0 || form > FORM_LAST) return 0;
-    int n = sizes[form][0], at = base;
-    for (int k = 0; k < n; k++) {
-        int size = sizes[form][k + 1] - (k == 0 && !rel ? sizes[form][4] : 0);
-        if (size <= 0) return 0;
-        first[k] = at;
-        last[k] = at + size - 1;
-        at = last[k] + 1;
+    int n = 0, at = base, p, r;
+    while (n < 3 && season_por_third_phase_stages(form, n, &p, &r)) {
+        first[n] = at;
+        last[n] = at + p + r - 1;
+        at = last[n] + 1;
+        n++;
     }
     return n;
 }
 
-int season_por_third_count(PorForm form, int base, int rel)
+int season_por_third_count(PorForm form, int base)
 {
-    int first[4], last[4], n = season_por_third_phases(form, base, rel, first, last);
+    if (form == POR_BEST2) return base + 1;
+    int first[3], last[3], n = season_por_third_phases(form, base, first, last);
     return n ? last[n - 1] + 2 : 0;
 }
 
@@ -97,14 +111,140 @@ void season_por_third_rank(const int *points, const int *matches, int n, int *ou
 
 int season_por_third_snake(int n, int *a, int *b)
 {
-    if (n == 8) {
-        static const int sa[4] = {0, 3, 4, 7}, sb[4] = {1, 2, 5, 6};
-        for (int i = 0; i < 4; i++) a[i] = sa[i], b[i] = sb[i];
-        return 4;
+    int k = n / 2, out[8];
+    if ((n != 8 && n != 4) || !season_por_third_snake_groups(2, k, out)) return 0;
+    for (int i = 0; i < k; i++) a[i] = out[i], b[i] = out[k + i];
+    return k;
+}
+
+int season_por_third_snake_groups(int g, int size, int *out)
+{
+    if (g < 1 || g > 8 || size < 2 || size > 8) return 0;
+    for (int r = 0; r < size; r++)
+        for (int i = 0; i < g; i++) {
+            int grp = r % 2 == 0 ? i : g - 1 - i;
+            out[grp * size + r] = r * g + i;
+        }
+    return g;
+}
+
+int season_por_third_rel_groups(PorForm form)
+{
+    switch (form) {
+    case POR_GROUPS_KO4: return 4;
+    case POR_GROUPS_KO4_ONE:
+    case POR_GROUPS_TIE:
+    case POR_GROUPS_TIE2:
+    case POR_GROUPS_CROSS: return 2;
+    default: return 0;
     }
-    if (n == 4) {
-        a[0] = 0, a[1] = 3, b[0] = 1, b[1] = 2;
-        return 2;
+}
+
+int season_por_third_rel_split(PorForm form, int m, int *group_of)
+{
+    int g = season_por_third_rel_groups(form);
+    if (!g || m < 2 * g || m > 8 * g) return 0;
+    /* A snake over rows of g ranks: row r goes to the groups in order (r even) or backwards (r odd). */
+    for (int i = 0; i < m; i++) {
+        int r = i / g, c = i % g;
+        group_of[i] = r % 2 == 0 ? c : g - 1 - c;
     }
+    return g;
+}
+
+int season_por_third_rel_places(PorForm form, int size, int down_each, int *flags)
+{
+    int down = 0;
+    for (int j = 0; j < size; j++) flags[j] = 0;
+    switch (form) {
+    case POR_GROUPS_KO4:
+        /* The last two of a group of 4 (its runner-up may go down too: flag 3); the last of a group of 3. */
+        down = size >= 4 ? 2 : 1;
+        if (size == 4) flags[1] = 3;
+        break;
+    case POR_GROUPS_KO4_ONE: down = 3; break;                /* 4th to 6th of a group of 6: the last three */
+    case POR_GROUPS_TIE:
+    case POR_GROUPS_TIE2:
+    case POR_GROUPS_CROSS:
+        down = 2;                                            /* 7th and 8th of 8; the 6th plays a play-out tie */
+        if (size >= 3) flags[size - 3] = 2;
+        break;
+    case POR_LIGA3_TWO:
+    case POR_LIGA3_ONE: down = down_each; break;
+    default: return 0;
+    }
+    if (down > size) down = size;
+    for (int j = size - down; j < size; j++) flags[j] = 1;
+    return down;
+}
+
+int season_por_third_carry(PorForm form, int rel, int points)
+{
+    if (points <= 0) return 0;
+    if (form == POR_GROUPS_KO4 || form == POR_GROUPS_KO4_ONE) return (points + 1) / 2;
+    if (!rel) return 0;
+    if (form == POR_GROUPS_TIE || form == POR_GROUPS_TIE2) return (points + 1) / 2;
+    if (form == POR_GROUPS_CROSS) return (points + 3) / 4;
     return 0;
+}
+
+int season_por_third_liga3_bonus(PorForm form, int place)
+{
+    if (form == POR_LIGA3_TWO && place >= 5 && place <= 12) return 13 - place;
+    if (form == POR_LIGA3_ONE && place >= 5 && place <= 10) return 11 - place;
+    return 0;
+}
+
+static int group_span(int clubs, int meetings) { return 7 * season_po_group_rounds(clubs, meetings) + 2; }
+
+int season_por_third_need_days(PorForm form)
+{
+    int tie = 1 + season_po_knockout_days(2, 1, 2), final = 1 + season_po_knockout_days(2, 1, 1);
+    int ko4 = 1 + season_po_knockout_days(4, 2, 1);
+    switch (form) {
+    case POR_PLAYOUT3: return group_span(3, 1);
+    case POR_KO4: return ko4;
+    case POR_GROUP3: return group_span(3, 2);
+    case POR_GROUPS_KO4: return group_span(6, 2) + ko4;
+    case POR_GROUPS_KO4_ONE: return group_span(8, 2) + ko4;      /* relegation groups of up to 8 */
+    case POR_GROUPS_TIE: return group_span(8, 2) + (tie > final ? tie : final);
+    case POR_GROUPS_TIE2:
+    case POR_GROUPS_CROSS: return group_span(8, 2) + 2 * tie;
+    case POR_KO8: return tie + ko4;
+    case POR_GROUPS2:
+    case POR_GROUPS2_NOQ: return group_span(4, 2) + final;
+    case POR_LIGA3_TWO: return group_span(4, 2) + 2 * tie;
+    case POR_LIGA3_ONE: return group_span(8, 2) + tie;
+    default: return 0;
+    }
+}
+
+int season_por_third_zone_dates(int base, const int *days, int n, int target, int mode, SeasonTemplateDate *out,
+                                char *why, int why_size)
+{
+    int kept[SEASON_TEMPLATE_MAX], from[SEASON_TEMPLATE_MAX], k = 0;
+    if (n < 1 || n > SEASON_TEMPLATE_MAX) {
+        snprintf(why, (size_t)why_size, "%d dates", n);
+        return 0;
+    }
+    for (int i = 0; i < n; i++) {
+        int seen = 0;
+        for (int j = 0; j < k; j++) seen |= kept[j] == days[i];
+        if (days[i] > target || seen) continue;
+        from[k] = i;
+        kept[k++] = days[i];
+    }
+    if (k < 2) {
+        snprintf(why, (size_t)why_size, "%d class dates before the target", k);
+        return 0;
+    }
+    if (season_template_plan_from(base, kept, k, n, mode, SEASON_TEMPLATE_EARLIER, out, why, why_size) != n) return 0;
+    for (int i = 0; i < n; i++) {
+        out[i].from = from[out[i].from];
+        if (out[i].day > target) {
+            snprintf(why, (size_t)why_size, "a date after the target");
+            return 0;
+        }
+    }
+    return n;
 }

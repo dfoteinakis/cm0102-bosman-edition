@@ -385,7 +385,8 @@ if(NOT WIN32)
     add_test(NAME season_po_plan COMMAND season_po_plan_test)
     # Portugal's third tier after its series (0.7.4 slice 12).
     add_executable(season_por_third_plan_test tests/seasons/test_season_por_third_plan.c
-                   src/recomp_rt/win/season_por_third_plan.c)
+                   src/recomp_rt/win/season_por_third_plan.c src/recomp_rt/win/season_po_plan.c
+                   src/recomp_rt/win/season_template.c)
     target_include_directories(season_por_third_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_por_third_plan COMMAND season_por_third_plan_test
              ${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0/por.tsv)
@@ -393,6 +394,8 @@ if(NOT WIN32)
     add_executable(season_finals_plan_test tests/seasons/test_season_finals_plan.c src/recomp_rt/win/season_finals_plan.c)
     target_include_directories(season_finals_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_finals_plan COMMAND season_finals_plan_test)
+    add_test(NAME season_por_third_run_self COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/por_third_run.py"
+             --self-test)
     # The cups of eastern Europe and Asia follow the divisions (0.7.2 league sizes, slice 6).
     add_executable(season_cup_sizes_east_test tests/seasons/test_season_cup_sizes_east.c)
     target_include_directories(season_cup_sizes_east_test PRIVATE src/recomp_rt/win)

@@ -1,29 +1,37 @@
-/* Portugal's third tier after its series (0.7.4 slice 12, issue 173; items P22 to P24, S12 and S13 of
+/* Portugal's third tier after its series (0.7.4 slices 12 and 12b, issue 173; items P22 to P24, S12 and S13 of
  * docs/research/2026-12-01-format-items.tsv; rows of docs/research/rules-0.6.0/por.tsv).
  *
- * Real life (the rows' texts and sources; the season pages of en.wikipedia.org for 2005/06 to 2025/26, read
- * 2 December 2026; docs/research/2026-12-02-portugal-third-tier.md):
- * - 2001/02 to 2003/04: the 16th of each of the three zones in a play-out of three clubs at neutral grounds; in
- *   2001/02 the winner stays and the other two go down (row por-3), in 2002/03 and 2003/04 the last club goes down
- *   (rows por-12, -21).
+ * Real life (the rows' texts and sources; the season pages of en.wikipedia.org, read 2 December 2026;
+ * docs/research/2026-12-02-portugal-third-tier.md):
+ * - 2001/02 to 2003/04: the 16th of each of the three zones in a play-out of three clubs, one meeting at neutral
+ *   grounds; in 2001/02 the winner stays and the other two go down (row por-3), in 2002/03 and 2003/04 the last club
+ *   goes down (rows por-12, -21).
  * - 2005/06, 2006/07: the four series winners play two-leg semi-finals; the winners go up and meet in a final of one
  *   match at a neutral ground (Marinha Grande 2006, Anadia 2007).
- * - 2007/08, 2008/09: the top 6 of each series play a promotion group; the group winners play two-leg semi-finals, the
- *   winners go up, a final of one match (rows por-57, -66).
+ * - 2007/08: the top 6 of each series play a promotion group (half their points, rounded up); the rest of each series
+ *   two relegation groups of 4 (half points), the last two of each and the worse of the two runners-up go down; the
+ *   group winners play two-leg semi-finals, the winners go up, a final at a neutral ground (Pombal, 22 June 2008).
+ *   2008/09: the same with one relegation group of 6 in each series (5 in one), 4th to 6th down (final at Águeda,
+ *   5 May 2009).
  * - 2009/10 to 2011/12: the three zone winners play a group, home and away (four matches each); the first two go up.
- * - 2013/14 to 2016/17: the top 2 of each of 8 series play two promotion groups of 8; the winners go up. The
- *   runners-up play each other over two legs for a third place (2013/14 to 2015/16), or each plays the Segunda Liga's
- *   17th or 18th over two legs (2016/17, item P22). The relegation groups add play-out losers (rows por-111 to -138).
- * - 2017/18 to 2019/20: a knockout of 8 (two-leg quarter-finals and semi-finals); the semi-final winners go up, a
- *   final at the Estádio Nacional. 2019/20 was stopped in April 2020 (the row's notes); the game plays the season to
- *   its end, so it plays the row's format. 2020/21: the 8 series winners in two promotion series of 4, home and away;
- *   the winners go up.
- * - Liga 3, 2021/22 and 2022/23: the top 4 of each of the two series play two promotion series of 4; the winners go
- *   up; the runners-up play each other over two legs, and the winner plays Liga Portugal 2's 16th over two legs. The
- *   rest play relegation series. From 2023/24: the top 4 of each series play one promotion series of 8 (14 matches,
- *   points from 0); the first two go up; the 3rd plays Liga Portugal 2's 16th over two legs, the first leg at the
- *   Liga 3 club (Lusitânia Lourosa v Feirense, 26 May and 2 June 2024). The bottom 6 of each series play relegation
- *   series.
+ * - 2013/14 to 2016/17: the top 2 of each of 8 series play two promotion groups of 8 (points from 0); the winners go
+ *   up and meet in a final at a neutral ground (Fontelo, Viseu). The runners-up play each other over two legs for a
+ *   third place (2013/14 to 2015/16), or each plays the Segunda Liga's 17th or 18th over two legs (2016/17, item
+ *   P22). The other 8 of each series play a relegation group of 8 (half their points; 2016/17 a quarter): 7th and 8th
+ *   down, the 6th to two-leg play-outs (one round to 2014/15, two rounds from 2015/16).
+ * - 2017/18, 2018/19: a knockout of 8 (two-leg quarter-finals and semi-finals); the semi-final winners go up, a final
+ *   at the Estádio Nacional. 2019/20 stopped on 8 April 2020: the two clubs with the most points went up, none down,
+ *   no play-off (L22: the game plays the season in full, then these rules; row por-165).
+ * - 2020/21: the 8 series winners in two promotion groups of 4, home and away; the winners go up and meet in a final
+ *   (Coimbra, 6 June 2021). The 2nd to 5th of each series play eight Liga 3 qualification groups of 4; the top 2 of
+ *   each and the six other promotion-group clubs form Liga 3 with the two clubs down from LigaPro.
+ * - Liga 3, 2021/22 and 2022/23: the top 4 of each series play two promotion series of 4; the winners go up and meet in
+ *   a final at the Estádio Nacional (14 May 2022); the runners-up play each other over two legs, and the winner plays
+ *   Liga Portugal 2's 16th over two legs. The 5th to 12th play four relegation series of 4 with bonus points (5th 8 to
+ *   12th 1); the last of each goes down (2022/23: the last two). From 2023/24: the top 4 of each series play one
+ *   promotion series of 8 (14 matches, points from 0); the first two go up; the 3rd plays Liga Portugal 2's 16th over
+ *   two legs, the first leg at the Liga 3 club. The 5th to 10th of each series play a relegation series of 6 with
+ *   bonus points (5th 6 to 10th 1); the last two go down.
  *
  * The game. PorSecondB (vtable 0x96e858) holds three zones of up to 20 clubs: its own table and League_Stage objects
  * in stage slots 0 and 1 (PorSecondB::PorSecondB 0x7d1920 sets the stage count +0x2c 2 at 0x7d198d and an array of 8
@@ -36,25 +44,26 @@
  * (2 for the zones, 1 for the groups): season_por_third_setup sets +0x2c to the last slot + 2 after the last zone or
  * group is built, so League::update_for_date 0x6847c0 calls advance_stage when the base tables are complete, and once
  * after each phase (+0x30 < +0x2c - 1, 0x6849d1..0x6849e3). Each advance builds the next phase of the form with the
- * builders of slice 4 (season_po_shapes.h): play-off groups (two meetings, weekly) and knockouts of two clubs (one
- * match, or two legs). A two-leg semi-final is a knockout of two of its own: the knockout of four has its final on the
- * day of a two-leg semi-final's second leg (season_po_knockout_make: semi-finals on day 4, final on day 8, LEG_GAP 4).
- * The advance after the last phase settles: it writes the statuses of the base tables (0 up, 3 down, 0xfe the rest;
- * League::update_positions_and_status 0x684cd0 wrote them from the places), and the stage count and the last stage go
- * back to the base, so the season closes the next day. The second stage's stages leave the array (as
- * season_playoffs.c drop_stage): the season change and its chains (PorPrm 0x7cfbf0, season_divisions.c) read only
- * the base tables. The promotion chain league_promote_and_relegate 0x689c80 moves the rows of status 0 and 5 up and 3
- * down.
+ * builders of slice 4 (season_po_shapes.h): play-off groups (one or two meetings, at the clubs' grounds or neutral,
+ * with the points a club takes in) and knockouts of two or four clubs (two-leg semi-finals and a final of one match
+ * at a neutral ground in one stage). The advance after the last phase settles: it writes the statuses of the base
+ * tables (0 up, 3 down, 0xfe the rest; League::update_positions_and_status 0x684cd0 wrote them from the places), and
+ * the stage count and the last stage go back to the base, so the season closes the next day. The second stage's
+ * stages leave the array (as season_playoffs.c drop_stage): the season change and its chains (PorPrm 0x7cfbf0,
+ * season_divisions.c) read only the base tables. The promotion chain league_promote_and_relegate 0x689c80 moves the
+ * rows of status 0 and 5 up and 3 down; the class's refill 0x7cff70 takes as many clubs from the tier below as went
+ * down (the count of status 3 rows at 0x7d00ec..0x7d0120, the pick 0x4afbd0 at 0x7d01bd).
  *
  * The game's three zones hold 60 clubs where the real tier had 4, 5 or 8 series (no new zones: items O15 to O30
- * are out of scope), so each form plays the real kind with the zones' clubs. The decisions, with the days that each
- * form needs and has, are in docs/research/2026-12-02-portugal-third-tier.md: the play-off of four takes the 3 zone
- * winners and the best runner-up, the knockout of 8 and the two promotion groups the top 2 of each zone and the best
- * two 3rds, ranked by points a match (seeds 1 v 4 and 2 v 3, or 1 v 8, 4 v 5, 2 v 7 and 3 v 6, the lower seed at
- * home first; the groups in a snake); a promotion group of 2007/08 and 2008/09 takes 4 clubs of a zone; the play-out
- * group of 2013/14 to 2016/17 takes the place above the direct places of each zone. A final is one match at the
- * better seed's ground, and a play-out group meets home and away (the play-off group of slice 4 has no neutral
- * ground and no single meeting).
+ * are out of scope), so each form plays the real kind with the zones' clubs (lead decisions of slice 12b in the
+ * research note): the play-off of four takes the 3 zone winners and the best runner-up; the knockout of 8 and the two
+ * promotion groups of 4 the top 2 of each zone and the best two 3rds; the two promotion groups of 8 the top 5 of each
+ * zone and the best 6th; all ranked by points a match (seeds 1 v 4 and 2 v 3, or 1 v 8, 4 v 5, 2 v 7 and 3 v 6, the
+ * lower seed at home first; groups in a snake). A promotion group of 2007/08 and 2008/09 takes the top 6 of a zone.
+ * Every other club of a zone plays a relegation group, as every real club did: the zone's 14 or 15 clubs in groups
+ * near the real size (2007/08 four groups of 3 or 4, 2008/09 two of 7, 2013/14 to 2016/17 two of 7 or 8). The six
+ * clubs of the play-outs (the third last of each group) play three ties; from 2015/16 the two worse of the three
+ * winners play a second round. The losers go down.
  *
  * The tie with the Segunda Liga (P22, P23): the lower club at home first, two legs, extra time and penalties in the
  * second leg. It waits for the Segunda Liga's table. Its loser in the Segunda Liga keeps its place (status 2 never
@@ -62,18 +71,19 @@
  * play-off places +0xc0 (1, or 2 in 2016/17) are set at its set_up_rules in a season of the tie, so the format line
  * shows them; a tie that is not played clears them.
  *
- * Time. The zones of 38 rounds end a few days before the update day of Portugal's entry, so the entry waits for the
- * second stage as for a play-off (season_playoffs_hold: while the object is live, at most WAIT_DAYS, 60, after its
- * update day; entry_unfinished leaves the object to that wait). A phase is built only when its last match is at
- * least MARGIN days before the end of that wait, with the later phases that follow it. The relegation stages of the
- * first phase (the play-out group, the relegation series) run beside the promotion stages; when they do not fit, the
- * first phase is built without them (the stage count of the variant without them), and the places of the zones or
- * groups relegate. When nothing fits, the settle plays the nearest form: the places of the class, or the stages played
- * so far.
+ * Time. The entry waits for the second stage as for a play-off (season_playoffs_hold: while the object is live, at
+ * most WAIT_DAYS, 60, after its update day; entry_unfinished leaves the object to that wait). The zones of 38 rounds
+ * end on 11 June (PorSecondB::create_schedule 0x7d1c40), 8 days before the update day of Portugal's entry (day 170,
+ * 19 June). A form whose second stage does not fit before the end of the wait (the groups of 6 of 2007/08 and
+ * 2008/09 and of 8 of 2013/14 to 2016/17) plays its zones earlier, as the real seasons played their second stage
+ * from February or March: the wrap of 0x7d1c40 moves the zones' dates so that the second stage ends by the update
+ * day (season_por_third_zone_dates: the class's dates before the target stay, the others become midweek dates and
+ * earlier starts). A phase is built only when its last match is at least MARGIN days before the end of the wait.
+ * When it does not fit, the settle plays the nearest form: the places of the class, or the stages played so far.
  *
- * Save and load. The stages, +0x2c and +0x30 are in the League save 0x6891c0 and load 0x687b10. The variant is read
- * from +0x2c and the phase from +0x30. A load of a game of an earlier build in such a season has the class's +0x2c and
- * plays the class's form.
+ * Save and load. The stages, +0x2c and +0x30 are in the League save 0x6891c0 and load 0x687b10, the start points in
+ * the stages' rows. The form is read from the row and +0x2c, the phase from +0x30. A load of a game of an earlier build
+ * in such a season has another +0x2c and plays the class's form.
  *
  * The base game, changing rules off and RECOMP_POR_THIRD=off (tests): nothing here acts. */
 #include "win.h"
@@ -113,13 +123,19 @@
 #define COMP_TABLE 0xb1u
 #define COMP_PAUSED 0xb5u
 #define COMP_TEMPLATE 0xbau             /* the date template: records of DATE_SIZE bytes, +0 the day, +2 the year offset */
+#define COMP_FLAGS 0xd9u                /* s16: 0x80 mirrored, 0x40 sequential (league_next_schedule_round 0x68a030) */
 #define COMP_DONE 0xddu
 #define DOWN_PLAYOFF 0xc0u
 #define DOWN 0xc1u
 #define COMP_SLOTS 0x00adadf8u          /* the competition object table: its size and its address */
 #define COMP_OBJECTS 0x00adadfcu
 #define GAME_DATE 0x00ae2c90u           /* s16 day of the year (0 = 1 January), +2 s16 year */
+#define ENTRIES 0x00b63d60u             /* the league table entries, 35 x 0x48; +0x15 the update day */
+#define ENTRY_SIZE 0x48u
+#define ENTRY_COUNT 35
+#define ENTRY_UPDATE_DAY 0x15u
 #define DATE_SIZE 0x41u
+#define TIME_MIDWEEK 2                  /* the time byte of a midweek round (season_sizes.c, NorPrm 0x79190b) */
 
 #define ROW_SIZE 0x3bu
 #define ROW_PLAYED 0x11u                /* s8: matches played */
@@ -135,11 +151,21 @@
 #define MARGIN 2                        /* the last match at least this many days before the season change */
 #define GROUP_FIRST 2                   /* season_po_shapes.c: the first round at least 2 days away */
 #define WEEK 7
-#define TIE_DAYS 9                      /* a knockout of two over two legs: drawn tomorrow, legs on days 4 and 8 */
-#define FINAL_DAYS 5                    /* one match on day 4 */
 #define LATE_DAY 273                    /* season_playoffs.c: an update day from 1 October is not held */
+#define QUALIFY 32                      /* 2020/21: the clubs of the Liga 3 qualification groups (8 of 4) */
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
+
+void testrun_save_in(int days);    /* testrun.c */
+#define TEST_SAVE_DAYS 14
+
+/* Tests only (tests/seasons/por_third_run.py): RECOMP_TEST_POR_SAVE=group saves 14 days after the first phase of the
+ * second stage is drawn, inside its groups. */
+static int test_save(void)
+{
+    const char *v = getenv("RECOMP_TEST_POR_SAVE");
+    return v && !strcmp(v, "group");
+}
 
 static int on(void)
 {
@@ -159,31 +185,28 @@ static int base_of(uint32_t obj) { return season_divisions_group_form(obj) ? 1 :
 
 static int season_of(uint32_t obj) { return season_sizes_row_season(obj, FILE_B); }
 
-/* The form of a season's row; liga3_base 1 when the tier plays the two groups of the new form. */
+/* The form of a season's row; new_form 1 when the tier plays the two groups of the new form. */
 static PorForm row_form(int season, int new_form)
 {
     if (!on()) return POR_NONE;
     const SeasonRule *r = season_rules_row_of(FILE_B, season);
-    PorForm f = r ? season_por_third_form(season, r->playoffs_text, r->split_text) : POR_NONE;
+    PorForm f = r ? season_por_third_form(season, r->playoffs_text, r->split_text, r->up_text) : POR_NONE;
     int liga3 = f == POR_LIGA3_TWO || f == POR_LIGA3_ONE;
     /* The Liga 3 forms need the two groups of the new form; the forms of the zones need the zones. */
-    return f != POR_NONE && liga3 != new_form ? POR_NONE : f;
+    if (f != POR_NONE && liga3 != new_form) return POR_NONE;
+    /* 2020/21: the qualification groups fill Liga 3, so they are played only when the next season has it. */
+    if (f == POR_GROUPS2 && season_divisions_por_tier(season + 1) != 2) return POR_GROUPS2_NOQ;
+    return f;
 }
 
 static PorForm form_of(uint32_t obj) { return is_tier(obj) ? row_form(season_of(obj), base_of(obj) == 1) : POR_NONE; }
 
-/* The variant of a season with its second stage: 1 with the relegation stages, 0 without, -1 when the object does not
- * play the form (its stage count is neither). */
-static int variant_of(uint32_t obj, PorForm f)
+int season_por_third_live(uint32_t obj)
 {
-    int base = base_of(obj), c = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT);
-    int with = season_por_third_count(f, base, 1), without = season_por_third_count(f, base, 0);
-    if (with && c == with) return 1;
-    if (without && c == without && season_por_third_has_rel(f)) return 0;
-    return -1;
+    if (!is_tier(obj)) return 0;
+    int c = season_por_third_count(form_of(obj), base_of(obj));
+    return c && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == c;
 }
-
-int season_por_third_live(uint32_t obj) { return is_tier(obj) && variant_of(obj, form_of(obj)) >= 0; }
 
 int season_por_third_unfinished(int e, int year, const char **file)
 {
@@ -224,21 +247,24 @@ static void note_form(uint32_t obj, int season, PorForm f)
     case POR_KO4: season_shape_ladder(obj, season, 4); break;
     case POR_GROUP3: season_shape_group(obj, season, 3); break;
     case POR_GROUPS_KO4:
+    case POR_GROUPS_KO4_ONE:
         season_shape_structure(obj, season, "groups");
         season_shape_ladder(obj, season, 4);
         break;
     case POR_GROUPS_TIE:
+    case POR_GROUPS_TIE2:
     case POR_GROUPS_CROSS:
         season_shape_structure(obj, season, "groups");
         season_shape_ladder(obj, season, 2);
-        season_shape_playout(obj, season, 3);
+        season_shape_playout(obj, season, 6);        /* the six clubs of the play-outs */
         break;
     case POR_LIGA3_TWO:
     case POR_LIGA3_ONE: season_shape_ladder(obj, season, 1); break;
     case POR_KO8: season_shape_ladder(obj, season, 8); break;
-    /* The table gives row por-174 ladder:4: the encoder (tools/seasons/encode_leagues.py) reads the "2 promotion series
-     * of 4" as four play-off places. The game plays the two series of 4, so the note keeps the table's piece. */
-    case POR_GROUPS2: season_shape_ladder(obj, season, 4); break;
+    /* Row por-174 (2020/21) gives group:4: two promotion series of 4 (tools/seasons/encode_leagues.py
+     * PROMOTION_SERIES). */
+    case POR_GROUPS2:
+    case POR_GROUPS2_NOQ: season_shape_group(obj, season, 4); break;
     default: break;
     }
 }
@@ -249,14 +275,19 @@ static void note_nearest(uint32_t obj, int season, PorForm f)
 {
     switch (f) {
     case POR_PLAYOUT3: season_shape_playout(obj, season, 0); break;
-    case POR_GROUP3: season_shape_group(obj, season, 0); break;
+    case POR_GROUP3:
+    case POR_GROUPS2:
+    case POR_GROUPS2_NOQ: season_shape_group(obj, season, 0); break;
     case POR_GROUPS_KO4:
+    case POR_GROUPS_KO4_ONE:
     case POR_GROUPS_TIE:
+    case POR_GROUPS_TIE2:
     case POR_GROUPS_CROSS:
         season_shape_structure(obj, season, "table");
         season_shape_ladder(obj, season, 0);
-        if (f != POR_GROUPS_KO4) season_shape_playout(obj, season, 0);
+        if (f != POR_GROUPS_KO4 && f != POR_GROUPS_KO4_ONE) season_shape_playout(obj, season, 0);
         break;
+    case POR_BEST2: break;
     default: season_shape_ladder(obj, season, 0); break;
     }
 }
@@ -266,7 +297,7 @@ void season_por_third_setup(uint32_t obj)
     if (!is_tier(obj)) return;
     int season = season_of(obj), base = base_of(obj);
     PorForm f = form_of(obj);
-    int total = season_por_third_count(f, base, 1);
+    int total = season_por_third_count(f, base);
     if (!total) {
         /* A season after one with a second stage: the class's count again (the zones' 2; the new form's 1 is set by
          * season_divisions.c). */
@@ -336,6 +367,14 @@ static int promotion_order(uint32_t obj, uint32_t table, uint32_t *club, int *po
     return rt_unwinding ? 0 : n;
 }
 
+/* The points and matches of a club in a table (0 when it has no row). */
+static int club_points(uint32_t table, uint32_t club, int *played)
+{
+    int at = season_po_row_of(table, club);
+    *played = at < 0 ? 0 : (int8_t)g_mem[row_addr(table, at) + ROW_PLAYED];
+    return at < 0 ? 0 : (int16_t)rd16(g_mem, row_addr(table, at) + ROW_POINTS);
+}
+
 /* The league above (por_second), or 0. */
 static uint32_t league_above(uint32_t obj)
 {
@@ -369,6 +408,20 @@ static uint32_t upper_club(uint32_t up, int from_bottom)
 }
 
 /* ---- Time ---- */
+
+/* The update day (day of the year) of the entry that holds the tier, or of Portugal's league table entry when the
+ * tier is in none yet (the first season of a new game: the objects are made before the entries' competition arrays
+ * are filled). Portugal's is entry 26: key_nation_build_table 0x667150 writes its nation at 0xb644b0 = 0xb63d60 +
+ * 26 x 0x48 and its update day at 0xb644c5 (docs/research/data-map/key_nation.cpp.md). -1 when neither gives a
+ * day. */
+#define PORTUGAL_ENTRY 26
+static int update_day(uint32_t obj)
+{
+    int upd = season_playoffs_update_day(obj);
+    if (upd >= 0) return upd;
+    upd = (int16_t)rd16(g_mem, ENTRIES + PORTUGAL_ENTRY * ENTRY_SIZE + ENTRY_UPDATE_DAY);
+    return upd > 0 && upd < 366 ? upd : -1;
+}
 
 /* The days from today to the last day of the second stage: the entry's update day and the days that the entry waits
  * for an unfinished play-off after it (season_playoffs_hold, which holds the entry while the object is live). An update
@@ -411,54 +464,168 @@ static int fits(uint32_t obj, int days)
     return days >= 0 && l >= 0 && days + MARGIN <= l;
 }
 
-/* The days of the phases after phase k (the ties and the final that follow a group or a semi-final). */
+static int tie_days(int legs) { return season_po_knockout_days(2, 1, legs) + 1; }
+static int ko4_days(void) { return season_po_knockout_days(4, 2, 1) + 1; }
+
+/* The days of the phases after phase k (the ties and finals that follow a group or a round). */
 static int later_days(PorForm f, int k)
 {
     switch (f) {
-    case POR_KO4: return k == 0 ? FINAL_DAYS : 0;
-    case POR_KO8: return k == 0 ? TIE_DAYS + FINAL_DAYS : k == 1 ? FINAL_DAYS : 0;
-    case POR_GROUPS_KO4: return k == 0 ? TIE_DAYS + FINAL_DAYS : k == 1 ? FINAL_DAYS : 0;
-    case POR_GROUPS_TIE:
-    case POR_GROUPS_CROSS:
-    case POR_LIGA3_ONE: return k == 0 ? TIE_DAYS : 0;
-    case POR_LIGA3_TWO: return k == 0 ? 2 * TIE_DAYS : k == 1 ? TIE_DAYS : 0;
+    case POR_GROUPS_KO4:
+    case POR_GROUPS_KO4_ONE:
+    case POR_KO8: return k == 0 ? ko4_days() : 0;
+    case POR_GROUPS_TIE: return k == 0 ? tie_days(2) : 0;
+    case POR_GROUPS_TIE2:
+    case POR_GROUPS_CROSS: return k == 0 ? 2 * tie_days(2) : k == 1 ? tie_days(2) : 0;
+    case POR_GROUPS2:
+    case POR_GROUPS2_NOQ: return k == 0 ? tie_days(1) : 0;
+    case POR_LIGA3_TWO: return k == 0 ? 2 * tie_days(2) : k == 1 ? tie_days(2) : 0;
+    case POR_LIGA3_ONE: return k == 0 ? tie_days(2) : 0;
     default: return 0;
     }
 }
 
+/* ---- The zones' dates (PorSecondB::create_schedule 0x7d1c40) ----
+ *
+ * create_schedule (thiscall: stage, &count, &code, &flag; ret 0x10) makes a template of 38 dates for the own table and
+ * each zone (stage below 2: count 0x26 at 0x7d1c70, the dates through league_round_set_date 0x68a160 from 29 August
+ * at 0x7d1d14 to 11 June of the next year at 0x7d23ce) and returns it in eax. In a season whose second stage does not
+ * fit after them (season_por_third_need_days), the dates move so that the second stage ends by the entry's update
+ * day: a new template of the same count (the class's records, each with its new day; a new midweek date gets the time
+ * byte and the slot of the original's midweek rounds, as season_sizes.c does). */
+static void zone_dates(uint32_t self, uint32_t count_at)
+{
+    PorForm f = form_of(self);
+    int need = season_por_third_need_days(f), base = year_of(self);
+    uint32_t old = cpu.eax;
+    int have = readable(count_at) ? (int16_t)rd16(g_mem, count_at) : 0;
+    if (!need || have < 2 || have > SEASON_TEMPLATE_MAX || !readable(old) ||
+        !readable(old + (uint32_t)have * DATE_SIZE))
+        return;
+    int days[SEASON_TEMPLATE_MAX], last = 0;
+    for (int i = 0; i < have; i++) {
+        uint32_t r = old + (uint32_t)i * DATE_SIZE;
+        days[i] = season_template_day(base, (int16_t)rd16(g_mem, r + 2), (int16_t)rd16(g_mem, r));
+        if (days[i] > last) last = days[i];
+    }
+    int upd = update_day(self);
+    if (upd < 0 || upd >= LATE_DAY) {
+        fprintf(stderr, "recomp: por third: %d: no update day, the zones keep the class's dates\n", base);
+        return;
+    }
+    int change = season_template_day(base, 1, upd);
+    if (last + need + MARGIN <= change + season_playoffs_wait_days()) return;
+    int target = change - need - MARGIN, flags = rd16(g_mem, self + COMP_FLAGS);
+    int mode = flags & 0x80 ? SEASON_TEMPLATE_MIRRORED : flags & 0x40 ? SEASON_TEMPLATE_SEQUENTIAL
+                                                       : SEASON_TEMPLATE_SHUFFLED;
+    SeasonTemplateDate plan[SEASON_TEMPLATE_MAX];
+    char why[160];
+    if (season_por_third_zone_dates(base, days, have, target, mode, plan, why, sizeof why) != have) {
+        fprintf(stderr, "recomp: por third: %d: the zones' dates cannot end by day %d (%s); the class's dates stay\n",
+                base, target, why);
+        return;
+    }
+    uint32_t tmpl = season_sizes_game_malloc((uint32_t)have * DATE_SIZE);
+    if (!tmpl) return;
+    int added = 0;
+    for (int k = 0; k < have; k++) {
+        uint32_t to = tmpl + (uint32_t)k * DATE_SIZE, from = old + (uint32_t)plan[k].from * DATE_SIZE;
+        memcpy(g_mem + to, g_mem + from, DATE_SIZE);
+        int yoff, doy;
+        season_template_split(base, plan[k].day, &yoff, &doy);
+        wr16(g_mem, to, (uint16_t)doy);
+        wr16(g_mem, to + 2, (uint16_t)yoff);
+        if (plan[k].added &&
+            season_template_weekday(base, plan[k].day) != season_template_weekday(base, days[plan[k].from])) {
+            g_mem[to + 4] = TIME_MIDWEEK;
+            /* Slot 0 as the original's midweek rounds (NorPrm 0x79191d: (round, 0, -1, -1, -1, 0) through 0x68a1c0). */
+            wr32(g_mem, to + 5, 0);
+            g_mem[to + 9] = g_mem[to + 0xa] = g_mem[to + 0xb] = 0xff;
+        }
+        added += plan[k].added;
+    }
+    season_sizes_game_free(old);
+    cpu.eax = tmpl;
+    int yoff, doy;
+    season_template_split(base, plan[have - 1].day, &yoff, &doy);
+    fprintf(stderr, "recomp: por third: %d: zones' dates moved: last round on day %d of %d (the class: day %d from 1 "
+                    "January of %d), %d dates moved, %d days for the second stage, update day %d\n", base, doy,
+            base + yoff, last, base, added, need, upd);
+}
+
+void o_007d1c40(void);
+/* PorSecondB::create_schedule (vtable +0x3c of 0x96e858). */
+RT_WRAP(007d1c40, por_third_schedule)
+{
+    uint32_t self = cpu.ecx, count_at = rt_arg(1);
+    int stage = (int8_t)(rt_arg(0) & 0xff);
+    o_007d1c40();
+    if (rt_unwinding || stage >= 2 || !is_tier(self)) return;
+    zone_dates(self, count_at);
+}
+
 /* ---- The builders ---- */
 
-static uint32_t group(uint32_t obj, int index, const uint32_t *club, int n, const char *what)
+static uint32_t group(uint32_t obj, int index, const uint32_t *club, int n, const int *start, int meetings,
+                      int venue, const char *what)
 {
     int days = -1;
     if (!ensure_room(obj, index + 1)) return 0;
-    uint32_t s = season_po_group_make(obj, index, club, n, NULL, &days);
+    uint32_t s = season_po_group_make_at(obj, index, club, n, start, meetings, venue, &days);
     if (s && !rt_unwinding) {
-        fprintf(stderr, "recomp: por third: %d: %s of %d drawn in slot %d, %d days (%d to the season change):",
-                year_of(obj), what, n, index, days, left_days(obj));
+        fprintf(stderr, "recomp: por third: %d: %s of %d drawn in slot %d, %d meeting%s%s, %d days (%d to the season "
+                        "change):", year_of(obj), what, n, index, meetings, meetings == 2 ? "s" : "",
+                venue == SEASON_PO_VENUE_NEUTRAL ? " at neutral grounds" : "", days, left_days(obj));
         for (int i = 0; i < n; i++) fprintf(stderr, "%s %.40s", i ? "," : "", club_name(club[i]));
+        if (start) {
+            fprintf(stderr, "; start points");
+            for (int i = 0; i < n; i++) fprintf(stderr, " %d", start[i]);
+        }
         fprintf(stderr, "\n");
     }
     return s;
 }
 
-static uint32_t tie(uint32_t obj, int index, uint32_t home_first, uint32_t other, int legs, const char *what)
+static uint32_t tie(uint32_t obj, int index, uint32_t home_first, uint32_t other, int legs, int venue, const char *what)
 {
     if (!readable(home_first) || !readable(other) || !ensure_room(obj, index + 1)) return 0;
     uint32_t club[2] = {home_first, other};
-    uint32_t s = season_po_knockout_make(obj, index, club, 2, 1, legs, SEASON_PO_NAME_PLAYOFF);
+    uint32_t s = season_po_knockout_make_at(obj, index, club, 2, 1, legs, SEASON_PO_NAME_PLAYOFF, venue);
     if (s && !rt_unwinding)
-        fprintf(stderr, "recomp: por third: %d: %s drawn in slot %d: %.40s v %.40s, %d leg%s\n", year_of(obj), what,
-                index, club_name(home_first), club_name(other), legs, legs == 2 ? "s" : "");
+        fprintf(stderr, "recomp: por third: %d: %s drawn in slot %d: %.40s v %.40s, %d leg%s%s\n", year_of(obj), what,
+                index, club_name(home_first), club_name(other), legs, legs == 2 ? "s" : "",
+                venue == SEASON_PO_VENUE_NEUTRAL ? " at a neutral ground" : "");
     return s;
 }
 
-/* The winner of a knockout stage at a slot (0 when it is not complete). */
+/* A knockout of four in one stage: two-leg semi-finals (tree[0] at home to tree[1] first, tree[2] to tree[3]) and a
+ * final of one match at a neutral ground (season_po_knockout_make_at; before 0.7.4 slice 12b two knockouts of two). */
+static uint32_t ko4(uint32_t obj, int index, const uint32_t *tree, const char *what)
+{
+    for (int i = 0; i < 4; i++)
+        if (!readable(tree[i])) return 0;
+    if (!ensure_room(obj, index + 1)) return 0;
+    uint32_t s = season_po_knockout_make_at(obj, index, tree, 4, 2, 1, SEASON_PO_NAME_PLAYOFF, SEASON_PO_VENUE_NEUTRAL);
+    if (s && !rt_unwinding)
+        fprintf(stderr, "recomp: por third: %d: %s drawn in slot %d: semi-finals %.40s v %.40s and %.40s v %.40s, two "
+                        "legs; final of one match at a neutral ground\n", year_of(obj), what, index,
+                club_name(tree[0]), club_name(tree[1]), club_name(tree[2]), club_name(tree[3]));
+    return s;
+}
+
+/* The winner and the finalist of a knockout stage at a slot (0 when it is not complete). */
 static uint32_t tie_winner(uint32_t obj, int index)
 {
     uint32_t win = 0, second = 0;
     season_po_knockout_winners(stage_slot(obj, index), &win, &second);
     return win;
+}
+
+static uint32_t tie_loser(uint32_t obj, int index)
+{
+    uint32_t win = 0, second = 0;
+    season_po_knockout_winners(stage_slot(obj, index), &win, &second);
+    return second;
 }
 
 /* The clubs of a complete group at a slot in place order, or 0. */
@@ -468,7 +635,8 @@ static int ordered(uint32_t obj, int index, uint32_t *club)
     return s && season_po_stage_done(s) ? season_po_order(s, club, TABLE_MAX) : 0;
 }
 
-/* The zones' clubs at a place from the top (0: the winner) with their points and matches; returns the zones found. */
+/* The zones' clubs at a place from the top (0: the winner) in promotion order, with their points and matches; returns
+ * the zones found. */
 static int zone_places(uint32_t obj, int place, uint32_t *club, int *points, int *played)
 {
     uint32_t t[3], c[TABLE_MAX];
@@ -494,6 +662,39 @@ static int zone_playout(uint32_t obj, uint32_t *club)
     return k;
 }
 
+/* The best clubs of the three zones: the top `each` of each zone (promotion order) and the best `extra` of the next
+ * place, all ranked by points a match. Returns the count (3 x each + extra), or 0. */
+static int best_of(uint32_t obj, int each, int extra, uint32_t *out)
+{
+    uint32_t all[TABLE_MAX], nx[3];
+    int ap[TABLE_MAX], am[TABLE_MAX], xp[3], xm[3], rank[TABLE_MAX], rx[3], n = 0;
+    for (int p = 0; p < each; p++) {
+        uint32_t c[3];
+        int pp[3], pm[3];
+        if (zone_places(obj, p, c, pp, pm) != 3) return 0;
+        for (int z = 0; z < 3; z++) all[n] = c[z], ap[n] = pp[z], am[n] = pm[z], n++;
+    }
+    if (extra) {
+        if (zone_places(obj, each, nx, xp, xm) != 3) return 0;
+        season_por_third_rank(xp, xm, 3, rx);
+        for (int i = 0; i < extra && i < 3; i++) all[n] = nx[rx[i]], ap[n] = xp[rx[i]], am[n] = xm[rx[i]], n++;
+    }
+    season_por_third_rank(ap, am, n, rank);
+    for (int i = 0; i < n; i++) out[i] = all[rank[i]];
+    return n;
+}
+
+/* Two promotion groups of k from the 2k best clubs (season_por_third_snake_groups). */
+static int two_groups(uint32_t obj, int k, uint32_t *a, uint32_t *b)
+{
+    uint32_t best[16];
+    int idx[16];
+    int n = k == 4 ? best_of(obj, 2, 2, best) : k == 8 ? best_of(obj, 5, 1, best) : 0;
+    if (n != 2 * k || !season_por_third_snake_groups(2, k, idx)) return 0;
+    for (int i = 0; i < k; i++) a[i] = best[idx[i]], b[i] = best[idx[k + i]];
+    return k;
+}
+
 /* Four clubs ranked by points a match from candidates. */
 static void rank_four(const uint32_t *all, const int *points, const int *played, uint32_t *four)
 {
@@ -502,20 +703,23 @@ static void rank_four(const uint32_t *all, const int *points, const int *played,
     for (int i = 0; i < 4; i++) four[i] = all[rank[i]];
 }
 
+/* The tree of a knockout of four from four clubs ranked best first: 4th at home to 1st first, 3rd to 2nd. */
+static void tree_of(const uint32_t *four, uint32_t *tree)
+{
+    tree[0] = four[3], tree[1] = four[0], tree[2] = four[2], tree[3] = four[1];
+}
+
 /* The four of a play-off: the zone winners and the best runner-up, ranked by points a match. */
 static int four_of(uint32_t obj, uint32_t *four)
 {
-    uint32_t w[3], r[3], all[4];
-    int wp[3], wm[3], rp[3], rm[3], ap[4], am[4], rr[3];
-    if (zone_places(obj, 0, w, wp, wm) != 3 || zone_places(obj, 1, r, rp, rm) != 3) return 0;
-    season_por_third_rank(rp, rm, 3, rr);
-    for (int i = 0; i < 3; i++) all[i] = w[i], ap[i] = wp[i], am[i] = wm[i];
-    all[3] = r[rr[0]], ap[3] = rp[rr[0]], am[3] = rm[rr[0]];
-    rank_four(all, ap, am, four);
+    uint32_t best[4];
+    if (best_of(obj, 1, 1, best) != 4) return 0;
+    memcpy(four, best, sizeof best);
     return 4;
 }
 
-/* The four of the promotion groups of 2007/08 and 2008/09: the group winners and the best runner-up. */
+/* The four of the promotion groups of 2007/08 and 2008/09: the group winners and the best runner-up, by their points a
+ * match in the groups. */
 static int four_of_groups(uint32_t obj, int index, uint32_t *four)
 {
     uint32_t c[TABLE_MAX], all[4], r[3];
@@ -532,223 +736,379 @@ static int four_of_groups(uint32_t obj, int index, uint32_t *four)
     return 4;
 }
 
-/* The eight of the zones (the top 2 of each zone and the best two 3rds), ranked by points a match. */
-static int eight_ranked(uint32_t obj, uint32_t *eight)
+/* The start points of clubs in a group of a form from their points in their zone or series. */
+static void carry_points(PorForm f, int rel, uint32_t obj, const uint32_t *club, int n, int *start)
 {
-    uint32_t w[3], s[3], t3[3], all[8];
-    int wp[3], wm[3], sp[3], sm[3], tp[3], tm[3], ap[8], am[8], rank[8], r3[3];
-    if (zone_places(obj, 0, w, wp, wm) != 3 || zone_places(obj, 1, s, sp, sm) != 3 || zone_places(obj, 2, t3, tp, tm) != 3)
-        return 0;
-    int n = 0;
-    for (int i = 0; i < 3; i++) all[n] = w[i], ap[n] = wp[i], am[n] = wm[i], n++;
-    for (int i = 0; i < 3; i++) all[n] = s[i], ap[n] = sp[i], am[n] = sm[i], n++;
-    season_por_third_rank(tp, tm, 3, r3);
-    for (int i = 0; i < 2; i++) all[n] = t3[r3[i]], ap[n] = tp[r3[i]], am[n] = tm[r3[i]], n++;
-    season_por_third_rank(ap, am, 8, rank);
-    for (int i = 0; i < 8; i++) eight[i] = all[rank[i]];
-    return 8;
-}
-
-/* The two promotion groups of 2013/14 to 2016/17 and 2020/21: the eight in a snake. */
-static int eight_of(uint32_t obj, uint32_t *a, uint32_t *b)
-{
-    uint32_t eight[8];
-    int ia[4], ib[4];
-    if (eight_ranked(obj, eight) != 8 || season_por_third_snake(8, ia, ib) != 4) return 0;
-    for (int i = 0; i < 4; i++) a[i] = eight[ia[i]], b[i] = eight[ib[i]];
-    return 4;
-}
-
-/* The clubs of a table in place order less the `n` clubs of `taken` (the promotion series): the relegation series. */
-static int rest_of(uint32_t table, const uint32_t *taken, int n, uint32_t *out)
-{
-    uint32_t c[TABLE_MAX];
-    int p[TABLE_MAX], m[TABLE_MAX], k = 0, all = table_order(table, c, p, m);
-    for (int i = 0; i < all; i++) {
-        int in = 0;
-        for (int j = 0; j < n; j++) in |= c[i] == taken[j];
-        if (!in) out[k++] = c[i];
+    uint32_t t[3];
+    int nt = base_tables(obj, t);
+    for (int i = 0; i < n; i++) {
+        int pts = 0, played;
+        for (int z = 0; z < nt; z++)
+            if (season_po_row_of(t[z], club[i]) >= 0) pts = club_points(t[z], club[i], &played);
+        start[i] = season_por_third_carry(f, rel, pts);
     }
+}
+
+static int in_list(const uint32_t *l, int n, uint32_t c)
+{
+    for (int i = 0; i < n; i++)
+        if (l[i] == c) return 1;
+    return 0;
+}
+
+/* The relegation groups of each zone: every club of the zone that is not in a promotion group, in place order, in
+ * season_por_third_rel_groups groups a zone (a snake, season_por_third_rel_split), with the points the form takes in
+ * (half; 2016/17 a quarter). The groups of zone z are at slots at + z x groups. */
+static int rel_zones(uint32_t obj, PorForm f, int at, const uint32_t *promo, int npromo)
+{
+    uint32_t t[3], c[TABLE_MAX];
+    int p[TABLE_MAX], m[TABLE_MAX], g = season_por_third_rel_groups(f);
+    if (base_tables(obj, t) != 3 || !g) return 0;
+    for (int z = 0; z < 3; z++) {
+        int n = table_order(t[z], c, p, m), k = 0, group_of[TABLE_MAX];
+        uint32_t rest[TABLE_MAX];
+        for (int i = 0; i < n; i++)
+            if (!in_list(promo, npromo, c[i])) rest[k++] = c[i];
+        if (season_por_third_rel_split(f, k, group_of) != g) return 0;
+        for (int x = 0; x < g; x++) {
+            uint32_t list[SEASON_PO_GROUP_MAX];
+            int size = 0, start[SEASON_PO_GROUP_MAX];
+            for (int i = 0; i < k; i++)
+                if (group_of[i] == x && size < SEASON_PO_GROUP_MAX) list[size++] = rest[i];
+            carry_points(f, 1, obj, list, size, start);
+            if (!group(obj, at + z * g + x, list, size, start, 2, SEASON_PO_VENUE_HOME, "relegation group")) return 0;
+        }
+    }
+    return 1;
+}
+
+/* The promotion groups of each zone (the top 6, half points), then the relegation groups: 2007/08 and 2008/09. */
+static int zone_groups(uint32_t obj, PorForm f, int i)
+{
+    uint32_t t[3], c[TABLE_MAX], taken[3 * 6];
+    int p[TABLE_MAX], m[TABLE_MAX], start[8], ntaken = 0;
+    if (base_tables(obj, t) != 3) return 0;
+    for (int z = 0; z < 3; z++) {
+        if (promotion_order(obj, t[z], c, p, m) < 6) return 0;
+        carry_points(f, 0, obj, c, 6, start);
+        if (!group(obj, i + z, c, 6, start, 2, SEASON_PO_VENUE_HOME, "promotion group")) return 0;
+        for (int k = 0; k < 6; k++) taken[ntaken++] = c[k];
+    }
+    return rel_zones(obj, f, i + 3, taken, ntaken);
+}
+
+/* The clubs of the play-outs (flag 2 of season_por_third_rel_places: the third last of each relegation group of
+ * 2013/14 to 2016/17, slots first..first + n - 1), best first by points a match in their groups. Returns the count
+ * (every group complete), or 0. */
+static int playout_clubs(uint32_t obj, PorForm f, int first, int n, uint32_t *out)
+{
+    uint32_t c[TABLE_MAX], all[8];
+    int pts[8], pl[8], rank[8], k = 0;
+    for (int g = 0; g < n && g < 8; g++) {
+        int size = ordered(obj, first + g, c), flags[TABLE_MAX];
+        if (!size) return 0;
+        season_por_third_rel_places(f, size, 0, flags);
+        for (int j = 0; j < size; j++)
+            if (flags[j] == 2 && k < 8) {
+                all[k] = c[j];
+                pts[k] = club_points(stage_slot(obj, first + g), c[j], &pl[k]);
+                k++;
+            }
+    }
+    season_por_third_rank(pts, pl, k, rank);
+    for (int i = 0; i < k; i++) out[i] = all[rank[i]];
     return k;
 }
 
-/* Two semi-finals of two legs: 4th v 1st and 3rd v 2nd, the lower seed at home first. */
-static int semis(uint32_t obj, int index, const uint32_t *four)
+/* The winners of the play-out ties at slots first..first + n - 1, best first by their points a match in their
+ * relegation groups (slots rel..rel + groups - 1). Returns the count, or 0 when a tie has no winner. */
+static int playout_winners(uint32_t obj, int first, int n, int rel, int groups, uint32_t *out)
 {
-    return tie(obj, index, four[3], four[0], 2, "semi-final") && tie(obj, index + 1, four[2], four[1], 2, "semi-final");
+    uint32_t all[4];
+    int pts[4], pl[4], rank[4];
+    for (int i = 0; i < n && i < 4; i++) {
+        all[i] = tie_winner(obj, first + i);
+        if (!all[i]) return 0;
+        pts[i] = pl[i] = 0;
+        for (int g = 0; g < groups; g++)
+            if (season_po_row_of(stage_slot(obj, rel + g), all[i]) >= 0)
+                pts[i] = club_points(stage_slot(obj, rel + g), all[i], &pl[i]);
+    }
+    season_por_third_rank(pts, pl, n, rank);
+    for (int i = 0; i < n; i++) out[i] = all[rank[i]];
+    return n;
 }
 
-/* The relegated clubs of each relegation series of Liga 3: half the row's down count (2027/28 has none yet: 4, as
- * every row from 2023/24, Q248). */
-static int liga3_down(int season)
+/* 2020/21: the 32 clubs of the Liga 3 qualification groups, the 2nd to 5th of the real series: the clubs of the zones
+ * below the promotion groups' eight, place by place (each place's clubs by points a match), in 8 groups of 4 in a
+ * snake. Reserve sides play (Liga 3 took them). */
+static int qualification(uint32_t obj, int i, const uint32_t *promo, int npromo)
+{
+    uint32_t t[3], c[3][TABLE_MAX], list[QUALIFY];
+    int p[3][TABLE_MAX], m[3][TABLE_MAX], n[3], k = 0, idx[QUALIFY];
+    if (base_tables(obj, t) != 3) return 0;
+    for (int z = 0; z < 3; z++) n[z] = table_order(t[z], c[z], p[z], m[z]);
+    for (int place = 0; place < TABLE_MAX && k < QUALIFY; place++) {
+        uint32_t at[3];
+        int ap[3], am[3], na = 0, rank[3];
+        for (int z = 0; z < 3; z++)
+            if (place < n[z] && !in_list(promo, npromo, c[z][place]))
+                at[na] = c[z][place], ap[na] = p[z][place], am[na] = m[z][place], na++;
+        season_por_third_rank(ap, am, na, rank);
+        for (int j = 0; j < na && k < QUALIFY; j++) list[k++] = at[rank[j]];
+    }
+    if (k != QUALIFY || !season_por_third_snake_groups(8, 4, idx)) return 0;
+    for (int g = 0; g < 8; g++) {
+        uint32_t four[4];
+        for (int j = 0; j < 4; j++) four[j] = list[idx[g * 4 + j]];
+        if (!group(obj, i + g, four, 4, NULL, 2, SEASON_PO_VENUE_HOME, "Liga 3 qualification group")) return 0;
+    }
+    return 1;
+}
+
+/* The relegation series of Liga 3: the clubs of the two series below their top 4 (c[s]: the clubs of series s in
+ * promotion order, n[s] of them) with bonus points by place. 2021/22 and 2022/23: the 5th to 12th of both series
+ * (5th of series 1, 5th of series 2, 6th of series 1, ...) in four series of 4 in a snake; from 2023/24: each series'
+ * 5th to 10th in a series of 6. */
+static int liga3_rel(uint32_t obj, PorForm f, int i, uint32_t (*c)[TABLE_MAX], const int *n)
+{
+    if (f == POR_LIGA3_ONE) {
+        for (int s = 0; s < 2; s++) {
+            int size = n[s] - 4, start[8];
+            if (size < 2 || size > SEASON_PO_GROUP_MAX) return 0;
+            for (int j = 0; j < size; j++) start[j] = season_por_third_liga3_bonus(f, 5 + j);
+            if (!group(obj, i + s, c[s] + 4, size, start, 2, SEASON_PO_VENUE_HOME,
+                       s ? "relegation series B" : "relegation series A"))
+                return 0;
+        }
+        return 1;
+    }
+    if (n[0] != 12 || n[1] != 12) return 0;
+    uint32_t list[16];
+    int place[16], idx[16];
+    for (int j = 0; j < 8; j++)
+        for (int s = 0; s < 2; s++) list[2 * j + s] = c[s][4 + j], place[2 * j + s] = 5 + j;
+    if (!season_por_third_snake_groups(4, 4, idx)) return 0;
+    for (int g = 0; g < 4; g++) {
+        uint32_t four[4];
+        int start[4];
+        for (int j = 0; j < 4; j++) {
+            four[j] = list[idx[g * 4 + j]];
+            start[j] = season_por_third_liga3_bonus(f, place[idx[g * 4 + j]]);
+        }
+        if (!group(obj, i + g, four, 4, start, 2, SEASON_PO_VENUE_HOME, "relegation series")) return 0;
+    }
+    return 1;
+}
+
+/* The relegated clubs of each relegation series of Liga 3: the row's down count over the series (2027/28 has none
+ * yet: 4, as every row from 2023/24, Q248). */
+static int liga3_down_each(PorForm f, int season)
 {
     const SeasonRule *r = season_rules_row_of(FILE_B, season);
-    int down = r && r->down >= 0 ? r->down : 4;
-    return down / 2;
+    int down = r && r->down >= 0 ? r->down : 4, series = f == POR_LIGA3_ONE ? 2 : 4;
+    return down / series;
 }
 
-/* The upper league's ties: 1 built, 0 waits for the Segunda Liga's table, -1 not played. */
-static int upper_ties(uint32_t obj, int index, const uint32_t *lower, int n)
+/* The upper league's clubs of the ties (u: the 17th and 18th, or the 16th) when the Segunda Liga's table is complete
+ * and the ties and `later` days fit: 1, 0 waits for the table, -1 not played. */
+static int upper_ready(uint32_t obj, const uint32_t *lower, int n, int later, uint32_t *u)
 {
     uint32_t up = league_above(obj);
     for (int i = 0; i < n; i++)
         if (!readable(lower[i])) return -1;
     if (!up) return -1;
-    if (!table_done(up)) return fits(obj, TIE_DAYS) ? 0 : -1;
-    if (!fits(obj, TIE_DAYS)) return -1;
-    uint32_t u[2] = {upper_club(up, n), upper_club(up, 1)};      /* n 2: the 17th and the 18th; n 1: the 16th */
-    if (!u[0] || !u[n - 1]) return -1;
+    if (!table_done(up)) return fits(obj, tie_days(2) + later) ? 0 : -1;
+    if (!fits(obj, tie_days(2) + later)) return -1;
+    u[0] = upper_club(up, n), u[1] = upper_club(up, 1);     /* n 2: the 17th and the 18th; n 1: the 16th */
+    return u[0] && u[n - 1] ? 1 : -1;
+}
+
+static int upper_ties(uint32_t obj, int index, const uint32_t *lower, int n, const uint32_t *u)
+{
+    uint32_t up = league_above(obj);
     g_mem[up + DOWN_PLAYOFF] = (uint8_t)n;
     season_shape_playout(up, season_sizes_row_season(up, FILE_UP), n);
     const char *what = n == 2 ? "tie with the Segunda Liga" : "tie with Liga Portugal 2's 16th";
     for (int i = 0; i < n; i++)
-        if (!tie(obj, index + i, lower[i], u[i], 2, what)) return i ? 1 : -1;
+        if (!tie(obj, index + i, lower[i], u[i], 2, SEASON_PO_VENUE_HOME, what)) return 0;
     return 1;
 }
 
 /* Builds phase k of the form. 1 built, 0 waits (the next day again), -1 not played (the settle plays the nearest
- * form). rel: the variant with the relegation stages. */
-static int build_phase(uint32_t obj, PorForm f, int k, int rel, const int *first)
+ * form). */
+static int build_phase(uint32_t obj, PorForm f, int k, const int *first)
 {
-    int i = first[k];
-    uint32_t c[TABLE_MAX], a[TABLE_MAX], b[TABLE_MAX], four[4];
-    int p[TABLE_MAX], m[TABLE_MAX];
+    int i = first[k], grp = season_po_group_rounds(4, 2);
+    uint32_t c[TABLE_MAX], a[TABLE_MAX], b[TABLE_MAX], four[4], tree[4];
     switch (f) {
     case POR_PLAYOUT3:
-        if (zone_playout(obj, c) != 3 || !fits(obj, group_days(obj, season_po_group_rounds(3, 2)))) return -1;
-        return group(obj, i, c, 3, "play-out group") ? 1 : -1;
-    case POR_GROUP3:
+        /* One meeting at neutral grounds (rows por-3 to -21). */
+        if (zone_playout(obj, c) != 3 || !fits(obj, group_days(obj, season_po_group_rounds(3, 1)))) return -1;
+        return group(obj, i, c, 3, NULL, 1, SEASON_PO_VENUE_NEUTRAL, "play-out group") ? 1 : -1;
+    case POR_GROUP3: {
+        int p[3], m[3];
         if (zone_places(obj, 0, c, p, m) != 3 || !fits(obj, group_days(obj, season_po_group_rounds(3, 2)))) return -1;
-        return group(obj, i, c, 3, "group of the zone winners") ? 1 : -1;
+        return group(obj, i, c, 3, NULL, 2, SEASON_PO_VENUE_HOME, "group of the zone winners") ? 1 : -1;
+    }
     case POR_KO4:
-        if (k == 0) {
-            if (!four_of(obj, four) || !fits(obj, TIE_DAYS + later_days(f, k))) return -1;
-            return semis(obj, i, four) ? 1 : -1;
-        }
-        if (!fits(obj, FINAL_DAYS)) return -1;
-        return tie(obj, i, tie_winner(obj, i - 2), tie_winner(obj, i - 1), 1, "final") ? 1 : -1;
+        if (!four_of(obj, four) || !fits(obj, ko4_days())) return -1;
+        tree_of(four, tree);
+        return ko4(obj, i, tree, "play-off of the zone winners") ? 1 : -1;
     case POR_GROUPS_KO4:
+    case POR_GROUPS_KO4_ONE:
         if (k == 0) {
-            uint32_t t[3];
-            if (base_tables(obj, t) != 3 || !fits(obj, group_days(obj, season_po_group_rounds(4, 2)) + later_days(f, k)))
-                return -1;
-            for (int z = 0; z < 3; z++)
-                if (promotion_order(obj, t[z], c, p, m) < 4 || !group(obj, i + z, c, 4, "promotion group")) return -1;
-            return 1;
+            /* The promotion groups of 6 (10 rounds) and the relegation groups (2008/09: of up to 8, 14 rounds): the
+             * knockout waits for all of them, as League::update_for_date 0x6847c0 calls advance_stage only when every
+             * stage up to +0x30 is complete (0x6849aa..0x6849e3). */
+            int most = f == POR_GROUPS_KO4_ONE ? SEASON_PO_GROUP_MAX : 6;
+            if (!fits(obj, group_days(obj, season_po_group_rounds(most, 2)) + later_days(f, k))) return -1;
+            return zone_groups(obj, f, i) ? 1 : -1;
         }
-        if (k == 1) {
-            if (!four_of_groups(obj, first[0], four) || !fits(obj, TIE_DAYS + later_days(f, k))) return -1;
-            return semis(obj, i, four) ? 1 : -1;
-        }
-        if (!fits(obj, FINAL_DAYS)) return -1;
-        return tie(obj, i, tie_winner(obj, i - 2), tie_winner(obj, i - 1), 1, "final") ? 1 : -1;
+        if (!four_of_groups(obj, first[0], four) || !fits(obj, ko4_days())) return -1;
+        tree_of(four, tree);
+        return ko4(obj, i, tree, "play-off of the group winners") ? 1 : -1;
     case POR_GROUPS_TIE:
+    case POR_GROUPS_TIE2:
     case POR_GROUPS_CROSS:
         if (k == 0) {
-            if (!eight_of(obj, a, b) || !fits(obj, group_days(obj, season_po_group_rounds(4, 2)) + later_days(f, k)))
+            if (!fits(obj, group_days(obj, season_po_group_rounds(8, 2)) + later_days(f, k))) return -1;
+            if (two_groups(obj, 8, a, b) != 8) return -1;
+            if (!group(obj, i, a, 8, NULL, 2, SEASON_PO_VENUE_HOME, "promotion group A") ||
+                !group(obj, i + 1, b, 8, NULL, 2, SEASON_PO_VENUE_HOME, "promotion group B"))
                 return -1;
-            if (!group(obj, i, a, 4, "promotion group A") || !group(obj, i + 1, b, 4, "promotion group B")) return -1;
-            if (!rel) return 1;
-            return zone_playout(obj, c) == 3 && group(obj, i + 2, c, 3, "play-out group") ? 1 : -1;
+            uint32_t promo[16];
+            memcpy(promo, a, 8 * sizeof *a);
+            memcpy(promo + 8, b, 8 * sizeof *b);
+            return rel_zones(obj, f, i + 2, promo, 16) ? 1 : -1;
         }
-        if (ordered(obj, first[0], a) < 2 || ordered(obj, first[0] + 1, b) < 2) return -1;
-        if (f == POR_GROUPS_TIE) {
-            if (!fits(obj, TIE_DAYS)) return -1;
-            return tie(obj, i, a[1], b[1], 2, "runners-up play-off") ? 1 : -1;
-        } else {
+        if (k == 1) {
+            uint32_t six[8], u[2] = {0, 0};
+            if (ordered(obj, first[0], a) < 2 || ordered(obj, first[0] + 1, b) < 2 ||
+                playout_clubs(obj, f, first[0] + 2, 6, six) != 6)
+                return -1;
             uint32_t lower[2] = {a[1], b[1]};
-            return upper_ties(obj, i, lower, 2);
+            if (f == POR_GROUPS_CROSS) {
+                int r = upper_ready(obj, lower, 2, later_days(f, k), u);
+                if (r <= 0) return r;
+            } else if (!fits(obj, tie_days(2) + later_days(f, k))) {
+                return -1;
+            }
+            /* The runners-up's tie or ties, the final of the group winners (title), and the three play-out ties of the
+             * six clubs of the play-outs: the worst v the best, and so on, the worse placed at home first. */
+            int at = i;
+            if (f == POR_GROUPS_CROSS) {
+                if (!upper_ties(obj, at, lower, 2, u)) return -1;
+                at += 2;
+            } else if (!tie(obj, at++, a[1], b[1], 2, SEASON_PO_VENUE_HOME, "runners-up play-off")) {
+                return -1;
+            }
+            if (!tie(obj, at++, a[0], b[0], 1, SEASON_PO_VENUE_NEUTRAL, "final of the group winners")) return -1;
+            for (int x = 0; x < 3; x++)
+                if (!tie(obj, at + x, six[5 - x], six[x], 2, SEASON_PO_VENUE_HOME, "play-out")) return -1;
+            return 1;
+        } else {
+            /* The second play-out round (2015/16, 2016/17; real: the four winners in two ties): the two worse of the
+             * three winners, the worse at home first; the best winner stays. */
+            uint32_t w[4];
+            int play = first[1] + (f == POR_GROUPS_CROSS ? 3 : 2);
+            if (playout_winners(obj, play, 3, first[0] + 2, 6, w) != 3 || !fits(obj, tie_days(2))) return -1;
+            return tie(obj, i, w[2], w[1], 2, SEASON_PO_VENUE_HOME, "play-out, second round") ? 1 : -1;
         }
     case POR_KO8:
         if (k == 0) {
             uint32_t e[8];
-            if (eight_ranked(obj, e) != 8 || !fits(obj, TIE_DAYS + later_days(f, k))) return -1;
+            if (best_of(obj, 2, 2, e) != 8 || !fits(obj, tie_days(2) + later_days(f, k))) return -1;
             /* Seeds 1 v 8, 4 v 5, 2 v 7, 3 v 6, the lower seed at home first; the semi-finals pair the first two and the
              * last two quarter-finals. */
             static const int pair[4][2] = {{7, 0}, {4, 3}, {6, 1}, {5, 2}};
             for (int q = 0; q < 4; q++)
-                if (!tie(obj, i + q, e[pair[q][0]], e[pair[q][1]], 2, "quarter-final")) return -1;
+                if (!tie(obj, i + q, e[pair[q][0]], e[pair[q][1]], 2, SEASON_PO_VENUE_HOME, "quarter-final")) return -1;
             return 1;
         }
-        if (k == 1) {
-            if (!fits(obj, TIE_DAYS + later_days(f, k))) return -1;
-            return tie(obj, i, tie_winner(obj, i - 3), tie_winner(obj, i - 4), 2, "semi-final") &&
-                   tie(obj, i + 1, tie_winner(obj, i - 1), tie_winner(obj, i - 2), 2, "semi-final") ? 1 : -1;
-        }
-        if (!fits(obj, FINAL_DAYS)) return -1;
-        return tie(obj, i, tie_winner(obj, i - 2), tie_winner(obj, i - 1), 1, "final") ? 1 : -1;
+        if (!fits(obj, ko4_days())) return -1;
+        /* The winner of the 4 v 5 quarter-final at home first to the 1 v 8 winner; the 3 v 6 winner to the 2 v 7. */
+        tree[0] = tie_winner(obj, i - 3), tree[1] = tie_winner(obj, i - 4);
+        tree[2] = tie_winner(obj, i - 1), tree[3] = tie_winner(obj, i - 2);
+        return ko4(obj, i, tree, "semi-finals and final") ? 1 : -1;
     case POR_GROUPS2:
-        if (!eight_of(obj, a, b) || !fits(obj, group_days(obj, season_po_group_rounds(4, 2)))) return -1;
-        return group(obj, i, a, 4, "promotion group A") && group(obj, i + 1, b, 4, "promotion group B") ? 1 : -1;
+    case POR_GROUPS2_NOQ:
+        if (k == 0) {
+            if (two_groups(obj, 4, a, b) != 4 || !fits(obj, group_days(obj, grp) + later_days(f, k))) return -1;
+            if (!group(obj, i, a, 4, NULL, 2, SEASON_PO_VENUE_HOME, "promotion group A") ||
+                !group(obj, i + 1, b, 4, NULL, 2, SEASON_PO_VENUE_HOME, "promotion group B"))
+                return -1;
+            if (f == POR_GROUPS2_NOQ) return 1;
+            uint32_t promo[8];
+            memcpy(promo, a, 4 * sizeof *a);
+            memcpy(promo + 4, b, 4 * sizeof *b);
+            return qualification(obj, i + 2, promo, 8) ? 1 : -1;
+        }
+        if (ordered(obj, first[0], a) < 1 || ordered(obj, first[0] + 1, b) < 1 || !fits(obj, tie_days(1))) return -1;
+        return tie(obj, i, a[0], b[0], 1, SEASON_PO_VENUE_NEUTRAL, "final of the group winners") ? 1 : -1;
     case POR_LIGA3_TWO:
     case POR_LIGA3_ONE: {
         if (k == 0) {
             uint32_t t[2];
+            int p[TABLE_MAX], m[TABLE_MAX];
             if (base_tables(obj, t) != 2) return -1;
             int n1 = promotion_order(obj, t[0], a, p, m), n2 = promotion_order(obj, t[1], b, p, m);
-            int promo = f == POR_LIGA3_ONE ? 8 : 4;
+            int promo = f == POR_LIGA3_ONE ? 8 : 4, nn[2] = {n1, n2};
             if (n1 < 6 || n2 < 6) return -1;
             if (!fits(obj, group_days(obj, season_po_group_rounds(promo, 2)) + later_days(f, k))) return -1;
             if (f == POR_LIGA3_ONE) {
                 uint32_t eight[8];
                 for (int x = 0; x < 4; x++) eight[x] = a[x], eight[4 + x] = b[x];
-                if (!group(obj, i, eight, 8, "promotion series")) return -1;
+                if (!group(obj, i, eight, 8, NULL, 2, SEASON_PO_VENUE_HOME, "promotion series")) return -1;
                 i++;
             } else {
-                if (!group(obj, i, a, 4, "promotion series A") || !group(obj, i + 1, b, 4, "promotion series B")) return -1;
+                if (!group(obj, i, a, 4, NULL, 2, SEASON_PO_VENUE_HOME, "promotion series A") ||
+                    !group(obj, i + 1, b, 4, NULL, 2, SEASON_PO_VENUE_HOME, "promotion series B"))
+                    return -1;
                 i += 2;
             }
-            if (!rel) return 1;
-            uint32_t ra[TABLE_MAX], rb[TABLE_MAX];
-            int na = rest_of(t[0], a, 4, ra), nb = rest_of(t[1], b, 4, rb);
-            return group(obj, i, ra, na, "relegation series A") && group(obj, i + 1, rb, nb, "relegation series B") ? 1 : -1;
+            /* The relegation series take the clubs below the top 4 of each series in the same order (a reserve side
+             * that may not go up plays them in its place's stead). */
+            uint32_t lists[2][TABLE_MAX];
+            memcpy(lists[0], a, sizeof lists[0]);
+            memcpy(lists[1], b, sizeof lists[1]);
+            return liga3_rel(obj, f, i, lists, nn) ? 1 : -1;
         }
         if (f == POR_LIGA3_TWO && k == 1) {
-            if (ordered(obj, first[0], a) < 2 || ordered(obj, first[0] + 1, b) < 2 || !fits(obj, TIE_DAYS + later_days(f, k)))
+            if (ordered(obj, first[0], a) < 2 || ordered(obj, first[0] + 1, b) < 2 ||
+                !fits(obj, tie_days(2) + later_days(f, k)))
                 return -1;
-            return tie(obj, i, a[1], b[1], 2, "runners-up play-off") ? 1 : -1;
+            /* The final of the series winners at the Estádio Nacional (a neutral ground), the runners-up's tie. */
+            return tie(obj, i, a[0], b[0], 1, SEASON_PO_VENUE_NEUTRAL, "final of the series winners") &&
+                   tie(obj, i + 1, a[1], b[1], 2, SEASON_PO_VENUE_HOME, "runners-up play-off") ? 1 : -1;
         }
-        uint32_t lower[1] = {0};
+        uint32_t lower[1] = {0}, u[2] = {0, 0};
         if (f == POR_LIGA3_ONE) {
             if (ordered(obj, first[0], c) >= 3) lower[0] = c[2];
         } else {
-            lower[0] = tie_winner(obj, first[1]);
+            lower[0] = tie_winner(obj, first[1] + 1);
         }
-        return upper_ties(obj, i, lower, 1);
+        int r = upper_ready(obj, lower, 1, 0, u);
+        if (r <= 0) return r;
+        return upper_ties(obj, i, lower, 1, u) ? 1 : -1;
     }
     default: break;
     }
     return -1;
 }
 
-/* 1 when the relegation stages of the first phase fit beside the promotion stages: the play-out group, or the
- * relegation series of the groups less the 4 clubs of each promotion series (at most SEASON_PO_GROUP_MAX clubs). */
-static int rel_fits(uint32_t obj, PorForm f)
-{
-    if (f == POR_PLAYOUT3 || f == POR_GROUPS_TIE || f == POR_GROUPS_CROSS)
-        return fits(obj, group_days(obj, season_po_group_rounds(3, 2)));
-    if (f != POR_LIGA3_TWO && f != POR_LIGA3_ONE) return 0;
-    uint32_t t[2];
-    if (base_tables(obj, t) != 2) return 0;
-    int most = 0;
-    for (int g = 0; g < 2; g++) {
-        int n = (int16_t)rd16(g_mem, t[g] + COMP_CLUBS) - 4;
-        if (n < 2 || n > SEASON_PO_GROUP_MAX) return 0;
-        if (n > most) most = n;
-    }
-    return fits(obj, group_days(obj, season_po_group_rounds(most, 2)));
-}
-
 /* ---- The settle ---- */
 
 typedef struct {
-    uint32_t up[8], down[16], upper_down[2];
-    int nup, ndown, nupper;
+    uint32_t up[8], down[64], upper_down[2], stay[32];
+    int nup, ndown, nupper, nstay;
     int promotion, relegation;          /* 1: the second stage decided who goes up (down) */
+    int down_rest;                      /* 1: every club of the base tables not in up or stay goes down (2020/21) */
 } Settle;
 
 static void add_up(Settle *s, uint32_t c) { if (c && s->nup < 8) s->up[s->nup++] = c; }
-static void add_down(Settle *s, uint32_t c) { if (c && s->ndown < 16) s->down[s->ndown++] = c; }
+static void add_down(Settle *s, uint32_t c) { if (c && s->ndown < 64) s->down[s->ndown++] = c; }
+static void add_stay(Settle *s, uint32_t c) { if (c && s->nstay < 32) s->stay[s->nstay++] = c; }
 
 /* A tie between a club of this tier (lower) and the upper league: a lower winner goes up, the upper club down. */
 static void cross_outcome(uint32_t obj, int index, uint32_t lower, Settle *s)
@@ -763,22 +1123,71 @@ static void cross_outcome(uint32_t obj, int index, uint32_t lower, Settle *s)
             club_name(second));
 }
 
-static void read_outcome(uint32_t obj, PorForm f, int rel, const int *first, const int *last, int phases, Settle *s)
+static void say_final(uint32_t obj, int index, const char *what)
+{
+    uint32_t w = tie_winner(obj, index);
+    if (w) fprintf(stderr, "recomp: por third: %d: %.40s win the %s\n", year_of(obj), club_name(w), what);
+}
+
+/* The relegation groups of slots from..from + n - 1: the places of each that go down (season_por_third_rel_places).
+ * Returns 1 when every group is complete. */
+static int rel_outcome(uint32_t obj, PorForm f, int from, int n, int down_each, Settle *s)
+{
+    uint32_t c[TABLE_MAX];
+    int done = 1;
+    for (int g = 0; g < n; g++) {
+        int size = ordered(obj, from + g, c), flags[TABLE_MAX];
+        if (!size) {
+            done = 0;
+            continue;
+        }
+        season_por_third_rel_places(f, size, down_each, flags);
+        for (int j = 0; j < size; j++)
+            if (flags[j] == 1) add_down(s, c[j]);
+    }
+    return done;
+}
+
+/* 2007/08: the worse of the runners-up of a zone's two relegation groups of 4 goes down too (row por-57: "the worse
+ * of the two sub-series runners-up"; flag 3 of season_por_third_rel_places). Groups of zone z at from + z x groups. */
+static void worse_second(uint32_t obj, PorForm f, int from, Settle *s)
+{
+    uint32_t c[TABLE_MAX], two[2];
+    int g = season_por_third_rel_groups(f), pts[2], pl[2], rank[2];
+    for (int z = 0; z < 3; z++) {
+        int k = 0;
+        for (int x = 0; x < g; x++) {
+            int at = from + z * g + x, size = ordered(obj, at, c), flags[TABLE_MAX];
+            season_por_third_rel_places(f, size, 0, flags);
+            for (int j = 0; j < size && k < 2; j++)
+                if (flags[j] == 3) {
+                    two[k] = c[j];
+                    pts[k] = club_points(stage_slot(obj, at), c[j], &pl[k]);
+                    k++;
+                }
+        }
+        if (k != 2) continue;
+        season_por_third_rank(pts, pl, 2, rank);
+        add_down(s, two[rank[1]]);
+    }
+}
+
+static void read_outcome(uint32_t obj, PorForm f, const int *first, const int *last, int phases, Settle *s)
 {
     uint32_t c[TABLE_MAX], d[TABLE_MAX];
-    int done = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), season = season_of(obj);
+    int done = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), season = season_of(obj), p, r;
     switch (f) {
     case POR_PLAYOUT3:
         if (ordered(obj, first[0], c) == 3) {
-            const SeasonRule *r = season_rules_row_of(FILE_B, season);
-            if (season_por_third_playout_down(r ? r->playoffs_text : NULL) == 2) add_down(s, c[1]);
+            const SeasonRule *row = season_rules_row_of(FILE_B, season);
+            if (season_por_third_playout_down(row ? row->playoffs_text : NULL) == 2) add_down(s, c[1]);
             add_down(s, c[2]);
             s->relegation = 1;
         }
         break;
     case POR_GROUP3: {
-        const SeasonRule *r = season_rules_row_of(FILE_B, season);
-        int up = r && r->up > 0 && r->up <= 3 ? r->up : 2;
+        const SeasonRule *row = season_rules_row_of(FILE_B, season);
+        int up = row && row->up > 0 && row->up <= 3 ? row->up : 2;
         if (ordered(obj, first[0], c) == 3) {
             for (int i = 0; i < up; i++) add_up(s, c[i]);
             s->promotion = 1;
@@ -786,61 +1195,110 @@ static void read_outcome(uint32_t obj, PorForm f, int rel, const int *first, con
         break;
     }
     case POR_KO4:
-    case POR_GROUPS_KO4: {
+    case POR_GROUPS_KO4:
+    case POR_GROUPS_KO4_ONE:
+    case POR_KO8: {
         int k = f == POR_KO4 ? 0 : 1;
-        if (phases > k && done >= last[k]) {
-            uint32_t w1 = tie_winner(obj, first[k]), w2 = tie_winner(obj, first[k] + 1);
-            if (w1 && w2) add_up(s, w1), add_up(s, w2), s->promotion = 1;
+        if (f == POR_GROUPS_KO4 || f == POR_GROUPS_KO4_ONE) {
+            season_por_third_phase_stages(f, 0, &p, &r);
+            if (rel_outcome(obj, f, first[0] + p, r, 0, s)) {
+                if (f == POR_GROUPS_KO4) worse_second(obj, f, first[0] + p, s);
+                s->relegation = 1;
+            } else {
+                s->ndown = 0;
+            }
         }
-        if (phases > k + 1 && done >= last[k + 1] && tie_winner(obj, first[k + 1]))
-            fprintf(stderr, "recomp: por third: %d: %.40s win the final\n", year_of(obj),
-                    club_name(tie_winner(obj, first[k + 1])));
+        if (phases > k && done >= last[k]) {
+            uint32_t st = stage_slot(obj, first[k]), win = 0, second = 0;
+            if (season_po_knockout_winners(st, &win, &second)) {
+                add_up(s, win), add_up(s, second), s->promotion = 1;
+                fprintf(stderr, "recomp: por third: %d: %.40s win the final\n", year_of(obj), club_name(win));
+            }
+        }
         break;
     }
-    case POR_KO8:
-        if (phases > 1 && done >= last[1]) {
-            uint32_t w1 = tie_winner(obj, first[1]), w2 = tie_winner(obj, first[1] + 1);
-            if (w1 && w2) add_up(s, w1), add_up(s, w2), s->promotion = 1;
-        }
-        if (phases > 2 && done >= last[2] && tie_winner(obj, first[2]))
-            fprintf(stderr, "recomp: por third: %d: %.40s win the final\n", year_of(obj),
-                    club_name(tie_winner(obj, first[2])));
-        break;
-    case POR_GROUPS2:
-        if (ordered(obj, first[0], c) >= 1 && ordered(obj, first[0] + 1, d) >= 1)
-            add_up(s, c[0]), add_up(s, d[0]), s->promotion = 1;
-        break;
     case POR_GROUPS_TIE:
-    case POR_GROUPS_CROSS:
+    case POR_GROUPS_TIE2:
+    case POR_GROUPS_CROSS: {
         if (ordered(obj, first[0], c) >= 2 && ordered(obj, first[0] + 1, d) >= 2) {
             add_up(s, c[0]), add_up(s, d[0]);
             s->promotion = 1;
             if (phases > 1 && done >= last[1]) {
-                if (f == POR_GROUPS_TIE) add_up(s, tie_winner(obj, first[1]));
-                else cross_outcome(obj, first[1], c[1], s), cross_outcome(obj, first[1] + 1, d[1], s);
+                if (f == POR_GROUPS_CROSS) {
+                    cross_outcome(obj, first[1], c[1], s), cross_outcome(obj, first[1] + 1, d[1], s);
+                    say_final(obj, first[1] + 2, "final of the group winners");
+                } else {
+                    add_up(s, tie_winner(obj, first[1]));
+                    say_final(obj, first[1] + 1, "final of the group winners");
+                }
             }
         }
-        if (rel && ordered(obj, first[0] + 2, c) == 3) add_down(s, c[1]), add_down(s, c[2]), s->relegation = 1;
+        season_por_third_phase_stages(f, 0, &p, &r);
+        int rel_done = rel_outcome(obj, f, first[0] + p, r, 0, s);
+        /* The play-outs: the loser of each tie goes down. */
+        int playout = first[1] + (f == POR_GROUPS_CROSS ? 3 : 2), round2 = phases > 2 ? first[2] : -1;
+        int played = phases > 1 && done >= last[1];
+        for (int x = 0; played && x < 3; x++) played = tie_loser(obj, playout + x) != 0;
+        for (int x = 0; played && x < 3; x++) add_down(s, tie_loser(obj, playout + x));
+        if (played && round2 >= 0 && done >= last[2] && tie_loser(obj, round2)) add_down(s, tie_loser(obj, round2));
+        if (rel_done && played && (round2 < 0 || (done >= last[2] && tie_loser(obj, round2)))) {
+            s->relegation = 1;
+        } else {
+            s->ndown = 0;           /* the relegation stages not complete: the zones' places relegate */
+        }
         break;
+    }
+    case POR_GROUPS2:
+    case POR_GROUPS2_NOQ:
+        if (ordered(obj, first[0], c) >= 4 && ordered(obj, first[0] + 1, d) >= 4) {
+            add_up(s, c[0]), add_up(s, d[0]);
+            s->promotion = 1;
+            if (phases > 1 && done >= last[1]) say_final(obj, first[1], "final of the group winners");
+            if (f == POR_GROUPS2) {
+                /* Liga 3: the six other promotion-group clubs and the top 2 of each qualification group stay; every
+                 * other club of the zones leaves the tier (status 3; season_divisions.c group_refill). */
+                int groups = 0;
+                for (int x = 1; x < 4; x++) add_stay(s, c[x]), add_stay(s, d[x]);
+                for (int g = 0; g < 8; g++) {
+                    uint32_t q[TABLE_MAX];
+                    if (ordered(obj, first[0] + 2 + g, q) != 4) continue;
+                    add_stay(s, q[0]), add_stay(s, q[1]);
+                    groups++;
+                }
+                if (groups == 8) s->relegation = 1, s->down_rest = 1;
+            }
+        }
+        break;
+    case POR_BEST2: {
+        /* 2019/20 (L22): the two clubs with the most points a match of all zones go up (a reserve side that may not go
+         * up leaves its place to the next club; the two best are among the top 2 of the zones), none down. */
+        uint32_t all[6];
+        int ap[6], am[6], rank[6], n = 0;
+        for (int pl = 0; pl < 2; pl++) {
+            uint32_t z[3];
+            int zp[3], zm[3], nz = zone_places(obj, pl, z, zp, zm);
+            for (int x = 0; x < nz; x++) all[n] = z[x], ap[n] = zp[x], am[n] = zm[x], n++;
+        }
+        season_por_third_rank(ap, am, n, rank);
+        if (n >= 2) add_up(s, all[rank[0]]), add_up(s, all[rank[1]]), s->promotion = 1;
+        s->relegation = 1;
+        break;
+    }
     case POR_LIGA3_TWO:
     case POR_LIGA3_ONE: {
-        int promo = f == POR_LIGA3_ONE ? 1 : 2, k = liga3_down(season), series = 0;
+        int promo = f == POR_LIGA3_ONE ? 1 : 2;
         if (f == POR_LIGA3_ONE && ordered(obj, first[0], c) >= 3) add_up(s, c[0]), add_up(s, c[1]), s->promotion = 1;
         if (f == POR_LIGA3_TWO && ordered(obj, first[0], c) >= 2 && ordered(obj, first[0] + 1, d) >= 2)
             add_up(s, c[0]), add_up(s, d[0]), s->promotion = 1;
-        for (int g = 0; rel && g < 2; g++) {
-            int n = ordered(obj, first[0] + promo + g, c);
-            if (n > k) {
-                for (int i = n - k; i < n; i++) add_down(s, c[i]);
-                series++;
-            }
-        }
-        s->relegation = series == 2;
+        season_por_third_phase_stages(f, 0, &p, &r);
+        if (rel_outcome(obj, f, first[0] + promo, r, liga3_down_each(f, season), s)) s->relegation = 1;
+        else s->ndown = 0;
+        if (f == POR_LIGA3_TWO && phases > 1 && done >= last[1]) say_final(obj, first[1], "final of the series winners");
         int t = phases - 1;
         if (s->promotion && done >= last[t]) {
             uint32_t lower = 0;
             if (f == POR_LIGA3_ONE && ordered(obj, first[0], c) >= 3) lower = c[2];
-            if (f == POR_LIGA3_TWO) lower = tie_winner(obj, first[1]);
+            if (f == POR_LIGA3_TWO) lower = tie_winner(obj, first[1] + 1);
             cross_outcome(obj, first[t], lower, s);
         }
         break;
@@ -849,34 +1307,28 @@ static void read_outcome(uint32_t obj, PorForm f, int rel, const int *first, con
     }
 }
 
-static int in_list(const uint32_t *l, int n, uint32_t c)
-{
-    for (int i = 0; i < n; i++)
-        if (l[i] == c) return 1;
-    return 0;
-}
-
 static int tie_form(PorForm f) { return f == POR_GROUPS_CROSS || f == POR_LIGA3_TWO || f == POR_LIGA3_ONE; }
 
-static void settle(uint32_t obj, PorForm f, int rel, const int *first, const int *last, int phases, const char *why)
+static void settle(uint32_t obj, PorForm f, const int *first, const int *last, int phases, const char *why)
 {
     int base = base_of(obj), season = season_of(obj);
     Settle s;
     memset(&s, 0, sizeof s);
-    read_outcome(obj, f, rel, first, last, phases, &s);
+    read_outcome(obj, f, first, last, phases, &s);
     if (rt_unwinding) return;
     /* The base tables: their statuses from the second stage. */
     uint32_t t[3];
-    int nt = base_tables(obj, t), liga3 = f == POR_LIGA3_TWO || f == POR_LIGA3_ONE;
+    int nt = base_tables(obj, t);
     for (int z = 0; z < nt; z++) {
         int n = (int16_t)rd16(g_mem, t[z] + COMP_CLUBS);
         for (int i = 0; i < n && i < TABLE_MAX; i++) {
             uint32_t row = row_addr(t[z], i), club = rd32(g_mem, row);
             int st = g_mem[row + ROW_STATUS];
             if (s.promotion && (st == ST_UP || st == ST_CHAMPION) && !in_list(s.up, s.nup, club)) st = ST_NONE;
-            if (s.relegation && liga3 && st == ST_DOWN) st = ST_NONE;
+            if (s.relegation && st == ST_DOWN) st = ST_NONE;
             if (in_list(s.up, s.nup, club)) st = ST_UP;
             if (in_list(s.down, s.ndown, club)) st = ST_DOWN;
+            if (s.down_rest && st != ST_UP && !in_list(s.stay, s.nstay, club)) st = ST_DOWN;
             g_mem[row + ROW_STATUS] = (uint8_t)st;
         }
     }
@@ -886,7 +1338,7 @@ static void settle(uint32_t obj, PorForm f, int rel, const int *first, const int
         int at = season_po_row_of(up, s.upper_down[i]);
         if (at >= 0) g_mem[row_addr(up, at) + ROW_STATUS] = ST_DOWN;
     }
-    if (tie_form(f) && (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) < last[phases - 1]) {
+    if (tie_form(f) && phases && (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) < last[phases - 1]) {
         season_shape_ladder(obj, season, 0);
         if (up) {
             g_mem[up + DOWN_PLAYOFF] = 0;
@@ -900,54 +1352,43 @@ static void settle(uint32_t obj, PorForm f, int rel, const int *first, const int
     for (int i = 0; i < s.ndown; i++) fprintf(stderr, "%s %.40s down", said++ ? "," : "", club_name(s.down[i]));
     for (int i = 0; i < s.nupper; i++)
         fprintf(stderr, "%s %.40s down from the Segunda Liga", said++ ? "," : "", club_name(s.upper_down[i]));
+    if (s.down_rest) fprintf(stderr, "%s %d clubs stay for Liga 3, the others leave", said++ ? "," : "", s.nstay);
+    if (f == POR_BEST2) fprintf(stderr, "%s none down (L22)", said++ ? "," : "");
     fprintf(stderr, "%s\n", said ? "" : " the places of the zones or groups");
     /* The stages of the second stage leave the array (as drop_stage): the season closes the next day with the base. */
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
-    for (int i = base; readable(arr) && phases && i <= last[phases - 1]; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
+    int top = phases ? last[phases - 1] : base - 1;
+    for (int i = base; readable(arr) && i <= top; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)base);
     wr32(g_mem, obj + COMP_STAGE_LAST, (uint32_t)(base - 1));
 }
 
 int season_por_third_advance(uint32_t obj)
 {
-    if (!is_tier(obj)) return 0;
+    if (!is_tier(obj) || !season_por_third_live(obj)) return 0;
     PorForm f = form_of(obj);
-    int rel = variant_of(obj, f);
-    if (rel < 0) return 0;
-    int base = base_of(obj), first[4], last[4];
-    int phases = season_por_third_phases(f, base, rel, first, last);
+    int base = base_of(obj), first[3], last[3];
+    int phases = season_por_third_phases(f, base, first, last);
     int now = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), k = -1;
     if (now == base - 1) k = 0;
     for (int j = 0; j < phases; j++)
         if (now == last[j]) k = j + 1;
     if (k < 0) {
-        settle(obj, f, rel, first, last, phases, "a phase is not complete");
+        settle(obj, f, first, last, phases, "a phase is not complete");
         return 1;
     }
     if (k >= phases) {
-        settle(obj, f, rel, first, last, phases, "the second stage is complete");
+        settle(obj, f, first, last, phases, "the second stage is complete");
         return 1;
     }
-    if (k == 0 && rel && season_por_third_has_rel(f) && !rel_fits(obj, f)) {
-        /* No time for the relegation stages: the variant without them (the places relegate). */
-        int without = season_por_third_count(f, base, 0);
-        fprintf(stderr, "recomp: por third: %d: no relegation stages (%d days to the season change)\n", year_of(obj),
-                left_days(obj));
-        if (!without) {
-            settle(obj, f, 1, first, last, phases, "no time for the play-out");
-            return 1;
-        }
-        wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)without);
-        rel = 0;
-        phases = season_por_third_phases(f, base, rel, first, last);
-    }
-    int r = build_phase(obj, f, k, rel, first);
+    int r = build_phase(obj, f, k, first);
     if (rt_unwinding) return 1;
+    if (r > 0 && k == 0 && test_save()) testrun_save_in(TEST_SAVE_DAYS);
     if (r < 0) {
         /* A phase built in part: its stages stay to +0x30 and the settle reads the complete ones. */
         fprintf(stderr, "recomp: por third: %d: phase %d not played (%d days to the season change)\n", year_of(obj), k + 1,
                 left_days(obj));
-        settle(obj, f, rel, first, last, phases, "the nearest form");
+        settle(obj, f, first, last, phases, "the nearest form");
     }
     return 1;
 }
