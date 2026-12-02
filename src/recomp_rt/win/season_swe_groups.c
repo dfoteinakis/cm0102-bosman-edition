@@ -245,15 +245,15 @@ RT_WRAP(008921b0, swe_groups_table)
     int key = (int)rd32(g_mem, KEY_NORRA), n = 0;
     SweGroupsPlan p;
     int year = (int16_t)rd16(g_mem, self + COMP_YEAR);
-    const SeasonRule *row = row_of(year);
+    const SeasonRule *rule = row_of(year);
     if (!plan_of(year, &p)) {
         /* The class's six groups of 12 are the regional groups of the rows of 2001/02 to 2004/05 (X08). */
-        if (row && row->split_text && strstr(row->split_text, "6 regional groups of 12"))
-            season_shape_structure(self, row->season, "zones");
+        if (rule && rule->split_text && strstr(rule->split_text, "6 regional groups of 12"))
+            season_shape_structure(self, rule->season, "zones");
         o_008921b0();
         return;
     }
-    season_shape_structure(self, row->season, "groups");
+    season_shape_structure(self, rule->season, "groups");
     /* Here, after SwePrm's chain, its deal and the size step (0x890642), so the groups hold the clubs that play. A
      * loaded game makes no table. */
     deal(st_league_of(KEY_PREMIER), &p, year, season_change_is_creating());
@@ -267,7 +267,7 @@ RT_WRAP(008921b0, swe_groups_table)
         rt_ret_stdcall(0, 0);
         return;
     }
-    season_swe_po_table(self, row->playoffs_text);
+    season_swe_po_table(self, rule->playoffs_text);
     if (rt_unwinding) return;
     wr16(g_mem, self + COMP_CLUBS, (uint16_t)n);
     wr32(g_mem, self + COMP_TABLE, rows);

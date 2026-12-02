@@ -45,6 +45,7 @@
 #include "season_fin_first_plan.h"
 #include "season_fin_second.h"
 #include "season_league.h"
+#include "season_names.h"
 #include "season_po_shapes.h"
 #include "season_rules.h"
 #include "season_second_teams.h"
@@ -518,7 +519,9 @@ static void add16(uint32_t at, int v) { wr16(g_mem, at, (uint16_t)((int16_t)rd16
 static int make_sections(uint32_t obj)
 {
     uint32_t club[FIN_FIRST_MAX_CLUBS];
-    if (!has_room(obj, SECTION_DAYS) || season_po_order(obj, club, FIN_FIRST_MAX_CLUBS) != 2 * FIN_FIRST_SECTION || rt_unwinding) return 0;
+    if (!has_room(obj, SECTION_DAYS) ||
+        season_po_order(obj, club, FIN_FIRST_MAX_CLUBS) != 2 * FIN_FIRST_SECTION || rt_unwinding)
+        return 0;
     for (int s = 0; s < 2; s++) {
         const uint32_t *mine = club + s * FIN_FIRST_SECTION;
         int start[FIN_FIRST_SECTION], days;
@@ -669,23 +672,21 @@ RT_WRAP(00594810, fin_first_result)
     if (!rt_unwinding) rt_ret_stdcall(as ? id : 0xffffffffu, 6);
 }
 
-/* FinFirst::record_season_honours: the table's first clubs (the top section's in a split season). */
-void o_00595160(void);
-RT_WRAP(00595160, fin_first_honours)
+/* FinFirst::record_season_honours: the table's first clubs (the top section's in a split
+ * season). The function is shared by several classes: its one wrap is in season_cup_groups.c. */
+int season_fin_first_honours(uint32_t self)
 {
-    uint32_t self = cpu.ecx, club[FIN_FIRST_MAX_CLUBS], saved[FIN_FIRST_MAX_CLUBS];
+    uint32_t club[FIN_FIRST_MAX_CLUBS], saved[FIN_FIRST_MAX_CLUBS];
     FinFirstPlan p;
-    if (!plan_now(self, &p)) {
-        o_00595160();
-        return;
-    }
+    if (!plan_now(self, &p)) return 0;
     int n = p.split ? final_order(self, &p, club) : 0;
-    if (rt_unwinding) return;
+    if (rt_unwinding) return 1;
     int k = n > 1 ? season_po_rows_swap(self, club[0], club[1], saved, FIN_FIRST_MAX_CLUBS) : 0;
     st_call_this(F_BASE_HONOURS, self, 0, NULL);
-    if (rt_unwinding) return;
+    if (rt_unwinding) return 1;
     if (k) season_po_rows_restore(self, saved, k);
     rt_ret_stdcall(0, 0);
+    return 1;
 }
 
 /* ---- The season change ---- */
