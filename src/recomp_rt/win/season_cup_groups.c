@@ -39,6 +39,8 @@
 #include "season_ofc_champ.h"
 #include "season_change.h"
 #include "season_cups.h"
+#include "season_cup_engine.h"
+#include "season_clubs.h"
 #include "season_pol_first.h"
 #include "season_intl.h"
 
@@ -381,6 +383,57 @@ static void groups_failed(uint32_t cup, const SeasonCupGroups *g, int group, int
     g_mem[cup + CUP_BASE_DONE] = 0;
 }
 
+/* The EFL Trophy from 2016/17 (0.7.4 slice 24, C18): the 48 clubs of League One and League Two (the strongest of the
+ * list, sorted), then 16 places of the academy sides of the season, by the second-team records of the database ("Chelsea
+ * Reserves" from October 2017, "Chelsea FC U21" later; season_academy_side). A side that the database does not hold is
+ * another English second-team record, the strongest first, then a club of the class's list below League Two (the
+ * Conference clubs), as decision L33. Returns the clubs: 64, or n when the list does not hold 48. */
+#define AUTO_LEAGUE 48
+#define AUTO_ACADEMY 16
+#define CLUBS 0xae23b4u
+#define CLUB_COUNT 0xae235cu
+#define CLUB_COUNT_LESS 0xae2350u
+#define CLUB_SIZE 0x245u
+#define CLUB_NATION 0x53u
+#define CLUB_NAME 0x4u
+#define CLUB_REPUTATION 0x80u
+static int academy_sides(uint32_t cup, uint32_t *clubs, int n)
+{
+    uint32_t all[MAX_CLUBS], nation = n ? rd32(g_mem, clubs[0] + CLUB_NATION) : 0, table = rd32(g_mem, CLUBS);
+    const char *want[AUTO_ACADEMY];
+    int wants = season_academy_clubs(cup_season(cup), want), m = AUTO_LEAGUE, real = 0, second = 0;
+    int count = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS);
+    if (n < AUTO_LEAGUE || !wants || !readable(table) || !readable(nation)) return n;
+    memcpy(all, clubs, sizeof all[0] * (size_t)n);
+    for (int w = 0; w < wants; w++) {
+        uint32_t best = 0;
+        for (int k = 0; k < count && k < 200000; k++) {
+            uint32_t c = table + CLUB_SIZE * (uint32_t)k;
+            if (rd32(g_mem, c + CLUB_NATION) != nation || !season_academy_side(win_str(c + CLUB_NAME), want[w])) continue;
+            if (!best || (int16_t)rd16(g_mem, c + CLUB_REPUTATION) > (int16_t)rd16(g_mem, best + CLUB_REPUTATION)) best = c;
+        }
+        if (best) clubs[m++] = best, real++;
+    }
+    while (m < AUTO_LEAGUE + AUTO_ACADEMY) {
+        uint32_t best = 0;
+        for (int k = 0; k < count && k < 200000; k++) {
+            uint32_t c = table + CLUB_SIZE * (uint32_t)k;
+            if (rd32(g_mem, c + CLUB_NATION) != nation || !season_clubs_reserve_name(win_str(c + CLUB_NAME))) continue;
+            int in = 0;
+            for (int j = AUTO_LEAGUE; j < m && !in; j++) in = clubs[j] == c;
+            if (!in && (!best || (int16_t)rd16(g_mem, c + CLUB_REPUTATION) > (int16_t)rd16(g_mem, best + CLUB_REPUTATION)))
+                best = c;
+        }
+        if (!best) break;
+        clubs[m++] = best, second++;
+    }
+    for (int i = AUTO_LEAGUE; i < n && m < AUTO_LEAGUE + AUTO_ACADEMY; i++) clubs[m++] = all[i];
+    if (m < AUTO_LEAGUE + AUTO_ACADEMY) m = season_cup_engine_more(clubs, m, AUTO_LEAGUE + AUTO_ACADEMY);
+    fprintf(stderr, "recomp: cup groups: eng_auto_cup %d: %d of 16 academy sides by name, %d other second teams, %d other clubs\n",
+            cup_season(cup), real, second, m - AUTO_LEAGUE - real - second);
+    return m;
+}
+
 static void draw_groups(uint32_t cup, const SeasonCupGroups *g)
 {
     /* Item 145: a new cup (the All-Ireland cup) picks its clubs again on the day of the draw, as real life did. At the
@@ -406,7 +459,12 @@ static void draw_groups(uint32_t cup, const SeasonCupGroups *g)
         int in = g->base_rounds == 0 || i >= from || g_mem[list + 6u * (uint32_t)i + 5] == 1;
         if (in && !(g->byes && is_bye(club))) clubs[n++] = club;
     }
-    int sizes[MAX_GROUPS];
+    int sizes[MAX_GROUPS], academy = !strcmp(g->file, "eng_auto_cup");
+    if (academy) {
+        sort_by_strength(clubs, n);
+        n = academy_sides(cup, clubs, n);
+        if (rt_unwinding) return;
+    }
     if (!season_cup_group_sizes(n, g->groups, sizes)) {
         fprintf(stderr, "recomp: cup groups: %s: %d clubs for %d groups, the class's rounds play\n",
                 format_file(cup), n, g->groups);
@@ -414,7 +472,7 @@ static void draw_groups(uint32_t cup, const SeasonCupGroups *g)
         g_mem[cup + CUP_BASE_DONE] = 0;
         return;
     }
-    sort_by_strength(clubs, n);
+    if (!academy) sort_by_strength(clubs, n);       /* the academy places stay the last pot: one side a group */
     /* Item 145: pots of one division after the other (the All-Ireland cup of 2005/06 to 2007/08: two clubs of each
      * league in each group). The clubs keep their order of strength within their division; the division of the
      * strongest club comes first. */
@@ -878,6 +936,7 @@ RT_WRAP(00595160, groups_stage_honours)
     if (season_intl_ofc_honours(cpu.ecx)) return;   /* the OFC Nations Cup of one group (season_intl_ofc.c) */
     if (season_pol_first_honours(cpu.ecx)) return;  /* the Ekstraklasa in one table (season_pol_first.c) */
     if (season_fin_first_honours(cpu.ecx)) return;  /* the Ykkonen in one table (season_fin_first.c) */
+    if (season_cup_engine_kor_honours(o_00595160)) return;  /* 0.7.4 slice 24: the Korean League Cup */
     uint32_t self = cpu.ecx, ko = season_cup_groups_ko(self);
     if (!ko) ko = season_ofc_champ_final(self);
     if (!ko) {

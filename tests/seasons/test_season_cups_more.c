@@ -455,6 +455,14 @@ int main(int argc, char **argv)
     groups();
     setanta();
     super_cups();
+    /* 0.7.4 slice 24 (C18): the academy sides of the EFL Trophy. */
+    const char *side[16];
+    CHECK(season_academy_clubs(2015, side) == 0 && season_academy_clubs(2016, side) == 16, "academy sides from 2016/17");
+    CHECK(season_academy_clubs(2030, side) == 16, "the last season's sides stay");
+    CHECK(season_academy_side("Chelsea Reserves", "Chelsea") && season_academy_side("Chelsea FC U21", "Chelsea") &&
+          season_academy_side("Brighton & Hove Albion U23", "Brighton & Hove Albion"), "second teams by name");
+    CHECK(!season_academy_side("Chelsea", "Chelsea") && !season_academy_side("Chelsea Ladies", "Chelsea") &&
+          !season_academy_side("Manchester United U21", "Manchester City"), "other clubs");
     if (failures) printf("%d failures\n", failures);
     else printf("season_cups_more: all checks passed\n");
     return failures ? 1 : 0;

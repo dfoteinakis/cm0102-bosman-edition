@@ -103,6 +103,7 @@
 #define CLUB_LAST_POSITION 0x5fu    /* s8, its last league place (League::record_final_positions 0x68aa30) */
 #define RECORD_NAME 0x4u
 #define RECORD_LEVEL 0x69u
+#define RECORD_NATION 0x5du
 #define NO_LEVEL (-1000)
 #define MAX_CLUBS 512
 
@@ -125,6 +126,14 @@ static const LeagueCup league_cups[] = {
      * ItaCup's (0x63def9..0x63df1d, 0x5e999b..0x5e99bf). */
     {"ita_c_cup", 0x0096c264u, 0xf, 0x10, 0x127},
     {"gre_cup", 0x0096b4b4u, 0xa, 0xb, 0xec},
+    /* 0.7.4 slice 24. WelLgeCup (vtable 0x971034 at 0x925ed5): its own group of 3 (malloc 0xb1 at 0x926709), the
+     * groups 0 to 4 (create_group_stage 0x926b00 at 0x926a55), the knockout in slot 5 (advance_stage 0x926aec,
+     * 0x926f42), +0x2c 6. KorLeagueCup (vtable 0x96ce84 at 0x66c17e): its own group of 5 (malloc 0x127 at 0x66c779),
+     * one more group (0x66cb60 at 0x66c11d), the knockout in slot 1 (0x66cb4f, 0x66ce61), +0x2c 2 (0x66bf82). Both
+     * keep their entrants at +0xee, +0xf2 (0x927346, 0x66d1f6: load_extra_data reads the count; save_extra_data is
+     * GreCup's 0x5e9fb0), and both make the Cup_Stage with ItaCup's arguments (0x926f0a, 0x66ce29). */
+    {"wel_lge_cup", 0x00971034u, 5, 6, 0xb1},
+    {"kor_league_cup", 0x0096ce84u, 1, 2, 0x127},
 };
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
@@ -208,6 +217,14 @@ static int second_team(uint32_t club)
            (readable(d) && !strncmp(win_str(d + RECORD_NAME), "Reserve", 7));
 }
 
+/* 1 for a club that plays in a division of another nation (the division record's nation, +0x5d: Cardiff City and the
+ * other Welsh clubs of the English leagues are no entrants of the Welsh League Cup; 0.7.4 slice 24). */
+static int foreign_league(uint32_t club)
+{
+    uint32_t d = rd32(g_mem, club + CLUB_DIVISION), n = readable(d) ? rd32(g_mem, d + RECORD_NATION) : 0;
+    return readable(n) && n != rd32(g_mem, club + CLUB_NATION);
+}
+
 /* Below 0 when club a is weaker than b: the lower division level (record +0x69; no division lowest), then the lower
  * reputation (+0x80). */
 static int strength_cmp(uint32_t a, uint32_t b)
@@ -257,7 +274,9 @@ int season_cup_engine_more(uint32_t *out, int n, int want)
             if (nation_id(c) != nation) continue;
             int in = 0;
             for (int j = 0; j < n && !in; j++) in = out[j] == c;
-            if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c) && !never_topped_up(c)) best = c;
+            if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c) && !never_topped_up(c) &&
+                !foreign_league(c))
+                best = c;
         }
         if (!best) break;
         out[n++] = best;
@@ -660,6 +679,8 @@ static int first_group(void)
     uint32_t self = cpu.ecx;
     const LeagueCup *k = league_cup(self);
     if (!k || !readable(rd32(g_mem, self + COMP_STAGES))) return 0;
+    /* An object that waits for ever (season_kind_cup_breaks.c) plays no season. */
+    if ((int16_t)rd16(g_mem, self + COMP_YEAR) >= SEASON_CUPS_NEVER) return 0;
     groups_again(self, k);
     Cpu saved = cpu;
     int built = build_ko(self, k);
@@ -700,6 +721,22 @@ RT_WRAP(005e9260, engine_gre_first_group)
     o_005e9260();
 }
 
+/* 0.7.4 slice 24: the own group of WelLgeCup 0x926700 (called at 0x925fd5 and 0x92696d) and KorLeagueCup 0x66c770 (at
+ * 0x66c045 and in start_new_season 0x66c900), thiscall, 1 or 0. */
+void o_00926700(void);
+RT_WRAP(00926700, engine_wel_first_group)
+{
+    if (first_group() || rt_unwinding) return;
+    o_00926700();
+}
+
+void o_0066c770(void);
+RT_WRAP(0066c770, engine_kor_first_group)
+{
+    if (first_group() || rt_unwinding) return;
+    o_0066c770();
+}
+
 /* create_group_stage (thiscall, stage; 1 or 0): no group of the class in an engine season. */
 static int no_class_group(void)
 {
@@ -732,6 +769,18 @@ RT_WRAP(005e9650, engine_gre_group_stage)
     if (!no_class_group()) o_005e9650();
 }
 
+void o_00926b00(void);
+RT_WRAP(00926b00, engine_wel_group_stage)
+{
+    if (!no_class_group()) o_00926b00();
+}
+
+void o_0066cb60(void);
+RT_WRAP(0066cb60, engine_kor_group_stage)
+{
+    if (!no_class_group()) o_0066cb60();
+}
+
 /* advance_stage (vtable +0x28, thiscall () ret 0; ItaCCup 0x63d950, GreCup 0x5e95c0): in a season of phases the next
  * phase (season_cup_phases.c); League::update_for_date calls it while +0x30 < +0x2c - 1 once every stage up to +0x30
  * is complete. */
@@ -753,6 +802,26 @@ RT_WRAP(005e95c0, engine_gre_advance)
         return;
     }
     o_005e95c0();
+}
+
+void o_00926a70(void);
+RT_WRAP(00926a70, engine_wel_advance)
+{
+    if (season_cup_phases_advance(cpu.ecx)) {
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    o_00926a70();
+}
+
+void o_0066cad0(void);
+RT_WRAP(0066cad0, engine_kor_advance)
+{
+    if (season_cup_phases_advance(cpu.ecx)) {
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    o_0066cad0();
 }
 
 /* Comp::build_match_date_list 0x48d500 (the Schedule tab, scout duty) asks create_schedule (vtable +0x3c) for each
@@ -837,6 +906,25 @@ RT_WRAP(005e8bf0, engine_gre_schedule)
     if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
 }
 
+/* WelLgeCup 0x9261e0 (a stage of 5 or more the knockout, 0x9261f1) and KorLeagueCup 0x66c240 (1 or more, 0x66c251). */
+void o_009261e0(void);
+RT_WRAP(009261e0, engine_wel_schedule)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
+    if (schedule_wrap(self, league_cup(self)) || rt_unwinding) return;
+    o_009261e0();
+    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
+}
+
+void o_0066c240(void);
+RT_WRAP(0066c240, engine_kor_schedule)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
+    if (schedule_wrap(self, league_cup(self)) || rt_unwinding) return;
+    o_0066c240();
+    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
+}
+
 /* The class's functions with a stage argument tell a group (below the knockout slot) from the knockout: the fate news
  * (ItaCup 0x63f130, HolCup 0x5f3c50, ItaCCup 0x63d4c0, GreCup 0x5e9140; stage at [esp+0xc], 0x63f134, 0x63d4c4,
  * 0x5e9144), the staff records (0x63ff00, 0x5f4d40, 0x63e270, 0x5e9ca0; 0x63ff05, 0x63e275, 0x5e9ca5) and the club
@@ -902,6 +990,20 @@ RT_WRAP(005e9140, engine_gre_fate_news)
     o_005e9140();
 }
 
+void o_009265e0(void);                 /* WelLgeCup: the stage at [esp+0xc], 0x9265e0 */
+RT_WRAP(009265e0, engine_wel_fate_news)
+{
+    stage_as_knockout(2);
+    o_009265e0();
+}
+
+void o_0066c650(void);                 /* KorLeagueCup: 0x66c650 */
+RT_WRAP(0066c650, engine_kor_fate_news)
+{
+    stage_as_knockout(2);
+    o_0066c650();
+}
+
 static void staff_records(void (*original)(void))
 {
     uint32_t old = 0, at = alias_slot(stage_as_knockout(2), &old);
@@ -920,6 +1022,12 @@ RT_WRAP(0063e270, engine_ita_c_staff_records) { staff_records(o_0063e270); }
 
 void o_005e9ca0(void);
 RT_WRAP(005e9ca0, engine_gre_staff_records) { staff_records(o_005e9ca0); }
+
+void o_009271e0(void);                 /* [esp+0xc] at 0x9271e0; the next round's code from slot 5, 0x9272a8 */
+RT_WRAP(009271e0, engine_wel_staff_records) { staff_records(o_009271e0); }
+
+void o_0066d090(void);                 /* [esp+0xc] at 0x66d090; slot 1, 0x66d15b */
+RT_WRAP(0066d090, engine_kor_staff_records) { staff_records(o_0066d090); }
 
 void o_00640480(void);
 RT_WRAP(00640480, engine_ita_club_progress)
@@ -947,6 +1055,20 @@ RT_WRAP(005ea2d0, engine_gre_club_progress)
 {
     stage_as_knockout(1);
     o_005ea2d0();
+}
+
+void o_00927760(void);                 /* [esp+0xc] after one push, 0x92776e */
+RT_WRAP(00927760, engine_wel_club_progress)
+{
+    stage_as_knockout(1);
+    o_00927760();
+}
+
+void o_0066d650(void);                 /* 0x66d65e */
+RT_WRAP(0066d650, engine_kor_club_progress)
+{
+    stage_as_knockout(1);
+    o_0066d650();
 }
 
 /* record_season_honours (vtable +0x30; ItaCCup 0x63d770, GreCup 0x5e93e0: a jump to slot +0x30 of the stage in the
@@ -980,6 +1102,18 @@ RT_WRAP(0063d770, engine_ita_c_honours) { honours(o_0063d770); }
 
 void o_005e93e0(void);
 RT_WRAP(005e93e0, engine_gre_honours) { honours(o_005e93e0); }
+
+void o_00926890(void);                 /* slot 5, 0x926893 */
+RT_WRAP(00926890, engine_wel_honours) { honours(o_00926890); }
+
+/* KorLeagueCup's is the shared 0x595160 (a jump to slot +0x30 of stage 1; its wrap is in season_cup_groups.c). */
+int season_cup_engine_kor_honours(void (*original)(void))
+{
+    const LeagueCup *k = league_cup(cpu.ecx);
+    if (!k) return 0;
+    honours(original);
+    return 1;
+}
 
 /* GreCup::set_fixture_substitutes 0x5ea3d0 (thiscall, fixture; ret 4; its wrap is in season_kind_subs.c): the
  * substitutes of a fixture of the knockout (fixture +0x30 is 0xa: +0x4d low byte 0x77, 0x5ea3d4..0x5ea3e8) and of a

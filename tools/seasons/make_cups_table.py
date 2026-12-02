@@ -46,7 +46,8 @@ from the "format" column of the cup rows of the rules table (docs/research/rules
               ";". A spec is named words: g=N the groups, m=1 or 2 the meetings (single round robin, home and away),
               p=N the clubs of each group that go through, x=N the best clubs of the next place that go through
               (default 0), pass=1 the winners of the knockout before the groups skip them and join the knockout
-              after them (default 0). The engine's phases: docs/research/2026-12-01-format-shapes.md.
+              after them (default 0), league=6 a league phase of one table in which each club plays 6 (0.7.4 slice
+              24), early=1 the byes enter before the group winners (0.7.4 slice 24). The engine's phases: docs/research/2026-12-01-format-shapes.md.
     who       (0.7.4 slice 23; a file may leave the column out) "-", or the entrant rule of the season: words "N@L" and,
               last, "N@L+" (season_cups.h, season_cup_engine_who), the strongest first, for example "2@1 1@2 1@3 48@3+"
               (the Emperor's Cup of 2020). Their sum is the row's clubs. Cup classes only.
@@ -72,6 +73,7 @@ WORDS = {".": ".", "E": "E", "P": "P", "R": "R", "RP": "S", "L": "L", "LN": "N",
 CLASSES = {"eng_fa_cup", "eng_cc_cup", "eng_fa_trophy", "sco_fa_cup", "bel_fa_cup", "fra_cup", "fra_lge_cup", "nor_cup",
            "spa_cup", "spa_super", "tur_cup", "rus_cup", "ita_cup", "hol_cup",
            "den_cup", "jap_emp_cup", "jap_j_cup",   # 0.7.4 slice 23
+           "nir_cup", "pol_lge_cup", "fin_cup", "sco_chal_cup", "wel_lge_cup", "kor_league_cup",   # 0.7.4 slice 24
            "ita_c_cup", "gre_cup"}  # 0.7.4 slice 23: League classes, engine rows only (season_cup_engine.c)
 FIRST, LAST = 2002, 2099
 HEADER = ["file", "season", "rounds", "types", "sentence"]
@@ -82,7 +84,8 @@ GROUP_MAX = 3               # SEASON_CUP_GROUP_MAX in season_cups.h
 GROUP_DAYS = 10             # SEASON_CUP_GROUP_DAYS
 GROUPS_MAX = 32             # SEASON_CUP_GROUPS_MAX
 STAGE_MAX = 40              # SEASON_CUP_STAGE_MAX
-GROUP_WORDS = ("g", "m", "p", "x", "pass")
+GROUP_WORDS = ("g", "m", "p", "x", "pass", "league", "early")
+LEAGUE_CLUBS, LEAGUE_MATCHES = 40, 6    # SEASON_CUP_LEAGUE_CLUBS, SEASON_CUP_LEAGUE_MATCHES
 ENGINE_MAX = 16             # SEASON_CUP_ENGINE_MAX in season_cups.h
 # The classes whose season the engine can build (season_cup_engine.c), with the entrant count that the class picks (the
 # sum of +0x1c, new clubs, of its create_round_table) for reference, or None for a League class. Since 0.7.4 slice 23
@@ -96,6 +99,13 @@ ENGINE_COUNT = {"bel_fa_cup": 112, "ita_cup": None, "hol_cup": None,
                 "jap_j_cup": 28,        # JapJCup 0x665640: a knockout of 28 clubs in 5 rounds
                 "ita_c_cup": None,      # ItaCCup (League class): 16 groups (+0x2c 0x10 at 0x63ccc2)
                 "gre_cup": None,        # GreCup (League class): 11 groups (+0x2c 0xb at 0x5e8922)
+                # 0.7.4 slice 24
+                "spa_cup": 83, "sco_fa_cup": 50,    # the counts of slice 24's read of the classes
+                "nir_cup": 32,          # NirCup 0x78a870: 32 (+0x3e at 0x78aca5)
+                "pol_lge_cup": 36,      # PolLgeCup 0x7ca7a0: 36 in 2001, else 34 (0x7cad47, 0x7cad4f)
+                "fin_cup": 76,          # FinCup 0x592510 (collect_entrants 0x592a20 takes 76, 0x592a34)
+                "sco_chal_cup": 30,     # ScoChalCup 0x7ecc40 (0x7ed01b)
+                "wel_lge_cup": None, "kor_league_cup": None,    # League classes
                 }
 
 
@@ -104,7 +114,7 @@ def group_specs(text, count):
     specs = []
     if text not in ("-", "", None):
         for part in text.split(";"):
-            spec = {"x": 0, "pass": 0}
+            spec = {"x": 0, "pass": 0, "league": 0, "early": 0}
             for word in part.split():
                 key, _, value = word.partition("=")
                 if key not in GROUP_WORDS or not value.isdigit():
@@ -143,9 +153,13 @@ def phases(types, entry, specs):
             g = specs[spec]
             clubs = (0 if g["pass"] else carry) + entry[w]
             sizes = group_sizes(clubs, g["g"])
+            if g["league"]:
+                if g["g"] != 1 or g["m"] != 1 or g["x"] or g["league"] != LEAGUE_MATCHES or clubs % 2 or not 12 <= clubs <= LEAGUE_CLUBS:
+                    return f"group stage {spec + 1}: a league phase is one table of 12 to {LEAGUE_CLUBS} clubs (an even number), 6 matches a club"
+                sizes = [clubs]
             if not 1 <= g["g"] <= GROUPS_MAX or g["m"] not in (1, 2) or g["p"] < 1 or g["x"] > g["g"] or sizes is None:
                 return f"group stage {spec + 1}: {clubs} clubs cannot make {g['g']} groups of 2 to 10"
-            days = (sizes[0] if sizes[0] % 2 else sizes[0] - 1) * g["m"]
+            days = g["league"] or (sizes[0] if sizes[0] % 2 else sizes[0] - 1) * g["m"]
             if g["p"] + (1 if g["x"] else 0) > sizes[-1] or days > GROUP_DAYS:
                 return f"group stage {spec + 1}: more clubs go through than a group holds, or over {GROUP_DAYS} days"
             q = g["g"] * g["p"] + g["x"]
@@ -333,7 +347,7 @@ def text():
     ]
     for file, season, rounds, types, entry, specs, s, who in out:
         numbers = ", ".join(map(str, entry or [0]))
-        groups = ", ".join(f"{{{g['g']}, {g['m']}, {g['p']}, {g['x']}, {g['pass']}}}" for g in specs) or "{0}"
+        groups = ", ".join(f"{{{g['g']}, {g['m']}, {g['p']}, {g['x']}, {g['pass']}" + (f", {g['league']}, {g['early']}" if g['league'] or g['early'] else "") + "}" for g in specs) or "{0}"
         lines.append(f'    {{"{file}", {season}, {rounds}, "{types}", {{{numbers}}}, {{{groups}}}, "{s}"'
                      + (f', "{who}"' if who != "-" else ", 0") + "},")
     lines += ["};", f"const int season_cup_row_count = {len(out)};", ""]

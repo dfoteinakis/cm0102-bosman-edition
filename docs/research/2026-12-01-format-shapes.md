@@ -373,6 +373,12 @@ The cup table is one file per nation in `tools/seasons/cup_formats/` (`eng.tsv` 
 The club lists (`<part>-clubs.tsv`) keep their parts. `make_clubs.py` reads the rules rows by group.
 
 <<<<<<< HEAD
+### League phase and early byes (0.7.4 slice 24)
+
+- `league=6`: the G is one table (g=1 m=1) of an even number of clubs, 12 to 40, in which each club plays six (`season_cup_league_draw`).
+- `early=1`: in the knockout after the G the byes of the list enter before the group winners.
+- Rows and sources: `2026-12-02-cups-part2-rows.md`.
+
 ### Byes and entrant rules (0.7.4 slice 23, third part)
 
 - `entry`: a number N is N new clubs. -N is no new club and N winners of the round before with a bye to the round after it. Not in round 1, in the final or in two rounds in a row, and not in a row with groups. The rule of the original: `2026-12-02-cups-part1-rows.md`, "Byes".

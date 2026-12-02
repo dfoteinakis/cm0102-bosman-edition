@@ -104,9 +104,9 @@ C10	23	open	tur_cup	2001/02, 2003/04 to 2010/11, 2012/13 to 2027/28	Turkish Cup 
 C11	23	open	jap_emp_cup	2001/02 to 2027/28	Emperor's Cup
 C12	23	open	jap_j_cup	2001/02 to 2027/28	J.League Cup
 C13	24	open	kor_league_cup	2003/04 to 2010/11	Korean League Cup
-C14	24	open	pol_lge_cup	2006/07 to 2008/09	Polish League Cup
+C14	24	done	pol_lge_cup	2006/07 to 2008/09	Polish League Cup
 C15	24	open	wel_lge_cup	2002/03 to 2006/07, 2010/11 to 2019/20, 2021/22 to 2025/26	Welsh League Cup
-C16	24	open	nir_cup	2008/09, 2010/11 to 2015/16	Irish Cup
+C16	24	done	nir_cup	2008/09, 2010/11 to 2015/16	Irish Cup
 C17	24	open	sco_lge_cup	2016/17 to 2027/28	Scottish League Cup
 C18	24	open	eng_auto_cup	2016/17 to 2027/28	EFL Trophy
 C19	24	open	new (England Conference League Cup)	2024/25 to 2027/28	National League Cup
@@ -180,3 +180,8 @@ X25	22	done	usa_mls	2026/27	MLS sprint season of 2027 and the move to July to Ma
 X96	29	open	wc_europe_league;euro_champ_qual	2024/25, 2026/27	European qualifying of the 2026 World Cup and of Euro 2028: the draw after the Nations League phase (13 December 2024; December 2026), with the 24 nations of the March ties in the groups of four or resting in March in a group of five (found by slice 29: the game draws in March of the campaign year, so the March matchdays of a group of five can meet a tie of C31)
 X97	29	open	new (UEFA Nations League)	2025/26	UEFA Nations League C/D play-offs of March 2026 in a game that starts in 2025/26: the game holds no 2024-25 edition then (decision 6 of 2026-10-18-nations-league.md), so it plays no late ties; the 2026-27 leagues are the real ones (found by slice 29)
 X98	29	open	asia_nations	2018/19, 2022/23, 2026/27	Asian Cup qualifying of 2019, 2023 and 2027: the first and second rounds were joint with the World Cup (8 groups of 5 for 2019 and 2023, 9 groups of 4 for 2027; first round of 2027 with 20 teams). The game's World Cup Asian section plays the original's rounds, so the teams that the second round sent straight to the finals and to the third round are the real ones (found by slice 29c)
+X18-s24	24	open	kor_league_cup	2003/04 to 2005/06	Korean League Cup of 2004 to 2006 as one table with no final (found by slice 24: the engine ends a season with a knockout)
+X19-s24	24	open	fin_cup	2017/18 to 2020/21	Finnish Cup of 2018 (early rounds), 2019 and 2020 (Kakkonen path, no source) and 2021 (groups of two divisions)
+X20-s24	24	open	spa_cup	2005/06	Copa del Rey with parallel early rounds
+X21-s24	24	open	wel_lge_cup	2019/20, 2021/22 to 2025/26	Welsh League Cup regional draws to the quarter-finals
+X22-s24	24	open	nir_cup	2002/03 to 2007/08	Irish Cup rounds (the pages do not add up)

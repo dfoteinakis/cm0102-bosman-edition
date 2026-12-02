@@ -135,7 +135,8 @@ static void cups_after(const SeasonChange *c)
     /* ItaCup and HolCup are League classes: their knockout stage is made later in the season (slice 21b). With an
      * engine row (0.7.4 slice 5) HolCup builds its knockout at its draw, after this hook, so the sentence does not
      * wait for it; a row that cannot be built writes its own log line (season_cup_engine.c). */
-    int league_cup = !strcmp(c->file, "ita_cup") || !strcmp(c->file, "hol_cup");
+    int league_cup = !strcmp(c->file, "ita_cup") || !strcmp(c->file, "hol_cup") ||
+                     !strcmp(c->file, "wel_lge_cup") || !strcmp(c->file, "kor_league_cup");
     if (!league_cup && (int16_t)rd16(g_mem, c->comp + CUP_ROUND_COUNT) != row->rounds) return;
     season_change_news("%s", row->sentence);
 }
@@ -275,6 +276,41 @@ RT_WRAP(00665640, cups_jap_j_cup)
 {
     uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
     o_00665640();
+    if (!rt_unwinding) table_made(self, stage, count);
+}
+
+/* 0.7.4 slice 24: NirCup 0x78a870 (vtable 0x96dac4), PolLgeCup 0x7ca7a0 (0x96e414), FinCup 0x592510 (0x96a360) and
+ * ScoChalCup 0x7ecc40 (0x96f374). Each returns no table for a stage other than 0xff (0x78a881, 0x7ca7b2, 0x592521,
+ * 0x7ecc51), and slot 10 of each is Cup's 0x5a8f60. */
+void o_0078a870(void);
+RT_WRAP(0078a870, cups_nir_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_0078a870();
+    if (!rt_unwinding) table_made(self, stage, count);
+}
+
+void o_007ca7a0(void);
+RT_WRAP(007ca7a0, cups_pol_lge_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_007ca7a0();
+    if (!rt_unwinding) table_made(self, stage, count);
+}
+
+void o_00592510(void);
+RT_WRAP(00592510, cups_fin_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_00592510();
+    if (!rt_unwinding) table_made(self, stage, count);
+}
+
+void o_007ecc40(void);
+RT_WRAP(007ecc40, cups_sco_chal_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_007ecc40();
     if (!rt_unwinding) table_made(self, stage, count);
 }
 

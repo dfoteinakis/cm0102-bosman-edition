@@ -1,5 +1,11 @@
-file	season	rounds	types	sentence
-spa_cup	2019	7	E E E E E L E	Copa del Rey ties are now single matches up to the quarter-finals. Only the semi-finals have two legs.
-spa_cup	2021	7	E E E E E LN E	The Copa del Rey semi-finals no longer use the away goals rule.
-spa_cup	2006	7	E E L L L L E	Copa del Rey ties from the round of 32 to the semi-finals are now over two legs.
-spa_super	2018	1	E	The Supercopa de Espana is now a single match, not two legs. A level match goes to extra time and penalties.
+file	season	rounds	types	entry	groups	sentence
+spa_cup	2002	7	L E E L L L E	34 47 0 0 0 0 0	-	The Copa del Rey now has 81 clubs. The preliminary ties have two legs, and the last 16 to the semi-finals too.
+spa_cup	2006	8	E E E L L L L E	36 26 0 21 0 0 0 0	-	The Copa del Rey now has eight rounds. Ties from the round of 32 to the semi-finals are over two legs.
+spa_cup	2011	8	E E E L L L L E	36 28 -1 20 0 0 0 0	-	The Copa del Rey has 84 clubs this season, one with a bye in the third round.
+spa_cup	2012	8	E E E L L L L E	36 26 0 21 0 0 0 0	-	The Copa del Rey has 83 clubs again.
+spa_cup	2019	8	E E E E E E L E	20 100 1 4 0 0 0 0	-	The Copa del Rey now has 125 clubs. Ties are single matches up to the quarter-finals. Only the semi-finals have two legs.
+spa_cup	2020	8	E E E E E E L E	20 102 0 4 0 0 0 0	-	The Copa del Rey has 126 clubs this season.
+spa_cup	2021	8	E E E E E E LN E	20 102 0 4 0 0 0 0	-	The Copa del Rey semi-finals no longer use the away goals rule.
+spa_cup	2022	8	E E E E E E LN E	20 100 1 4 0 0 0 0	-	The Copa del Rey has 125 clubs this season.
+spa_cup	2025	8	LN E E E E E LN E	20 102 0 4 0 0 0 0	-	The Copa del Rey has 126 clubs. The preliminary ties now have two legs.
+spa_super	2018	1	E	-	-	The Supercopa de Espana is now a single match, not two legs. A level match goes to extra time and penalties.

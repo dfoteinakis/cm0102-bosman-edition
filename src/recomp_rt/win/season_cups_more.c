@@ -446,3 +446,49 @@ const SeasonCupGroups *season_cup_groups(const char *file, int season)
 
 /* season_cup_group_sizes and season_cup_group_days are in season_cups.c (0.7.4 slice 23: the cup engine's group
  * stages use them, and season_cups.c links in the host tests that have no rules table). */
+
+/* ---- The academy sides of the EFL Trophy (0.7.4 slice 24, C18) ---- */
+
+int season_academy_clubs(int season, const char *out[16])
+{
+    int year = 0, n = 0;
+    for (int i = 0; i < season_academy_row_count; i++)
+        if (season_academy_rows[i].season <= season && season_academy_rows[i].season > year)
+            year = season_academy_rows[i].season;
+    for (int i = 0; year && i < season_academy_row_count && n < 16; i++)
+        if (season_academy_rows[i].season == year) out[n++] = season_academy_rows[i].club;
+    return n == 16 ? 16 : 0;
+}
+
+/* The letters of a name in small letters and single spaces, "fc" and "and" left out ("&" is no letter). */
+static void academy_plain(const char *name, char *out, size_t size)
+{
+    size_t n = 0, word = 0;
+    for (const char *p = name;; p++) {
+        char c = *p >= 'A' && *p <= 'Z' ? (char)(*p + 32) : *p;
+        int letter = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
+        if (letter && n + 2 < size) out[n++] = c;
+        if (!letter && n > word) {
+            if ((n - word == 2 && !memcmp(out + word, "fc", 2)) || (n - word == 3 && !memcmp(out + word, "and", 3)))
+                n = word;
+            else
+                out[n++] = ' ';
+            word = n;
+        }
+        if (!*p || n + 2 >= size) break;
+    }
+    while (n && out[n - 1] == ' ') n--;
+    out[n] = 0;
+}
+
+int season_academy_side(const char *name, const char *club)
+{
+    char a[96], b[96];
+    academy_plain(name, a, sizeof a);
+    academy_plain(club, b, sizeof b);
+    size_t n = strlen(b);
+    if (!n || strncmp(a, b, n) || a[n] != ' ') return 0;
+    const char *t = a + n + 1;
+    return !strcmp(t, "reserves") || !strcmp(t, "reserve") || !strcmp(t, "ii") ||
+           (t[0] == 'u' && t[1] == '2' && t[2] >= '0' && t[2] <= '9' && !t[3]);
+}

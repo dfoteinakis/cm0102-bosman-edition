@@ -24,7 +24,22 @@ typedef struct {
                               * goals) */
     int8_t pass;             /* pass: 1 the winners of the knockout before the groups skip them and join the
                               * knockout after them (the Russian Cup's regions path) */
+    int8_t league;           /* league: 0.7.4 slice 24, a league phase: one table (g=1) in which each club plays this many
+                              * matches (6), drawn by season_cup_league_draw; 0 a round robin */
+    int8_t early;            /* early: 0.7.4 slice 24, 1 the byes of the knockout after the groups enter it before the
+                              * group winners (the Korean League Cup of 2007 and 2008) */
 } SeasonCupGroupSpec;
+
+/* The most clubs of a league phase, and the matches of a club that season_cup_league_draw can draw. */
+#define SEASON_CUP_LEAGUE_CLUBS 40
+#define SEASON_CUP_LEAGUE_MATCHES 6
+/* The matches of a league phase of `clubs` clubs in three pots, the strongest first: each club plays
+ * two of each pot, one at home and one away, one match on each of the 6 match days. Writes home[] and away[] (places
+ * of the list, the matches of a day together) and returns the matches, or 0. A count that three pots of an even number
+ * do not give (40 clubs, 2026/27) is drawn in two halves by chance: each club plays six of the other half, three at home. random_below(n) gives 0 to n - 1. */
+int season_cup_league_draw(int clubs, int (*random_below)(int), int16_t *home, int16_t *away);
+/* 1 when the draw can make a league phase of `clubs` clubs with `matches` matches a club. */
+int season_cup_league_can(int clubs, int matches);
 
 typedef struct {
     const char *file;        /* the source file of the cup class: eng_fa_cup */
@@ -230,6 +245,8 @@ void season_cup_phases_end(uint32_t cup);
  * 0x63cc40, season_kind_cup_breaks.c), and GreCup's fixture substitutes (season_kind_subs.c): 1 a fixture of a
  * knockout, 0 of a group, -1 not an engine season. */
 void season_cup_engine_after_constructor(uint32_t self);
+/* 0.7.4 slice 24: the honours of KorLeagueCup in the wrap of 0x595160 (season_cup_groups.c); 1 when it ran them. */
+int season_cup_engine_kor_honours(void (*original)(void));
 int season_cup_engine_ko_fixture(uint32_t comp, uint32_t fixture);
 
 /* League::create_fixtures 0x6835c0 of the Coppa Italia or the KNVB Cup in a knockout season makes no fixture
@@ -395,6 +412,19 @@ void season_cup_groups_load(uint32_t cup);
 
 /* Forgets the big stage arrays of this game (season_change_reset: a new game, a load, the end of a game). */
 void season_cup_groups_reset(void);
+
+/* ---- The academy sides of the EFL Trophy (0.7.4 slice 24, C18; season_academy_table.c, season_cups_more.c) ---- */
+typedef struct {
+    int season;              /* the start year */
+    const char *club;        /* the parent club */
+} SeasonAcademy;
+extern const SeasonAcademy season_academy_rows[];
+extern const int season_academy_row_count;
+/* The parent clubs of the season (the last season of the table after it): writes out[16], returns 16, or 0 before
+ * 2016/17. */
+int season_academy_clubs(int season, const char *out[16]);
+/* 1 when `name` is a second-team record (Chelsea Reserves, Chelsea FC U21) of the parent club. */
+int season_academy_side(const char *name, const char *club);
 
 /* ---- Group stages (slice 21c, season_cups_more.c; the game part is season_cup_groups.c) ----
  *

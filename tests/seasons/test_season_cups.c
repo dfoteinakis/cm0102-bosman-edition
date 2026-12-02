@@ -281,6 +281,49 @@ static void phase_checks(void)
     CHECK(dd == 1 && mm == 0 && yy == 1, "1 January 2025: %d %d %d", dd, mm, yy);
 }
 
+/* 0.7.4 slice 24: the draw of a league phase (Scottish Challenge Cup). */
+static int draw_random(int n)
+{
+    static unsigned seed = 7;
+    seed = seed * 1103515245u + 12345u;
+    return (int)((seed >> 16) % (unsigned)n);
+}
+
+static void league_checks(void)
+{
+    static const int counts[] = {30, 40, 12, 36};
+    for (int t = 0; t < 4; t++) {
+        int n = counts[t];
+        int16_t h[SEASON_CUP_LEAGUE_CLUBS * 3], a[SEASON_CUP_LEAGUE_CLUBS * 3];
+        int m = season_cup_league_draw(n, draw_random, h, a);
+        CHECK(m == n * 3, "league phase of %d clubs: %d matches", n, m);
+        int home[40] = {0}, met[40][40] = {{0}}, pot[40][3] = {{0}};
+        for (int d = 0; d < 6; d++) {
+            int day[40] = {0};
+            for (int i = d * n / 2; i < (d + 1) * n / 2 && i < m; i++) {
+                day[h[i]]++, day[a[i]]++, home[h[i]]++, met[h[i]][a[i]]++, met[a[i]][h[i]]++;
+                pot[h[i]][a[i] * 3 / n]++, pot[a[i]][h[i] * 3 / n]++;
+            }
+            for (int c = 0; c < n; c++) CHECK(day[c] == 1, "%d clubs, day %d: club %d plays %d", n, d, c, day[c]);
+        }
+        for (int c = 0; c < n; c++) {
+            CHECK(home[c] == 3, "%d clubs: club %d has %d home matches", n, c, home[c]);
+            for (int o = 0; o < n; o++) CHECK(met[c][o] <= 1, "%d clubs: %d meets %d twice", n, c, o);
+            for (int p = 0; p < 3 && n % 6 == 0; p++) CHECK(pot[c][p] == 2, "%d clubs: %d plays %d of pot %d", n, c, pot[c][p], p);
+        }
+    }
+    CHECK(!season_cup_league_can(11, 6) && !season_cup_league_can(42, 6) && !season_cup_league_can(30, 8), "league_can");
+    const SeasonCupRow *r = season_cups_row("sco_chal_cup", 2025);
+    CHECK(r && season_cup_engine_entrants(r) == 40 && season_cup_engine_ko_rounds(r) == 5, "Challenge Cup 2025: 40 clubs, 5 rounds");
+    r = season_cups_row("kor_league_cup", 2007);
+    CHECK(r && season_cup_engine_entrants(r) == 14 && r->groups[0].early == 1, "K League Cup 2007: 14 clubs, the byes early");
+    CHECK(!season_cups_row("kor_league_cup", 2006), "K League Cup 2006: no row");
+    r = season_cups_row("pol_lge_cup", 2008);
+    CHECK(r && season_cup_engine_entrants(r) == 16, "Ekstraklasa Cup 2008: 16 clubs");
+    r = season_cups_row("wel_lge_cup", 2008);
+    CHECK(r && !season_cup_engine_row(r), "Welsh League Cup 2008: the class's groups");
+}
+
 int main(void)
 {
     /* EngFaCup: round 1 (first round proper) replays once, the replay has extra time and penalties; the semi-final
@@ -342,6 +385,7 @@ int main(void)
     }
     engine_checks();
     phase_checks();
+    league_checks();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;
