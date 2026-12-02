@@ -822,7 +822,7 @@ def nation_in(nation, nations):
     return not nations or nation in nations or any(n in nations for n in nation.split(" and "))
 
 
-def format_check(seasons, comps, rows=None, nations=None, edits=None, release=False):
+def format_check(seasons, comps, rows=None, nations=None, edits=None, release=False, items=None):
     """The format-row check of a report: (failure texts, result lines). Each object of the report gets its row as
     differences() picks it (the row of its file and season, the k-th object the k-th row), and the format line of the
     phase whose edition plays that row (a calendar row: the line whose year is the real season). The game's key and
@@ -830,9 +830,10 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
     or more objects that hold the season's edition plays "groups" (one object per group): their "table" counts as
     groups. A row that differs fails, unless its status is open (listed) or accepted under L5. nations: the rows of
     these nations only (the nation filter of a slice). edits: {row id: shape} for the test of a wrong row. release:
-    an open row of the run fails too (L6: the release fails while any row is open)."""
+    an open row of the run fails too (L6: the release fails while any row is open). items: the items in place of the
+    items file (the self-test)."""
     rows = make_rules.read_rows() if rows is None else rows
-    every = make_format_table.format_rows(rows)
+    every = make_format_table.format_rows(rows, items)
     table = {t["row"]: t for t in every if t["kind"] != "new"}   # an item with no row (kind new) is only listed
     for rid, shape in (edits or {}).items():
         table[rid] = dict(table[rid], shape=shape, status="check")
@@ -987,12 +988,20 @@ def format_self_test():
         bad.append("eng_prm 2010 played as one table fails")
     if not format_check(s, c, rows, edits={prm["id"]: "table ladder:4"})[0]:
         bad.append("eng_prm 2010 edited to 'table ladder:4' passes")
+    # The open row: P01 as it stood before slice 2 brought it (the items with P01 open).
+    opened = [dict(it, status="open") if it["item"] == "P01" else it for it in make_format_table.read_items()]
     s, c = report("eng_first", 2026, "table ladder:4")
-    failed, lines = format_check(s, c, rows)
+    failed, lines = format_check(s, c, rows, items=opened)
     if failed or not any("OPEN P01" in x for x in lines):
         bad.append(f"the open row P01 (eng_first 2026) fails or is not listed: {failed} {lines}")
-    if not format_check(s, c, rows, release=True)[0]:
+    if not format_check(s, c, rows, release=True, items=opened)[0]:
         bad.append("with --release the open row P01 does not fail (L6)")
+    # P01 done (0.7.4 slice 2): the play-off of four fails, the ladder of six passes.
+    if not format_check(s, c, rows)[0]:
+        bad.append("eng_first 2026 played as 'table ladder:4' passes with P01 done")
+    s, c = report("eng_first", 2026, "table ladder:6")
+    if format_check(s, c, rows)[0]:
+        bad.append("eng_first 2026 played as 'table ladder:6' fails with P01 done")
     for want, game, ok in (("table ladder:4", "table ladder:4", True), ("table ladder", "table ladder:6", True),
                            ("table ladder:4", "table ladder:6", False), ("gap ladder", "split:6+6 ladder:2", True),
                            ("table", "table title:8", False), ("split:6+6", "table", False)):

@@ -1,0 +1,113 @@
+/* Test of the play-off ladder's plan and rows (0.7.4 slice 2, src/recomp_rt/win/season_ladder_plan.c and
+ * season_ladder_table.c).
+ *
+ * Usage: season_ladder_test <rules.tsv made by tools/seasons/make_rules.py>
+ * The plan of 2 to 8 clubs: every club enters once, round 0 pairs seed i with seed k - 1 - i, and with no upset the
+ * semi-finals are seed 1 v seed 4 and seed 2 v seed 3 and the final seed 1 v seed 2 (the bracket of the EFL
+ * Championship from 2026/27: 3rd v the winner of 6th v 7th, 4th v the winner of 5th v 8th). The rows: each is a valid
+ * form, and each covers exactly the seasons of its rules rows whose texts it names (P01: eng_first from 2026/27 on,
+ * P09: ita_ser_b 2004/05 to 2012/13). */
+#include "season_ladder.h"
+#include "season_rules.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static int failures;
+
+#define CHECK(cond, ...) do { if (!(cond)) { failures++; fprintf(stderr, "FAIL %s:%d: ", __FILE__, __LINE__); \
+    fprintf(stderr, __VA_ARGS__); fputc('\n', stderr); } } while (0)
+
+/* Plays the plan with no upset (the higher seed wins each tie) and checks each round's seeds. */
+static void play(int n)
+{
+    SeasonLadderPlan p;
+    int rounds = season_ladder_plan(n, &p);
+    CHECK(rounds >= 1 && rounds <= 3, "n %d: %d rounds", n, rounds);
+    int seen[SEASON_LADDER_MAX] = {0}, entered = 0;
+    for (int i = 0; i < n; i++) {
+        CHECK(p.order[i] >= 0 && p.order[i] < n, "n %d: slot %d seed %d", n, i, p.order[i]);
+        if (p.order[i] >= 0 && p.order[i] < n) seen[p.order[i]]++;
+    }
+    for (int i = 0; i < n; i++) CHECK(seen[i] == 1, "n %d: seed %d in %d slots", n, i, seen[i]);
+    int winners[4], nw = 0;
+    for (int r = 0; r < rounds; r++) {
+        CHECK(p.clubs[r] == 2 * p.ties[r], "n %d round %d: %d clubs in %d ties", n, r, p.clubs[r], p.ties[r]);
+        CHECK(p.clubs[r] == p.add[r] + nw, "n %d round %d: %d clubs, %d new, %d winners", n, r, p.clubs[r], p.add[r], nw);
+        CHECK(!p.add[r] || p.from[r] == entered, "n %d round %d: new clubs from slot %d, want %d", n, r, p.from[r],
+              entered);
+        /* The sides in seed order: the new clubs (higher places than every club of an earlier round), then the
+         * winners by tie. */
+        int side[8], m = 0;
+        for (int i = 0; i < p.add[r]; i++) side[m++] = p.order[entered + i];
+        for (int a = 0; a < p.add[r]; a++)          /* by place */
+            for (int b = a + 1; b < p.add[r]; b++)
+                if (side[b] < side[a]) { int x = side[a]; side[a] = side[b]; side[b] = x; }
+        for (int i = 0; i < nw; i++) side[m++] = winners[i];
+        if (r == 0)
+            for (int t = 0; t < p.ties[0]; t++)
+                CHECK(p.order[2 * t] == side[t] && p.order[2 * t + 1] == side[2 * p.ties[0] - 1 - t],
+                      "n %d: list pair %d is %d v %d, want %d v %d", n, t, p.order[2 * t], p.order[2 * t + 1], side[t],
+                      side[2 * p.ties[0] - 1 - t]);
+        entered += p.add[r];
+        nw = 0;
+        for (int t = 0; t < p.ties[r]; t++) {
+            int hi, lo;
+            season_ladder_pair(p.ties[r], t, &hi, &lo);
+            winners[nw++] = side[hi] < side[lo] ? side[hi] : side[lo];
+            if (p.type[r] == LADDER_ROUND_SEMI)
+                CHECK((side[hi] == 0 && side[lo] == 3) || (side[hi] == 1 && side[lo] == 2),
+                      "n %d: semi-final %d is seed %d v seed %d", n, t, side[hi] + 1, side[lo] + 1);
+            if (p.type[r] == LADDER_ROUND_FINAL)
+                CHECK(side[hi] == 0 && side[lo] == 1, "n %d: final seed %d v seed %d", n, side[hi] + 1, side[lo] + 1);
+        }
+    }
+    CHECK(entered == n, "n %d: %d clubs entered", n, entered);
+    CHECK(p.type[rounds - 1] == LADDER_ROUND_FINAL, "n %d: the last round is no final", n);
+}
+
+int main(int argc, char **argv)
+{
+    if (argc != 2 || season_rules_load(argv[1]) <= 0) {
+        fprintf(stderr, "usage: season_ladder_test <rules.tsv>\n");
+        return 2;
+    }
+    SeasonLadderPlan p;
+    CHECK(!season_ladder_plan(1, &p) && !season_ladder_plan(9, &p), "plans of 1 and 9 clubs");
+    for (int n = 2; n <= SEASON_LADDER_MAX; n++) play(n);
+    /* The EFL Championship's bracket: list 5th v 8th, 6th v 7th, then the 3rd and the 4th. */
+    season_ladder_plan(6, &p);
+    CHECK(p.order[0] == 2 && p.order[1] == 5 && p.order[2] == 3 && p.order[3] == 4 && p.order[4] == 0 &&
+          p.order[5] == 1, "six: list %d %d %d %d %d %d", p.order[0], p.order[1], p.order[2], p.order[3], p.order[4],
+          p.order[5]);
+
+    for (int i = 0; i < season_ladder_row_count; i++) {
+        const SeasonLadder *l = &season_ladder_rows[i];
+        CHECK(l->clubs >= 2 && l->clubs <= SEASON_LADDER_MAX && l->first_place >= 1 && (l->semi_legs == 1 ||
+              l->semi_legs == 2) && l->final_at >= LADDER_NEUTRAL && l->final_at <= LADDER_TWO_LEGS,
+              "row %d (%s): a bad form", i, l->file);
+        CHECK(l->last == 0 || l->last >= l->first, "row %d (%s): seasons %d to %d", i, l->file, l->first, l->last);
+        /* Every season of the row finds it, and only through a rules row of its file that names its texts. */
+        int end = l->last ? l->last : l->first + 5;
+        for (int s = l->first; s <= end; s++)
+            CHECK(season_ladder_find(l->file, s) == l, "row %d (%s): season %d does not find it", i, l->file, s);
+        CHECK(season_ladder_find(l->file, l->first - 1) != l, "row %d (%s): season %d finds it", i, l->file,
+              l->first - 1);
+        if (l->last) CHECK(season_ladder_find(l->file, l->last + 1) != l, "row %d (%s): season %d finds it", i,
+                           l->file, l->last + 1);
+    }
+    const SeasonLadder *eng = season_ladder_find("eng_first", 2026), *ita = season_ladder_find("ita_ser_b", 2008);
+    CHECK(eng && eng->clubs == 6 && eng->first_place == 3 && eng->final_at == LADDER_NEUTRAL, "P01: eng_first 2026");
+    CHECK(!season_ladder_find("eng_first", 2025), "eng_first 2025: the play-off of four (class)");
+    CHECK(ita && ita->clubs == 4 && ita->gap == 9 && ita->final_at == LADDER_TWO_LEGS &&
+          ita->level_semi == LADDER_HIGHER_PLACE && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
+    CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
+    CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
+
+    if (failures) {
+        fprintf(stderr, "season_ladder_test: %d failures\n", failures);
+        return 1;
+    }
+    printf("season_ladder_test: plans of 2 to %d clubs, %d rows: ok\n", SEASON_LADDER_MAX, season_ladder_row_count);
+    return 0;
+}

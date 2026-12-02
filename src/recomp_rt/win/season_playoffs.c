@@ -56,6 +56,7 @@
 #include "season_second_teams.h"
 #include "season_ofc_first.h"
 #include "season_bel_playoffs.h"
+#include "season_ladder.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -167,13 +168,13 @@ static int plain_league(uint32_t obj)
 
 static int cross_marked(uint32_t obj);
 
-/* A league that this kind gave a play-off: a plain league with one stage and 4 play-off places, or the lower
- * division of a Scottish play-off between two divisions (cross_marked, below). */
+/* A league that this kind gave a play-off: a plain league with one stage and 4 play-off places, the lower division
+ * of a Scottish play-off between two divisions (cross_marked, below), or a division with a ladder (season_ladder.c). */
 static int marked(uint32_t obj)
 {
     int places = (int8_t)g_mem[obj + UP_PLAYOFF];
     return (plain_league(obj) && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1 &&
-            (places == PLAYOFF_CLUBS || places == SIX_CLUBS)) || cross_marked(obj);
+            (places == PLAYOFF_CLUBS || places == SIX_CLUBS)) || cross_marked(obj) || season_ladder_marked(obj);
 }
 
 /* The encoded row of a file and season (season_league_table.c), or NULL. */
@@ -312,6 +313,8 @@ void season_playoffs_round_dates(uint32_t table, int round, int draw_in, int mat
     set_dates(table, round, draw_in, match_in, a7, venue, year);
 }
 
+int season_playoffs_days_left(uint32_t obj) { return days_to_change(obj); }
+
 /* ---- The stage ---- */
 
 static uint32_t row_club(uint32_t obj, int index)
@@ -371,6 +374,8 @@ static int playoff_rows(uint32_t obj, int first, int rows[], int want)
     }
     return k;
 }
+
+int season_playoffs_rows(uint32_t obj, int first, int rows[], int want) { return playoff_rows(obj, first, rows, want); }
 
 /* 1 when the final of the row is two legs at the clubs' grounds ("two-legged final": the Segunda from 2010/11).
  * Else it is one match at a neutral ground, as EngFirst's final (venue flag 4, 0x572b49..0x572b5b; outside
@@ -517,6 +522,7 @@ static void over_draw_round(uint32_t cup, uint32_t league, uint32_t arr, int rou
 
 void season_playoffs_draw_round(uint32_t cup, int round)
 {
+    if (season_ladder_draw_round(cup, round)) return;     /* 0.7.4 slice 2: a ladder or play-out stage */
     if (!playoffs_on() || round < 0 || round > 2 || !readable(cup) || (int16_t)rd16(g_mem, cup + 0x3c) != 3) return;
     uint32_t rounds = rd32(g_mem, cup + 0xa3), arr = rd32(g_mem, cup + 0xad), rec = rd32(g_mem, cup + COMP_RECORD);
     uint32_t objects = rd32(g_mem, 0x00adadfcu);
@@ -777,6 +783,7 @@ static void cross_result(uint32_t obj);
 
 int season_playoffs_advance(uint32_t obj)
 {
+    if (season_ladder_advance(obj)) return 1;            /* 0.7.4 slice 2: a plain league with a ladder */
     if (cross_marked(obj)) {
         if ((int32_t)rd32(g_mem, obj + COMP_STAGE_NOW) == -1 && readable(rd32(g_mem, obj + COMP_STAGES)))
             build_cross(obj);
@@ -898,11 +905,16 @@ static int balanced(uint32_t obj, int direct)
     return above && (int8_t)g_mem[above + DOWN] == direct + 1;
 }
 
+int season_playoffs_balanced(uint32_t obj, int direct) { return balanced(obj, direct); }
+int season_playoffs_season_now(uint32_t obj, const char *file) { return season_now(obj, file); }
+int season_playoffs_on(void) { return playoffs_on(); }
+
 static int cross_rules(uint32_t obj);
 
 void season_playoffs_rules(uint32_t obj)
 {
     if (season_bel_po_rules(obj)) return;       /* issue 150: the Belgian First Division's own stages */
+    if (season_ladder_rules(obj)) return;       /* 0.7.4 slice 2: a ladder or play-out of season_ladder_table.c */
     if (!playoffs_on() || cross_rules(obj) || !plain_league(obj)) return;
     const char *file = season_change_file(obj);
     int direct = 0, season = season_now(obj, file);
