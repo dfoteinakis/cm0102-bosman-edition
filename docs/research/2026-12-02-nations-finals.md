@@ -22,7 +22,7 @@ Code: `season_nl_rules.c` (`season_nl_ties`, `season_nl_tie_result`, no game mem
 - The late ties are cancelled when one of their sides plays the European play-offs of the same days. Then the lowest of League C go down (2020-21 and 2022-23), or nobody moves (2024-25).
 - The next edition is drawn when the late ties are over (30 March 2022, 27 March 2024, 1 April 2026). The real draws came before them and used placeholders, which the game's draw cannot hold (moved date, decision).
 - The friendlies of June 2022 in Europe are kept free for the 2022-23 league phase, which is now drawn less than 12 weeks before it (`season_nl_late_window`).
-- The 2024-25 ties on two days (2026-27: 25 and 27 March, 28 and 30 March) play on the first of them (decision).
+- The 2026-27 ties are on two days (25 and 27 March, 28 and 30 March). All play on the first of them (decision).
 - A save of 0.7.3 or older that has drawn the 2024-25 edition plays it with no March stage.
 
 Stages: the quarter-finals and the play-offs are two Cup_Stages after the groups, then the finals, then the late ties. The head comment of `held_groups` in `season_nl.c` gives the layout and why the save needs no field. `League::update_for_date` gives the end of the competition when +0x30 is the last stage (0x6849d1 to 0x684a9e), so the late stage is added on 1 December, after the winner is known. A result of a two-leg stage gives no news item: the handler at vtable +0x44 returns -1 (0x519711).
@@ -30,6 +30,7 @@ Stages: the quarter-finals and the play-offs are two Cup_Stages after the groups
 Not real:
 
 - X21: the game draws the European qualifying of the 2026 World Cup and of Euro 2028 in March of the campaign year (Date 0x549f70 with 10 March at 0x57e983 for the Euro class). In real life the draw came after the Nations League phase, and a nation of the March ties played in a group of four or rested in March. So a March tie can meet a matchday of a group of five, and the game then moves a match.
+- X22: a game that starts in 2025/26 holds no 2024-25 edition, so it plays no C/D play-offs in March 2026.
 - The qualifying for the 2028-29 edition (three leagues of 18) is after the table. The 2026-27 sizes stay (Q248).
 - CONCACAF: League A from 2023-24 and its quarter-finals are C32 (slice 28). `march_stages` takes two more stages for the two March stages, so a quarter-final stage alone needs its own case there.
 
@@ -41,7 +42,7 @@ Built in 0.6.2 (`season_intl_cups.c`, `asian16`). The knockout brackets of the f
 
 Pages: 2021 Copa América (revision 944012462 of 5 March 2020) and 2021 Copa América knockout stage (revision 943988557 of 5 March 2020), the state before the move to 2021 (Q277). Two zones of 6 (A: Argentina, Australia, Bolivia, Uruguay, Chile, Paraguay. B: Colombia, Brazil, Qatar, Venezuela, Ecuador, Peru), five matchdays from 12, 16, 20, 25 and 30 June, the top four go through, A1-B4 and A2-B3, B2-A3 and B1-A4. Quarter-finals straight to penalties, then extra time. Code and addresses: head comment of `season_intl_copa.c`.
 
-Not real: the pairs of each matchday come from the League scheduler, not from the page's list. The rules row says that only the final has extra time. The page of March 2020 says the semi-finals, the third place match and the final, and the game follows the page.
+Not real: the pairs of each matchday come from the League scheduler, not from the page's list. The rules row int-continental-209 said that only the final has extra time. The page of March 2020 gives extra time in the semi-finals, the third place match and the final, so the row is corrected. The form note is made at the draw, so it does not hold the level rules of the knockout.
 
 ## 4. Africa Cup of Nations and Asian Cup qualifying (C36, open)
 

@@ -149,6 +149,7 @@ const SeasonNlEdition *season_nl_draw_of(const char *confed, int year, int (*wc)
 #define NL_FRIENDLY_AHEAD 84
 #define NL_FRIENDLY_NEAR 4
 int season_nl_late_window(const char *confed, int y, int m, int d);
+int season_nl_late_window_repeat(const char *confed, int start, int y, int m, int d);
 
 /* The result of one nation in one edition. The rules rank and move these rows; the nation is the game's id. */
 typedef struct {

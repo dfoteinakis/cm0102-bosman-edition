@@ -85,6 +85,26 @@ int season_nl_late_window(const char *confed, int y, int m, int d)
     return 0;
 }
 
+/* C31: the same with changing rules off, where the edition of the start season (season `start`) is played again every
+ * two years (season_nl.c edition) and its late ties can end after the draw day of the next one. */
+int season_nl_late_window_repeat(const char *confed, int start, int y, int m, int d)
+{
+    const SeasonNlEdition *e = confed ? season_nl_first(confed, start) : NULL;
+    if (!e || !e->late1.month) return 0;
+    long day = nl_days(y, m, d);
+    for (int year = e->year + 2; year <= y + 1; year += 2) {
+        long draw = nl_days(year + e->draw.year, e->draw.month, e->draw.day);
+        long after = nl_days(year - 2 + e->late1.year, e->late1.month, e->late1.day) + e->late_gap + 1;
+        if (after > draw) draw = after;
+        if (draw < day - NL_FRIENDLY_AHEAD) continue;
+        for (int k = 0; k < 6; k++) {
+            long md = nl_days(year + e->md[k].year, e->md[k].month, e->md[k].day);
+            if (e->md[k].month && labs(md - day) <= NL_FRIENDLY_NEAR) return 1;
+        }
+    }
+    return 0;
+}
+
 /* The table is sorted by confederation, then season (make_nl.py). */
 const SeasonNlEdition *season_nl_after(const SeasonNlEdition *e)
 {

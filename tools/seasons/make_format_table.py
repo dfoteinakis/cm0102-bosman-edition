@@ -310,6 +310,10 @@ def same(table, game):
         gp = {w: n for w, n in gp.items() if w not in PLAYOFF_WORDS}
     if set(tp) != set(gp):
         return False
+    # 0.7.4 C31: the late ties of a Nations League are cancelled when a side of them plays the European play-offs (the
+    # rule of the pages; season_nl.c late_wait).
+    if gp.get("form") == "late:cancelled" and str(tp.get("form")).startswith("late:"):
+        return True
     return all(tp[w] is None or tp[w] == gp[w] or 
                (w == "form" and gp[w] is not None and set(gp[w].split("|")) == set(tp[w].split("|"))) for w in tp)
 

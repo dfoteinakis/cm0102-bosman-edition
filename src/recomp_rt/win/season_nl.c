@@ -1112,6 +1112,7 @@ static int late_wait(uint32_t self)
             if (!in_european_playoff(team, ly)) continue;
             fprintf(stderr, "recomp: season nl: %s: the ties of March %d are cancelled, %s plays the European play-offs\n",
                     label(&e), ly, win_str(nation_at(s ? ties[i].second : ties[i].first) + NATION_NAME));
+            season_shape_form(self, ly - 1, "late:cancelled");
             return 0;
         }
     if (k <= 0) return 0;

@@ -515,6 +515,10 @@ int main(void)
           "the 2022-23 league phase of June is drawn after the play-outs of 29 March 2022 (C31)");
     CHECK(!season_nl_late_window("CONCACAF", 2031, 9, 24) && !season_nl_late_window(NULL, 2023, 9, 5),
           "no edition after the table, no confederation");
+    CHECK(season_nl_late_window_repeat("UEFA", 2021, 2024, 6, 1) && !season_nl_late_window_repeat("UEFA", 2021, 2024, 9, 22) &&
+          !season_nl_late_window_repeat("UEFA", 2021, 2022, 6, 1) && !season_nl_late_window_repeat("UEFA", 2018, 2020, 9, 6) &&
+          !season_nl_late_window_repeat("CONCACAF", 2021, 2024, 6, 2),
+          "changing rules off: the 2022-23 edition again in 2024, drawn after the play-out of March 2024");
     CHECK(season_nl_weekday(6, 9, 2018) == 3, "6 September 2018 is a Thursday");
     CHECK(season_nl_weekday(18, 10, 2026) == 6, "18 October 2026 is a Sunday");
     CHECK(season_nl_weekday(29, 2, 2020) == 5, "29 February 2020 is a Saturday");
