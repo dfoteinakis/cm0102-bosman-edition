@@ -137,8 +137,9 @@ void season_sizes_bra_rules(uint32_t obj, const char *file)
 
 int season_sizes_bra_earlier(const char *file)
 {
-    return file && (!strcmp(file, "bra_nat_first") || !strcmp(file, "bra_nat_second")) ? BRA_EARLIER
-                                                                                        : SEASON_TEMPLATE_EARLIER;
+    /* The Série C too (0.7.4 slice 21b): its real seasons begin in April to July. */
+    return file && (!strcmp(file, "bra_nat_first") || !strcmp(file, "bra_nat_second") || !strcmp(file, "bra_nat_third"))
+               ? BRA_EARLIER : SEASON_TEMPLATE_EARLIER;
 }
 
 /* 1 for a Série A or B object that plays no play-off this season: its stage count is 0 (season_sizes_bra_rules). The

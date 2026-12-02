@@ -89,7 +89,7 @@ uint32_t season_bra_ties(uint32_t league, int index, const uint32_t *club, int n
     /* The record of season_po_knockout_make_at (docs/research/2026-10-17-cup-round-record.md). */
     wr16(g_mem, table + 0x07, (uint16_t)round_id);
     wr16(g_mem, table + 0x0d, 0x200);               /* the fixed bracket: entrant i in tie i / 2, home first */
-    wr16(g_mem, table + 0x0f, (uint16_t)(level == BRA_LEVEL_BETTER ? 0x804 : 3));
+    wr16(g_mem, table + 0x0f, (uint16_t)(level & BRA_LEVEL_FLAGS ? level & 0xff : level == BRA_LEVEL_BETTER ? 0x804 : 3));
     g_mem[table + 0x17] = 6;
     wr16(g_mem, table + 0x18, (uint16_t)n);
     wr16(g_mem, table + 0x1a, (uint16_t)(n / 2));
