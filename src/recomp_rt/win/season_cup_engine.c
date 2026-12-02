@@ -294,28 +294,6 @@ static int can_enter(uint32_t club, uint32_t nation)
  * others by strength. Returns the clubs, 0 for a cup
  * with no row (the caller fills as before). */
 #define FIELD_POOL 2048
-typedef struct {
-    uint32_t club;
-    int group;                          /* 0 a division that enters, 1 named, 2 a fill */
-    int tier;                           /* 0 and 2: the place of the division in its list, the list's size and more with none */
-} FieldClub;
-
-static int field_cmp(const FieldClub *a, const FieldClub *b, int groups)
-{
-    if (groups && a->group != b->group) return a->group - b->group;
-    if (a->tier != b->tier) return a->tier - b->tier;
-    return strength_cmp(b->club, a->club);
-}
-
-static void field_sort(FieldClub *c, int n, int groups)
-{
-    for (int i = 1; i < n; i++) {
-        FieldClub x = c[i];
-        int k = i;
-        for (; k > 0 && field_cmp(&c[k - 1], &x, groups) > 0; k--) c[k] = c[k - 1];
-        c[k] = x;
-    }
-}
 
 int season_cup_engine_field(uint32_t cup, uint32_t *out, int n, int want)
 {
@@ -324,34 +302,20 @@ int season_cup_engine_field(uint32_t cup, uint32_t *out, int n, int want)
     const SeasonCupFieldNames *names = season_cup_field_named(file, cup_season(cup));
     uint32_t nation = f ? most_nation(out, n) : 0, table = rd32(g_mem, CLUBS);
     if (!readable(nation) || !readable(table)) return 0;
-    static FieldClub pool[FIELD_POOL];
+    static SeasonCupFieldPick pool[FIELD_POOL];
     int total = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS), m = 0, got[3] = {0};
     for (int k = 0; k < total && k < 200000 && m < FIELD_POOL; k++) {
         uint32_t c = table + CLUB_SIZE * (uint32_t)k;
         if (!can_enter(c, nation)) continue;
         uint32_t d = rd32(g_mem, c + CLUB_DIVISION);
         const char *div = readable(d) ? season_change_data_name(d) : NULL;
-        int full = season_cup_field_division(f->full, div), near = season_cup_field_division(f->near, div);
-        pool[m].club = c;
-        pool[m].group = full >= 0 ? 0 : season_cup_field_names_club(names, win_str(c + CLUB_NAME)) ? 1 : 2;
-        /* A named club has its tier too: it goes in the list by its division, as a fill does. */
-        pool[m].tier = full >= 0 ? full : near >= 0 ? 100 + near : 1000;
-        m++;
+        SeasonCupFieldPick p = {c, season_cup_field_division(f->full, div), season_cup_field_division(f->near, div),
+                                season_cup_field_names_club(names, win_str(c + CLUB_NAME)), level_of(c),
+                                (int16_t)rd16(g_mem, c + CLUB_REPUTATION), 0, 0};
+        pool[m++] = p;
     }
-    /* Two clubs of one long name: the page names one. */
-    for (int i = 0; i < m; i++)
-        for (int j = 0; j < i && pool[i].group == 1; j++)
-            if (pool[j].group == 1 && !strcmp(win_str(pool[i].club + CLUB_NAME), win_str(pool[j].club + CLUB_NAME))) {
-                int weak = strength_cmp(pool[i].club, pool[j].club) < 0 ? i : j;
-                pool[weak].group = 2;
-            }
-    /* A named place goes to the strongest named clubs whatever their division, a fill to the nearest division. */
-    field_sort(pool, m, 1);
-    if (m > want) m = want;
-    if (m > MAX_CLUBS) m = MAX_CLUBS;
-    for (int i = 0; i < m; i++) got[pool[i].group]++;
-    field_sort(pool, m, 0);
-    for (int i = 0; i < m; i++) out[i] = pool[i].club;
+    m = season_cup_field_pick(pool, m, want < MAX_CLUBS ? want : MAX_CLUBS);
+    for (int i = 0; i < m; i++) out[i] = pool[i].club, got[pool[i].group]++;
     char what[120];
     snprintf(what, sizeof what, "the field: %d clubs of %d, %d of the divisions that enter, %d named, %d filled", m, want,
              got[0], got[1], got[2]);
@@ -503,6 +467,15 @@ static int last_place(uint32_t club)
     return p < 1 || rd32(g_mem, club + CLUB_LAST_DIVISION) != rd32(g_mem, club + CLUB_DIVISION) ? 127 : p;
 }
 
+/* 1 for a club that the page names and whose real club is not in the list under another name. */
+static int named_free(const SeasonCupFieldNames *names, uint32_t club, const uint32_t *list, int n)
+{
+    int x = season_cup_field_names_club(names, win_str(club + CLUB_NAME));
+    for (int i = 0; i < n && x; i++)
+        if (season_cup_field_names_club(names, win_str(list[i] + CLUB_NAME)) == x) return 0;
+    return x != 0;
+}
+
 /* The clubs of an entrant rule (season_cup_engine_who) for a nation, the strongest word first; 0 when a word finds too
  * few clubs. The last word N@L+ takes the clubs that the page of the edition names first (L33). The ranks are the levels (record +0x69) of the divisions that hold clubs of the nation. */
 static int who_clubs(uint32_t cup, uint32_t some_club, const char *who, uint32_t *out)
@@ -534,8 +507,7 @@ static int who_clubs(uint32_t cup, uint32_t some_club, const char *who, uint32_t
                 if (in || second_team(c) || never_topped_up(c)) continue;
                 int pc = last_place(c), pb = best ? last_place(best) : 127;
                 if (plus[w] && best) {
-                    int nc = season_cup_field_names_club(names, win_str(c + CLUB_NAME));
-                    int nb = season_cup_field_names_club(names, win_str(best + CLUB_NAME));
+                    int nc = named_free(names, c, out, n), nb = named_free(names, best, out, n);
                     if (nc != nb) {
                         if (nc) best = c;
                         continue;

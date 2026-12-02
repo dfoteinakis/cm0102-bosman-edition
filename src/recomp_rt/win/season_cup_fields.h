@@ -12,16 +12,22 @@ typedef struct {
 } SeasonCupFieldClub;
 
 typedef struct {
+    int16_t club;            /* a number of season_cup_field_clubs */
+    int16_t real;            /* the real club of the page: the names of one club have one number */
+} SeasonCupFieldReal;
+
+typedef struct {
     const char *file;
     int season;
     int count;
-    const int16_t *clubs;    /* numbers of season_cup_field_clubs, ascending */
+    const SeasonCupFieldReal *clubs;    /* by club */
 } SeasonCupFieldNames;
 
 typedef struct {
     const char *file;
     int season;              /* the first season of the row */
-    const char *full;        /* the divisions whose clubs all enter, the strongest first (names in the data, ";") */
+    const char *full;        /* the divisions whose clubs all enter, the strongest first (names in the data, ";" between
+                              * levels, "/" between divisions of one level) */
     const char *near;        /* the divisions that fill the missing places first, or NULL */
 } SeasonCupField;
 
@@ -36,9 +42,23 @@ extern const int season_cup_field_count;
 const SeasonCupField *season_cup_field(const char *file, int season);
 /* The named clubs of the cup's edition: the latest edition of the table that is not later than the season, or NULL. */
 const SeasonCupFieldNames *season_cup_field_named(const char *file, int season);
-/* 1 when the edition names a club of this long name. */
+/* The real club of the edition with this long name (1 the first), or 0. */
 int season_cup_field_names_club(const SeasonCupFieldNames *names, const char *name);
 /* The place of a division in a list of full or near (0 the first), or -1. */
 int season_cup_field_division(const char *list, const char *division);
+
+/* A club of the nation that can enter. */
+typedef struct {
+    uint32_t club;
+    int full, near;          /* its place in the lists of the row, -1 for none */
+    int real;                /* season_cup_field_names_club */
+    int level, reputation;
+    int group, tier;         /* written: 0 a division that enters, 1 named, 2 a fill; the order in the list */
+} SeasonCupFieldPick;
+
+/* The field: the clubs of the divisions that enter, then one club for each real club that the page names (none for a
+ * real club of those divisions), then fills by near and by strength, at most `want`. Orders clubs[], the strongest
+ * first: full, near and the rest, each by the level and the reputation. Returns the clubs of the field. */
+int season_cup_field_pick(SeasonCupFieldPick *clubs, int n, int want);
 
 #endif

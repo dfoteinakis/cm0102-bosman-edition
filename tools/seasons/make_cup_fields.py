@@ -5,10 +5,12 @@
     make_cup_fields.py --check  fails when the file is not that of the tables (ctest season_cup_fields_table)
 
 cup_fields.tsv       file, season (the first one), full (the divisions whose clubs all enter, the strongest first, by their
-                     names in the data of the original, ";" between them), near (the divisions that fill the missing
+                     names in the data of the original, ";" between them, "/"
+                     between divisions of one level), near (the divisions that fill the missing
                      places first, or "-": the other clubs by strength), source
 cup_field_clubs.tsv  a number, the nation and the long name of a club in a database
-cup_field_names.tsv  file, season, the real clubs that a season page names and a database holds (their numbers), the pages
+cup_field_names.tsv  file, season, the real clubs that a season page names and a database holds, the pages. A club is its
+                     number, with "/" the numbers of its other names (one of them enters)
 """
 import csv
 import pathlib
@@ -58,16 +60,18 @@ def text():
             "season_cup_field_clubs[0]);", ""]
     seen, lists, table = None, [], []
     for k, r in enumerate(rows("cup_field_names.tsv")):
-        ids, key = [int(x) for x in r["clubs"].split()], (r["file"], int(r["season"]))
+        real = [[int(x) for x in w.split("/")] for w in r["clubs"].split()]
+        pairs = sorted((x, t) for t, w in enumerate(real) for x in w)
+        ids, key = [x for x, _ in pairs], (r["file"], int(r["season"]))
         want = NATIONS[r["file"].split("_")[0]]
         if ids != sorted(set(ids)) or not ids or any(not 0 <= i < len(clubs) or nation[i] != want for i in ids):
             fail(f"cup_field_names.tsv: bad clubs of {key}")
         if not r["pages"].startswith("https://") or (seen and key <= seen):
             fail(f"cup_field_names.tsv: {key} has no page or is out of order")
         seen = key
-        lists.append("static const int16_t n%d[] = {" % k)
-        for i in range(0, len(ids), 18):
-            lists.append("    " + " ".join("%d," % x for x in ids[i:i + 18]))
+        lists.append("static const SeasonCupFieldReal n%d[] = {" % k)
+        for i in range(0, len(pairs), 10):
+            lists.append("    " + " ".join("{%d, %d}," % x for x in pairs[i:i + 10]))
         lists.append("};")
         table.append('    {"%s", %d, %d, n%d},' % (key[0], key[1], len(ids), k))
     out += lists + ["", "const SeasonCupFieldNames season_cup_field_names[] = {"] + table

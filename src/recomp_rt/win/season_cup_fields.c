@@ -42,8 +42,8 @@ int season_cup_field_names_club(const SeasonCupFieldNames *names, const char *na
     int lo = 0, hi = names->count - 1;
     while (lo <= hi) {
         int mid = (lo + hi) / 2;
-        if (names->clubs[mid] == x) return 1;
-        if (names->clubs[mid] < x) lo = mid + 1;
+        if (names->clubs[mid].club == x) return names->clubs[mid].real + 1;
+        if (names->clubs[mid].club < x) lo = mid + 1;
         else hi = mid - 1;
     }
     return 0;
@@ -53,10 +53,45 @@ int season_cup_field_division(const char *list, const char *division)
 {
     size_t len = division ? strlen(division) : 0;
     int at = 0;
-    for (const char *p = list; p && len; at++) {
-        const char *end = strchr(p, ';');
-        if ((end ? (size_t)(end - p) : strlen(p)) == len && !strncmp(p, division, len)) return at;
-        p = end ? end + 1 : NULL;
+    for (const char *p = list; p && len;) {
+        size_t n = strcspn(p, ";/");
+        if (n == len && !strncmp(p, division, len)) return at;
+        at += p[n] == ';';
+        p = p[n] ? p + n + 1 : NULL;
     }
     return -1;
+}
+
+static int cmp(const SeasonCupFieldPick *a, const SeasonCupFieldPick *b, int groups)
+{
+    if (groups && a->group != b->group) return a->group - b->group;
+    if (a->tier != b->tier) return a->tier - b->tier;
+    if (a->level != b->level) return b->level - a->level;
+    return b->reputation - a->reputation;
+}
+
+static void sort(SeasonCupFieldPick *c, int n, int groups)
+{
+    for (int i = 1; i < n; i++) {
+        SeasonCupFieldPick x = c[i];
+        int k = i;
+        for (; k > 0 && cmp(&c[k - 1], &x, groups) > 0; k--) c[k] = c[k - 1];
+        c[k] = x;
+    }
+}
+
+int season_cup_field_pick(SeasonCupFieldPick *c, int n, int want)
+{
+    for (int i = 0; i < n; i++) {
+        c[i].group = c[i].full >= 0 ? 0 : c[i].real ? 1 : 2;
+        c[i].tier = c[i].full >= 0 ? c[i].full : c[i].near >= 0 ? 100 + c[i].near : 1000;
+    }
+    sort(c, n, 1);
+    for (int i = 0; i < n; i++)                         /* one club a real club: the first stays */
+        for (int j = 0; j < i && c[i].group == 1; j++)
+            if (c[j].real == c[i].real && c[j].group < 2) c[i].group = 2;
+    sort(c, n, 1);
+    if (n > want) n = want;
+    sort(c, n, 0);
+    return n;
 }
