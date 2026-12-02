@@ -30,6 +30,11 @@ enum {
     LADDER_ET_HIGHER = 2,       /* extra time, then the higher place goes through (no penalties, no away goals) */
 };
 
+/* The deciding flags (+0x0f) of a two-leg final or play-out of a row with level_points, at its draw: `decide` as the
+ * level rule gave them, or extra time, penalties and no away goals (0x2 | 0x1 | 0x4, the other decide bits cleared)
+ * when the two clubs ended level on points. */
+unsigned season_ladder_points_decide(unsigned decide, int level_on_points);
+
 /* Round types of a plan. */
 enum { LADDER_ROUND_PRE = 0, LADDER_ROUND_SEMI = 1, LADDER_ROUND_FINAL = 2 };
 
@@ -51,6 +56,13 @@ typedef struct {
                                  * club then goes down. -1: always held */
     int reseed;                 /* 1: each round pairs its clubs by their table places (the highest left v the lowest
                                  * left); 0: a fixed bracket (a preliminary winner takes the seed of its tie) */
+    int upper_tie;              /* 1: no ladder; the club of first_place (clubs 1) plays one tie of two legs with the
+                                 * play-off club of the division above (season_playoffs.c TIE_PAIRS), the club of the
+                                 * division above at home first. The winner is in the division above next season */
+    int level_points;           /* 1: a two-leg final and the play-out go to extra time and penalties (no away goals)
+                                 * when their two clubs ended level on points; else their level rule holds */
+    int final_gap;              /* > 0: the days between the legs of a two-leg final; 0: the gap of EngFirst's
+                                 * semi-finals (+0x22, 4 days, 0x572b20), as every two-leg round of the ladder */
 } SeasonLadder;
 
 extern const SeasonLadder season_ladder_rows[];
@@ -70,6 +82,11 @@ typedef struct {
     int order[SEASON_LADDER_MAX];
 } SeasonLadderPlan;
 int season_ladder_plan(int n, SeasonLadderPlan *p);
+
+/* The days between the legs of a round of type `type` of the ladder (LADDER_ROUND_PRE: 0, one match): the row's
+ * final_gap for a two-leg final that has one, else eng_gap (the gap of EngFirst's semi-finals); 0 for a round of one
+ * match. */
+int season_ladder_leg_gap(const SeasonLadder *l, int type, int eng_gap);
 
 /* The seeds of a round's ties: the 2k sides in seed order (new clubs by place, then the winners by the index of the
  * tie they won). Tie i is seed i v seed 2k - 1 - i, so that the highest seed meets the lowest. */

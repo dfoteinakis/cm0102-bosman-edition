@@ -10,8 +10,9 @@
 #define RECOMP_SEASON_MLS_PLAN_H
 
 #define MLS_FIRST_SEASON 2002       /* the first season of two conferences */
-#define MLS_LAST_KNOWN 2026         /* later editions keep this season's form (2027 is the spring sprint of the move
-                                     * to a summer-spring calendar, which the game's dates do not make) */
+#define MLS_LAST_KNOWN 2026         /* later editions keep this season's form, but the play-off of 2027 (the sprint
+                                     * season of the calendar move, O31, whose dates the game does not make) is its
+                                     * own row */
 #define MLS_MAX_CLUBS 32
 #define MLS_MAX_ROUNDS 80
 #define MLS_MAX_MATCHES (MLS_MAX_CLUBS * 40 / 2)
@@ -30,12 +31,21 @@ typedef struct {
  * conference by points (the best clubs not in yet), each wild club in its own conference's bracket when that bracket
  * has room (each bracket holds (east + west + wild) / 2), else in the other. Inside a bracket each round brings the
  * clubs left down to 8, 4, 2 and then 1 (the conference champion): with c clubs left a round to t clubs has c - t
- * matches, the best club left against the worst club left, and the best clubs need no match (a bye). legs[k] is the
- * number of legs of the round to 8, 4, 2 and 1 clubs (2: two legs on aggregate, also the nearest form of the
- * best-of-three and points series). The final is one match: at the better club's ground from 2012, at a neutral
+ * matches, the best club left against the worst club left, and the best clubs need no match (a bye). With `fixed` the
+ * bracket is not re-seeded: the winner of a tie takes the place in the list of the better seed of that tie, so with 8
+ * clubs the winners of 1 v 8 and 4 v 5 meet, and of 2 v 7 and 3 v 6 (the better seed of the two clubs is at home).
+ * With `single` there are no conference brackets: the clubs of all three counts are the best of the overall order in
+ * one bracket, the conference winners its first seeds, and its last two clubs play the final. legs[k] is the
+ * number of legs of the round to 8, 4, 2 and 1 clubs (2: two legs on aggregate; MLS_SERIES: a best-of-three series
+ * of one-match games, 0.7.4 slice 19). The final is one match: at the better club's ground from 2012, at a neutral
  * ground before (final_neutral). */
+#define MLS_SERIES 3                /* legs of a round: a series of one-match games, the first to win two goes on */
+#define MLS_SERIES_GAMES 3
+#define MLS_POINTS_GAMES 4          /* a points series: three games, and one to decide 4 points to 4 (below) */
+enum { MLS_RESEED = 0, MLS_FIXED = 1, MLS_FIXED_FROM_8 = 2 };   /* MLS_FIXED_FROM_8: re-seeded after the round to 8 */
 typedef struct {
-    int season, east, west, wild, legs[4], final_neutral;
+    int season, east, west, wild, legs[4], final_neutral, fixed, single;
+    int points;                     /* 1: a series goes to the first club with 5 points (win 3, draw 1) */
 } MlsPlayoff;
 
 const MlsSchedule *season_mls_schedule(int season);   /* NULL before MLS_FIRST_SEASON */
@@ -46,6 +56,42 @@ const MlsPlayoff *season_mls_playoff(int season);     /* NULL before MLS_FIRST_S
  * when they can) and the targets of its rounds (8, 4, 2, 1: the rounds that some bracket needs). Returns the number
  * of rounds before the final. */
 int season_mls_playoff_rounds(const MlsPlayoff *p, int ne, int nw, int bracket[2], int targets[4]);
+
+/* The legs of the round to t clubs (8, 4, 2 or 1): 1, 2 or MLS_SERIES. */
+int season_mls_round_legs(const MlsPlayoff *p, int t);
+
+/* The result of a game of a points series for its side a. */
+enum { MLS_GAME_NONE = 0, MLS_GAME_A = 1, MLS_GAME_B = 2, MLS_GAME_DRAW = 3 };
+
+/* The side of a points series that goes on after `games` games: 0 (a), 1 (b), -1 not decided. The first with 5 points;
+ * after the fourth game its winner. */
+int season_mls_points_winner(const int *result, int games);
+
+/* 1 when a level game of a points series goes to sudden death and penalties: the third game of clubs level on points
+ * (the series is then level after it) and the fourth. Else a level game is a draw after its sudden-death period. */
+int season_mls_points_decides(const int *result, int game);
+
+/* The play-off of a save made before the series and the single bracket (0.7.3): 2002 was two conference brackets of 4
+ * of two legs. stages: the league's stage count. */
+const MlsPlayoff *season_mls_playoff_saved(int season, int stages);
+
+/* The games of a series at most: 3, or 4 in a points series. */
+int season_mls_series_games(const MlsPlayoff *p);
+
+/* 1 when the clubs of a bracket are put in seed order again after the round to t clubs. */
+int season_mls_reseeds(const MlsPlayoff *p, int t);
+
+/* The form of a play-off for the shape key: "9+9+0.1311.fixed" (the counts, the legs to 8, 4, 2 and 1 clubs, 0 no such
+ * round), with "top" for a single bracket, "pts" for a points series and "n" for a neutral final. */
+void season_mls_form(const MlsPlayoff *p, char *out, int size);
+
+/* The stage count of a season of the new form with ne East and nw West clubs: the two conference tables, the rounds
+ * (a series round season_mls_series_games stages, those after the second only when a tie is open; the count drops by
+ * one for each that is not played) and the final. */
+int season_mls_stage_count(const MlsPlayoff *p, int ne, int nw);
+
+/* The side of a series that goes on after games won wins_a and wins_b: 0 (a), 1 (b), -1 not decided. */
+int season_mls_series_winner(int wins_a, int wins_b);
 
 /* The matches of a round that brings c clubs (in seed order, 0 the best) down to t: m = c - t matches between the
  * 2m worst clubs, the best of them against the worst. pairs[2k] is the better seed, pairs[2k + 1] the worse.
