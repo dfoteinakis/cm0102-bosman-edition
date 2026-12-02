@@ -31,6 +31,7 @@
 #include "season_calendar.h"
 #include "season_calendar_move.h"
 #include "season_sizes_arg_second.h"
+#include "season_den_playoffs.h"
 #include "season_europe_po.h"
 #include "season_uk_po.h"
 #include "season_gre_po.h"
@@ -1251,6 +1252,7 @@ void season_sizes_rules(uint32_t obj)
     /* 0.7.4 slice 10: the places of the Serie C1 and Serie C play-offs (season_ita_c_playoff.c). */
     if (!rt_unwinding && sizes_on() && (!strcmp(f, "ita_ser_c1a") || !strcmp(f, "ita_ser_c1b")))
         season_ita_c_rules(obj);
+    if (!rt_unwinding) season_den_rules(obj);   /* 0.7.4 slice 15: the Superliga's play-offs */
 }
 
 /* ---- Promotion and relegation of a size change ---- */

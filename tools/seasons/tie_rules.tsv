@@ -46,6 +46,7 @@ conmebol_liber	2021	keep	no	keep	keep	keep	https://en.wikipedia.org/wiki/2022_Co
 conmebol_merc	2001	keep	no	keep	keep	keep	https://en.wikipedia.org/wiki/2001_Copa_Mercosur ; https://en.wikipedia.org/wiki/2002_Copa_Sudamericana	Level aggregates went to penalties (Flamengo v Gremio 2001, Barcelona v Alianza 2002).
 cro_cup	2003	keep	yes	keep	keep	keep	https://en.wikipedia.org/wiki/2005–06_Croatian_Football_Cup ; https://en.wikipedia.org/wiki/Croatian_Football_Cup	Two-leg finals won on away goals (2004, 2006); later status not found.
 den_cup	2005	keep	yes	keep	keep	keep	https://en.wikipedia.org/wiki/2011–12_Danish_Cup	Two-leg semi-finals used away goals (Copenhagen v SonderjyskE 2011-12); later status not found.
+den_prm	2016	keep	yes	keep	keep	keep	https://en.wikipedia.org/wiki/2016–17_Danish_Superliga ; https://da.wikipedia.org/wiki/Superligaen_2016-17 ; https://en.wikipedia.org/wiki/2017–18_Danish_Superliga	The play-offs (0.7.4 items P28, P34, P35): Viborg v Helsingor 3-3 after extra time, Helsingor up on away goals (2017); SonderjyskE v Hobro 3-3 on away goals (2018). No level tie in 2018/19 and 2019/20: the value holds. From 2020/21 one match.
 eng_auto_cup	2001	keep	keep	keep	keep	5	https://en.wikipedia.org/wiki/2002_Football_League_Trophy_final	final Apr 2002 line-up: 5 subs listed per side; page rule 'maximum of 3 substitutions'
 eng_auto_cup	2002	golden	keep	keep	keep	keep	https://en.wikipedia.org/wiki/2002–03_Football_League_Trophy	Ties settled after golden goal extra time; 2001-02 shows extra time but the rule is not stated.
 eng_auto_cup	2004	none	unknown	keep	keep	keep	https://en.wikipedia.org/wiki/Golden_goal	IFAB 2004; the area-final away goal rule was not found.
@@ -193,6 +194,8 @@ nir_first	2021	keep	no	keep	keep	keep	https://en.wikipedia.org/wiki/2025–26_NI
 nir_lge_cup	2001	keep	keep	keep	unknown	unknown	none found	no source found for this season
 nir_lge_cup	2021	keep	keep	keep	unknown	unknown	none found	no source found for this season
 nir_lge_cup	2025	keep	keep	keep	unknown	unknown	none found	no source found for this season
+nor_first	2018	keep	yes	keep	keep	keep	https://en.wikipedia.org/wiki/2019_Eliteserien	The last tie of the play-off: Lillestrom lost on away goals after 5-5 (real 2019). From row 2021 unknown (no source).
+nor_first	2021	keep	unknown	keep	keep	keep	https://en.wikipedia.org/wiki/2022_Eliteserien	No source names away goals for the last tie from real 2022 (two legs again after one neutral match in 2020 and 2021).
 oceania_club_champ	2001	unknown	keep	keep	keep	keep	https://en.wikipedia.org/wiki/Golden_goal	No season page found for the 2001 or 2005 editions.
 oceania_club_champ	2004	none	keep	keep	keep	keep	https://en.wikipedia.org/wiki/Golden_goal	IFAB removed golden goal in 2004.
 pol_cup	2005	keep	yes	keep	keep	keep	https://en.wikipedia.org/wiki/2017–18_Polish_Cup	Away goals in two-leg ties from 2005-06 to at least 2017-18 (Arka v Korona); later status not found.
