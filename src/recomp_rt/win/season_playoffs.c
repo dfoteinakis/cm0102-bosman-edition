@@ -82,7 +82,7 @@
 #define ENTRY_COUNT 35
 #define ENTRY_UPDATE_DAY 0x15u          /* s16 day of the year of the season change (compared at 0x5d5bc8) */
 #define LATE_DAY 273                    /* 1 October: an update day from here is a calendar-year change */
-#define WAIT_DAYS 60                    /* the longest wait of a season change for a play-off */
+#define WAIT_DAYS SEASON_PLAYOFFS_WAIT_DAYS /* the longest wait of a season change for a play-off (season_playoffs.h) */
 
 #define COMP_RECORD 4u
 #define COMP_STAGES 0xcu                /* the stage array */

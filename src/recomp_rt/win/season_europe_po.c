@@ -61,7 +61,6 @@
 #define COMP_RECORDS 0x00ae23d0u        /* the competition records, 0x6b bytes each, the name at +4 */
 #define GAME_DATE 0x00ae2c90u           /* s16 day of the year, +2 s16 year */
 #define SEEDING 0x00de1f58u             /* the Uefa_Seeding object (this of 0x9035a0) */
-#define HOLD_DAYS 60                    /* the longest wait of a season change for a play-off (season_playoffs.c WAIT_DAYS) */
 #define ENTRIES 0x00b63d60u             /* the league table entries */
 #define ENTRY_COUNT 35
 
@@ -324,8 +323,9 @@ static int days_to_change(uint32_t obj)
             int upd = (int16_t)rd16(g_mem, ENTRIES + 0x48u * (uint32_t)e + 0x15u), today = (int16_t)rd16(g_mem, GAME_DATE);
             if (upd < 0 || upd > 366) return -1;
             /* Past the update day within the wait of season_playoffs_hold (60 days): the change is due now. */
-            if (today >= upd && today - upd <= HOLD_DAYS) return 0;
-            return upd >= today ? upd - today : upd + 365 - today;
+            if (today >= upd && today - upd <= SEASON_PLAYOFFS_WAIT_DAYS) return 0;
+            int y = (int16_t)rd16(g_mem, GAME_DATE + 2), len = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 ? 366 : 365;
+            return upd >= today ? upd - today : upd + len - today;
         }
     }
     return -1;
@@ -333,11 +333,11 @@ static int days_to_change(uint32_t obj)
 
 /* The draw waits for this season's cup final while more than CUP_WAIT days are left to the season change. 1 when it
  * goes on; *cup and *runner_up get the final's clubs (0 when not known). */
-static int cup_ready(uint32_t obj, uint32_t nation, uint32_t *cup, uint32_t *runner_up)
+static int cup_ready(uint32_t obj, uint32_t nation, uint32_t *cup, uint32_t *runner_up, int *final)
 {
-    int final = season_uefa_cup_final_clubs(nation, cup, runner_up);
+    *final = season_uefa_cup_final_clubs(nation, cup, runner_up);
     if (rt_unwinding) return 0;
-    return final != 0 || days_to_change(obj) <= CUP_WAIT;
+    return *final != 0 || days_to_change(obj) <= CUP_WAIT;
 }
 
 /* No play-off this season: the season closes with the table (0x6849d1). */
@@ -380,7 +380,8 @@ static void build(uint32_t obj, const SeasonEuropeForm *f, int season)
     /* This season's cup winner from the final itself: the history row that the seeding reads later still holds last
      * season's winner now (season_uefa_cup_final_clubs). */
     uint32_t cup = 0, ru = 0;
-    if (!cup_ready(obj, nation, &cup, &ru) || rt_unwinding) return;
+    int final = 0;
+    if (!cup_ready(obj, nation, &cup, &ru, &final) || rt_unwinding) return;
     int cup_row = row_of(obj, cup), direct = -1, places = -1, seeding = -1;
     if (f->first == 0) {
         places = season_uefa_league_places(nation, &seeding);
@@ -408,8 +409,10 @@ static void build(uint32_t obj, const SeasonEuropeForm *f, int season)
         uint32_t clubs[SEASON_EUROPE_PO_MAX_CLUBS];
         for (int i = 0; i < f->b[b].clubs; i++) clubs[i] = row_club(obj, rows[b][i]);
         if (!made(obj, f, season, b, clubs)) return;
-        fprintf(stderr, "recomp: europe po: %s %d: bracket %d: league places %d, seeding %d, cup place %d %.40s\n",
-                season_change_file(obj), season, b, places, seeding, cup_row + 1, club_name(row_club(obj, cup_row)));
+        fprintf(stderr, "recomp: europe po: %s %d: bracket %d: league places %d, seeding %d, cup place %d %.40s (%s)\n",
+                season_change_file(obj), season, b, places, seeding, cup_row + 1, club_name(row_club(obj, cup_row)),
+                final > 0 ? (cup_row < 0 ? "cup place of another division" : "cup place") : final < 0 ? "no cup"
+                                                                                         : "cup final not played");
     }
 }
 
@@ -527,14 +530,20 @@ static void best_of(uint32_t obj, const uint32_t *clubs, int n, uint32_t *best, 
     }
 }
 
+/* 1 while Uefa_Seeding::update_season runs (the wrap below). It holds only for that call, so no save carries it. */
+static int in_seeding;
+
 /* 1 when the seeding that this edition's places are for has run already: the league changes its season after the
- * seeding of the year that it ends in (a waiting entry; final places of the chain came again), so the places stay as
- * the table gives them. this+0x439 of Uefa_Seeding is the year of its last run (written at 0x9036cb). */
+ * seeding of the year that it ends in (a waiting entry; the chain's final places come again), so the places stay as
+ * the table gives them. this+0x439 of Uefa_Seeding is the year of its last run, written at 0x9036cb before the collect
+ * 0x904040 at 0x9036e5: so a call from the seeding's own collect (season_playoffs_final_places for a waiting entry)
+ * is not "already". */
 static int seeded_already(uint32_t obj)
 {
     uint32_t self = rd32(g_mem, SEEDING);
     int year = (int16_t)rd16(g_mem, GAME_DATE + 2);
-    return readable(self) && (int16_t)rd16(g_mem, self + 0x439) >= year && (int16_t)rd16(g_mem, obj + COMP_YEAR) < year;
+    return !in_seeding && readable(self) && (int16_t)rd16(g_mem, self + 0x439) >= year &&
+           (int16_t)rd16(g_mem, obj + COMP_YEAR) < year;
 }
 
 void season_europe_po_final_places(uint32_t obj)
@@ -549,10 +558,11 @@ void season_europe_po_final_places(uint32_t obj)
         if (f.b[b].no_prize || bracket_of(obj, stage, f.brackets) != b || !g_mem[stage + CUP_COMPLETE] ||
             !readable(list))
             continue;
-        /* The prize: the best place for Europe now among the bracket's entrants. A later bracket also counts the clubs
-         * that its finalist beat on the way (the losing semi-finalists of that bracket) and every club of a bracket
-         * with no prize that its winner came from: their places are the places that the play-off of those clubs
-         * gives away (2005/06: the Intertoto tie's winner takes the best place of the UEFA Cup bracket's losers). */
+        /* The prize: the best place for Europe now among the bracket's entrants. A later bracket also counts the other
+         * losers of its finalist's bracket (that bracket's losing semi-finalists) and every club of a bracket with no
+         * prize that its winner came from: their places are the places that those brackets give away (2005/06: the
+         * Intertoto tie's winner takes the best place of the UEFA Cup bracket's losers, whose semi-finalists took no
+         * European place in real life). */
         uint32_t win = 0, best = 0, clubs[SEASON_EUROPE_PO_MAX_CLUBS];
         int best_place = 0x7f;
         for (int i = 0; i < f.b[b].clubs; i++) {
@@ -566,7 +576,9 @@ void season_europe_po_final_places(uint32_t obj)
             if (from->what == SEASON_EUROPE_FINALIST && fate_clubs(obj, &f, from->n, 0, got) > 0)
                 best_of(obj, got, 2, &best, &best_place);
             if (from->what == SEASON_EUROPE_WINNER && f.b[from->n].no_prize) {
-                uint32_t src = rd32(g_mem, arr + 4u * (uint32_t)from->n), sl = readable(src) ? rd32(g_mem, src + CUP_LIST) : 0;
+                uint32_t src = rd32(g_mem, arr + 4u * (uint32_t)from->n);
+                uint32_t sl = bracket_of(obj, src, f.brackets) == from->n && g_mem[src + CUP_COMPLETE] ? rd32(g_mem, src + CUP_LIST)
+                                                                                                         : 0;
                 for (int i = 0; readable(sl) && i < f.b[from->n].clubs; i++) all[i] = rd32(g_mem, sl + 6u * (uint32_t)i);
                 if (readable(sl)) best_of(obj, all, f.b[from->n].clubs, &best, &best_place);
             }
@@ -595,7 +607,9 @@ RT_WRAP(009035a0, europe_po_seeding)
 {
     uint32_t self = cpu.ecx;
     int before = readable(self) ? (int16_t)rd16(g_mem, self + 0x439) : 0;
+    in_seeding = 1;
     o_009035a0();
+    in_seeding = 0;
     if (rt_unwinding || !winner_count || !readable(self) || (int16_t)rd16(g_mem, self + 0x439) == before) return;
     uint32_t recs = rd32(g_mem, COMP_RECORDS);
     for (int i = 0; i < winner_count; i++) {
