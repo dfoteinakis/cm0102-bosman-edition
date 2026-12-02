@@ -1,7 +1,18 @@
 /* The tie rule lookups (season_tie_rules.h). Host code only. */
 #include "season_tie_rules.h"
 
+#include <stdlib.h>
 #include <string.h>
+
+int season_tie_rules_off(void)
+{
+    static int off = -1;
+    if (off < 0) {
+        const char *v = getenv("RECOMP_SEASON_TIES");
+        off = v && !strcmp(v, "off");
+    }
+    return off;
+}
 
 /* The latest row of file that is not later than season and whose field (picked by get) is not KEEP, or NULL. */
 static const SeasonTieRow *latest(const char *file, int season, int (*get)(const SeasonTieRow *))
@@ -37,7 +48,7 @@ int season_tie_away(const char *file, int season)
 
 int season_tie_counts(const char *file, int season, int *used, int *bench, int *used_from, int *bench_from)
 {
-    if (!file) return 0;
+    if (!file || season_tie_rules_off()) return 0;
     int found = 0;
     const SeasonTieRow *u = latest(file, season, used_of), *b = latest(file, season, bench_of);
     if (u) {

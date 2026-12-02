@@ -119,8 +119,8 @@ static void apply(uint32_t comp)
     /* 0.7.4 slice 7: a knockout stage (Cup_Stage, class file "cup_stage") plays the counts of its competition, the
      * object of its record (season_ties_competition). The stage copies the competition's +0x49 and +0x4a only when
      * it is made (Cup_Stage::Cup_Stage 0x522ea5..0x522ebf), so without this a new season's counts missed it. */
-    const char *file;
-    uint32_t owner = season_ties_competition(comp, &file);
+    const char *file = season_change_file(comp);
+    uint32_t owner = season_tie_rules_off() ? (strcmp(file, "?") ? comp : 0) : season_ties_competition(comp, &file);
     if (!owner) return;
     int season = season_of(owner), used, bench;
     int mask = lookup(file, season, &used, &bench);

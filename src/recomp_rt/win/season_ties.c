@@ -23,7 +23,7 @@
  * record id at record+0, the same record at +0x4 of both).
  *
  * It acts only in a season game (start year not 2001, or changing rules on, as the substitutes kind), never in the
- * base game, and not with RECOMP_SEASON_CODE=off. The season is the start year with changing rules off (Q232), else
+ * base game, and not with RECOMP_SEASON_CODE=off or the test switch RECOMP_SEASON_TIES=off. The season is the start year with changing rules off (Q232), else
  * the competition's year (+0x40). */
 #include "win.h"
 #include "season.h"
@@ -60,7 +60,8 @@ static int logging(void)
 
 static int active(void)
 {
-    return season_code_on() && (season_start_year() != SEASON_FIRST_YEAR || season_changing_rules());
+    return season_code_on() && !season_tie_rules_off() &&
+           (season_start_year() != SEASON_FIRST_YEAR || season_changing_rules());
 }
 
 uint32_t season_ties_competition(uint32_t obj, const char **file)

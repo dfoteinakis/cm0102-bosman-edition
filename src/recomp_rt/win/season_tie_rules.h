@@ -35,6 +35,11 @@ typedef struct {
 extern const SeasonTieRow season_tie_rows[];     /* season_tie_table.c, sorted by file and season */
 extern const int season_tie_row_count;
 
+/* Test switch RECOMP_SEASON_TIES=off (read once): the game plays as before slice 7. The rounds keep the class's
+ * words, the table gives no counts, and a knockout stage keeps the substitutes kind's old lookup. The same-save set
+ * uses it to show that slice 7 is the only change of a season game. 1 when off. */
+int season_tie_rules_off(void);
+
 /* The golden goal rule of the file in the season: the latest row of the file or of "*" that is not later than the
  * season and sets it (a row of the file wins over a "*" row of the same season). SEASON_TIE_KEEP when none. */
 int season_tie_golden(const char *file, int season);
