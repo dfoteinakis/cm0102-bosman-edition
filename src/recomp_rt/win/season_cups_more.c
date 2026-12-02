@@ -21,9 +21,9 @@ static const NewKey new_keys[] = {
     /* 0.7.4 slice 25 */
     {"new_ger_super", "Germany", "Supercup"},
     {"new_bra_super", "Brazil", "Supercopa do Brasil"},
-    {"new_swe_super", "Sweden", "cup"},
+    {"new_swe_super", "Sweden", "super cup"},
     {"new_cro_super", "Croatia", "super cup"},
-    {"new_den_super", "Denmark", "cup"},
+    {"new_den_super", "Denmark", "super cup"},
     {"new_ita_c2_super", "Italy", "Supercoppa di Lega di Seconda Divisione"},
     {"new_arg_super", "Argentina", "Supercopa Argentina"},
     {"new_arg_trofeo", "Argentina", "Trofeo de Campeones"},

@@ -111,11 +111,11 @@ const SeasonCompDef season_def_ger_super = {"Germany:Supercup", "new_ger_super",
                                             "German Cup", "Super Cup", 10, 0, new_held};
 const SeasonCompDef season_def_bra_super = {"Brazil:Supercopa do Brasil", "new_bra_super", "Supercopa do Brasil", 11,
                                             new_make, "Brazilian Cup", "Supercopa", 10, 0, new_held};
-const SeasonCompDef season_def_swe_super = {"Sweden:cup", "new_swe_super", "Svenska Supercupen", 31, new_make,
+const SeasonCompDef season_def_swe_super = {"Sweden:super cup", "new_swe_super", "Svenska Supercupen", 31, new_make,
                                             "Swedish Cup", "Supercupen", 10, 0, new_held};
 const SeasonCompDef season_def_cro_super = {"Croatia:super cup", "new_cro_super", "Croatian Super Cup", 12, new_make,
                                             NULL, NULL, 0, 0, new_held};
-const SeasonCompDef season_def_den_super = {"Denmark:cup", "new_den_super", "Danish Super Cup", 13, new_make,
+const SeasonCompDef season_def_den_super = {"Denmark:super cup", "new_den_super", "Danish Super Cup", 13, new_make,
                                             "Danish Cup", "Super Cup", 10, 0, new_held};
 const SeasonCompDef season_def_ita_c2_super = {"Italy:Supercoppa di Lega di Seconda Divisione", "new_ita_c2_super",
                                                "Supercoppa di Serie C2", 21, new_make, "Italian Serie C Cup",

@@ -10,9 +10,9 @@ Each cup is a new competition of the 0.6.0 new-cup code (`season_comps.h`, `seas
 |---|---|---|---|---|---|
 | O09 | `new_ger_super` | 17 | new, like "German Cup" | `ger.tsv` Supercup, 2008/09 on | Bundesliga champion v DFB-Pokal winner; 2008 the cup runner-up on a double, from 2009 the league runner-up |
 | O07 | `new_bra_super` | 11 | new, like "Brazilian Cup" | `bra.tsv` Supercopa do Brasil, 2019/20 on | Série A champion v Copa do Brasil winner; the Série A runner-up on a double |
-| O08 | `new_swe_super` | 31 | new, like "Swedish Cup" | `swe.tsv` cup (Svenska Supercupen), 2006/07 to 2014/15 | Allsvenskan champion v Svenska Cupen winner; the league runner-up on a double |
+| O08 | `new_swe_super` | 31 | new, like "Swedish Cup" | `swe.tsv` super cup (Svenska Supercupen), 2006/07 to 2014/15 | Allsvenskan champion v Svenska Cupen winner; the league runner-up on a double |
 | O12 | `new_cro_super` | 12 | the data's "Croatian Super Cup" (key id 0x9cf940, no object of the original) | `cro.tsv` super cup, 2001/02 on | Prva HNL champion v Croatian Cup winner; not played on a double |
-| O13 | `new_den_super` | 13 | new, like "Danish Cup" | `den.tsv` cup (Danish Super Cup), 2001/02 to 2004/05 | Superliga champion v Danish Cup winner; the cup runner-up on a double |
+| O13 | `new_den_super` | 13 | new, like "Danish Cup" | `den.tsv` super cup (Danish Super Cup), 2001/02 to 2004/05 | Superliga champion v Danish Cup winner; the cup runner-up on a double |
 | O14 | `new_ita_c2_super` | 21 | new, like "Italian Serie C Cup" | `ita.tsv` Supercoppa di Lega di Seconda Divisione, 2005/06 to 2013/14 | the winners of Serie C2 groups A, B and C (a triangular) to 2010/11; from 2011/12 the winners of groups A and B, two legs |
 | O03 | `new_arg_super` | 8 | new, like "Argentine Premier Division" | `arg.tsv` Supercopa Argentina, 2011/12 on | Primera champion v Copa Argentina winner; from 2024/25 the Trofeo de Campeones winner v the Copa Argentina winner |
 | O03 | `new_arg_trofeo` | 8 | new | `arg.tsv` Trofeo de Campeones, 2018/19 on | Primera champion v Copa de la Liga winner; from 2024/25 the winners of the last two titles of the Primera (Apertura and Clausura) |
@@ -20,7 +20,7 @@ Each cup is a new competition of the 0.6.0 new-cup code (`season_comps.h`, `seas
 
 Entries: the creators of `key_nation_create_all_comps` 0x669180 in code order (`create_argentine_comps` 0x832100 to `create_swedish_comps` 0x8379f0), less the two first calls. The same rule gives the entries of 0.6.0 (England 14, Ireland 20, Italy 21, Norway 24, Russia 27, Turkey 32). The run logs name the entry of each object (`recomp: new competition ... (entry N, ...)`).
 
-The three Argentine super cups had the one comp "super cup" in `arg.tsv`. Their comp is now the cup's name, so each has its own file.
+The three Argentine super cups had the one comp "super cup" in `arg.tsv`. Their comp is now the cup's name, so each has its own file. The Svenska Supercupen and the Danish Super Cup had the comp "cup", the comp of their national cups (swe_cup, den_cup), so the names kind gave the Svenska Supercupen the name "Svenska Cupen": their comp is now "super cup".
 
 Each club comes from the latest history row of a record (`comp_util_get_latest_placed_club` 0x4afd80). The first source must be a competition that the game holds (its object in g_comp_object_table [0xadadfc]). A second source with no winner in the game gives its place to the first source's runner-up. Each cup picks its clubs again on the draw day of its first round, so a cup after the season (the Svenska Supercupen of November, the Supercoppa di Serie C2) takes the titles of that season. A cup whose clubs the season does not give (a double with "not played", or a division that the game does not hold) is not played that season: the before hook of its start_new_season skips it.
 
