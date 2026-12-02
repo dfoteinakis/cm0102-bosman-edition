@@ -133,8 +133,12 @@ void season_aus_finals_rules(uint32_t obj)
     }
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
     if (!readable(arr) || count < p.n) {
-        arr = season_sizes_game_malloc(4u * (uint32_t)p.n);
-        if (!arr) return;
+        /* The constructor (0x410f08) and League::load (0x688e53) make the array with malloc 0x944e46; the class frees
+         * it with free 0x9452ca (0x411159). The stages of last season are freed already (rt_aus_nsl_new_season). */
+        uint32_t fresh = season_sizes_game_malloc(4u * (uint32_t)p.n);
+        if (!fresh) return;
+        if (readable(arr)) season_sizes_game_free(arr);
+        arr = fresh;
         wr32(g_mem, obj + COMP_STAGES, arr);
     }
     for (int i = 0; i < p.n; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
