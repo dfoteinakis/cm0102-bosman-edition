@@ -9,6 +9,7 @@
 #include "season_closed.h"
 #include "season_closed_step.h"
 #include "season_sizes_rus.h"
+#include "season_tur_groups.h"
 #include "season_sizes_ita.h"
 #include "season_ita_c_playoff.h"
 #include "season_ned_playoff.h"
@@ -1318,7 +1319,8 @@ RT_WRAP(00689c80, promote_relegate)
      * 0x42afe3); the Turkish chain 0x8fe2d4..0x8fe38b pushes 0 and the base chain 0x689c60 passes the class's flag.
      * After a load the set is empty, so the row is read again. */
     if (!ours && !pairwise && season_changing_rules() && !season_change_is_creating() &&
-        size_file(season_change_file(upper)) && !size_file(season_change_file(lower)) && outside_now(upper)) {
+        size_file(season_change_file(upper)) && !size_file(season_change_file(lower)) && outside_now(upper) &&
+        !season_tur_groups_single(upper, lower)) {       /* 0.7.4 slice 17b: its exchange brings the tier to its count */
         wr32(g_mem, cpu.esp + 4 + 12, 1);
         pairwise = 1;
         if (logging())

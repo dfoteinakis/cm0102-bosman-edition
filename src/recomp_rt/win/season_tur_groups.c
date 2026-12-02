@@ -158,6 +158,9 @@
 #define FILE_B "tur_second_b"
 #define STAGE_TYPE 0x43u                /* 1 Cup_Stage, 2 League_Stage */
 #define MARGIN 2                        /* the last match at least this many days before the season change */
+#define STAFF_RECORDS 0x00dd7f00u
+#define F_PROMOTED_RECORD 0x00869480u   /* Staff_Records, thiscall (club, record, 100): as 0x901554..0x90155e */
+#define F_RELEGATED_RECORD 0x0086a1c0u  /* Staff_Records, thiscall (club, record): as 0x90146f..0x90147a */
 #define KO_GAP 4                        /* days between two rounds of the drawn knockout */
 
 static const char *const GROUP_NAMES[GROUPS] = {
@@ -396,7 +399,9 @@ static const TurBForm *engine(uint32_t obj)
     const TurBForm *f = form_of_year(year_of(obj));
     if (!f) return NULL;
     uint32_t slots = rd32(g_mem, obj + OBJ_STAGE_COUNT);
-    if (slots == CLASS_SLOTS && settled_slots(f) != (int)CLASS_SLOTS) return NULL;
+    if (slots == CLASS_SLOTS &&
+        (settled_slots(f) != (int)CLASS_SLOTS || (int16_t)rd16(g_mem, obj + OBJ_CLUBS) == 10))
+        return NULL;                    /* also a save of an earlier build in 2005/06 or 2008/09: groups of 10 */
     if (slots == FORM_SLOTS && f->kind != TUR_B_ZONES) {
         /* Also the settled count of the drawn knockout (slot 1, a Cup_Stage), or of a first phase that stopped after one
          * tie. In Summer 2002's three groups slot 1 is Group C, a League_Stage. */
@@ -700,18 +705,33 @@ void o_00900460(void);
 static void note_shape(uint32_t self);
 
 /* The stage count of the edition that begins (+0x30 is -1: a new object, 0x8ff52a, or start_new_season, 0x900566). */
+static int groups_ok(const TurBForm *f)
+{
+    int c[5];
+    group_counts(c);
+    for (int k = 0; k < TABLES; k++)
+        if (k < f->groups ? c[k] < MIN_GROUP || c[k] > TUR_B_MAX_GROUP : c[k] != 0) return 0;
+    return 1;
+}
+
 static void prepare(uint32_t obj)
 {
     if (!readable(obj) || rd32(g_mem, obj) != TSB_VTABLE || (int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW) != -1 || !rules_on())
         return;
     const TurBForm *f = form_of_year(year_of(obj));
-    int c[5], ok = f != NULL;
-    group_counts(c);
-    for (int k = 0; k < TABLES; k++)
-        if (f && (k < f->groups ? c[k] < MIN_GROUP || c[k] > TUR_B_MAX_GROUP : c[k] != 0)) ok = 0;
-    if (f && !ok)
+    int ok = f && groups_ok(f);
+    if (f && !ok) {
+        /* The deal and the new game give each club a group of the form, so this must never act: the clubs go to the groups
+         * in turn, and the log names it. */
+        int c[5], n = 0;
+        group_counts(c);
         fprintf(stderr, "recomp: turkish groups: FAULT: %d: groups of %d, %d, %d, %d and %d clubs do not make the season's "
                         "form\n", year_of(obj), c[0], c[1], c[2], c[3], c[4]);
+        for (int i = 0, m = club_count(); i < m; i++)
+            if (rd32(g_mem, club_at(i) + CLUB_DIVISION) == record_of(KEY_B))
+                wr32(g_mem, club_at(i) + CLUB_GROUP, group_record(n++ % f->groups));
+        ok = groups_ok(f);
+    }
     int slots = !ok ? (int)CLASS_SLOTS : f->kind == TUR_B_ZONES ? (int)FORM_SLOTS : TUR_B_LIVE;
     if (!ok && rd32(g_mem, obj + OBJ_STAGE_COUNT) == FORM_SLOTS && form(obj)) return;   /* Summer 2002's three groups */
     if (!ensure_room(obj, TUR_B_LIVE)) return;
@@ -1255,6 +1275,12 @@ static void set_status(uint32_t obj, uint32_t club, int status)
         g_mem[rd32(g_mem, t[k] + OBJ_TABLE) + (uint32_t)at * ROW_SIZE + ROW_STATUS] = (uint8_t)status;
         fprintf(stderr, "recomp: turkish groups: %d: %.40s goes %s\n", year_of(obj), win_str(club + 4u),
                 status == ST_UP ? "up" : "down");
+        /* The records that the class's handler gives for the later stages (0x901551, 0x90146f). The direct places of two
+         * groups get theirs from the base handler, as they go up by their group's table. */
+        uint32_t a[3] = {club, rd32(g_mem, obj + OBJ_RECORD), 0x64};
+        call_this(status == ST_UP ? F_PROMOTED_RECORD : F_RELEGATED_RECORD, rd32(g_mem, STAFF_RECORDS),
+                  status == ST_UP ? 3 : 2, a);
+        if (rt_unwinding) return;
     }
 }
 
@@ -1353,6 +1379,16 @@ static uint32_t change_object(void)
     uint32_t obj = object_of(KEY_B);
     if (!obj || rd32(g_mem, obj) != TSB_VTABLE) return 0;
     return form_object() || form_of_year(year_of(obj) + 1) ? obj : 0;
+}
+
+int season_tur_groups_single(uint32_t upper, uint32_t lower)
+{
+    uint32_t obj = object_of(KEY_B), t[TABLES];
+    if (!obj || upper != object_of(KEY_A) || !engine(obj)) return 0;
+    int g = tables_of(obj, t);
+    for (int k = 0; k < g; k++)
+        if (t[k] && t[k] == lower) return 1;
+    return 0;
 }
 
 /* The clubs of the division in the next edition: the next form's, the class's 50, or Summer 2002's 52. */

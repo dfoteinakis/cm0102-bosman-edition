@@ -300,7 +300,7 @@ const TurBClub season_tur_b_clubs[] = {
     {2009, 2, "Yeni Kirsehirspor"},
     {2009, 2, "Erzurumspor"},
     {2009, 3, "Sanliurfaspor"},
-    /* 2009 group 4: İskenderun Demir Çelikspor: in no database */
+    {2009, 3, "Iskenderunspor"},   /* İskenderun Demir Çelikspor, the record that the databases have in this tier */
     {2009, 3, "Adana Demirspor"},
     {2009, 3, "Tarsus Idman Yurdu"},
     {2009, 3, "Mardinspor"},
@@ -316,7 +316,7 @@ const TurBClub season_tur_b_clubs[] = {
     {2010, 0, "Etimesgut Sekerspor A.S."},
     {2010, 0, "Malatya Belediyespor"},
     {2010, 0, "\307orumspor"},
-    /* 2010 group 1: İskenderun Demir Çelikspor: in no database */
+    {2010, 0, "Iskenderunspor"},   /* İskenderun Demir Çelikspor, the record that the databases have in this tier */
     {2010, 0, "Turgutluspor"},
     {2010, 0, "Boz\374y\374kspor"},
     {2010, 0, "K\366rfez Belediyespor"},
@@ -726,7 +726,7 @@ const TurBClub season_tur_b_clubs[] = {
     {2021, 0, "Eskisehirspor"},
     {2021, 0, "GMG Kastamonuspor"},
     {2021, 1, "Sakaryaspor"},
-    {2021, 1, "1461 Trabzon"},
+    {2021, 1, "1461 Trabzon|Hekimoglu Trabzon"},   /* renamed in 2021 (rsssf.org tur2022) */
     {2021, 1, "Bodrumspor"},
     {2021, 1, "Sivas Belediye Spor"},
     {2021, 1, "Bayburt \326zel Idare Spor"},
@@ -931,4 +931,4 @@ const TurBClub season_tur_b_clubs[] = {
     {2026, 1, "Serik Spor"},
     {2026, 1, "Iskenderunspor"},
 };
-const int season_tur_b_club_count = 901;
+const int season_tur_b_club_count = 903;
