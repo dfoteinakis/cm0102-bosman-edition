@@ -34,21 +34,27 @@ import cup_engine_run as cer  # noqa: E402
 NATIONS = ["Italy", "Greece", "Russia", "Turkey", "Japan"]
 FILES = ("ita_c_cup", "gre_cup", "rus_cup", "tur_cup", "jap_j_cup")
 # The set-up line of an edition with groups (phases, knockout rounds, groups) and, after the load, a knockout phase
-# of an edition that was in its groups at the save.
+# of an edition that was in its groups at the save. The set-up line of a League class (ItaCCup, GreCup) follows the
+# line of its first phase.
 SETUP = {
     2016: [("ita_c_cup 2016/17", r"2 phases, 6 knockout rounds and 11 groups"),
-           ("gre_cup 2016/17", r"3 phases, 5 knockout rounds and 8 groups")],
+           ("gre_cup 2016/17", r"3 phases, 5 knockout rounds and 8 groups"),
+           ("jap_j_cup 2016/17", r"2 phases, 4 knockout rounds and 2 groups, 18 clubs")],
     2017: [("ita_c_cup 2017/18", r"2 phases, 6 knockout rounds and 10 groups"),
-           ("gre_cup 2017/18", r"3 phases, 5 knockout rounds and 8 groups")],
+           ("gre_cup 2017/18", r"3 phases, 5 knockout rounds and 8 groups"),
+           ("jap_j_cup 2017/18", r"2 phases, 4 knockout rounds and 4 groups")],
     2025: [("gre_cup 2025/26", r"3 phases, 5 knockout rounds and 4 groups"),
            ("tur_cup 2025/26", r"3 phases, 7 knockout rounds and 3 groups"),
-           ("rus_cup 2025/26", r"3 phases, 8 knockout rounds and 4 groups")],
+           ("rus_cup 2025/26", r"3 phases, 10 knockout rounds and 4 groups")],
     2026: [("gre_cup 2026/27", r"3 phases, 6 knockout rounds and 4 groups"),
-           ("rus_cup 2026/27", r"3 phases, 8 knockout rounds and 4 groups")],
+           ("rus_cup 2026/27", r"3 phases, 10 knockout rounds and 4 groups")],
 }
+# The J.League Cup of the 2016 start is the 2017 edition (a row that starts with groups, drawn at once); its groups
+# play in 2017, after the save, and its knockout (6 qualifiers and 4 byes) is built after the load.
 AFTER = {
     2016: [("ita_c_cup 2016/17", r"phase 2: a knockout of 6 rounds, 38 clubs"),
-           ("gre_cup 2016/17", r"phase 3: a knockout of 4 rounds, 16 clubs")],
+           ("gre_cup 2016/17", r"phase 3: a knockout of 4 rounds, 16 clubs"),
+           ("jap_j_cup 2016/17", r"phase 2: a knockout of 4 rounds, 10 clubs")],
     2025: [("gre_cup 2025/26", r"phase 3: a knockout of 4 rounds, 12 clubs"),
            ("tur_cup 2025/26", r"phase 3: a knockout of 3 rounds, 8 clubs")],
 }

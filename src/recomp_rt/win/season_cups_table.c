@@ -110,6 +110,7 @@ const SeasonCupRow season_cup_rows[] = {
     {"jap_j_cup", 2020, 5, "GLLLE", {16, 8, 4, 0, 0}, {{4, 2, 2, 0, 0}}, "The J.League Cup has its play-off stage again."},
     {"jap_j_cup", 2022, 4, "GLLE", {20, 8, 0, 0}, {{5, 2, 1, 3, 0}}, "The J.League Cup now has five groups of four and no byes. The group winners and the three best runners-up go to the quarter-finals."},
     {"jap_j_cup", 2023, 7, "EEELLLE", {34, 23, 0, 0, 3, 0, 0}, {{0}}, "The J.League Cup is now for all 60 J.League clubs: knockout rounds, a play-off round, then the prime round."},
+    {"jap_j_cup", 2024, 7, "EEELLLE", {54, 1, 0, 1, 4, 0, 0}, {{0}}, "The J.League Cup first round now gives seven winners. One club in Asia joins them in the play-off round, and four clubs enter in the prime round."},
     {"nor_cup", 2002, 7, "EEEEEEE", {0}, {{0}}, "Norwegian Cup ties are now settled on the day. Level ties go to extra time and penalties."},
     {"rus_cup", 2002, 9, "EEEEEEEEE", {2, 1, 1, 25, 19, 0, 0, 0, 0}, {{0}}, "The Russian Cup now has nine rounds. The Premier League clubs enter in the round of 32."},
     {"rus_cup", 2003, 10, "EEEEELLLLE", {2, 1, 1, 1, 23, 20, 0, 0, 0, 0}, {{0}}, "The Russian Cup now has ten rounds. Ties from the round of 32 to the semi-finals are over two legs."},
@@ -117,9 +118,9 @@ const SeasonCupRow season_cup_rows[] = {
     {"rus_cup", 2012, 9, "EEEEEEEEE", {2, 1, 1, 25, 19, 0, 0, 0, 0}, {{0}}, "The Russian Cup now has nine rounds."},
     {"rus_cup", 2018, 9, "EEEEEELLE", {2, 1, 1, 25, 19, 0, 0, 0, 0}, {{0}}, "The Russian Cup quarter-finals and semi-finals are now over two legs."},
     {"rus_cup", 2019, 9, "EEEEEEEEE", {2, 1, 1, 25, 19, 0, 0, 0, 0}, {{0}}, "Russian Cup ties are all single matches again."},
-    {"rus_cup", 2020, 8, "PPPGPPPP", {8, 12, 32, 10, 16, 0, 0, 0}, {{10, 1, 1, 0, 0}}, "The Russian Cup now has a group round: ten groups of three after three qualifying rounds, the winners and six Premier League clubs to the last 16."},
-    {"rus_cup", 2021, 8, "PPPGPPPP", {8, 12, 36, 11, 16, 0, 0, 0}, {{11, 1, 1, 0, 0}}, "The Russian Cup group round now has eleven groups of three. The winners and five Premier League clubs go to the last 16."},
-    {"rus_cup", 2022, 9, "EEEEGELLE", {24, 20, 0, 0, 16, 16, 0, 0, 0}, {{4, 2, 3, 0, 1}}, "The Russian Cup now has two paths: the Premier League clubs play four groups of four, the other clubs a regions path, and both meet in the last 16."},
+    {"rus_cup", 2020, 8, "PPPGPPPP", {28, 26, 20, 10, 16, 0, 0, 0}, {{10, 1, 1, 0, 0}}, "The Russian Cup now has a group round: ten groups of three after three qualifying rounds, the winners and six Premier League clubs to the last 16."},
+    {"rus_cup", 2021, 8, "PPPGPPPP", {42, 23, 14, 15, 16, 0, 0, 0}, {{11, 1, 1, 0, 0}}, "The Russian Cup group round now has eleven groups of three. The winners and five Premier League clubs go to the last 16."},
+    {"rus_cup", 2022, 11, "EEEEEEGELLE", {34, 39, 0, 18, 0, 0, 16, 16, 0, 0, 0}, {{4, 2, 3, 0, 1}}, "The Russian Cup now has two paths: the Premier League clubs play four groups of four, the other clubs a regions path of six rounds, and both meet in the last 16."},
     {"sco_fa_cup", 2007, 7, "RRRRREE", {0}, {{0}}, "Scottish Cup replays now stop after the quarter-finals. The semi-finals are settled on the day."},
     {"sco_fa_cup", 2020, 7, "EEEEEEE", {0}, {{0}}, "The Scottish Cup has no replays. Level ties go to extra time and penalties."},
     {"sco_fa_cup", 2021, 7, "SSEEEEE", {0}, {{0}}, "The Scottish Cup brings back replays in the early rounds. A level replay goes straight to penalties."},
@@ -138,8 +139,8 @@ const SeasonCupRow season_cup_rows[] = {
     {"tur_cup", 2020, 9, "EEEEEEEEE", {8, 4, 4, 36, 12, 0, 0, 0, 0}, {{0}}, "Turkish Cup ties are all single matches this season."},
     {"tur_cup", 2021, 9, "EEEEEEELE", {8, 4, 4, 36, 12, 0, 0, 0, 0}, {{0}}, "The Turkish Cup semi-finals are over two legs again."},
     {"tur_cup", 2023, 10, "EEEEEEEELE", {6, 3, 3, 3, 37, 12, 0, 0, 0, 0}, {{0}}, "The Turkish Cup has a preliminary round this season."},
-    {"tur_cup", 2024, 9, "EEEEEGEEE", {16, 8, 8, 8, 30, 5, 8, 0, 0}, {{4, 1, 2, 0, 0}}, "The Turkish Cup has a group stage again: five rounds, then four groups of six. The cup holders and the European clubs enter at the groups."},
-    {"tur_cup", 2025, 8, "EEEEGEEE", {16, 8, 8, 30, 5, 8, 0, 0}, {{3, 1, 2, 2, 0}}, "The Turkish Cup group stage now has three groups of eight. The top two and the two best third-placed clubs go to the quarter-finals."},
+    {"tur_cup", 2024, 9, "EEEEEGEEE", {32, 48, 38, 23, 9, 5, 8, 0, 0}, {{4, 1, 2, 0, 0}}, "The Turkish Cup has a group stage again: five rounds, then four groups of six. The cup holders and the European clubs enter at the groups."},
+    {"tur_cup", 2025, 8, "EEEEGEEE", {90, 33, 17, 10, 5, 8, 0, 0}, {{3, 1, 2, 2, 0}}, "The Turkish Cup group stage now has three groups of eight. The top two and the two best third-placed clubs go to the quarter-finals."},
     {"tur_cup", 2026, 9, "EEEEEEELE", {8, 4, 4, 36, 12, 0, 0, 0, 0}, {{0}}, "The Turkish Cup has no group stage now. Five rounds come before the last 16, and the semi-finals are over two legs."},
 };
-const int season_cup_row_count = 138;
+const int season_cup_row_count = 139;

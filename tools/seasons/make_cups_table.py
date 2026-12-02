@@ -73,6 +73,7 @@ HEADER_GROUPS = ["file", "season", "rounds", "types", "entry", "groups", "senten
 GROUP_MAX = 3               # SEASON_CUP_GROUP_MAX in season_cups.h
 GROUP_DAYS = 10             # SEASON_CUP_GROUP_DAYS
 GROUPS_MAX = 32             # SEASON_CUP_GROUPS_MAX
+STAGE_MAX = 40              # SEASON_CUP_STAGE_MAX
 GROUP_WORDS = ("g", "m", "p", "x", "pass")
 ENGINE_MAX = 16             # SEASON_CUP_ENGINE_MAX in season_cups.h
 # The classes whose season the engine can build (season_cup_engine.c), with the entrant count that the class picks (the
@@ -166,6 +167,9 @@ def phases(types, entry, specs):
         passed = 0
     if out[-1][0] != "K" or carry != 1:
         return f"the last round holds {2 * carry} clubs, not 2"
+    stages = sum(1 for x in out if x[0] == "K") + sum(s["g"] for s in specs)
+    if stages > STAGE_MAX:
+        return f"{stages} stage objects, more than {STAGE_MAX}"
     return out
 
 

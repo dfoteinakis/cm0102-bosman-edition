@@ -10,6 +10,6 @@ tur_cup	2017	9	E E E E L L L L E	8 4 4 36 12 0 0 0 0	-	The Turkish Cup now has f
 tur_cup	2020	9	E E E E E E E E E	8 4 4 36 12 0 0 0 0	-	Turkish Cup ties are all single matches this season.
 tur_cup	2021	9	E E E E E E E L E	8 4 4 36 12 0 0 0 0	-	The Turkish Cup semi-finals are over two legs again.
 tur_cup	2023	10	E E E E E E E E L E	6 3 3 3 37 12 0 0 0 0	-	The Turkish Cup has a preliminary round this season.
-tur_cup	2024	9	E E E E E G E E E	16 8 8 8 30 5 8 0 0	g=4 m=1 p=2	The Turkish Cup has a group stage again: five rounds, then four groups of six. The cup holders and the European clubs enter at the groups.
-tur_cup	2025	8	E E E E G E E E	16 8 8 30 5 8 0 0	g=3 m=1 p=2 x=2	The Turkish Cup group stage now has three groups of eight. The top two and the two best third-placed clubs go to the quarter-finals.
+tur_cup	2024	9	E E E E E G E E E	32 48 38 23 9 5 8 0 0	g=4 m=1 p=2	The Turkish Cup has a group stage again: five rounds, then four groups of six. The cup holders and the European clubs enter at the groups.
+tur_cup	2025	8	E E E E G E E E	90 33 17 10 5 8 0 0	g=3 m=1 p=2 x=2	The Turkish Cup group stage now has three groups of eight. The top two and the two best third-placed clubs go to the quarter-finals.
 tur_cup	2026	9	E E E E E E E L E	8 4 4 36 12 0 0 0 0	-	The Turkish Cup has no group stage now. Five rounds come before the last 16, and the semi-finals are over two legs.

@@ -177,11 +177,11 @@ The rows of 2018/19 to 2024/25 hold local cup winners and amateur clubs (Gamma E
 
 | Row | Rules rows | Words | Entry | Groups | Notes |
 |---|---|---|---|---|---|
-| 2020 | rus-tur-74 | P P P G P P P P | 8 12 32 10 16 0 0 0 | g=10 m=1 p=1 | three qualifying rounds, ten groups of three (an RPL, an FNL and a PFL club each), the winners and six RPL clubs in the last 16 |
-| 2021 | rus-tur-75 | P P P G P P P P | 8 12 36 11 16 0 0 0 | g=11 m=1 p=1 | eleven groups of three, five byes |
-| 2022 | rus-tur-76 to rus-tur-80 | E E E E G E L L E | 24 20 0 0 16 16 0 0 0 | g=4 m=2 p=3 pass=1 | the regions path of four rounds to 4 clubs; the RPL path of four groups of four home and away; the 12 clubs placed 1st to 3rd and the 4 of the regions path in a last 16 |
+| 2020 | rus-tur-74 | P P P G P P P P | 28 26 20 10 16 0 0 0 | g=10 m=1 p=1 | 90 clubs: the 1/256 and 1/128 finals of the PFL path, the 1/64 with the 20 FNL clubs (20 winners), ten groups of three with 10 RPL clubs, the winners and six RPL clubs in the last 16 (the six byes: inference from 10 + 6 = 16) |
+| 2021 | rus-tur-75 | P P P G P P P P | 42 23 14 15 16 0 0 0 | g=11 m=1 p=1 | 99 clubs: rounds of 42, 44 and 36, then 18 winners and 15 new clubs in eleven groups of three, the winners and five byes in the last 16 |
+| 2022 | rus-tur-76 to rus-tur-80 | E E E E E E G E L L E | 34 39 0 18 0 0 16 16 0 0 0 | g=4 m=2 p=3 pass=1 | 107 clubs (2023/24 and 2024/25; 2025/26 104): the regions path of six rounds (34, 56, 28, 32 with the 18 First League clubs, 16, 8) to 4 clubs; the RPL path of four groups of four home and away; the 12 clubs placed 1st to 3rd and the 4 of the regions path in a last 16 |
 
-The real paths meet as a double-elimination bracket (the 1st and 2nd of each group in the upper bracket, the 3rd in the lower) and end in a superfinal. The game plays one knockout of the 16 (lead decision: a straight knockout of the same clubs, with the two-leg rounds of the RPL path for the quarter-finals and semi-finals). The group matches of 2020/21 and 2021/22 that end level go to penalties for a bonus point: slice 24 adds it (`pens=1`). The class holds 48 clubs; the rows hold 60 to 72 and the list takes the nation's other clubs (the real 90 to 108 hold amateur clubs that the game does not hold, C08).
+The real paths meet as a double-elimination bracket (the 1st and 2nd of each group in the upper bracket, the 3rd in the lower) and end in a superfinal. The game plays one knockout of the 16 (lead decision: a straight knockout of the same clubs, with the two-leg rounds of the RPL path for the quarter-finals and semi-finals). The group matches of 2020/21 and 2021/22 that end level go to penalties for a bonus point: slice 24 adds it (`pens=1`). The class holds 48 clubs; the rows hold the real 90 to 107 and the list takes the nation's other clubs with a squad. The game does not hold the Second League zones and the amateur clubs (C08), so the first rounds are smaller (the log line "the first round smaller for want of clubs"); the rounds from the 1/64 final (2020/21) and the round of 32 of the regions path (2022/23 on) keep their size.
 
 ### Turkish Cup (`tur_cup`, C09 and X17)
 
@@ -192,8 +192,8 @@ The real paths meet as a double-elimination bracket (the 1st and 2nd of each gro
 | 2005 | rus-tur-248 to 251 | E E G L L E | 36 14 4 8 0 0 | g=4 m=1 p=2 | 54 clubs (Turkish Wikipedia: round 1 of 36, round 2 of 32 with 14 Super Lig clubs, four groups of five with the top four seeded); English Wikipedia gives 72, its rounds do not add up to it |
 | 2009 | rus-tur-252, 253 | E E E G L L E | 36 18 14 4 8 0 0 | g=4 m=1 p=2 | 72 clubs with a play-off round |
 | 2011 | rus-tur-254 | E E E E E E E | 22 17 18 0 0 0 0 | - | X17: 57 clubs, the real 22, 17 and 18 |
-| 2024 | rus-tur-267 | E E E E E G E E E | 16 8 8 8 30 5 8 0 0 | g=4 m=1 p=2 | five rounds, four groups of six (each club plays 3 matches in real life, 5 here), the holders and four European clubs at the groups; 75 of the real 155 |
-| 2025 | rus-tur-268 | E E E E G E E E | 16 8 8 30 5 8 0 0 | g=3 m=1 p=2 x=2 | four rounds, three groups of eight (4 matches each in real life, 7 here), the top two and the two best thirds; 67 of the real 155 |
+| 2024 | rus-tur-267 | E E E E E G E E E | 32 48 38 23 9 5 8 0 0 | g=4 m=1 p=2 | 155 clubs: rounds of 32, 64, 70, 58 and 38, four groups of six (each club plays 3 matches in real life, 5 here: X18-s23, slice 24), the holders and four European clubs at the groups |
+| 2025 | rus-tur-268 | E E E E G E E E | 90 33 17 10 5 8 0 0 | g=3 m=1 p=2 x=2 | 155 clubs: rounds of 90, 78, 56 and 38, three groups of eight (4 matches each in real life, 7 here: X18-s23), the top two and the two best thirds |
 
 The 0.6.0 group rows of 2005 and 2024 (`season_cups_more.c`) end: the engine plays those seasons. 2012/13 to 2016/17 stay on the 0.6.0 group code.
 
@@ -216,7 +216,8 @@ The rules season Y holds the edition of Y + 1 (aus-jap-kor-163: the 2001/02 seas
 | 2019 | 2020 | G E E E | 16 8 0 0 | g=4 m=1 p=1 x=1 | COVID-19: single round robin, the winners and the best runner-up, three byes |
 | 2020 | 2021, 2022 | G L L L E | 16 8 4 0 0 | g=4 m=2 p=2 | as 2017 |
 | 2022 | 2023 | G L L E | 20 8 0 0 | g=5 m=2 p=1 x=3 | five groups of four, no byes |
-| 2023 | 2024 on | E E E L L L E | 34 23 0 0 3 0 0 | - | all 60 clubs: the first round's brackets as three knockout rounds to 10 winners, a play-off round of 10, the prime round with 3 byes |
+| 2023 | 2024 | E E E L L L E | 34 23 0 0 3 0 0 | - | all 60 clubs: the first round's brackets as three knockout rounds to 10 winners, a play-off round of 10, the prime round with 3 byes |
+| 2024 | 2025 on | E E E L L L E | 54 1 0 1 4 0 0 | - | 55 clubs in 7 brackets as three rounds to 7 winners, the club in the AFC Champions League Two in the play-off round of 8, four byes to the prime round. The edition of 2026/27 (rules season 2026, aus-jap-kor-188) has two sources that differ (54 clubs in 4 groups, or 58 in 6) and plays this row (inference) |
 
 The 2024 and 2025 editions play their first round in brackets of 5 to 8 clubs (single-elimination "groups"): a knockout, so the row has no `G`. The game holds J1 and J2 (and J3 where a database has it): a first round with fewer clubs plays when the clubs are not there.
 
@@ -224,3 +225,5 @@ The 2024 and 2025 editions play their first round in brackets of 5 to 8 clubs (s
 
 - The league phases (one table, each club plays some of the others) of the Turkish Cup of 2024/25 and 2025/26 and the Greek Cup from 2025/26 play as groups; the bonus point of a level group match won on penalties (the Russian Cup of 2020/21 and 2021/22) is not played. Slice 24 adds both (shapes doc, "What slice 24 adds").
 - The double-elimination bracket of the Russian Cup from 2022/23 plays as a straight knockout of the same 16 clubs (lead decision).
+- New items for slice 24 (open): X18-s23 the Turkish Cup's league-phase groups of 2024/25 and 2025/26, X19-s23 the Greek Cup's league phase from 2025/26, X20-s23 the Russian Cup's bonus point (2020/21, 2021/22) and double-elimination bracket (2022/23 on). The lead renumbers them at the merge.
+- The Coppa Italia Serie C of 2020/21 was not held (ita-337); the game plays the 2019 row. A cup that the table does not hold in a season is slice 21b's code (`season_cup_breaks.c`); no item of this slice covers it.

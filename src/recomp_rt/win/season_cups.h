@@ -110,6 +110,7 @@ int season_cup_engine_shrink(int16_t *entry, int rounds, int fewer);
  * score, then the passed winners. The row's shape: rounds:N the knockout rounds, cupgroups:N the groups of all its
  * group stages. */
 #define SEASON_CUP_PHASE_MAX 8
+#define SEASON_CUP_STAGE_MAX 40         /* the stage objects of a row (CUP_ENGINE_STAGE_SLOTS, season_cup_engine.h) */
 #define SEASON_CUP_GROUP_DAYS 10        /* the match days a group stage may have (League_Stage, season_cup_groups.c) */
 typedef struct {
     char kind;               /* 'K' a knockout, 'G' a group stage */
@@ -127,7 +128,8 @@ typedef struct {
 
 /* The phases of an engine row: writes out[] and returns their count, or 0 for a row that is not a cup of phases
  * that the engine can play (a type row, a G with no knockout after it, an odd round, groups of fewer than 2 or more
- * than 10 clubs, more qualifiers than clubs, the last round not 2). A knockout row gives one phase. */
+ * than 10 clubs, more qualifiers than clubs, the last round not 2, more than SEASON_CUP_STAGE_MAX stage objects). A
+ * knockout row gives one phase. */
 int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out);
 /* 1 for an engine row with a group stage. */
 int season_cup_engine_groups_row(const SeasonCupRow *row);

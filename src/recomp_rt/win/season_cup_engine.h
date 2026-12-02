@@ -9,10 +9,9 @@
 
 #define CUP_ENGINE_MAX_CLUBS 512
 #define CUP_ENGINE_ROUND_SIZE 0x68u
-/* The stage slots of an object that plays phases: more than any row's stages (SEASON_CUP_PHASE_MAX phases of at most
- * 16 groups would be more, but season_cup_phase_when allows 16 rounds and match days in all) and more than the knockout
- * slot of any League class (ItaCCup 0xf). */
-#define CUP_ENGINE_STAGE_SLOTS 40
+/* The stage slots of an object that plays phases: the most stages a row may have (season_cup_phases refuses more) and
+ * more than the knockout slot of any League class (ItaCCup 0xf). */
+#define CUP_ENGINE_STAGE_SLOTS SEASON_CUP_STAGE_MAX
 
 /* A League class of a cup that the engine builds (ItaCup, HolCup, ItaCCup, GreCup). */
 typedef struct {

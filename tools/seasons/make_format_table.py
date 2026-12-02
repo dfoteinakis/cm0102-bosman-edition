@@ -95,8 +95,9 @@ def read_items(path=ITEMS):
         if len(cells) != len(ITEM_COLUMNS):
             fail(f"items line {n}: {len(cells)} columns")
         it = dict(zip(ITEM_COLUMNS, cells))
-        if not re.match(r"^[A-Z]\d{2}$", it["item"]) or it["item"] in seen:
-            fail(f"items line {n}: the item {it['item']!r} is not a new id like P01")
+        if not re.match(r"^[A-Z]\d{2}(-s\d+)?$", it["item"]) or it["item"] in seen:
+            fail(f"items line {n}: the item {it['item']!r} is not a new id like P01 (or X18-s12: a slice's new item "
+                 f"before the lead renumbers it)")
         seen.add(it["item"])
         if not re.match(r"^\d+(,\d+)*$", it["slice"]):
             fail(f"items line {n}: slice {it['slice']!r} is not numbers joined by commas")

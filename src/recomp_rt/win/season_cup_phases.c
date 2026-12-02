@@ -32,7 +32,7 @@
  *
  * Dates: the class's own dates (its round table; the knockout table of a League class), planned for all phases at
  * once (season_cup_phase_when: every round and every match day of a group stage a week from the next). A phase built
- * after the day of its first draw or match (a match put back) moves its dates on by whole weeks.
+ * on or after the day of its first draw or match (a match put back) moves its dates on by whole weeks.
  *
  * The base game (2001/02, changing rules off) and RECOMP_SEASON_CODE=off get none of it (Q152, Q342): the table has
  * no row before 2002 and every entry tests season_cup_engine_on(). */
@@ -180,6 +180,7 @@ uint32_t season_cup_phases_final(uint32_t obj)
     return rd(st) ? st : 0;
 }
 
+
 uint32_t season_cup_phases_ko(uint32_t cup) { return season_cup_phases_final(cup); }
 
 static int random_below(int n)
@@ -299,7 +300,9 @@ static uint32_t block_table(const Layout *L, const Plan *P, int i, const int16_t
     return t;
 }
 
-/* The whole weeks that move a phase built late: its first draw (a knockout) or match day (a group stage) after today. */
+/* The whole weeks that move a phase built late: its first draw (a knockout) or match day (a group stage) after today.
+ * A phase built on that day moves too: the update of the day may have passed it (Cup::update_for_date draws a round
+ * only on its draw day, 0x51f9d0..0x51f9ef). */
 static int late_weeks(int first_day)
 {
     int now = today(), weeks = 0;
@@ -566,7 +569,7 @@ int season_cup_phases_advance(uint32_t obj)
     if (!owned(obj, &L)) return 0;
     int32_t now = (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW);
     int next = now < 0 ? (L.own ? 1 : 0) : phase_of_slot(&L, now) + 1;
-    if (next <= 0 || next >= L.n) return 1;
+    if (next < 0 || next >= L.n || (next == 0 && L.league)) return 1;   /* a League class builds phase 0 at its set-up */
     Cpu saved = cpu;
     int ok = build_phase(obj, &L, next);
     if (rt_unwinding) return 1;
@@ -732,6 +735,7 @@ int season_cup_phases_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow
         if ((int32_t)rd32(g_mem, cup + COMP_STAGE_NOW) >= 0) free_old_stages(cup);
         if (rt_unwinding || !big_array(cup, 0)) {
             free(shown);
+            if (!rt_unwinding) season_cup_engine_free(t);
             return 0;
         }
         Layout now;

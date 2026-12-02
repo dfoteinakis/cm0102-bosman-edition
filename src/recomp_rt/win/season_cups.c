@@ -296,6 +296,9 @@ int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out)
         n++;
     }
     if (out[n - 1].kind != 'K' || carry != 1) return 0;
+    int stages = 0;
+    for (int i = 0; i < n; i++) stages += out[i].stages;
+    if (stages > SEASON_CUP_STAGE_MAX) return 0;    /* the stage array of the engine (season_cup_engine.h) */
     for (int i = spec; i < SEASON_CUP_GROUP_MAX; i++)
         if (row->groups[i].groups) return 0;            /* a spec with no G */
     return n;
