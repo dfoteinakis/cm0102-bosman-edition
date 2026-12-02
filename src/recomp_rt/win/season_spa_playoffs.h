@@ -19,6 +19,12 @@ int season_spa_po_stage_count(uint32_t obj, int season);
  * season_ladder_tie_result does for a ladder). 1 when it did. */
 int season_spa_po_tie_result(uint32_t fixture);
 
+/* The wrap of League::record_season_honours 0x684640 (season_sizes_arg.c): in a season whose title final (P20, P21 to
+ * 2024/25) is complete, its winner and finalist go to rows 0 and 1 of the third tier's table for the call
+ * (season_po_rows_swap); saved gets the rows, the count is returned (0: nothing done). season_po_rows_restore puts them
+ * back. */
+int season_spa_po_honours(uint32_t obj, uint32_t *saved, int max);
+
 /* The original reads stage slots 0 to 2 of the third tier as group tables (SpaFirst::resolve_b_team_clashes 0x850970
  * at 0x8509a3..0x8509ca, SpaSecondB::get_club_array 0x8581a0). In the form with two groups slots 1 and 2 hold this
  * file's Cup_Stages in a P21 season: around such a call, hide clears them (saved gets the pointers) and show puts them

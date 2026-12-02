@@ -2,15 +2,17 @@
 """Spain's third tier play-offs across a save (0.7.4 slice 11, items P20 and P21; season_spa_playoffs.c).
 
 Usage:
-    python3 tests/seasons/spa_playoffs_run.py <cm0102_recomp> <game folder> [--keep <folder>] [--only p20,p21]
+    python3 tests/seasons/spa_playoffs_run.py <cm0102_recomp> <game folder> [--keep <folder>] [--only p20,p21one,p21]
         [--p21-days n]
 
 Each case starts a game with Spain and its third tier (RECOMP_TEST_EXTRA) and changing rules on, and saves in the
 middle of the play-off: after its first round is drawn and before the round whose clubs come later is drawn. A second
 program loads that save and plays on past the season change.
-    p20  2010 (September 2010 database), save 310 game days after the start (May 2011). Before the save: the line of
+    p20  2010 (September 2010 database), save 314 game days after the start (May 2011). Before the save: the line of
          the group winners' ties and the route. After the load: round 2 and the title final drawn, round 3 drawn, two
          more clubs go up (four in all)
+    p21one  2021 (one match at neutral grounds), save 309 game days after the start (May 2022). After the load: the
+         finals drawn, two clubs go up
     p21  2025 (December 2025 database), save 311 game days after the start (May 2026). Before the save: the line of
          the cross-group play-off. After the load: the finals drawn, two clubs go up
 The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
@@ -28,11 +30,15 @@ sys.path.insert(0, os.path.join(HERE, "..", "smoke"))
 sys.path.insert(0, os.path.join(HERE, "..", "fixtures"))
 
 CASES = {
-    "p20": dict(year=2010, save=310, play=70,
+    "p20": dict(year=2010, save=314, play=70,
                 first=[r"spa playoffs: 2010: group winners' ties and the route \(P20\)"],
                 after=[r"spa playoffs: 2010: round 2 drawn", r"spa playoffs: 2010: the title final drawn",
                        r"spa playoffs: 2010: round 3 drawn"],
                 up=4),
+    "p21one": dict(year=2021, save=309, play=70,
+                   first=[r"spa playoffs: 2021: cross-group play-off .* legs 1"],
+                   after=[r"spa playoffs: 2021: the finals drawn"],
+                   up=2),
     "p21": dict(year=2025, save=0, play=70,
                 first=[r"spa playoffs: 2025: cross-group play-off of the 2nd to 5th \(P21\)"],
                 after=[r"spa playoffs: 2025: the finals drawn"],
@@ -56,7 +62,7 @@ def case(name, c, program, game, work):
     import club_world_check as cwc
     again = os.path.join(work, "again")
     db = rrc.run_database([], c["year"], os.path.join(work, "owndb"))
-    code, _ = rrc.run(program, game, c["year"] + 1, c["year"], db, ["spain"], ["spain"], work, 7200,
+    code, _ = rrc.run(program, game, c["year"] + 1, c["year"], db, ["England", "Spain"], ["spain"], work, 7200,
                       {"changing_rules": "on"}, {"RECOMP_SAVE_AFTER_DAYS": str(c["save"])})
     save = os.path.join(work, "user", "samesave.sav")
     first = read(work)
@@ -86,7 +92,7 @@ def main(argv):
     import rules_report_check as rrc
     program, game = os.path.abspath(argv[0]), os.path.abspath(argv[1])
     keep = rrc.arg(argv, "--keep", None)
-    only = rrc.arg(argv, "--only", "p20,p21").split(",")
+    only = rrc.arg(argv, "--only", "p20,p21one,p21").split(",")
     CASES["p21"]["save"] = int(rrc.arg(argv, "--p21-days", "311"))
     root = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="cm0102-spa-playoffs-")
     fails = []
