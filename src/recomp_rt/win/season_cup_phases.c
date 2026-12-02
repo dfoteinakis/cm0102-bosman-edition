@@ -715,13 +715,18 @@ static int fit_entry(const Layout *L, int have, int16_t *entry)
 }
 
 /* The entrant list of the row: of the `have` clubs (the class's clubs and more of the nation) the strongest that the
- * fitted row takes, weakest first. Writes clubs[] and entry[] and returns the count, or 0. */
-static int entrants(const Layout *L, uint32_t *clubs, int have, int16_t *entry)
+ * fitted row takes, weakest first (ordered: clubs[] stands the strongest first, a field). Writes clubs[] and entry[]
+ * and returns the count, or 0. */
+static int entrants(const Layout *L, uint32_t *clubs, int have, int16_t *entry, int ordered)
 {
     int want = fit_entry(L, have, entry);
     if (!want) return 0;
-    season_cup_engine_sort(clubs, have, 1);
-    season_cup_engine_sort(clubs, want, 0);
+    if (ordered) {
+        season_cup_engine_turn(clubs, want);
+    } else {
+        season_cup_engine_sort(clubs, have, 1);
+        season_cup_engine_sort(clubs, want, 0);
+    }
     if (L->ph[0].kind == 'G' && L->n > 1 && L->row->groups[0].low) {
         /* The byes are the weakest clubs: from the start of the list to their places, after the clubs of the groups. */
         uint32_t t[MAX_CLUBS];
@@ -804,9 +809,10 @@ int season_cup_phases_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow
             for (int j = 0; j < n && !dup; j++) dup = clubs[j] == club;
             if (rd(club) && !dup) clubs[n++] = club;
         }
-        n = season_cup_engine_more(clubs, n, want);
+        int field = season_cup_engine_field(cup, clubs, n, want);
+        n = field ? field : season_cup_engine_more(clubs, n, want);
         if (rt_unwinding) return 0;
-        n = entrants(&L, clubs, n, entry);
+        n = entrants(&L, clubs, n, entry, field > 0);
         if (!n) {
             season_cup_engine_log(cup, "not applied: too few clubs for the row, the class's rounds play");
             return 0;
@@ -945,9 +951,10 @@ int season_cup_phases_league_start(uint32_t self, const SeasonLeagueCup *k)
         for (int j = 0; j < n && !dup; j++) dup = clubs[j] == club;
         if (rd(club) && !dup) clubs[n++] = club;
     }
-    n = season_cup_engine_more(clubs, n, want);
+    int field = season_cup_engine_field(self, clubs, n, want);
+    n = field ? field : season_cup_engine_more(clubs, n, want);
     if (rt_unwinding) return 0;
-    n = entrants(&L, clubs, n, entry);
+    n = entrants(&L, clubs, n, entry, field > 0);
     if (!n) {
         season_cup_engine_log(self, "not applied: too few clubs for the row, the class's groups play");
         return 0;
