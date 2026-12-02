@@ -35,20 +35,26 @@ typedef struct {
                               * of each go through, x the best of their next place): the Finnish Cup of 2019 to 2021 */
     int8_t low;              /* 1: the byes of the knockout after the groups are the weakest clubs and enter its first
                               * round (a row that starts with the groups) */
-    int8_t pair;             /* 1: the first round after the groups draws the weaker half against the stronger half, the
-                              * weaker club at home */
-    int8_t north;            /* a league phase in two sections: this many clubs, the northernmost, in the first; each
-                              * section is drawn by itself (season_cup_league_draw) */
+    int8_t pair;             /* the first round after the groups draws the weaker half against the stronger half: 1 the
+                              * weaker club at home, 2 the home side by chance */
+    int8_t north;            /* a league phase in two sections: this many clubs in the first, the northernmost of each pot;
+                              * each section is drawn by itself (season_cup_league_draw) */
+    int8_t pots;             /* the pots of a league phase, 3 or 4, by strength; a club meets no club of its own pot, and
+                              * the clubs of the last pot (the B teams of the Challenge Cup) have no home match */
 } SeasonCupGroupSpec;
 
 /* The most clubs of a league phase, and the matches of a club that season_cup_league_draw can draw. */
 #define SEASON_CUP_LEAGUE_CLUBS 40
 #define SEASON_CUP_LEAGUE_MATCHES 6
-/* The matches of a league phase of `clubs` clubs in three pots, the strongest first: each club plays
- * two of each pot, one at home and one away, one match on each of the 6 match days. Writes home[] and away[] (places
- * of the list, the matches of a day together) and returns the matches, or 0. A count that three pots of an even number
- * do not give (40 clubs, 2026/27) is drawn in two halves by chance: each club plays six of the other half, three at home. random_below(n) gives 0 to n - 1. */
-int season_cup_league_draw(int clubs, int (*random_below)(int), int16_t *home, int16_t *away);
+/* The matches of a league phase of `clubs` clubs in pots, the strongest first, one match a club on each of the 6 match
+ * days, no pair twice. Three pots (the Challenge Cup of 2025/26): three of each other pot; four pots (2026/27): two of each
+ * other pot, one at home (docs/research/2026-12-02-cups-part2-rows.md). The last pot is always away: the other clubs have
+ * four or five home matches of three pots, four of four. Writes home[] and away[] (places of the list, the matches of a
+ * day together) and returns the matches, or 0. A count that the pots do not divide (a field with clubs missing) is drawn in
+ * two halves by chance, the last clubs / pots clubs in the second half and always away. random_below(n) gives 0 to n - 1. */
+int season_cup_league_draw(int clubs, int pots, int (*random_below)(int), int16_t *home, int16_t *away);
+/* 1 when the count gives the pots (three pots: of an even number). */
+int season_cup_league_pots(int clubs, int pots);
 /* 1 when the draw can make a league phase of `clubs` clubs with `matches` matches a club. */
 int season_cup_league_can(int clubs, int matches);
 
@@ -230,7 +236,7 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
 
 /* 0.7.4 slice 24: the dates of a row (its `dates` column): a word for each knockout round and for each match day of a
  * group stage, in order, "D/M" the first match, "D/M:S" a two-leg round whose second leg is S days on, "." the final on
- * the class's day. A month before the month of the word before is the next year. The dates are those of the row's
+ * the class's day; a "+" before the first word: the next year (the Welsh League Cup of 2011/12). A month before the month of the word before is the next year. The dates are those of the row's
  * season; in a later season each moves to the nearest day with the same weekday. A round is drawn ten days before its
  * match, not before the last match of the round before it. Writes out[] and span[] (0 for one match) and returns the
  * words, or 0 (no dates, a bad word, days out of order). final: the class's final. */
@@ -258,6 +264,8 @@ void season_cup_engine_order(uint32_t cup);
 void season_cup_engine_drawn(uint32_t cup, int round);
 /* The knockout rounds of a cup of season_cup_groups.c that are regional; 0 for a round that is not. */
 int season_cup_groups_regional(uint32_t parent, uint32_t stage, int round);
+/* The section of a club of such a cup: 0 the first half of its groups (north), 1 the second, -1 in no group. */
+int season_cup_groups_section(uint32_t parent, uint32_t club);
 /* 1 for the knockout of a cup whose guests have no home match (the National League Cup). */
 int season_cup_groups_guests_away(uint32_t parent, uint32_t stage);
 /* The stage name of the engine's single table, or NULL (season_round_names_game.c). */

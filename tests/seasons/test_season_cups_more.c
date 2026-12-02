@@ -438,8 +438,8 @@ static void super_cups(void)
 
 int main(int argc, char **argv)
 {
-    if (argc != 2) {
-        fprintf(stderr, "usage: season_cups_more_test <rules.tsv>\n");
+    if (argc != 3) {
+        fprintf(stderr, "usage: season_cups_more_test <rules.tsv> <eng-academy.tsv>\n");
         return 2;
     }
     if (season_rules_load(argv[1]) <= 0) {
@@ -461,6 +461,29 @@ int main(int argc, char **argv)
           season_academy_side("Brighton & Hove Albion U23", "Brighton & Hove Albion"), "second teams by name");
     CHECK(!season_academy_side("Chelsea", "Chelsea") && !season_academy_side("Chelsea Ladies", "Chelsea") &&
           !season_academy_side("Manchester United U21", "Manchester City"), "other clubs");
+    CHECK(season_academy_side("Southampton FC B", "Southampton") && season_academy_side("Sunderland AFC U21", "Sunderland") &&
+          !season_academy_side("Southampton FC", "Southampton") && !season_academy_side("Sunderland AFC", "Sunderland"),
+          "a B team and an AFC");
+    /* Every side of the list that a database holds (db_club) is found by its club. */
+    FILE *list = fopen(argv[2], "r");
+    int sides = 0;
+    char line[512];
+    CHECK(list != NULL, "no %s", argv[2]);
+    while (list && fgets(line, sizeof line, list)) {
+        char *col[7], *at = line;
+        int k = 0;
+        for (; k < 7 && at; k++) {
+            col[k] = at;
+            at = strchr(at, '\t');
+            if (at) *at++ = 0;
+        }
+        if (k < 6 || !strcmp(col[0], "season") || !*col[5] || !*col[4]) continue;
+        const char *side_name = col[5];
+        CHECK(season_academy_side(side_name, col[2]), "%s %s: %s is not found for %s", col[0], col[1], side_name, col[2]);
+        sides++;
+    }
+    if (list) fclose(list);
+    CHECK(sides > 100, "%d sides in the list", sides);
     /* 0.7.4 slice 24 (C17 to C19): the groups with penalties, the guests and the regions. */
     const SeasonCupGroups *g = season_cup_groups("sco_lge_cup", 2021);
     CHECK(g && g->pens && g->regions && g->bye_seeds && g->plain_order && !g->guests, "Scottish League Cup 2021");

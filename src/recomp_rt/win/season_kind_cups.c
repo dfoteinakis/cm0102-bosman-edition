@@ -147,7 +147,7 @@ static void cups_after(const SeasonChange *c)
     } else if (season_cup_engine_groups_row(row)) {
         if (!season_cup_phases_owns(c->comp)) return;
     } else if ((int16_t)rd16(g_mem, c->comp + CUP_ROUND_COUNT) != row->rounds) return;
-    season_change_news("%s", row->sentence);
+    if (*row->sentence) season_change_news("%s", row->sentence);     /* none: the row changes the dates alone */
 }
 
 const SeasonRuleKind season_kind_cups = {"cups", NULL, NULL, NULL, NULL, NULL, cups_after};

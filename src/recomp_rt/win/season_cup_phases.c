@@ -184,7 +184,7 @@ int season_cup_phases_paired(uint32_t obj, int s)
 {
     Layout L;
     int i = owned(obj, &L) ? phase_of_slot(&L, s) : -1;
-    return i > 0 && L.ph[i].kind == 'K' && L.ph[i - 1].kind == 'G' && L.row->groups[L.ph[i - 1].spec].pair;
+    return i > 0 && L.ph[i].kind == 'K' && L.ph[i - 1].kind == 'G' ? L.row->groups[L.ph[i - 1].spec].pair : 0;
 }
 
 uint32_t season_cup_phases_final(uint32_t obj)
@@ -414,15 +414,16 @@ static uint32_t group_table(const Plan *P, int word, int days, int year, int shi
 }
 
 /* The fixed match list of a league phase (new[] of the game, the count before the first entry; an entry: +2 the year,
- * +8 the home club's id, +0xc the away club's, as season_uefa_league.c): clubs[] the strongest first. */
-static uint32_t league_list(const uint32_t *clubs, int n, int days, int year, int north)
+ * +8 the home club's id, +0xc the away club's, as season_uefa_league.c): clubs[] the strongest first,
+ * with two sections the first section before the other. */
+static uint32_t league_list(const uint32_t *clubs, int n, int days, int year, int north, int pots)
 {
     int16_t home[SEASON_CUP_LEAGUE_CLUBS * SEASON_CUP_LEAGUE_MATCHES / 2], away[SEASON_CUP_LEAGUE_CLUBS * SEASON_CUP_LEAGUE_MATCHES / 2];
     int matches;
     if (north) {                        /* two sections, each drawn by itself: their matches of a day together */
         int16_t h[2][SEASON_CUP_LEAGUE_CLUBS * SEASON_CUP_LEAGUE_MATCHES / 2], a[2][SEASON_CUP_LEAGUE_CLUBS * SEASON_CUP_LEAGUE_MATCHES / 2];
-        int m0 = season_cup_league_draw(north, random_below, h[0], a[0]);
-        int m1 = rt_unwinding ? 0 : season_cup_league_draw(n - north, random_below, h[1], a[1]);
+        int m0 = season_cup_league_draw(north, pots, random_below, h[0], a[0]);
+        int m1 = rt_unwinding ? 0 : season_cup_league_draw(n - north, pots, random_below, h[1], a[1]);
         matches = 0;
         for (int d = 0; m0 && m1 && d < days; d++)
             for (int s = 0; s < 2; s++)
@@ -431,7 +432,7 @@ static uint32_t league_list(const uint32_t *clubs, int n, int days, int year, in
                     away[matches] = (int16_t)(a[s][d * per + i] + (s ? north : 0));
                 }
     } else {
-        matches = season_cup_league_draw(n, random_below, home, away);
+        matches = season_cup_league_draw(n, pots, random_below, home, away);
     }
     if (rt_unwinding || matches != n / 2 * days) return 0;
     uint32_t size[1] = {4u + FIXED_SIZE * (uint32_t)matches};
@@ -468,7 +469,21 @@ static int build_groups(uint32_t obj, const Layout *L, const Plan *P, int i)
         return 0;
     }
     season_cup_engine_sort(clubs, n, 1);
-    if (season_cup_spec_north(g, n)) season_cup_north_first(clubs, n, g->north);       /* each section keeps its order, the strongest first */
+    if (season_cup_spec_north(g, n)) {
+        /* Two sections: the northernmost clubs of each pot, then the others, each section in the order of the pots. */
+        uint32_t other[MAX_CLUBS];
+        int size = n / g->pots, up = g->north / g->pots, a = 0, b = 0;
+        for (int k = 0; k < g->pots; k++) {
+            uint32_t pot[MAX_CLUBS];
+            memcpy(pot, clubs + k * size, sizeof pot[0] * (size_t)size);
+            season_cup_north_first(pot, size, up);
+            for (int c = 0; c < size; c++) {
+                if (c < up) clubs[a++] = pot[c];
+                else other[b++] = pot[c];
+            }
+        }
+        memcpy(clubs + a, other, sizeof other[0] * (size_t)b);
+    }
     /* Pots of `groups` clubs, the strongest first: one club of each pot a group, the group by chance. The upper groups
      * (up) by themselves with the strongest uc clubs, then the others. */
     uint32_t members[SEASON_CUP_GROUPS_MAX][SEASON_CUP_LEAGUE_CLUBS];
@@ -522,7 +537,7 @@ static int build_groups(uint32_t obj, const Layout *L, const Plan *P, int i)
             /* A league phase: the matches of a club as the twentieth argument (+0xa7, League::check_complete 0x689ad0)
              * and the fixed match list of season_uefa_league.c, which create_fixtures 0x6835c0 plays. */
             a[19] = (uint32_t)days;
-            fixed = league_list(members[x], filled[x], days, year, season_cup_spec_north(g, filled[x]));
+            fixed = league_list(members[x], filled[x], days, year, season_cup_spec_north(g, filled[x]), g->pots);
             if (rt_unwinding) return 0;
             if (!fixed) {
                 season_cup_engine_log(obj, "a league phase: no match list");

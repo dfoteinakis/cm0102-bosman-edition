@@ -317,26 +317,48 @@ static int draw_random(int n)
 
 static void league_checks(void)
 {
-    static const int counts[] = {30, 40, 12, 36};
-    for (int t = 0; t < 4; t++) {
-        int n = counts[t];
+    /* {clubs, pots}: the sections of 2025/26 and 2026/27, the whole fields, and fields with clubs missing (38, 32, 14). */
+    static const int counts[][2] = {{12, 3}, {18, 3}, {30, 3}, {20, 4}, {40, 4}, {12, 4}, {36, 3}, {38, 4}, {32, 3}, {14, 3}};
+    for (size_t t = 0; t < sizeof counts / sizeof counts[0]; t++) {
+        int n = counts[t][0], pots = counts[t][1], p = n / pots, full = season_cup_league_pots(n, pots), guest = n - p;
         int16_t h[SEASON_CUP_LEAGUE_CLUBS * 3], a[SEASON_CUP_LEAGUE_CLUBS * 3];
-        int m = season_cup_league_draw(n, draw_random, h, a);
+        int m = season_cup_league_draw(n, pots, draw_random, h, a);
         CHECK(m == n * 3, "league phase of %d clubs: %d matches", n, m);
-        int home[40] = {0}, met[40][40] = {{0}}, pot[40][3] = {{0}};
+        int home[40] = {0}, met[40][40] = {{0}}, pot[40][4] = {{0}}, home_in[40][4] = {{0}};
         for (int d = 0; d < 6; d++) {
             int day[40] = {0};
             for (int i = d * n / 2; i < (d + 1) * n / 2 && i < m; i++) {
                 day[h[i]]++, day[a[i]]++, home[h[i]]++, met[h[i]][a[i]]++, met[a[i]][h[i]]++;
-                pot[h[i]][a[i] * 3 / n]++, pot[a[i]][h[i] * 3 / n]++;
+                if (full) pot[h[i]][a[i] / p]++, pot[a[i]][h[i] / p]++, home_in[h[i]][a[i] / p]++;
             }
             for (int c = 0; c < n; c++) CHECK(day[c] == 1, "%d clubs, day %d: club %d plays %d", n, d, c, day[c]);
         }
         for (int c = 0; c < n; c++) {
-            CHECK(home[c] == 3, "%d clubs: club %d has %d home matches", n, c, home[c]);
+            if (c >= guest) CHECK(home[c] == 0, "%d clubs, %d pots: guest %d has %d home matches", n, pots, c, home[c]);
+            else if (full) CHECK(home[c] == 4 || (pots == 3 && home[c] == 5), "%d clubs: club %d has %d home matches", n, c, home[c]);
             for (int o = 0; o < n; o++) CHECK(met[c][o] <= 1, "%d clubs: %d meets %d twice", n, c, o);
-            for (int p = 0; p < 3 && n % 6 == 0; p++) CHECK(pot[c][p] == 2, "%d clubs: %d plays %d of pot %d", n, c, pot[c][p], p);
+            for (int k = 0; k < pots && full; k++) {
+                CHECK(pot[c][k] == (k == c / p ? 0 : 6 / (pots - 1)), "%d clubs: %d plays %d of pot %d", n, c, pot[c][k], k);
+                if (pots == 4 && c < guest && k < 3 && k != c / p)
+                    CHECK(home_in[c][k] == 1, "%d clubs: %d at home to %d of pot %d", n, c, home_in[c][k], k);
+            }
         }
+    }
+    CHECK(season_cup_league_draw(30, 2, draw_random, (int16_t[120]){0}, (int16_t[120]){0}) == 0, "no draw of two pots");
+    const SeasonCupRow *chal = season_cups_row("sco_chal_cup", 2025);
+    CHECK(chal && chal->groups[0].pots == 3 && chal->groups[0].pair == 2 && season_cup_spec_north(&chal->groups[0], 30) == 12 &&
+          !season_cup_spec_north(&chal->groups[0], 28) && !strcmp(chal->types, "GPPPPE"), "Challenge Cup 2025: pots and sections");
+    chal = season_cups_row("sco_chal_cup", 2026);
+    CHECK(chal && chal->groups[0].pots == 4 && season_cup_spec_north(&chal->groups[0], 40) == 20, "Challenge Cup 2026: pots and sections");
+    /* A cup that begins in the next year. */
+    {
+        SeasonCupWhen f = {0, 0, 0}, w[SEASON_CUP_ENGINE_MAX];
+        int span[SEASON_CUP_ENGINE_MAX];
+        const SeasonCupRow *x = season_cups_row("wel_lge_cup", 2011);
+        CHECK(x && !*season_cups_row("wel_lge_cup", 2015)->sentence && season_cup_row_dates(x, 2011, &f, w, span) == 4 && w[0].match == season_cup_day_serial(2012, 19) &&
+              span[0] == 18 && w[3].match == season_cup_day_serial(2012, 118), "Welsh League Cup 2011/12: January to April 2012");
+        x = season_cups_row("wel_lge_cup", 2003);
+        CHECK(x && season_cup_engine_clubs(x->entry, x->rounds) == 17, "Welsh League Cup 2003/04: 17 clubs");
     }
     /* 0.7.4 slice 24: every row with dates plans them in its season and the ten after it. */
     for (int i = 0; i < season_cup_row_count; i++) {

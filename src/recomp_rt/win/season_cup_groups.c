@@ -916,6 +916,12 @@ static void draw_knockout(uint32_t cup, const SeasonCupGroups *g)
             uint32_t t = seed;
             seed = other, other = t;
         }
+        /* The Scottish League Cup: the home side by chance (2023/24: Kilmarnock, no seed, at home to Celtic, a seed). */
+        if (g->bye_seeds && random_below(2)) {
+            uint32_t t = seed;
+            seed = other, other = t;
+        }
+        if (rt_unwinding) return;
         wr32(g_mem, clubs + 8u * (uint32_t)i, seed);
         wr32(g_mem, clubs + 8u * (uint32_t)i + 4, other);
     }
@@ -952,6 +958,18 @@ static void draw_knockout(uint32_t cup, const SeasonCupGroups *g)
     wr32(g_mem, cup + CUP_STAGE_NOW, (uint32_t)g->groups);
     fprintf(stderr, "recomp: cup groups: %s %u/%02u: knockout of %d clubs drawn\n", format_file(cup), year,
             (year + 1) % 100, ko);
+}
+
+int season_cup_groups_section(uint32_t parent, uint32_t club)
+{
+    const SeasonCupGroups *g = layout(parent);
+    for (int x = 0; g && x < g->groups; x++) {
+        uint32_t st = stage_at(parent, x), table = readable(st) ? rd32(g_mem, st + 0xb1u) : 0;
+        int clubs = readable(table) ? (int16_t)rd16(g_mem, st + 0x3eu) : 0;
+        for (int i = 0; i < clubs && i < 10; i++)
+            if (rd32(g_mem, table + 0x3bu * (uint32_t)i) == club) return x >= g->groups / 2;
+    }
+    return -1;
 }
 
 int season_cup_groups_regional(uint32_t parent, uint32_t stage, int round)
