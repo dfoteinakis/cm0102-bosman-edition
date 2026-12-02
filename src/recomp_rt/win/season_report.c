@@ -76,6 +76,7 @@
 #include "season_uefa.h"
 #include "season_den_playoffs.h"
 #include "season_split.h"
+#include "season_jap_vision.h"
 #include "season_shape.h"
 #include "season_sizes_arg.h"
 #include "season_comps.h"
@@ -238,7 +239,7 @@ static void write_comp(FILE *f, int season, const char *phase, const char *slot,
     }
     /* Slice 23: a UEFA cup of the access list counts its clubs, not its entry slots (season_uefa_qual.c). */
     int clubs = season_uefa_report_clubs(obj);
-    if (clubs < 0) clubs = (int16_t)rd16(g_mem, obj + 0x3e);
+    if (clubs < 0) clubs = (int16_t)rd16(g_mem, obj + 0x3e) - season_jap_vision_joined(obj);    /* X22 */
     /* Slice 24: a new competition of an original class has the file of its def (season_comps.h). */
     const char *file = season_comps_file(obj);
     if (!file) file = c ? c->file : "?";

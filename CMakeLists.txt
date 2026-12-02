@@ -399,7 +399,8 @@ if(NOT WIN32)
     # The Swedish third tier in two groups (issue 106).
     add_executable(season_swe_groups_test tests/seasons/test_season_swe_groups.c src/recomp_rt/win/season_swe_groups_plan.c)
     target_include_directories(season_swe_groups_test PRIVATE src/recomp_rt/win)
-    add_test(NAME season_swe_groups COMMAND season_swe_groups_test)
+    add_test(NAME season_swe_groups COMMAND season_swe_groups_test ${CMAKE_SOURCE_DIR}/tools/seasons/play_off_forms.tsv
+             ${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0/swe.tsv)
     # The Finnish leagues: the second tier in one table and the European play-off (0.7.4 slice 16).
     add_executable(season_fin_first_test tests/seasons/test_season_fin_first.c src/recomp_rt/win/season_fin_first_plan.c
         src/recomp_rt/win/season_europe_po_plan.c)
@@ -537,6 +538,9 @@ if(NOT WIN32)
     # the databases of test-fixtures and skips (code 77) where they are missing.
     add_test(NAME season_club_ids COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/club_ids_check.py")
     set_tests_properties(season_club_ids PROPERTIES SKIP_RETURN_CODE 77)
+    # 0.7.4 slice j1: the Brazilian lists of each start and the clubs that its database lacks (skips as above).
+    add_test(NAME season_bra_lists COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/bra_lists_check.py")
+    set_tests_properties(season_bra_lists PROPERTIES SKIP_RETURN_CODE 77)
     add_test(NAME season_club_records_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_club_records.py" --check)
     # The UEFA formats by season (0.6.0 slice 22): the committed table matches the uefa rows of continental.tsv, and its lookups.
     add_test(NAME season_uefa_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_uefa_table.py" --check)
@@ -889,6 +893,9 @@ if(EXISTS "${CM0102_EXE}")
         PASS_REGULAR_EXPRESSION "unknown group bogus"
         FAIL_REGULAR_EXPRESSION "unknown group (captain|players|daily|stats|loans|squads|officials|training|contracts|schedules|fitness)"
         ENVIRONMENT "RECOMP_LAYOUT_TEST=1;RECOMP_LAYOUT_FIXES=keep:stats,loans,squads,officials,training,contracts,schedules,fitness,bogus;SDL_VIDEODRIVER=dummy;SDL_AUDIODRIVER=dummy;RECOMP_NO_BOX=1;RECOMP_USER_DIR=${CMAKE_BINARY_DIR}/layout-names-user")
+    # 0.7.4: no schedule of the original writes a record past its block (RusPrm 0x7ead50, 31 match days in 30).
+    add_test(NAME schedule_records COMMAND "${RECOMP_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tests/recomp/schedule_records_check.py"
+        "${CM0102_EXE}")
     add_test(NAME layout_reads_check COMMAND "${RECOMP_PYTHON}" -I "${CMAKE_SOURCE_DIR}/tests/recomp/layout_reads_check.py"
         --exe "${CM0102_EXE}")
     # 0.6.0 slice 11c: the build stops when the history table is not the one plan.tsv gives, or a row is not valid.

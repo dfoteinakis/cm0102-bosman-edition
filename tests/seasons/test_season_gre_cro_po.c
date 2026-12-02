@@ -87,8 +87,8 @@ static void rows(const char *dir, const char *nation, const char *forms)
         }
     }
     fclose(f);
-    /* 10 of gre_prm; 2009, and both groups of 2013, 2014 and 2021; both groups of 2001 to 2005. */
-    same(nation, 0, held, greek ? 17 : 10);
+    /* 10 of gre_prm; 2009, and both groups of 2013, 2014 and 2021; both groups of 2001 to 2004. */
+    same(nation, 0, held, greek ? 17 : 8);
 }
 
 int main(int argc, char **argv)
@@ -142,6 +142,13 @@ int main(int argc, char **argv)
     /* A changed text has no form. */
     same("changed text", 2013, season_gre_po_form("gre_second", 2013, "none"), GRE_PO_NONE);
     same("changed text", 2003, season_cro_po_form(2003, "none"), 0);
+    /* 2005/06: the ties were cancelled (row gre-pol-cro-356), so no tie and no form text. */
+    CroPoPlan cp;
+    char ct[CRO_PO_TEXT];
+    same("2005/06", 2005, season_cro_po_form(2005, "none"), 3);
+    same("2005/06 plan", 2005, season_cro_po_plan(2005, 3, &cp), 0);
+    same("2005/06 text", 2005, season_cro_po_text(2005, 3, ct), 0);
+    same("2005/06 old text", 2005, season_cro_po_form(2005, "1st of play-off group: promotion play-off"), 0);
     static const int counts[] = {0, 2, 3, 3, 4, 3};
     for (int f = GRE_PO_NONE; f <= GRE_PO_2021; f++) same("stage count", f, season_gre_po_count((GrePoForm)f), counts[f]);
     /* 14 weekly rounds and the tie; 10 weekly rounds. The weekly rounds start at most 8 days after the last round. */

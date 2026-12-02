@@ -135,6 +135,8 @@ Empty places, read in the code: the League scheduler 0x6835c0 makes rows / 2 mat
 
 Save and load, read in the code: League save 0x6891c0 writes the rows by +0x3e (0x6896f0), the form bytes by +0xa7 (0x6897af), +0x2c, +0x30 and then each stage with a type byte. The load reads the type of each stage (1 a Cup_Stage 0x5230e0, 2 a League_Stage 0x68b4f0, 0x688eb1..0x688f9b), so the quarter-finals of the Nations League in the slot after the groups (+0x2c 10) and the groups of 2 of the Gold Cup come back. A saved row with no club is -1 (0x688d5d). The form has no pure part, so it has no ctest. The qualifying objects: head comment of `season_nat_qual.c`.
 
-L28: French Guiana has no continent in any database, so the play-off of 2015 has no match and Honduras is through; Martinique is absent before 2015, so the group of 2003 has two teams (both through). Guadeloupe, Saint-Martin and Sint Maarten as in section 5. The log names each case.
+L28: French Guiana and Martinique have no record in the databases to October 2014 (nation.dat), so a game that starts then plays no play-off of 2015 (Honduras is through) and the group of 2003 has two teams (both through). From October 2016 both are in the data with no continent of their own, and concacaf_members (season_intl.c) gives them North America. Guadeloupe, Saint-Martin and Sint Maarten as in section 5. The log names each case.
 
 Not proved: no game run. Not built: the host of the second group of 2004.
+
+Edition 2025 of the Oceania Champions League (row 2024): the page names a national play-off of the top two clubs in seven nations and gives no result. The game takes one club of each nation with no tie (audit J, S7). Not known if each tie was held.

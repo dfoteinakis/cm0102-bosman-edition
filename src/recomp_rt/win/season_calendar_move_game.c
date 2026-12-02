@@ -486,13 +486,8 @@ static void cup_dates(uint32_t self, uint32_t count_at)
                 weeks);
 }
 
-void o_00665640(void);
-RT_WRAP(00665640, jap_j_cup_rounds)
-{
-    uint32_t self = cpu.ecx, count_at = rt_arg(1);
-    o_00665640();
-    if (!rt_unwinding) cup_dates(self, count_at);
-}
+/* The J League Cup's rounds 0x665640 (wrap in season_kind_cups.c): after the cup engine's table. */
+void season_calendar_move_cup_dates(uint32_t self, uint32_t count_at) { cup_dates(self, count_at); }
 
 void o_00666020(void);
 RT_WRAP(00666020, jap_super_rounds)

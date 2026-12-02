@@ -19,6 +19,7 @@
 #define SEASON_TIE_NONE 0          /* full extra time, no sudden death */
 #define SEASON_TIE_GOLDEN 1        /* golden goal in extra time (the original's bit stays) */
 #define SEASON_TIE_SILVER 2        /* silver goal: the match engine has none, so full extra time (lead decision) */
+#define SEASON_TIE_SET 3             /* golden goal: the bit is set in a round with extra time (0.7.4 slice j2) */
 /* away_goals */
 #define SEASON_TIE_AWAY_NO 0
 #define SEASON_TIE_AWAY_YES 1
@@ -32,7 +33,7 @@ typedef struct {
     const char *file;        /* the class file (bel_fa_cup), or "*" for every competition */
     int season;              /* the competition's year as the game holds it (+0x40): the start year of a split
                               * season, the year of the edition of a calendar-year competition */
-    int8_t golden;           /* SEASON_TIE_NONE, _GOLDEN, _SILVER or SEASON_TIE_KEEP */
+    int8_t golden;           /* SEASON_TIE_NONE, _GOLDEN, _SILVER, _SET or SEASON_TIE_KEEP */
     int8_t away;             /* SEASON_TIE_AWAY_NO, _YES or SEASON_TIE_KEEP */
     int8_t used, bench;      /* a count, SEASON_TIE_KEEP or SEASON_TIE_UNKNOWN */
     int8_t final;            /* a final of two legs: SEASON_TIE_FINAL_ or SEASON_TIE_KEEP (the rule stays) */
@@ -71,7 +72,8 @@ int season_tie_counts(const char *file, int season, int *used, int *bench, int *
 /* The three flag words of a round record (+0x0d the first match or both legs, +0x0f the deciding match, +0x11 a
  * second replay or the play-off after two legs) after the rules golden and away (SEASON_TIE_KEEP leaves a rule as
  * it is). golden NONE or SILVER clears the golden goal bit in the first two, and in +0x11 when second_used is 1
- * (the round has a second replay or a play-off after two legs; else +0x11 can hold heap bytes and stays). away NO on
+ * (the round has a second replay or a play-off after two legs; else +0x11 can hold heap bytes and stays). golden SET sets it in the
+ * word of the match that decides (the first of one match, the second leg of two) when that word has extra time. away NO on
  * a round of two legs sets the no away goals bit in the deciding word and clears the League Cup bit 0x4000 in both;
  * away YES on a round of two legs clears the no away goals bit in both. A round of one match keeps its away goals
  * bits. Returns 1 when a word changed. */

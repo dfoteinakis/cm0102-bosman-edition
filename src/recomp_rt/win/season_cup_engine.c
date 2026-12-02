@@ -819,13 +819,15 @@ static int schedule_wrap(uint32_t self, const LeagueCup *k)
     return 1;
 }
 
-void o_0063cf90(void);
-RT_WRAP(0063cf90, engine_ita_c_schedule)
+/* ItaCCup::create_schedule 0x63cf90, in the wrap of season_ita_c_playoff.c (the Serie C era). 1 when the engine answered
+ * the call (the return is done). */
+int season_cup_engine_ita_c_schedule(void (*original)(void))
 {
     uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
-    if (schedule_wrap(self, league_cup(self)) || rt_unwinding) return;
-    o_0063cf90();
+    if (schedule_wrap(self, league_cup(self)) || rt_unwinding) return 1;
+    original();
     if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
+    return 0;
 }
 
 void o_005e8bf0(void);
@@ -978,8 +980,8 @@ static void honours(void (*original)(void))
 void o_0063d770(void);
 RT_WRAP(0063d770, engine_ita_c_honours) { honours(o_0063d770); }
 
-void o_005e93e0(void);
-RT_WRAP(005e93e0, engine_gre_honours) { honours(o_005e93e0); }
+/* The Greek Cup's honours 0x5e93e0, in the wrap of season_bra_third.c (other classes use the function too). */
+void season_cup_engine_gre_honours(void (*original)(void)) { honours(original); }
 
 /* GreCup::set_fixture_substitutes 0x5ea3d0 (thiscall, fixture; ret 4; its wrap is in season_kind_subs.c): the
  * substitutes of a fixture of the knockout (fixture +0x30 is 0xa: +0x4d low byte 0x77, 0x5ea3d4..0x5ea3e8) and of a

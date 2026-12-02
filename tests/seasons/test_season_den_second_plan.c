@@ -76,7 +76,7 @@ int main(void)
         {2005, 28, 2, 4, 26, 26}, {2006, 28, 2, 0, 26, 26}, {2007, 32, 2, 4, 30, 30}, {2008, 32, 2, 2, 30, 30},
         {2009, 32, 2, 0, 30, 30}, {2010, 32, 0, 8, 30, 30}, {2011, 32, 0, 8, 30, 30}, {2012, 32, 2, 4, 30, 30},
         {2013, 32, 2, 6, 30, 30}, {2014, 32, 2, 10, 30, 30}, {2015, 24, 3, 2, 22, 30}, {2016, 24, 2, 4, 22, 30},
-        {2017, 24, 2, 4, 22, 30}, {2018, 24, 2, 4, 33, 33}, {2019, 24, 1, 5, 33, 33}, {2020, 28, 2, 16, 26, 26}};
+        {2017, 24, 2, 4, 22, 30}, {2018, 24, 2, 4, 33, 33}, {2019, 24, 1, 2, 33, 33}, {2020, 28, 2, 16, 26, 26}};
     for (unsigned i = 0; i < sizeof want / sizeof want[0]; i++) {
         int y = want[i][0], group[DEN2_CLUBS_MAX], section[DEN2_CLUBS_MAX], size[DEN2_GROUPS_MAX];
         is("plan", y, season_den2_plan(y, &p), 1);
@@ -119,6 +119,7 @@ int main(void)
     }
     is("Thisted 2007", 2007, season_den2_real_group(2007, "Thisted FC"), 1);
     is("FC Roskilde 2007", 2007, season_den2_real_group(2007, "FC Roskilde"), 0);
+    is("BGA, the record of Albertslund IF, 2010", 2010, season_den2_real_group(2010, "Albertslund Idr\346tsforening"), 0);
     is("no such club", 2007, season_den2_real_group(2007, "Lyngby"), -1);
     return failed;
 }
