@@ -305,7 +305,7 @@ typedef struct {
     SeasonNewRound round[5]; /* from the final back: final, semi-finals, quarter-finals, the rounds before them */
     int8_t picks[2];         /* item 145: the clubs of each division by last place (0, 0: half from each, the rest
                               * from the other) */
-    uint8_t extra;           /* item 145: NEW_CUP_CUP_WINNERS, NEW_CUP_HOLDERS; item 148: NEW_CUP_PAIRED */
+    uint16_t extra;          /* item 145: NEW_CUP_CUP_WINNERS, NEW_CUP_HOLDERS; item 148: NEW_CUP_PAIRED; slice 25 */
 } SeasonNewCup;
 
 /* Item 145, the clubs that a row adds to its picks. NEW_CUP_CUP_WINNERS: the last winner of each division's national
@@ -322,6 +322,15 @@ typedef struct {
  * neither, the runner-up of the first source plays. */
 #define NEW_CUP_DOUBLE_CUP_RU 8u
 #define NEW_CUP_DOUBLE_NOT_PLAYED 16u
+/* 0.7.4 slice 7b (audit A, S8): the home side of a super cup of two clubs (the first leg of two). HOME_FIRST: the
+ * first club (the champion). HOME_SECOND: the second club (the cup winner, or the runner-up in its place).
+ * NEUTRAL: venue flag 4 of the round (Stadium::set_fixture_venue 0x85c260). With none of them the draw decides. */
+#define NEW_CUP_HOME_FIRST 32u
+#define NEW_CUP_HOME_SECOND 64u
+#define NEW_CUP_NEUTRAL 128u
+/* The draw (and the pick of the clubs) 2 days before the first match, in place of 10: a cup a week after the last
+ * round of its league. */
+#define NEW_CUP_DRAW_LATE 256u
 
 /* 0.7.4 slice 25: the two clubs of a super cup of two sources. a and a_ru: the winner and runner-up of the first
  * source (the league), b and b_ru of the second (the cup, another super cup, or the title before; 0 when the game

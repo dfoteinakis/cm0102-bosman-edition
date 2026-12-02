@@ -11,7 +11,7 @@
 
 #define NOTES_MAX 4096
 #define WORD_MAX 24
-#define PIECE_MAX 840            /* form:<text> (slices 19b, 26 and 27) */
+#define PIECE_MAX 840              /* "form:" and a text: slice 19b, and the form of a club cup chain (27b) */
 #define PIECES_MAX 16
 
 typedef struct {
@@ -32,12 +32,20 @@ int season_shape_lost(void) { return lost; }
 int season_shape_on(void) { return shape_on; }
 void season_shape_set_on(int on) { shape_on = on; }
 
+static void note_text(uint32_t comp, int season, const char *word, const char *piece, int structure);
+
 static void note(uint32_t comp, int season, const char *word, int n, int structure)
 {
-    if (!shape_on || !comp || !word || !*word) return;
     char piece[WORD_MAX];
+    if (!word || !*word) return;
     if (n >= 0) snprintf(piece, sizeof piece, "%s:%d", word, n);
     else snprintf(piece, sizeof piece, "%s", word);
+    note_text(comp, season, word, piece, structure);
+}
+
+static void note_text(uint32_t comp, int season, const char *word, const char *piece, int structure)
+{
+    if (!shape_on || !comp) return;
     char base[WORD_MAX];
     snprintf(base, sizeof base, "%s", structure ? "structure" : word);
     /* A second note of the same word for the same object and season replaces the first (a set-up that runs twice). */
@@ -87,6 +95,16 @@ void season_shape_cup(uint32_t comp, int season, int rounds, int groups)
 {
     note(comp, season, "rounds", rounds, 0);
     if (groups > 0) note(comp, season, "cupgroups", groups, 0);
+}
+
+void season_shape_fail(void) { lost += shape_on; }
+
+const char *season_shape_form_of(uint32_t comp, int season)
+{
+    for (int i = 0; i < note_count; i++)
+        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form"))
+            return strncmp(notes[i].piece, "form:", 5) ? "" : notes[i].piece + 5;   /* "" when the form was dropped */
+    return "";
 }
 
 static int cmp_piece(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
