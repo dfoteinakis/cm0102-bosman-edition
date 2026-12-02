@@ -318,6 +318,10 @@ _Avoid_: ladder for a play-off between two divisions (that is a cross play-off o
 A relegation tie of two legs between the two places just above the direct relegation places of one division. Its loser goes down, such as Serie B's 4th-last against its 5th-last. Its shape word is `playout:N` (0.7.4).
 _Avoid_: relegation play-off (that can be a tie between two divisions), playoff-out
 
+**National play-off**:
+A promotion play-off of clubs of several groups of one division for one place in the division above, such as the Serie C play-off of 28 clubs from 2016/17: a group phase inside each group, then a national phase and a final four of clubs of all groups (0.7.4).
+_Avoid_: cross play-off (that is a tie between two divisions), play-off ladder (one group, places in a row)
+
 **Points-gap rule**:
 The rule that a play-off or play-out is not held when one club leads the other by more than a set number of points, such as Serie B's 3rd ahead of the 4th by more than 9 points. The leading club then goes up, or the trailing club goes down (0.7.4).
 _Avoid_: gap rule of a split (a split text that the encoder cannot read), points cap

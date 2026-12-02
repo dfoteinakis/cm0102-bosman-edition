@@ -9,6 +9,7 @@
 #include "season_closed.h"
 #include "season_closed_step.h"
 #include "season_sizes_ita.h"
+#include "season_ita_c_playoff.h"
 #include "season_ned_playoff.h"
 #include "season_playoffs.h"
 #include "season_divisions.h"
@@ -1235,6 +1236,9 @@ void season_sizes_rules(uint32_t obj)
     const char *f = season_change_file(obj);
     if (!rt_unwinding && sizes_on() && (!strcmp(f, "ita_ser_c1a") || !strcmp(f, "ita_ser_c1b")))
         season_sizes_ita_playout_places(obj);
+    /* 0.7.4 slice 10: the places of the Serie C1 and Serie C play-offs (season_ita_c_playoff.c). */
+    if (!rt_unwinding && sizes_on() && (!strcmp(f, "ita_ser_c1a") || !strcmp(f, "ita_ser_c1b")))
+        season_ita_c_rules(obj);
 }
 
 /* ---- Promotion and relegation of a size change ---- */

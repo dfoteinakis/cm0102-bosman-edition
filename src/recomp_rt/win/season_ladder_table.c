@@ -73,6 +73,29 @@ const SeasonLadder season_ladder_rows[] = {
      * 2027/28 as 2026/27, inference). */
     {"ita_ser_b", 2017, 0, "3rd to 8th regardless of the points gap", 6, 3, 2, LADDER_TWO_LEGS, ETH, HIGH, HIGH, 14, 0,
      3, "+ play-out", 4, 0, 0, 1},
+    /* P53. J2 2012 to 2015 (rows aus-jap-kor-227 to -230, seasons 2011/12 to 2014/15): 3rd to 6th, one-match
+     * semi-finals 3rd v 6th and 4th v 5th at the higher place, a one-match final at a neutral ground (National Stadium
+     * 2012 and 2013, Ajinomoto Stadium 2014, Yanmar Stadium Nagai 2015, the ground of the 4th, not of the 3rd); a level
+     * match sends the higher place through with no extra time (en.wikipedia "2012 J.League Division 2", "2013 J.League
+     * Division 2", "2014 J.League Division 2", "2015 J2 League"). */
+    {"jap_j2", 2011, 2014, "3rd to 6th: single-match semi-finals", 4, 3, 1, LADDER_NEUTRAL, HIGH, HIGH, HIGH, 0, 0, 0,
+     NULL, -1, 0, 0, 0},
+    /* P53. J2 2016 and 2017 (rows aus-jap-kor-231, -232, seasons 2015/16, 2016/17): the same, the final at the higher
+     * place (the rows' text; the 2016 final was at Cerezo Osaka, 4th, against Fagiano Okayama, 6th). */
+    {"jap_j2", 2015, 2016, "3rd to 6th: single-match semi-finals", 4, 3, 1, LADDER_AT_HIGHER, HIGH, HIGH, HIGH, 0, 0,
+     0, NULL, -1, 0, 0, 0},
+    /* J2 2023 (row aus-jap-kor-238, season 2022/23): the final at Japan National Stadium ("2023 J2 League"). Not played
+     * yet (item X19): J1 sends 1 down and takes 3 up that year (it grows to 20), and season_ladder_rules acts only when
+     * the division above relegates the direct places and one more, so the game plays the play-off of four. */
+    {"jap_j2", 2022, 2022, "a final at a neutral ground", 4, 3, 1, LADDER_NEUTRAL, HIGH, HIGH, HIGH, 0, 0, 0, NULL, -1,
+     0, 0, 0},
+    /* P53. J2 2024, 2025 and 2026/27 (rows aus-jap-kor-239, -240, -242): the final at the higher place (2024 Okayama,
+     * 5th, hosted Sendai, 6th; 2025 at JEF United, 3rd; "2024 J2 League", "2025 J2 League"). The 2025/26 row (the
+     * special season, S05) has another text and plays no ladder; the 2027/28 row's texts are unknown. */
+    {"jap_j2", 2023, 2024, "3rd to 6th play-off, single matches; winner promoted", 4, 3, 1, LADDER_AT_HIGHER, HIGH,
+     HIGH, HIGH, 0, 0, 0, NULL, -1, 0, 0, 0},
+    {"jap_j2", 2026, 2026, "3rd to 6th play-off, single matches; winner promoted", 4, 3, 1, LADDER_AT_HIGHER, HIGH,
+     HIGH, HIGH, 0, 0, 0, NULL, -1, 0, 0, 0},
 };
 
 const int season_ladder_row_count = (int)(sizeof season_ladder_rows / sizeof season_ladder_rows[0]);

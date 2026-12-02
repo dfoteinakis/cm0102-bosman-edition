@@ -32,8 +32,19 @@ static void test_table(void)
     CHECK(p && p->east == 4 && p->west == 4 && p->legs[2] == 2 && p->legs[3] == 1 && p->final_neutral,
           "2003: 4 a conference, two-leg semi-finals, one-match conference final, neutral final");
     p = season_mls_playoff(2023);
-    CHECK(p && p->east == 9 && p->west == 9 && p->legs[0] == 1 && p->legs[1] == 2 && !p->final_neutral,
-          "2023: 9 a conference, wild card match, round one as two legs, final at the better club");
+    CHECK(p && p->east == 9 && p->west == 9 && p->legs[0] == 1 && p->legs[1] == MLS_SERIES && !p->final_neutral,
+          "2023: 9 a conference, wild card match, round one a best-of-three series, final at the better club");
+    /* 0.7.4 slice 19 (P72): the series. 2023, 15 and 14 clubs: rounds to 8 (wild card), 4 (series), 2, 1, so 2 tables,
+     * 1 + 3 + 1 + 1 rounds and the final. */
+    CHECK(season_mls_round_legs(p, 4) == MLS_SERIES && season_mls_round_legs(p, 8) == 1, "2023: round one a series");
+    CHECK(season_mls_stage_count(p, 15, 14) == 2 + 6 + 1, "2023: 9 stages at most");
+    CHECK(season_mls_series_winner(2, 0) == 0 && season_mls_series_winner(1, 2) == 1 &&
+              season_mls_series_winner(1, 1) == -1 && season_mls_series_winner(1, 0) == -1,
+          "a series goes to the first to win two");
+    p = season_mls_playoff(2002);
+    CHECK(p && season_mls_round_legs(p, 2) == MLS_SERIES && season_mls_round_legs(p, 1) == MLS_SERIES,
+          "2002: first round and conference finals series");
+    CHECK(season_mls_stage_count(p, 5, 5) == 2 + 3 + 3 + 1, "2002: 9 stages at most");
     p = season_mls_playoff(2019);
     CHECK(p && p->east == 7 && p->legs[1] == 1, "2019: 7 a conference, one-match rounds");
     p = season_mls_playoff(2020);
