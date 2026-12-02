@@ -1278,7 +1278,8 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * Bundesliga, Ligue 2): tie_rules sets both places.
  * The venues (TIE_VENUES): the Bundesliga's club hosts the first leg of its tie (2019/20: Werder Bremen v 1. FC
  * Heidenheim, 2 July 2020; 2022/23: VfB Stuttgart v Hamburger SV, 1 June 2023); in the other three the lower division's
- * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). */
+ * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The order of the
+ * Ligue 2 v National tie is an inference from the Ligue 1 v Ligue 2 tie (no match of it was checked). */
 #define TIE_LINKED 1                    /* the upper division's +0x20 must name the lower one */
 #define TIE_LADDER 2                    /* the lower division can play a ladder of three before the tie */
 #define TIE_VENUES 4                    /* the real venues: the lower division's club hosts the first leg */
