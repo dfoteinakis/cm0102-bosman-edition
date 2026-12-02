@@ -16,8 +16,8 @@
 
 const SeasonChainRow season_chain_rows[] = {
     /* CONCACAF Champions Cup (slice 28, item C29): +0x40 is the start year of the season. MEX, USA, ... a nation's clubs,
-     * CAM Central America, CAR the Caribbean. From 2024 to 2026 the Leagues Cup places are MLS places
-     * (Q333); in 2027 they are Mexican (the page). CAM and CAR are the clubs of season_con_champ.c entrants. */
+     * CAM Central America, CAR the Caribbean. From 2024 the Leagues Cup places are MLS places (Q333; in
+     * 2027 the real ones are Mexican). CAM and CAR are the clubs of season_con_champ.c entrants. */
     {CC, 2001, "K8 D nag @3.3+,16.3+ <MEX4 <USA4 <CAM6 <CAR2 | K4 nag @10.4+,24.4+ | K2 nag @7.8+,28.8+ | K1 neu "
      "@18.9+",
      "W 2002 CONCACAF Champions' Cup"},
@@ -100,10 +100,10 @@ const SeasonChainRow season_chain_rows[] = {
      "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @7.4+,14.4+ | K2 h1 "
      "@28.4+,5.5+ | K1 h1 @30.5+",
      "W 2026 CONCACAF Champions Cup; W CONCACAF Champions Cup (extra time)"},
-    {CC, 2026, "K11 R @2.2+,9.2+ <MEX7 <USA4 <CAN4 <CAM5 <CAR2 | K8 c @9.3+,16.3+ <w0.3 <MEX1 <w0.4 <MEX1 <w0.5 "
+    {CC, 2026, "K11 R @2.2+,9.2+ <MEX5 <USA6 <CAN4 <CAM5 <CAR2 | K8 c @9.3+,16.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
      "<w0.0 <w0.6 <USA1 <w0.7 <CAM1 <w0.8 <w0.2 <w0.9 <w0.1 <w0.10 <CAR1 | K4 h1 @6.4+,13.4+ | K2 h1 "
      "@27.4+,4.5+ | K1 h1 @5.6+",
-     "W 2027 CONCACAF Champions Cup (places of the page on 2 December 2026)"},
+     "W 2027 CONCACAF Champions Cup (read on 2 December 2026)"},
     /* The Oceania club competition (slice 28, item C30): +0x40 is the start year of the season. */
     {OFC, 2004, "K5 b @4.3+,6.3+ <ASA1 <NZL1 <COK1 <NCL1 <PNG1 <SAM1 <TGA1 <VAN1 <FIJ1 <SOL1 | G2x4 m1 "
      "@31.5+,2.6+,4.6+ <w0 <AUS1 <TAH2 | K2 neu s @7.6+ <g1.1 <g1.2 | K1 neu b @10.6+ <l2 & K1 neu b "

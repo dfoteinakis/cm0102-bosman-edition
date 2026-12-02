@@ -81,6 +81,16 @@ static const struct {
 };
 #define EDITIONS ((int)(sizeof editions / sizeof editions[0]))
 
+/* 0.7.4 slice 28b (C33): the quarter-finals of the Gold Cups of four groups, from the year on (W 2002 and 2003 CONCACAF
+ * Gold Cup, W 2019, 2021, 2023 and 2025 CONCACAF Gold Cup knockout stage: the matches and the winners and runners-up of
+ * the groups; the three last have one bracket, and later editions keep it). */
+static const struct { int from; const char *bracket[8]; } gold_brackets[] = {
+    {2002, {"1C", "2D", "1A", "2B", "1D", "2C", "1B", "2A"}},
+    {2003, {"1C", "2D", "1B", "2A", "1A", "2B", "1D", "2C"}},
+    {2019, {"1B", "2A", "1A", "2B", "1C", "2D", "1D", "2C"}},
+    {2021, {"1D", "2A", "1B", "2C", "1A", "2D", "1C", "2B"}},
+};
+
 static int logging(void)
 {
     static int on = -1;
@@ -134,9 +144,9 @@ static int year_of(uint32_t self) { return (int16_t)rd16(g_mem, self + 0x40u); }
 /* The index into editions[] when the object is a Copa America of 16 teams in a season game, else -1. */
 static int copa16(uint32_t self)
 {
-    /* Slice 28 part b: the CONCACAF Gold Cup object (season_gold_cup.c, by its record) of 16 teams takes the
-     * shape and the bracket of the 2024 edition (decision). */
-    if (season_gold_cup_of(self)) return season_gold_cup_teams(self) == TEAMS ? EDITIONS - 1 : -1;
+    /* Slice 28 part b: the CONCACAF Gold Cup object (season_gold_cup.c, by its record) with four groups takes the
+     * shape of the 2024 edition, with its own bracket (bracket_of). */
+    if (season_gold_cup_of(self)) return season_gold_cup_groups(self) == GROUPS ? EDITIONS - 1 : -1;
     if (!season_intl_on() || !readable(self) || rd32(g_mem, self) != COPA_VTABLE) return -1;
     const SeasonIntlEdition *e = season_intl_edition("goldcup", year_of(self));
     if (!e || e->teams != TEAMS) return -1;
@@ -161,6 +171,24 @@ uint32_t rt_intl_copa_ko(uint32_t self, uint32_t original)
 uint32_t rt_intl_copa_groups(uint32_t self, uint32_t original)
 {
     return copa16(self) >= 0 ? (uint32_t)GROUPS : original;
+}
+
+/* C33: the teams of group `group` (0 is A): 4, or for the Gold Cup the places of its list that hold a team (the groups
+ * take every Gth team from their own on). Both readers run on the draw day, after the entrants. */
+uint32_t rt_intl_copa_group_size(uint32_t self, uint32_t group)
+{
+    if (!season_gold_cup_of(self)) return 4u;
+    uint32_t groups = rt_intl_copa_groups(self, 3u), n = rd32(g_mem, self + TEAM_COUNT);
+    if (n < groups * 2u || group >= groups || n > TEAMS) return 4u;
+    return (n - group + groups - 1u) / groups;
+}
+
+static const char *bracket_of(int e, uint32_t self, int k)
+{
+    const char *b = editions[e].bracket[k];
+    for (size_t i = 0; season_gold_cup_of(self) && i < sizeof gold_brackets / sizeof gold_brackets[0]; i++)
+        if (gold_brackets[i].from <= year_of(self)) b = gold_brackets[i].bracket[k];
+    return b;
 }
 
 /* start_new_season 0x5e1530 keeps the stage array of the ctor. After the step of the year (0x5e1590) an
@@ -196,7 +224,10 @@ uint32_t season_intl_copa_template(void (*original)(void))
     uint32_t self = cpu.ecx, sp = cpu.esp;
     int idx = (int8_t)rd8(g_mem, sp + 4u);
     if (copa16(self) < 0 || idx < -1 || idx > KO) {
+        uint32_t rounds = rd32(g_mem, sp + 8u);
         original();
+        if (!rt_unwinding && idx == 2 && season_gold_cup_of(self) && !season_gold_cup_third(self) && readable(rounds))
+            wr16(g_mem, rounds, 3);             /* C33: the third place match is the last of the 4 records */
         return cpu.eax;
     }
     int mapped = idx == KO ? 2 : (idx + 1) % 3 - 1;
@@ -215,6 +246,8 @@ uint32_t season_intl_copa_template(void (*original)(void))
     original();
     season_intl_shift_more(-delay);
     if (rt_unwinding) return cpu.eax;
+    if (idx == KO && season_gold_cup_of(self) && !season_gold_cup_third(self) && readable(rd32(g_mem, sp + 8u)))
+        wr16(g_mem, rd32(g_mem, sp + 8u), 3);
     if (idx < KO && mapped != idx && readable(out_id)) wr16(g_mem, out_id, (uint32_t)(idx + 0x420));
     if (idx < KO && mapped != idx) season_intl_twin_venues(cpu.eax, rd32(g_mem, sp + 8u));
     return cpu.eax;
@@ -537,7 +570,7 @@ static void knockout16(int e, uint32_t self)
         return;
     }
     for (int k = 0; k < 8; k++) {
-        const char *b = editions[e].bracket[k];
+        const char *b = bracket_of(e, self, k);
         wr32(g_mem, teams + 4u * (uint32_t)k, table_club(g[b[1] - 'A'], b[0] - '1'));
     }
     uint32_t xa[4] = {KO, out, out + 4u, 0};

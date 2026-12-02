@@ -298,6 +298,8 @@ static int nation_by_name(const char *names)
     return any;
 }
 
+int season_nl_nation_by_name(const char *names) { return nation_by_name(names); }
+
 /* ---- Editions ---- */
 
 /* One object per confederation: the UEFA Nations League and the CONCACAF Nations League (part b). Each holds its
@@ -1271,6 +1273,24 @@ static int qf_winners(uint32_t self, uint32_t w[4])
         rec[at] = r, w[at] = won1 ? first : second;
     }
     return n == 4;
+}
+
+int season_nl_concacaf_results(int year, SeasonNlRow *rows, int winners[4], int *n_winners)
+{
+    NlConf *c = &confs[1];
+    uint32_t self = season_comps_object(c->def), st0 = self ? stage_at(self, 0) : 0, w[4];
+    *n_winners = 0;
+    if (!self || !readable(st0) || !rd32(g_mem, self + F_DRAWN) || year_of(st0) != year) return 0;
+    const SeasonNlEdition *e = edition(c, year);
+    if (!e) return 0;
+    SeasonNlEdition old = *e;
+    old_layout(self, &old);
+    int n = read_results(self, &old, rows);
+    if (rt_unwinding) return 0;
+    season_nl_rank(rows, n);
+    if (has_qf(self) && (int32_t)rd32(g_mem, self + F_STAGE) >= held_groups(self) - 1 && qf_winners(self, w))
+        for (int i = 0; i < 4; i++) winners[(*n_winners)++] = season_nl_nation_of_club(w[i]);
+    return n;
 }
 
 /* vtable +0x28, thiscall (): when every group is complete, the finals of four: the winners of the League A groups, A1 v

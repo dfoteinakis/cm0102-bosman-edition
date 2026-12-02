@@ -36,6 +36,8 @@ const SeasonNlQualifying season_nl_qualifying[] = {
 const int season_nl_qualifying_count = (int)(sizeof season_nl_qualifying / sizeof season_nl_qualifying[0]);
 
 const SeasonNlGoldCup season_nl_gold_cups[] = {
+    {2002, 12, {18, 1, 0}, "int-continental-5", "United States"},
+    {2003, 12, {12, 7, 0}, "int-continental-27", "Mexico;United States"},
     {2005, 12, {6, 7, 0}, "int-continental-49", "United States"},
     {2007, 12, {6, 6, 0}, "int-continental-60", "United States"},
     {2009, 12, {3, 7, 0}, "int-continental-93", "United States"},

@@ -196,7 +196,7 @@ int season_nl_next_leagues(const SeasonNlEdition *from, const SeasonNlEdition *t
 int season_nl_swiss(int n, int *each, int8_t home[NL_SWISS_DAYS][3], int8_t away[NL_SWISS_DAYS][3])
 {
     static const char *const six[] = {"65 14 23", "45 21 36", "51 43 62", "12 34 56"};
-    static const char *const five[] = {"12 34", "23 45", "31 54", "41 52", "24 53"};
+    static const char *const five[] = {"52 34", "13 45", "24 51", "35 12", "41 23"};
     static const char *const four[] = {"12 34", "23 41", "21 43", "32 14"};
     const char *const *list = n == 6 ? six : n == 5 ? five : n == 4 ? four : NULL;
     int days = n == 5 ? 5 : 4;

@@ -329,7 +329,7 @@ static void check_concacaf(void)
             CHECK(size[0] == 16 && size[1] == 16 && size[2] == 11, "sizes with two new nations %d %d %d", size[0],
                   size[1], size[2]);
             for (int l = 0; l < e->leagues; l++)
-                CHECK(size[l] <= 4 * e->groups[l], "league %c: %d nations in %d groups (a group of five)", 'A' + l,
+                CHECK(l == 0 ? size[l] - e->byes <= 6 * e->groups[l] : size[l] <= 4 * e->groups[l], "league %c: %d nations in %d groups (a group of five)", 'A' + l,
                       size[l], e->groups[l]);
             /* A short competition: the room that the nations of the edition before leave is in B (no C nations,
              * three of B gone). Both new nations take it, the one of A because A is full. */
@@ -346,11 +346,12 @@ static void check_concacaf(void)
             CHECK(size[0] == 16 && size[1] == 15 && size[2] == 0, "short sizes %d %d %d", size[0], size[1], size[2]);
         }
     }
-    CHECK(season_nl_gold_cup_count == 12 && season_nl_gold_cups[0].year == 2005 && season_nl_gold_cups[0].teams == 12,
-          "the Gold Cups from 2005 (12 teams)");
+    CHECK(season_nl_gold_cup_count == 14 && season_nl_gold_cups[0].year == 2002 && season_nl_gold_cups[0].teams == 12,
+          "the Gold Cups from 2002 (12 teams)");
     for (int i = 0; i < season_nl_gold_cup_count; i++)
         CHECK(season_nl_gold_cups[i].teams == (season_nl_gold_cups[i].year >= 2019 ? 16 : 12) &&
-              season_nl_gold_cups[i].start.month >= 6 && season_nl_gold_cups[i].start.month <= 7,
+              season_nl_gold_cups[i].start.month >= (season_nl_gold_cups[i].year == 2002 ? 1 : 6) &&
+              season_nl_gold_cups[i].start.month <= 7,
               "Gold Cup %d: %d teams from %d.%d", season_nl_gold_cups[i].year, season_nl_gold_cups[i].teams,
               season_nl_gold_cups[i].start.day, season_nl_gold_cups[i].start.month);
 }

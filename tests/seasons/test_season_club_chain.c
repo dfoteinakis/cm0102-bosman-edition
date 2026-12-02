@@ -99,14 +99,14 @@ static void forms(void)
         {"new_sudamericana", 2023, 44, "K16x1NBOL4CHI4COL4ECU4PAR4PER4URU4VEN4|G8x4m2w0ARG6BRA6Q4|K8x2dg2X8|K8x2sg1w2|K4x2|K2x2|K1x1ec"},
         {"new_liber_qual", 2005, 12, "K6x2anf"}, {"new_liber_qual", 2017, 19, "K3x2anBOL1ECU1PAR1PER1URU1VEN1|K8x2anw0f|K4x2a"},
         /* Slice 28: the pages of the CONCACAF and OFC editions. */
-        {"con_champ", 2001, 16, "K8x2Da|K4x2a|K2x2a|K1x1"}, {"con_champ", 2003, 8, "K4x2Da|K2x2a|K1x2a"},
-        {"con_champ", 2008, 24, "K8x2D|G4x4m2P|K4x2s|K2x2|K1x2"}, {"con_champ", 2012, 24, "G8x3m2U|K4x2t|K2x2b|K1x2b"},
-        {"con_champ", 2017, 16, "K8x2Sp|K4x2Bp|K2x2bp|K1x2bp"}, {"con_champ", 2021, 15, NULL},
-        {"con_champ", 2024, 27, "K11x2S|K8x2b|K4x2b|K2x2b|K1x1b"},
-        {"oceania_club_champ", 2004, 13, "K5x2b|G2x4m1|K2x1s|K1x1bl&K1x1b"},
-        {"oceania_club_champ", 2006, 6, "G2x3m2|K1x2"}, {"oceania_club_champ", 2009, 8, "G2x4m2|K1x2"},
-        {"oceania_club_champ", 2013, 15, "G1x4m1|G3x4m1|K2x2|K1x2"}, {"oceania_club_champ", 2017, 18, NULL},
-        {"oceania_club_champ", 2023, 18, "G1x4m1&K7x2N|G2x4m1|K2x1s|K1x1"}, {"oceania_club_champ", 2024, 10, NULL},
+        {"con_champ", 2001, 16, "K8x2eDMEX4USA4CAM6CAR2|K4x2e|K2x2e|K1x1ec"}, {"con_champ", 2003, 8, "K4x2eDMEX2USA2CAM3CAR1|K2x2e|K1x2e"},
+        {"con_champ", 2008, 24, "K8x2eaDMEX2USA2CRC1HON1PAN1CAN1GUA1SLV1PAN1BLZ1NCA1JAM1TRI1PUR1|G4x4m2PMEX2USA2CRC1HON1GUA1SLV1w0|K4x2easg1g2|K2x2ea|K1x2ea"}, {"con_champ", 2012, 24, "G8x3m2UMEX2USA2CRC1HON1GUA1PAN1MEX2USA2CRC1HON1SLV1CAN1GUA1PAN1SLV2NCA1CAR3|K4x2eatb1,8|K2x2eabw1.3w1.0w1.2w1.1|K1x2eabw2.1w2.0"},
+        {"con_champ", 2017, 16, "K8x2aSMEX4USA4CAN1CRC2HON2PAN1SLV1CAR1|K4x2aB|K2x2ah0|K1x2ah0"}, {"con_champ", 2021, 15, NULL},
+        {"con_champ", 2024, 27, "K11x2eaRMEX5USA7CAN3CAM5CAR2|K8x2eacw0.3MEX1w0.4USA1w0.5w0.0w0.6USA1w0.7CAM1w0.8w0.2w0.9w0.1w0.10CAR1|K4x2eah1|K2x2eah1|K1x1eh1"},
+        {"oceania_club_champ", 2004, 13, "K5x2eabASA1NZL1COK1NCL1PNG1SAM1TGA1VAN1FIJ1SOL1|G2x4m1w0AUS1TAH2|K2x1ecsg1g2|K1x1ecbl&K1x1ecb"},
+        {"oceania_club_champ", 2006, 6, "G2x3m2NZL2NCL1FIJ1SOL1TAH1|K1x2eag1"}, {"oceania_club_champ", 2009, 8, "G2x4m2NZL2FIJ1NCL1PNG1SOL1TAH1VAN1|K1x2eag1"},
+        {"oceania_club_champ", 2013, 15, "G1x4m1ASA1COK1SAM1TGA1|G3x4m1g1FIJ2NZL2TAH2VAN2NCL1PNG1SOL1|K2x2eag1b2,1|K1x2ea"}, {"oceania_club_champ", 2017, 18, NULL},
+        {"oceania_club_champ", 2023, 18, "G1x4m1ASA1COK1SAM1TGA1&K7x2eaNFIJ2NCL2PNG2SOL2TAH2VAN2NZL2|G2x4m1g1w0|K2x1ecsg1g2|K1x1ec"}, {"oceania_club_champ", 2024, 10, NULL},
         {"oceania_club_champ", 2025, 11, NULL},
     };
     for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
@@ -142,6 +142,32 @@ static void league(void)
             for (int x = 0; x < 4 * cols; x++)
                 for (int y = 0; y < 4 * cols; y++) CHECK(met[x][y] == ((x / 4 + 1) % cols == y / 4), "%d hosts %d", x, y);
         }
+}
+
+/* Slice 28b: the record of rule h, the seats of rule c and the pairs of rule R. */
+static void concacaf_rules(void)
+{
+    ChainRecord a = {0, 0, 0, 0}, b = {0, 0, 0, 0};
+    season_chain_record_add(&a, 2, 0, 0), season_chain_record_add(&a, 0, 1, 1);     /* 3 points, +1 */
+    season_chain_record_add(&b, 1, 0, 0), season_chain_record_add(&b, 2, 2, 1);     /* 4 points */
+    CHECK(season_chain_record_cmp(&a, &b) < 0 && season_chain_record_cmp(&b, &a) > 0, "record: points first");
+    ChainRecord c = {3, 1, 2, 1}, d = {3, 1, 2, 0}, e = {3, 2, 2, 0};
+    CHECK(season_chain_record_cmp(&c, &d) > 0 && season_chain_record_cmp(&e, &c) > 0, "record: difference, away goals");
+    CHECK(season_chain_record_cmp(&c, &c) == 0, "record: level");
+    int seen[5] = {0}, n = 0;
+    for (int t = 0; t < 8; t++)
+        if (season_chain_seat(t) >= 0) seen[season_chain_seat(t)]++, n++;
+    for (int i = 0; i < 5; i++) CHECK(seen[i] == 1, "seat %d", i);
+    CHECK(n == 5 && season_chain_seat(0) == 0 && season_chain_seat(1) == 4 && season_chain_seat(3) == 3 &&
+          season_chain_seat(4) == 1 && season_chain_seat(7) == 2, "the bracket of 2024 to 2026");
+    int nation[22], group[22], out[22];
+    char zone[22] = {0};
+    for (int i = 0; i < 22; i++) nation[i] = 1, group[i] = -1;
+    CHECK(season_chain_pairs('R', 0, 2, 22, nation, zone, group, 1, rnd, NULL, out), "R: one nation may meet");
+    for (int k = 0; k < 11; k++) CHECK(out[2 * k] >= 11 && out[2 * k + 1] == k, "R: seed %d at home in the second leg", k);
+    CHECK(!season_chain_pairs('S', 0, 2, 22, nation, zone, group, 1, rnd, NULL, out), "S: not two of one nation");
+    season_chain_pairs('h', 0, 2, 4, nation, zone, group, 1, rnd, NULL, out);
+    CHECK(out[0] == 0 && out[1] == 1 && out[3] == 3, "h: the order of the sources");
 }
 
 static void pairs(void)
@@ -236,6 +262,7 @@ static void liber(void)
 int main(void)
 {
     rows();
+    concacaf_rules();
     forms();
     league();
     pairs();

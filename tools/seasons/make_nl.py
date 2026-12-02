@@ -191,10 +191,9 @@ MOVED_DATES = {
 }
 
 # The CONCACAF Gold Cups that the class copa_america can play (docs/research/2026-10-18-gold-cup-class.md): the
-# rows of int-continental.tsv with comp "CONCACAF Gold Cup" and 12 or 16 teams. 2002 and 2003 (4 groups of 3)
-# cannot be played. The first day of each edition: event "start" of "goldcup-<year>" in the dates file.
+# rows of int-continental.tsv with comp "CONCACAF Gold Cup" and 12 or 16 teams. The first day of each edition: event "start" of "goldcup-<year>" in the dates file.
 GOLD_COMP = "CONCACAF Gold Cup"
-GOLD_FIRST = 2005
+GOLD_FIRST = 2002                       # 0.7.4 slice 28b (C33): 2002 and 2003 play 4 groups of 3
 
 
 def dates():

@@ -210,6 +210,10 @@ int season_nl_nation_can_play(int id);
 /* The ranked results of the UEFA edition of year `year` (2018 for 2018-19) while the Nations League object
  * holds its tables (from its draw to the draw of the next edition), else 0. */
 int season_nl_held_results(int year, SeasonNlRow *rows);
+/* C33: the same for CONCACAF (the nations with byes first). winners: the winners of the quarter-finals, or none. */
+int season_nl_concacaf_results(int year, SeasonNlRow *rows, int winners[4], int *n_winners);
+/* The nation of a table name "Old/New" that can play, else any, else -1. */
+int season_nl_nation_by_name(const char *names);
 
 /* One round of a path play-off template (season_nl_euro.c): a cup round record of 0x68 bytes at rec + round *
  * 0x68, one match with extra time and penalties on day d (year offset from the campaign year), the final with
@@ -225,6 +229,8 @@ void season_nl_path_round(uint32_t rec, int round, SeasonNlDate d, int campaign,
 /* Part b (season_gold_cup.c): the CONCACAF Gold Cup and the Finalissima. */
 int season_gold_cup_of(uint32_t self);           /* 1 for the Gold Cup object (by its record) in a season game */
 int season_gold_cup_teams(uint32_t self);        /* its teams in the edition it holds (12 or 16), else 0 */
+int season_gold_cup_groups(uint32_t self);       /* its groups: 4 in 2002, 2003 and with 16 teams, else 3 */
+int season_gold_cup_third(uint32_t self);        /* 1 when its edition has a third place match */
 int season_gold_cup_date_shift(uint32_t self, int *shift);   /* 1 for the Gold Cup: *shift in days */
 /* 1 when the game has a Gold Cup object (or makes it now) and day doy of year y lies in its days
  * (season_intl_gold_busy). */
