@@ -550,7 +550,7 @@ int season_europe_po_seeded_already(uint32_t obj)
            (int16_t)rd16(g_mem, obj + COMP_YEAR) < year;
 }
 
-int season_europe_po_seeded(uint32_t obj) { return seeded_already(obj); }
+int season_europe_po_seeded(uint32_t obj) { return season_europe_po_seeded_already(obj); }
 
 void season_europe_po_remember(uint32_t club, uint32_t league, int year, const char *file)
 {
