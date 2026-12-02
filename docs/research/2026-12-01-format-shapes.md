@@ -74,7 +74,7 @@ The code that sets up a shape calls one function of `season_shape.h` when it set
 | `season_shape_title(comp, season, clubs)` | `title:N` |
 | `season_shape_tiebreak(comp, season)` | `tiebreak` |
 | `season_shape_transition(comp, season)` | `transition` |
-| `season_shape_cup(comp, season, rounds, groups)` | `rounds:N` and, with groups, `cupgroups:N` |
+| `season_shape_cup(comp, season, rounds, groups)` | `rounds:N` and, with groups, `cupgroups:N` (the cup engine calls it, see "The cup engine") |
 
 A second call of one word for the same object and season replaces the first. The notes are kept only while the rules report runs, and they are not in the save. So the calls change no game state, and the base game and the same-save set do not see them.
 
@@ -135,11 +135,55 @@ Each start writes `<keep>/<year>.log` with a summary line, `FAIL` lines and one 
 
 The ctests `season_format_table` and `season_format_check` read the table and test the check on a report made in the test.
 
+## The cup engine (slice 5, L8, issue 142)
+
+A cup plays its real rounds by season through one engine: `src/recomp_rt/win/season_cup_engine.c`, on the rows of the cup table (`tools/seasons/cup_formats/<nation>.tsv`, made into `season_cups_table.c` by `make_cups_table.py`). A cup with no engine row for a season keeps its class form, and its `cup` line in the rules report keeps the class's rounds.
+
+### The row
+
+A nation file has the columns `file`, `season`, `rounds`, `types`, `entry`, `sentence`. A file without `entry` (the 0.6.0 form) holds type rows only.
+
+| Column | Type row (0.6.0) | Engine row (0.7.4) |
+|---|---|---|
+| `file` | the class file (`bel_fa_cup`) | the same |
+| `season` | the first season of the format (2012 for 2012/13); the latest row that is not later than a season holds it | the same |
+| `rounds` | the class's round count | the rounds of the season, 2 to 16 |
+| `types` | one word for each round: `.`, `E`, `P`, `R`, `RP`, `L`, `LN`, `LP`, `LH` | the same; `.` keeps the class round that the engine round copies |
+| `entry` | `-` | one number for each round: the new clubs of that round |
+| `sentence` | the news sentence | the same |
+
+An engine row is a knockout: round r holds the winners of round r - 1 and `entry[r]` new clubs, every round holds an even number of clubs and the last round 2. The sum is the entrant count. Example, the Coppa Italia from 2008/09 (78 clubs, Serie C and D in round 1, Serie B in round 2, twelve Serie A clubs in round 3 and the top eight in the round of 16):
+
+    ita_cup	2008	8	E E E E E E L E	36 22 12 0 8 0 0 0	The Coppa Italia now has 78 clubs, ...
+
+The rows of slice 5 and where each number comes from: `2026-12-02-cup-engine-rows.md`. A slice that adds engine rows writes the same kind of table (rules rows, text, rounds, entry, and which split is an inference).
+
+`make_cups_table.py` stops on a row that is not a knockout, a class that the engine cannot build, or a Cup class row whose sum is not the class's entrant count. Golden goal, away goals and benches are not in these rows: they come from `tools/seasons/tie_rules.tsv` (slice 7), which acts on every round that the engine builds. The tie rules of a round of `types` that slice 7 changes are slice 7's.
+
+### What the engine builds
+
+- The template is the class's own round table: `create_round_table` of a Cup class, or `create_schedule` of the knockout stage of ItaCup (stage 7) and HolCup (stage 0x13). Engine round r copies the class round at the same distance from the final (`season_cup_engine_source`), so the final keeps the class's final record (venue, prize money). A round before the class's first copies its first.
+- Dates: the class's dates. Each extra round goes into the largest gap between two rounds before the quarter-finals, in whole weeks (the weekday stays). A row that does not fit the class's dates is not applied, with a log line (`recomp: cup engine: ... not applied`), and the class form plays.
+- Round codes: 150 the final, 130 and 120 the semi-finals and quarter-finals, 10, 20, ... the rounds before them ("First Round" ...). No round of an engine table keeps the fixed-bracket bit 0x200: every round is drawn.
+- Clubs: the weakest clubs play the first round. A Cup class keeps its entrant count (`BelFaCup::collect_entrants` 0x41d8d0 fills 112 places); the engine sorts its list before `Cup::map_fixture_tree` 0x518790. ItaCup and HolCup take the row's count: the class's list, less its weakest, or more clubs of the nation with 15 players or more, the highest division first. With too few clubs the first round is smaller (`season_cup_engine_fit`).
+- ItaCup and HolCup in an engine season play no group stage: the knockout is a Cup_Stage of stage 0 in stage slot 0 and the class's knockout slot, and the object's own group has no club. The class's functions with a stage argument read stage 0 as the knockout, and the Schedule tab reads the knockout's rounds. The evidence and the save are in the head comment of `season_cup_engine.c`.
+
+### The call
+
+The engine notes the shape when it builds a season: `season_shape_cup(comp, edition year, rounds, 0)`. The table side (`make_format_table.py`, `cup_shape`) gives a cup row `cup rounds:N` when an engine row holds its season, and `cup` otherwise. So a cup row and the game agree only when the engine built the row's rounds.
+
+### For slices 23 to 29
+
+- A national cup of a class that the engine builds (`ENGINE_COUNT` in `make_cups_table.py`: `bel_fa_cup`, `ita_cup`, `hol_cup`): add engine rows to the nation's file and set the item to done. When the real entrants need clubs of divisions that the game does not hold, the item is "accepted: outside the game: <divisions>" (L5; C02 and C04): the rounds are still compared.
+- Another Cup class: its `create_round_table` needs the wrap of slice 21 (`season_kind_cups.c` calls `season_cup_engine_table` for an engine row) and a line in `ENGINE_COUNT` with the class's entrant count, with the address where the class sets it. A cup whose real count differs from the class's count needs a change of its entrant list first (tell the lead).
+- Groups: the engine of slice 5 builds knockouts. A cup season with a group stage stays on the group code of 0.6.0 (`season_cup_groups.c`, the group rows in `season_cups_more.c`), which notes no shape yet. The `cupgroups:N` piece is for the slice that brings group seasons to the engine (tell the lead first).
+- A new cup that the game does not hold (comp_file `new`) is a new competition of `season_comps.h` first.
+
 ## Limits
 
 - A row is compared only when the game holds an object of its edition. Whether the game holds a competition at all is the rules report's check (no_row, not_held, idle, not_in_game). The summary counts the rows that were not compared.
 - With no note, the ladder and playout pieces of a league are the play-off places that the game set up (+0xbf, +0xc0), not a count of the clubs in the stage that it drew. A slice that builds a play-off calls its note when it builds, so its key says what was built.
-- A cup row is `cup` until slice 5 adds `rounds:N` and `cupgroups:N` to both sides, so a cup row passes on any rounds until then. The cup items stay open meanwhile.
+- A cup row compares its rounds only in a season that an engine row holds (`rounds:N`, slice 5). Any other cup row is `cup` on both sides and passes on any rounds. No cup row gives `cupgroups:N` yet (see "The cup engine").
 - If the game keeps more than 4096 notes, or a key is longer than its line, the report writes a `formatlost` line and the check fails.
 
 ## The split tables (L18)

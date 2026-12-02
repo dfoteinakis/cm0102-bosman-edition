@@ -60,3 +60,122 @@ int season_cups_apply(char type, SeasonCupRound *r)
     return was.first != r->first || was.deciding != r->deciding || was.replays != r->replays || was.legs != r->legs ||
            was.days != r->days;
 }
+
+/* ---- The cup engine by season (0.7.4 slice 5): the part that reads no game memory ---- */
+
+int season_cup_engine_row(const SeasonCupRow *row) { return row && row->entry[0] > 0; }
+
+int season_cup_engine_check(const int16_t *entry, int rounds)
+{
+    if (!entry || rounds < 2 || rounds > SEASON_CUP_ENGINE_MAX || entry[0] < 2) return 0;
+    int carry = 0;
+    for (int r = 0; r < rounds; r++) {
+        if (entry[r] < 0) return 0;
+        int teams = carry + entry[r];
+        if (teams < 2 || teams % 2) return 0;
+        carry = teams / 2;
+    }
+    return carry == 1;
+}
+
+int season_cup_engine_clubs(const int16_t *entry, int rounds)
+{
+    int n = 0;
+    for (int r = 0; r < rounds && r < SEASON_CUP_ENGINE_MAX; r++) n += entry[r];
+    return n;
+}
+
+int season_cup_engine_fit(const int16_t *entry, int rounds, int have, int16_t *out)
+{
+    if (!season_cup_engine_check(entry, rounds)) return 0;
+    for (int r = 0; r < rounds; r++) out[r] = entry[r];
+    int n = season_cup_engine_clubs(out, rounds);
+    /* Two fewer in round 1 is one winner fewer in round 2, which one more new club of round 2 fills: one club fewer. */
+    while (n > have && out[0] > 2) {
+        out[0] = (int16_t)(out[0] - 2);
+        out[1] = (int16_t)(out[1] + 1);
+        n -= 1;
+    }
+    return n <= have && season_cup_engine_check(out, rounds) ? n : 0;
+}
+
+int season_cup_engine_source(int rounds, int class_rounds, int r)
+{
+    int k = r - (rounds - class_rounds);
+    return k < 0 ? 0 : k >= class_rounds ? class_rounds - 1 : k;
+}
+
+int season_cup_engine_code(int rounds, int r)
+{
+    int from_final = rounds - 1 - r;
+    if (from_final == 0) return 150;
+    if (from_final == 1) return 130;
+    if (from_final == 2) return 120;
+    return 10 * (r + 1);
+}
+
+static int leap_year(int y) { return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; }
+
+int season_cup_day_serial(int year, int day)
+{
+    int n = day;
+    for (int y = 2000; y < year; y++) n += 365 + leap_year(y);
+    for (int y = year; y < 2000; y++) n -= 365 + leap_year(y);
+    return n;
+}
+
+void season_cup_day_split(int serial, int *year, int *day)
+{
+    int y = 2000;
+    while (serial < 0) serial += 365 + leap_year(--y);
+    while (serial >= 365 + leap_year(y)) serial -= 365 + leap_year(y++);
+    *year = y;
+    *day = serial;
+}
+
+#define WEEK 7
+#define KEEP_LAST 3             /* the quarter-finals, semi-finals and final keep the class's dates */
+
+int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span,
+                           SeasonCupWhen *out)
+{
+    if (class_rounds < 1 || class_rounds > SEASON_CUP_ENGINE_MAX || rounds < 1 || rounds > SEASON_CUP_ENGINE_MAX)
+        return 0;
+    if (rounds <= class_rounds) {
+        for (int r = 0; r < rounds; r++) out[r] = tmpl[season_cup_engine_source(rounds, class_rounds, r)];
+    } else {
+        /* The class's first matches in order, then each extra round into the largest gap that may take one: a gap
+         * whose earlier round is before the last three (the gap into the quarter-finals counts, so the quarter-finals,
+         * semi-finals and final keep their dates). */
+        int match[SEASON_CUP_ENGINE_MAX], from[SEASON_CUP_ENGINE_MAX], n = class_rounds;
+        for (int r = 0; r < n; r++) match[r] = tmpl[r].match, from[r] = r;
+        while (n < rounds) {
+            int best = -1, gap = 0, keep = n < KEEP_LAST ? n : KEEP_LAST;
+            for (int r = 0; r + 1 <= n - keep; r++)
+                if (match[r + 1] - match[r] > gap) gap = match[r + 1] - match[r], best = r;
+            if (best < 0) return 0;
+            int weeks = gap / (2 * WEEK);       /* the middle of the gap, in whole weeks after the earlier round */
+            if (weeks < 1) return 0;
+            for (int r = n; r > best + 1; r--) match[r] = match[r - 1], from[r] = from[r - 1];
+            match[best + 1] = match[best] + weeks * WEEK;
+            from[best + 1] = -1;                /* an extra round: no class date of its own */
+            n++;
+        }
+        for (int r = 0; r < rounds; r++) {
+            if (from[r] >= 0) {
+                out[r] = tmpl[from[r]];
+            } else {
+                /* The class's first round gives the days from the draw to the match. */
+                out[r].match = match[r];
+                out[r].draw = match[r] - (tmpl[0].match - tmpl[0].draw);
+            }
+        }
+    }
+    for (int r = 0; r < rounds; r++) {
+        out[r].last = out[r].match + (span ? span[r] : 0);
+        if (r > 0 && out[r].draw <= out[r - 1].last) out[r].draw = out[r - 1].last + 1;
+        if (out[r].draw > out[r].match) return 0;
+        if (r > 0 && (out[r].match - out[r - 1].match < WEEK || out[r - 1].last >= out[r].match)) return 0;
+    }
+    return 1;
+}

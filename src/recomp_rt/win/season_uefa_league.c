@@ -119,11 +119,12 @@ void season_fifa_stage_end(void);
 
 /* League::create_fixtures, thiscall () returning 1 or 0. Only the league phase stage that is being made gets the
  * list; every other league runs as it is. The one wrap of 0x6835c0: slice 21b's cup that waits for ever makes no
- * fixture (season_cup_breaks_no_fixtures, season_cups.h), and nor does slice 20b's group C until the regroup
- * (season_ita_no_fixtures, season_divisions_ita.h). */
+ * fixture (season_cup_breaks_no_fixtures, season_cups.h), nor does slice 20b's group C until the regroup
+ * (season_ita_no_fixtures, season_divisions_ita.h), nor the own group with no club of a Coppa Italia or KNVB Cup that
+ * plays the cup engine's knockout (season_cup_engine_no_fixtures, 0.7.4 slice 5). */
 RT_WRAP(006835c0, league_create_fixtures)
 {
-    if (season_cup_breaks_no_fixtures() || season_ita_no_fixtures(cpu.ecx)) {
+    if (season_cup_breaks_no_fixtures() || season_ita_no_fixtures(cpu.ecx) || season_cup_engine_no_fixtures(cpu.ecx)) {
         rt_ret_stdcall(1, 0);
         return;
     }

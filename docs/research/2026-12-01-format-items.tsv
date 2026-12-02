@@ -91,10 +91,10 @@ S16	21	open	bra_nat_third	2001/02 to 2027/28	Série C stages
 S17	21	open	bra_reg_*;new state championships	2001/02 to 2027/28	State championships
 S18	20	open	arg_prm	2015/16	Primera 2016 tournament
 S19	20	open	arg_second	2023/24, 2025/26	Primera B Nacional inter-zone derbies
-C01	5	open	ita_cup	2005/06 to 2027/28	Coppa Italia
-C02	5	open	hol_cup	2003/04 to 2027/28	KNVB Cup
+C01	5	done	ita_cup	2005/06 to 2027/28	Coppa Italia
+C02	5	accepted: outside the game: Dutch amateur divisions below the Eerste Divisie (the real cup of 103 to 114 clubs)	hol_cup	2003/04 to 2027/28	KNVB Cup
 C03	23	open	ita_c_cup	2007/08 to 2019/20, 2021/22 to 2027/28	Coppa Italia Serie C
-C04	5	open	bel_fa_cup	2012/13 to 2027/28	Belgian Cup
+C04	5	accepted: outside the game: Belgian provincial divisions (140 to 224 of the real 286 to 356 clubs)	bel_fa_cup	2012/13 to 2027/28	Belgian Cup
 C05	23	open	den_cup	2006/07 to 2027/28	Danish Cup
 C06	23	open	gre_cup	2001/02 to 2027/28	Greek Cup
 C07	23	open	rus_cup	2020/21 to 2027/28	Russian Cup groups and paths
