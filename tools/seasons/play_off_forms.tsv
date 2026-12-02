@@ -96,3 +96,8 @@ bel_second	2025	2025	6v3.2,5v4.2,W.2,WvT16.2	https://www.rsssf.org/tablesb/belg2
 bel_second	2026	2026	5v2.2,4v3.2,W.2	https://www.proleague.be/nieuws/challenger-pro-league-heeft-nieuw-format-zonder-quota-voor-u23
 bel_first	2020	2022	W2v4.2	https://en.wikipedia.org/wiki/2020–21_Belgian_First_Division_A
 bel_first	2023	2025	W2v4.1h	https://en.wikipedia.org/wiki/2023–24_Belgian_Pro_League (to the 2025–26 page)
+spa_second_b	2008	2018	16.2away.title2	https://en.wikipedia.org/wiki/2015_Segunda_División_B_play-offs (and the rows)
+spa_second_b	2019	2019	16.1npens	https://en.wikipedia.org/wiki/2020_Segunda_División_B_play-offs
+spa_second_b	2021	2021	8.1nplace.title1	https://es.wikipedia.org/wiki/Anexo:Promoción_de_ascenso_a_Segunda_División_de_España_2022 (and the row)
+spa_second_b	2022	2024	8.2place.title2	https://es.wikipedia.org/wiki/Anexo:Promoción_de_ascenso_a_Segunda_División_de_España_2023 (also 2024 and 2025, and the rows)
+spa_second_b	2025	2027	8.2place	https://es.wikipedia.org/wiki/Anexo:Promoción_de_ascenso_a_Segunda_División_de_España_2026 (2026/27 and 2027/28: the rows)

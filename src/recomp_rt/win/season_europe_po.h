@@ -110,6 +110,12 @@ int season_europe_po_pick(const SeasonEuropeForm *f, int first, int cup_row, int
  * two legs give the better placed club the second leg at home (4th, 1st, 3rd, 2nd), one match gives it the match at
  * home (1st, 4th, 2nd, 3rd). */
 void season_europe_po_order(int clubs, int legs, int order[SEASON_EUROPE_PO_MAX_CLUBS]);
+/* 1 when the club of row a is the first side (at home first) of a final with the club of row b: two legs the lower placed
+ * club, one match the better placed club. */
+int season_europe_po_final_first(int legs, int row_a, int row_b);
+/* A nation's clubs in the order of the places for Europe (comp -1: no place): the index of the club with a fair play place
+ * (the UEFA Cup, code 2) whose place goes to *to, the next club with no place. -1 for none. */
+int season_europe_po_fair_play_move(const int *comp, const int *code, int n, int uefa, int *to);
 /* The prizes in the order that counts (outside: the cup's place is with a club outside them). Returns their count. */
 int season_europe_po_prize_order(const SeasonEuropeForm *f, int outside, int out[SEASON_EUROPE_PO_MAX_PRIZES]);
 /* The season (start year) whose form the seeding of a year follows, or -1. */
@@ -127,6 +133,10 @@ int season_europe_po_move_entry(uint8_t *a, int size, int n, int from, int to);
 void season_europe_po_rules(uint32_t obj);
 /* The wrap of 0x5a8f60 (season_uefa_cup.c): 1 when obj is a league of the shape (the wrap then returns). */
 int season_europe_po_advance(uint32_t obj);
+/* Before Cup::draw_round 0x51c410 (season_playoffs_draw_round): the sides of a bracket's final. 1 when the cup is one. */
+int season_europe_po_draw_round(uint32_t cup, int round);
+/* After assign_uefa_cup_places 0x904580 (season_uefa_seeding.c), with its records and their count: a fair play place. */
+void season_europe_po_fair_play(uint32_t self, uint32_t records, int count);
 /* The wrap of 0x686940 (season_playoffs.c): 1 when the result is one of a bracket (no news of promotion or relegation). */
 int season_europe_po_result(uint32_t obj, int stage, uint32_t club, int code);
 /* The wrap of 0x68aa30 (season_bel_playoffs.c), after the original: the winners take their places. */
