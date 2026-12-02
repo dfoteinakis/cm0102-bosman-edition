@@ -2,22 +2,6 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2002	A	table	@.4-12	9	2	0	-	-	-	-	-	-	-	-	nine clubs, home and away, 72 matches, 9th relegated
 2002	B	table	@.1-3,A.1-3	6	2	0	-	-	-	-	-	-	-	-	six clubs, home and away, 30 matches, top 2
 2002	F	ties	B.2,B.1	-	-	-	-	-	2	listed	better	usual	B	-	Fluminense 0-0 0-5 Vitória
-2003	A	table	@.1-5	5	2	0	-	-	-	-	-	-	-	-	group 1 of 5, home and away, top 3
-2003	B	table	@.6-13	4+4	2	0	-	-	-	-	-	-	-	-	groups 2 and 3 of 4, home and away
-2003	Q	ties	A.1,B.a1,A.2,B.b1,B.a2,A.3,B.r3.1,B.b2	-	-	-	-	-	2	listed	second	usual	*	-	quarter-finals, two matches, the second named at home second
-2003	S	ties	Q.w3,Q.w1,Q.w4,Q.w2	-	-	-	-	-	2	listed	second	usual	*	-	semi-finals, two matches
-2003	F	ties	S.w1,S.w2	-	-	-	-	-	2	best	better	usual	*	-	two matches, Vitória at home second
-2004	A	table	@.1-5	5	2	0	-	-	-	-	-	-	-	-	group 1 of 5, home and away, top 3
-2004	B	table	@.6-13	4+4	2	0	-	-	-	-	-	-	-	-	groups 2 and 3 of 4, home and away
-2004	Q	ties	A.3,B.b1,B.a2,A.1,B.r3.1,B.b2,A.2,B.a1	-	-	-	-	-	2	listed	second	usual	*	-	quarter-finals, two matches, the second named at home second
-2004	S	ties	Q.w1,Q.w2,Q.w3,Q.w4	-	-	-	-	-	2	listed	second	usual	*	-	semi-finals, two matches
-2004	F	ties	S.w1,S.w2	-	-	-	-	-	2	best	better	usual	*	-	two matches, Vitória at home second
-2005	A	table	@.1-8	4+4	0	2	-	-	-	-	-	-	-	-	groups A and B of 4, group against group twice, 8 each
-2005	C	table	@.9-13	5	2	0	-	-	-	-	-	-	-	-	group C of 5, home and away, top 3
-2005	Q	ties	A.r3.1,A.a1,A.a2,C.1,A.b2,C.2,C.3,A.b1	-	-	-	-	-	2	listed	second	better	*	-	Catuense 1-1 2-2 Juazeiro: Juazeiro through, away goals do not count
-2005	S	ties	Q.w2,Q.w1,Q.w3,Q.w4	-	-	-	-	-	2	listed	better	better	*	-	Juazeiro 2-2 3-3 Bahia: Bahia through
-2005	F	ties	S.w1,S.w2	-	-	-	-	-	2	best	better	better	*	-	Bahia 2-2 0-0 Vitória: Vitória champions
-2005	D	ties	A.b4,A.a4	-	-	-	-	-	2	listed	second	better	A	-	Palmeiras 1-1 0-0 Camaçariense: Palmeiras down
 2007	A	table	all	12	2	0	-	-	-	-	-	-	-	-	home and away, top 4 go on, 12th relegated
 2007	B	table	A.1-4	4	2	0	-	-	-	-	-	-	-	-	final stage of 4, home and away, 12 matches
 2008	A	table	all	12	2	0	-	-	-	-	-	-	-	-	home and away, top 4 go on, 12th relegated
@@ -48,7 +32,7 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2014	F	ties	S.w1,S.w2	-	-	-	-	-	2	best	better	better	B+S	-	Bahia without the advantage of two equal results
 2015	A	table	all	6+6	0	1	-	-	-	-	-	-	-	-	group against group, 6 matches each, top 8 overall
 2015	Q	ties	A.1,A.8,A.2,A.7,A.3,A.6,A.4,A.5	-	-	-	-	-	2	listed	better	better	A	-	0-0 and 2-2, the 1st of the first phase went through
-2015	S	ties	Q.w1,Q.w3,Q.w2,Q.w4	-	-	-	-	-	2	listed	better	usual	Q	-	the pairs by the results
+2015	S	ties	Q.w1,Q.w3,Q.w2,Q.w4	-	-	-	-	-	2	listed	better	usual	Q	-	the pairs by the results; the home side (better record in Q at home second) is an inference from two ties
 2015	F	ties	S.w1,S.w2	-	-	-	-	-	2	best	better	better	*	-	best record has the advantage; 3-0 after 0-3 is enough
 2015	R	ties	A.9,A.12,A.10,A.11	-	-	-	-	-	2	listed	better	better	A	-	RSSSF: advantage of the better record of the first phase
 2016	A	table	all	6+6	0	1	-	-	-	-	-	-	-	-	group against group, 6 matches each, top 8 overall
