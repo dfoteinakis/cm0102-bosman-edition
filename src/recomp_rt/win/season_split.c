@@ -45,6 +45,7 @@
 #include "../rt_host.h"
 #include "season_bel_playoffs.h"
 #include "season_bel_third.h"
+#include "season_bra_champ.h"
 #include "season_change.h"
 #include "season_den_groups.h"
 #include "season_den_playoffs.h"
@@ -315,6 +316,8 @@ uint32_t rt_league_played_target(uint32_t obj, uint32_t original)
     uint32_t sub = season_subgroups_played_target(obj, original);
     if (sub != original) return sub;
     sub = season_den2_played_target(obj, original);     /* 0.7.4 slice 15b: the Danish 2nd Divisions */
+    if (sub != original) return sub;
+    sub = season_bra_champ_played_target(obj, original);    /* 0.7.4 S17 */
     if (sub != original) return sub;
     /* The state of the league, not its order (+0xa3): a load whose order was not set yet still completes. */
     if (!season_sizes_on() || !readable(obj)) return original;

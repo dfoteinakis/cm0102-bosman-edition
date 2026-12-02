@@ -607,6 +607,19 @@ if(NOT WIN32)
     add_test(NAME season_round_names COMMAND season_round_names_test)
     # The state of a Brazilian club (0.6.0 slice 20e, Q600): the committed table matches bra-city-states.tsv, and its
     # lookup.
+    add_test(NAME season_bra_form_rows COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/check_bra_states.py")
+    add_test(NAME season_bra_form_rows_self COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/check_bra_states.py" --self-test)
+    add_test(NAME season_bra_form_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_bra_formats.py" --check)
+    add_executable(season_bra_form_test tests/seasons/test_season_bra_form.c src/recomp_rt/win/season_bra_form.c)
+    target_include_directories(season_bra_form_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_bra_form COMMAND season_bra_form_test)
+    add_executable(season_bra_form_table_test tests/seasons/test_season_bra_table.c
+        src/recomp_rt/win/season_bra_form.c src/recomp_rt/win/season_bra_form_table.c)
+    target_include_directories(season_bra_form_table_test PRIVATE src/recomp_rt/win)
+    add_executable(season_bra_pick_test tests/seasons/test_season_bra_pick.c src/recomp_rt/win/season_bra_pick.c)
+    target_include_directories(season_bra_pick_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_bra_pick COMMAND season_bra_pick_test)
+    add_test(NAME season_bra_form_table_play COMMAND season_bra_form_table_test)
     add_test(NAME season_bra_states_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_bra_states.py" --check)
     add_executable(season_bra_states_test tests/seasons/test_season_bra_states.c
         src/recomp_rt/win/season_bra_names.c src/recomp_rt/win/season_bra_states_table.c)

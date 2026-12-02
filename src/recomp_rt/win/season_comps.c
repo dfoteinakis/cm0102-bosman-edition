@@ -556,8 +556,9 @@ static void comps_after(const SeasonChange *c)
 
 const SeasonRuleKind season_kind_comps = {"comps", NULL, NULL, NULL, comps_entry, NULL, comps_after};
 
+void season_bra_champ_reset(void);     /* 0.7.4 slice 21c */
 void season_bra_states_reset(void);    /* slice 20e: season_bra_states.h */
-void season_comps_reset(void) { reset(); season_bra_states_reset(); }
+void season_comps_reset(void) { reset(); season_bra_states_reset(); season_bra_champ_reset(); }
 
 /* ---- The load: build_comp_object_table 0x8386f0 ---- */
 

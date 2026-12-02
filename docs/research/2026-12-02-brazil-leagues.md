@@ -18,7 +18,7 @@ Shape keys: Série A 2002 `table title:8`. Série B 2003 to 2005 `table final:4 
 
 ## The small states (O32)
 
-A club's state comes from its city or its name (Q600). The databases of 2010, 2016 and December 2025 held 45 to 53 Brazilian clubs with no state, so they played in no state championship. `tools/seasons/make_bra_states.py` (HAND_CITIES, HAND_CLUBS) now gives 87 of these cities and clubs their state. A state with 2 or 3 clubs in the database plays its league stage and a two-leg final of the first two.
+A club's state comes from its city or its name (Q600). The databases of 2010, 2016 and December 2025 held 45 to 53 Brazilian clubs with no state, so they played in no state championship. `tools/seasons/make_bra_states.py` (HAND_CITIES, HAND_CLUBS) now gives 87 of these cities and clubs their state. A state with fewer than 4 clubs in the database plays no championship: no real form has 2 or 3 clubs (slice 21c).
 
 Real participants (rsssfbrasil.com: ac2017, ac2018, ac2026, pi2017, pi2018, pi2026, to2017, to2018, to2026), and those that the database does not hold:
 
@@ -31,4 +31,4 @@ Real participants (rsssfbrasil.com: ac2017, ac2018, ac2026, pi2017, pi2018, pi20
 | Tocantins | October 2016 | Palmas, Tocantinópolis | Araguaína (2018), Capital (2017), Colinas (2017), Gurupi, Interporto, Paraíso, Sparta, Tocantins de Miracema (2017) |
 | Tocantins | December 2025 | Palmas, Tocantinópolis | Araguaína, Bela Vista, Capital-TO (the Capital CF of the database is of Brasília), Guaraí, Gurupi, União-TO |
 
-With one club of its state in the database (Piauí 2016), no championship can be played.
+Acre and Tocantins from the 2016 database (2 clubs), Piauí from the 2016 database (1) and Tocantins from the 2025 database (2) play no championship.
