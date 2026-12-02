@@ -1127,12 +1127,6 @@ void season_playoffs_rules(uint32_t obj)
                                                   season_places_jap_grows(season, direct)) ||
                          (group && season_changing_rules()));
     int have = (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1;
-    /* A play-off group of the season before that did not end (group_settle gives the count 1). The row decides, not the
-     * count: ArgPrm is a plain league too and holds two stages of its own (+0x2c 2 at 0x4042c1, open item 309). */
-    const SeasonRule *before = season_changing_rules() && !season_change_is_creating() ? row_of_season(file, season - 1)
-                                                                                        : NULL;
-    if (before && season_po_group_text(before->playoffs_text) &&
-        (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == GROUP_STAGES) have = 1;
     if (!want) {
         /* The class set_up_rules rewrites +0xbf (ScoFirst 0x7eee9a), so after a cross season the mark can be gone
          * while the stage count stays. ScoSecond and ScoThird are plain leagues with no stage of their own. */
