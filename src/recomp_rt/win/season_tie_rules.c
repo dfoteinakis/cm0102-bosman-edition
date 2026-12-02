@@ -28,6 +28,7 @@ static const SeasonTieRow *latest(const char *file, int season, int (*get)(const
 
 static int golden_of(const SeasonTieRow *r) { return r->golden == SEASON_TIE_UNKNOWN ? SEASON_TIE_KEEP : r->golden; }
 static int away_of(const SeasonTieRow *r) { return r->away == SEASON_TIE_UNKNOWN ? SEASON_TIE_KEEP : r->away; }
+static int final_of(const SeasonTieRow *r) { return r->final; }
 /* A count of keep or unknown gives no count: the latest earlier count stays. */
 static int used_of(const SeasonTieRow *r) { return r->used >= 0 ? r->used : SEASON_TIE_KEEP; }
 static int bench_of(const SeasonTieRow *r) { return r->bench >= 0 ? r->bench : SEASON_TIE_KEEP; }
@@ -44,6 +45,19 @@ int season_tie_away(const char *file, int season)
 {
     const SeasonTieRow *r = file ? latest(file, season, away_of) : NULL;
     return r ? r->away : SEASON_TIE_KEEP;
+}
+
+int season_tie_final(const char *file, int season)
+{
+    const SeasonTieRow *r = file ? latest(file, season, final_of) : NULL;
+    return r ? r->final : SEASON_TIE_FINAL_AS_ROUNDS;
+}
+
+void season_tie_final_rule(int final, int *away, uint16_t *deciding)
+{
+    if (final == SEASON_TIE_FINAL_AS_ROUNDS) return;
+    *away = SEASON_TIE_AWAY_NO;
+    if (final == SEASON_TIE_FINAL_NO_AWAY_ET) *deciding |= SEASON_TIE_FLAG_EXTRA_TIME;
 }
 
 int season_tie_counts(const char *file, int season, int *used, int *bench, int *used_from, int *bench_from)

@@ -228,7 +228,12 @@ int season_ladder_rules(uint32_t obj)
     int direct = l ? l->first_place - 1 : 0;
     /* A ladder: the division above relegates the direct places and one more. One tie with the division above: the
      * tie's rows and the league sizes (season_playoffs_upper_tie_shape). */
-    int fits = l && (l->upper_tie ? season_playoffs_upper_tie_shape(obj) : season_playoffs_balanced(obj, direct));
+    /* X19: J1 of 2023 sends 1 down and takes 3 up, as it grows from 18 to 20 clubs (season_places_jap_grows, the same
+     * exception as the play-off of four in season_playoffs_rules; the size step moves each club on its own). */
+    int fits = l && (l->upper_tie ? season_playoffs_upper_tie_shape(obj) :
+                     season_playoffs_balanced(obj, direct) ||
+                         (!strcmp(file, "jap_j2") && season_changing_rules() &&
+                          season_places_jap_grows(season_playoffs_season_now(obj, file), direct)));
     if (rt_unwinding) return 0;
     if (!fits) {
         /* At a new game the constructors run before the object table is filled, so no division above is found;
@@ -238,8 +243,17 @@ int season_ladder_rules(uint32_t obj)
                                            "league sizes), place %d stays\n"
                                          : "recomp: ladder: %s %d: the division above does not relegate %d, no ladder\n",
                     file, (int16_t)rd16(g_mem, obj + COMP_YEAR), direct + 1);
-        /* A plain league after a season of a ladder and a play-out: two stages that no other kind uses. */
-        if (cls == 1 && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 2) {
+        /* A plain league after a season of a ladder and a play-out (the row of the season before; with changing rules
+         * off the row stays): its two stages go. The row decides, not the count: other leagues of this class test hold
+         * two stages of their own. ArgPrm (vtable 0x967324: +0x28 0x5a8f60, +0x44 0x686940) has the Clausura and the
+         * aggregate table (+0x2c 2 at 0x4042c1, +0x30 1 at 0x405c24 in create_stages 0x405950). With +0x30 -1 its
+         * add_result 0x405c50, which gives each result to the aggregate table too (match +0x42 1 at 0x405c7a), stops on
+         * the box of league.cpp 3214 (1 past +0x30: 0x685ddb..0x685de3; open item 309). No plain league has a row with a
+         * play-out yet. */
+        const SeasonLadder *before = !season_changing_rules() ? l :
+                                     season_ladder_find(file, season_playoffs_season_now(obj, file) - 1);
+        if (cls == 1 && !season_change_is_creating() && before && before->playout_direct > 0 &&
+            (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 2) {
             uint32_t a = rd32(g_mem, obj + COMP_STAGES);
             if (readable(a)) wr32(g_mem, a, 0), wr32(g_mem, a + 4, 0);
             wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);
@@ -284,6 +298,13 @@ int season_ladder_rules(uint32_t obj)
     }
     int season = season_sizes_row_season(obj, file);
     season_shape_ladder(obj, season, l->clubs);
+    if (!strcmp(file, "jap_j2")) {      /* slice 19b: the form of Japan's rows (tools/seasons/play_off_forms.tsv) */
+        char form[40];
+        snprintf(form, sizeof form, "%d-%d,semi%d%c,final%s%c", l->first_place, l->first_place + l->clubs - 1, l->semi_legs,
+                 "pre"[l->level_semi], l->final_at == LADDER_NEUTRAL ? "N" : l->final_at == LADDER_AT_HIGHER ? "H" :
+                 l->final_at == LADDER_AT_LOWER ? "L" : "2", "pre"[l->level_final]);
+        season_shape_form(obj, season, form);
+    }
     if (l->playout_direct > 0) season_shape_playout(obj, season, 2);
     if (l->upper_tie)
         fprintf(stderr, "recomp: ladder: %s %d: place %d plays one tie with the division above%s\n", file,
@@ -378,16 +399,22 @@ static void write_round(uint32_t t, uint32_t eng, int r, int id, int clubs, int 
 }
 
 /* The days of a stage: the first draw on day 1 and the first match on day 3 after the table, each later round drawn the
- * day after the last match before it and played 3 days after that draw; a second leg `gap` days after the first. Gives
- * the day of the last match. With table, writes the dates. */
+ * day after the last match before it and played 3 days after that draw; a second leg season_ladder_leg_gap days after
+ * the first (`gap`, EngFirst's, or the row's final_gap for a two-leg final). Gives the day of the last match. With
+ * table, writes the dates and the gap of each round of two legs (+0x22, the days from the first leg to the second:
+ * Cup::create_tie_fixtures dates the second leg so, 0x51d13c..0x51d175). */
 static int stage_days(uint32_t table, const SeasonLadderPlan *p, const SeasonLadder *l, int gap, uint32_t year)
 {
     int last = 0;
     for (int r = 0; r < p->rounds && !rt_unwinding; r++) {
         int draw = last + 1, match = r == 0 ? 3 : last + 4, legs = round_legs(l, p->type[r]);
         int final = p->type[r] == LADDER_ROUND_FINAL, neutral = final && l->final_at == LADDER_NEUTRAL;
-        if (table) season_playoffs_round_dates(table, r, draw, match, final ? 2 : 1, neutral ? 4 : 0, year);
-        last = match + (legs == 2 ? gap : 0);
+        int days = legs == 2 ? season_ladder_leg_gap(l, p->type[r], gap) : 0;
+        if (table) {
+            season_playoffs_round_dates(table, r, draw, match, final ? 2 : 1, neutral ? 4 : 0, year);
+            if (legs == 2 && !rt_unwinding) g_mem[table + (uint32_t)r * ROUND_SIZE + 0x22] = (uint8_t)days;
+        }
+        last = match + days;
     }
     return last;
 }

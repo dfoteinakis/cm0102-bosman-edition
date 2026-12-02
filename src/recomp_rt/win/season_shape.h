@@ -17,6 +17,8 @@
  *               final:N        a final or play-off of N stage or zone winners (slice 4)
  *               title:N        a title play-off or finals series of N clubs (slice 4)
  *               tiebreak       a match between clubs level on points
+ *               form:<text>    the ties of a play-off: clubs, legs, grounds and level rule (slice 19b, the leagues of
+ *                              tools/seasons/play_off_forms.tsv)
  *               transition     a season of another length when the calendar moves (slice 6)
  *               rounds:N       a cup of N rounds by season (slice 5)
  *               cupgroups:N    a cup with a group stage of N groups (slice 5)
@@ -47,10 +49,8 @@ void season_shape_final(uint32_t comp, int season, int clubs);
 void season_shape_title(uint32_t comp, int season, int clubs);
 void season_shape_tiebreak(uint32_t comp, int season);
 void season_shape_transition(uint32_t comp, int season);
-void season_shape_cup(uint32_t comp, int season, int rounds, int groups);
-/* 0.7.4 slice 27: the whole form of a club cup chain (season_club_chain_form), as the piece form:TEXT, which the
- * check compares as it is. */
-void season_shape_form(uint32_t comp, int season, const char *form);   /* groups 0: no group stage */
+void season_shape_form(uint32_t comp, int season, const char *form);         /* form:<text>; NULL drops the note */
+void season_shape_cup(uint32_t comp, int season, int rounds, int groups);   /* groups 0: no group stage */
 
 /* The notes that were not kept (more than the cap) and the keys that were cut short: season_report.c writes a
  * "formatlost" line while it is not 0, and the format-row check fails on it. */
