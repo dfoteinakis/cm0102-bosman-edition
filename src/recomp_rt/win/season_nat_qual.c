@@ -1,5 +1,7 @@
 /* The qualifying of the CONCACAF Gold Cup and of the OFC Nations Cup (0.7.4 slice 28c, items C33 and C35, issue 193;
- * season_nat_qual.h). Sources and decisions: docs/research/2026-12-02-concacaf-ofc.md.
+ * season_nat_qual.h), of the Africa Cup of Nations and of the Asian Cup (slice 29c, item C36). `gold` and `comp` are the
+ * NATQ_C_ of a competition. Sources and decisions: docs/research/2026-12-02-concacaf-ofc.md, for C36
+ * docs/research/2026-12-02-nations-finals.md section 4.
  *
  * Each is an object of the class Eur_Super_Cup (ctor 0x57a100, vtable 0x969f80, size 0xb2) on its own new record, as the
  * Finalissima (season_gold_cup.c), in the international entry 1. The class is the Cup base with its own slots 0, 2, 15 and
@@ -68,7 +70,7 @@
 #define KEPT_DIRECT 100
 
 extern const SeasonCompDef season_nl_concacaf_comp;
-extern const SeasonCompDef season_goldcup_qual_comp, season_ofc_qual_comp;
+extern const SeasonCompDef season_goldcup_qual_comp, season_ofc_qual_comp, season_acn_qual_comp, season_asian_qual_comp;
 static uint32_t making_obj;             /* the object whose constructor runs now */
 static int making_gold, making_start;
 
@@ -91,25 +93,41 @@ static uint32_t call_this(uint32_t fn, uint32_t self, int nargs, const uint32_t 
     return r;
 }
 
-static const SeasonCompDef *def_of(int gold) { return gold ? &season_goldcup_qual_comp : &season_ofc_qual_comp; }
+static const SeasonCompDef *def_of(int comp)
+{
+    static const SeasonCompDef *const def[NATQ_COMPS] = {&season_ofc_qual_comp, &season_goldcup_qual_comp, &season_acn_qual_comp,
+                                                         &season_asian_qual_comp};
+    return def[comp];
+}
+static int comp_of(const SeasonCompDef *d)
+{
+    int c = 0;
+    while (c < NATQ_COMPS - 1 && def_of(c) != d) c++;
+    return c;
+}
+/* Slice 29c: the two confederations whose entrants are the table's and whose last phase has real groups. */
+static int by_table(int comp) { return comp == NATQ_C_ACN || comp == NATQ_C_ASIAN; }
 static uint32_t object_of(int gold) { return season_comps_on() ? season_comps_object(def_of(gold)) : 0; }
 static int year_of(uint32_t obj) { return (int16_t)rd16(g_mem, obj + F_YEAR); }
 
-/* 1 the Gold Cup's object, 0 the OFC's, -1 another object. */
+/* The NATQ_C_ of an object of this file, -1 another object. */
 static int which(uint32_t obj)
 {
     if (!readable(obj) || !season_comps_on()) return -1;
     if (making_obj == obj) return making_gold;
-    return obj == season_comps_object(&season_goldcup_qual_comp) ? 1 : obj == season_comps_object(&season_ofc_qual_comp) ? 0 : -1;
+    for (int c = 0; c < NATQ_COMPS; c++)
+        if (obj == season_comps_object(def_of(c))) return c;
+    return -1;
 }
 
 int season_nat_qual_is(uint32_t obj) { return which(obj) >= 0; }
 
 int season_nat_qual_record(uint32_t rec)
 {
-    return rec && season_comps_on() &&
-           (rec == season_comps_record_of(&season_goldcup_qual_comp) || rec == season_comps_record_of(&season_ofc_qual_comp) ||
-            (making_obj && rd32(g_mem, making_obj + F_RECORD) == rec));
+    if (!rec || !season_comps_on()) return 0;
+    for (int c = 0; c < NATQ_COMPS; c++)
+        if (rec == season_comps_record_of(def_of(c))) return 1;
+    return making_obj && rd32(g_mem, making_obj + F_RECORD) == rec;
 }
 
 /* Changing rules on: the table's Gold Cups, then every two years (season_intl_gold_edition). Not that function: a new
@@ -125,18 +143,27 @@ static int gold_held(int y)
 }
 
 static int ofc_held(int y) { return season_intl_edition("oceania_nations", y) != NULL; }
+static int acn_held(int y) { return season_intl_edition("african_nations", y) != NULL; }
+static int asian_held(int y) { return season_intl_edition("asia_nations", y) != NULL; }
+
+typedef int (*Held)(int);
+static Held held_of(int comp)
+{
+    static const Held f[NATQ_COMPS] = {ofc_held, gold_held, acn_held, asian_held};
+    return f[comp];
+}
 
 /* The finals year of the edition that starts in the object's year `start`, 0 with none. */
 static int finals_of(int gold, int start)
 {
-    int y = season_nat_qual_next(gold, start - 1, gold ? gold_held : ofc_held);
+    int y = season_nat_qual_next(gold, start - 1, held_of(gold));
     return y && season_nat_qual_start(gold, y) == start ? y : 0;
 }
 
 static const SeasonChain *chain_of(uint32_t obj)
 {
     int gold = which(obj);
-    return gold >= 0 && season_chain_on() ? season_chain(gold ? NATQ_GOLD : NATQ_OFC, year_of(obj)) : NULL;
+    return gold >= 0 && season_chain_on() ? season_chain(season_nat_qual_file(gold), year_of(obj)) : NULL;
 }
 
 static const SeasonChain *playing(uint32_t obj)
@@ -147,7 +174,7 @@ static const SeasonChain *playing(uint32_t obj)
 
 static long first_day(int gold, int start)
 {
-    const SeasonChain *c = season_chain(gold ? NATQ_GOLD : NATQ_OFC, start);
+    const SeasonChain *c = season_chain(season_nat_qual_file(gold), start);
     return c ? season_chain_abs(&c->step[0][0].day[0], start) : 0;
 }
 
@@ -322,7 +349,7 @@ static int entrants(int gold, int finals, int phase, uint32_t *out, int log)
     const NatQualEdition *e = season_nat_qual_edition(gold, finals);
     char name[64];
     memset(out, 0, sizeof out[0] * NATQ_MAX);
-    int n = gold ? nl_teams(finals, phase, out) : 0;
+    int n = gold == NATQ_C_GOLD ? nl_teams(finals, phase, out) : 0;
     if (rt_unwinding || !e) return 0;
     if (n) {
         if (log)
@@ -330,12 +357,13 @@ static int entrants(int gold, int finals, int phase, uint32_t *out, int log)
                 if (!out[i]) fprintf(stderr, "recomp: national qualifying: gold cup %d: place %d is empty (L28)\n", finals, i + 1);
         return n;
     }
-    for (; n < NATQ_MAX && season_nat_qual_name(e->teams, n, name, sizeof name); n++) {
+    for (; n < NATQ_MAX && season_nat_qual_entrant(e, n, name, sizeof name); n++) {
+        if (!strcmp(name, "-")) continue;                   /* withdrew: the place is empty */
         out[n] = team_named(name);
         if (rt_unwinding) return 0;
         if (!out[n] && log)
             fprintf(stderr, "recomp: national qualifying: %s %d: the data cannot field %s, its place stays empty (L28)\n",
-                    gold ? "gold cup" : "ofc", finals, name);
+                    def_of(gold)->file, finals, name);
     }
     return n;
 }
@@ -357,6 +385,27 @@ int season_nat_qual_through(uint32_t obj)
     const NatQualEdition *e = gold >= 0 ? season_nat_qual_edition(gold, finals_of(gold, year_of(obj))) : NULL;
     return e ? e->through : 1;
 }
+
+int season_nat_qual_seat(uint32_t obj, int phase, int first, int count, const int *size, int i)
+{
+    int comp = which(obj), finals = comp >= 0 ? finals_of(comp, year_of(obj)) : 0;
+    const NatQualEdition *e = comp >= 0 ? season_nat_qual_edition(comp, finals) : NULL;
+    const SeasonChain *c = chain_of(obj);
+    if (!e || !c) return NATQ_NO_SEATS;
+    if (phase + 1 < c->phases) {                            /* a first round: the entrants in the order of its groups */
+        for (int g = 0; g < count; i -= size[g++])
+            if (i < size[g]) return g;
+        return -1;
+    }
+    return e->finals == finals && e->groups ? season_nat_qual_group(e, first, count, i) : NATQ_NO_SEATS;
+}
+
+int season_nat_qual_head(uint32_t obj) { return by_table(which(obj)); }
+
+/* The draws of the two were months before the first match. A fixture that comes late meets the friendlies that the game
+ * arranges 12 weeks before (0x5cbb00). */
+#define TABLE_DRAW_BEFORE 88
+int season_nat_qual_draw_before(uint32_t obj, int days) { return by_table(which(obj)) ? TABLE_DRAW_BEFORE : days; }
 
 /* ---- Results ---- */
 
@@ -391,6 +440,64 @@ static int group_over(uint32_t stage)
     return teams > 0;
 }
 
+static uint32_t nation_of_team(uint32_t team) { return readable(team) ? rd32(g_mem, team + 0x53u) : 0; }
+
+/* 1 when the nation of a team is in a list of names. */
+static int team_listed(const char *list, uint32_t team)
+{
+    char name[64];
+    for (int i = 0; team && season_nat_qual_name(list, i, name, sizeof name); i++) {
+        int id = season_nl_nation_by_name(name);
+        if (id >= 0 && rd32(g_mem, NATIONS) + (uint32_t)id * NATION_SIZE == nation_of_team(team)) return 1;
+    }
+    return 0;
+}
+
+/* The hosts that a game of after the table plays with: season_intl's hosts are in the class; the table names the others. */
+static const char *direct_of_edition(const NatQualEdition *e, int finals) { return e->finals == finals && e->direct ? e->direct : ""; }
+
+/* Slice 29c: the teams that the last groups give: the places of each group with the direct teams left out (with
+ * host_in a host that plays in a group has one of its places, and the best of the others the rest), then the best of the next
+ * place, by points, goal difference and goals per match. */
+static int table_winners(uint32_t obj, const SeasonChain *c, const NatQualEdition *e, uint32_t *out, int max)
+{
+    const char *direct = direct_of_edition(e, finals_of(which(obj), year_of(obj)));
+    struct { uint32_t team; double score; } next[CHAIN_STAGES];
+    int n = 0, m = 0, group = 0, ph = c->phases - 1;
+    for (int k = 0; k < c->steps[ph]; k++) {
+        const ChainStep *s = &c->step[ph][k];
+        for (int g = 0; g < s->all; g++, group++) {
+            uint32_t arr = rd32(g_mem, obj + F_STAGES), stage = readable(arr) ? rd32(g_mem, arr + 4u * (uint32_t)(s->stage + g)) : 0;
+            uint32_t zero[1] = {0};
+            if (!group_over(stage)) return 0;
+            call_this(TABLE_SORT, stage, 1, zero);
+            if (rt_unwinding) return 0;
+            uint32_t table = rd32(g_mem, stage + F_TABLE);
+            int teams = (int16_t)rd16(g_mem, stage + F_TEAMS), left = season_nat_qual_places(e, group);
+            int full = !e->best_full || (s->size_count ? s->sizes[g] : s->size) == e->best_full;
+            for (int p = 0; p < teams && e->host_in; p++) left -= team_listed(direct, rd32(g_mem, table + (uint32_t)p * ROW_SIZE));
+            for (int p = 0; p < teams && left >= 0; p++) {
+                uint32_t row = table + (uint32_t)p * ROW_SIZE, t = rd32(g_mem, row);
+                if (team_listed(direct, t)) continue;
+                if (left-- > 0) {
+                    if (n < max) out[n++] = t;
+                } else if (e->best && full && !(e->two && e->two == group + 1) && m < CHAIN_STAGES) {
+                    next[m].team = t, next[m++].score = season_chain_row_score(stage, row);
+                }
+            }
+        }
+    }
+    for (int k = 0; k < e->best && k < m && n < max; k++) {
+        int best = k;
+        for (int j = k + 1; j < m; j++)
+            if (next[j].score > next[best].score) best = j;
+        __typeof__(next[0]) x = next[k];
+        next[k] = next[best], next[best] = x;
+        out[n++] = next[k].team;
+    }
+    return n;
+}
+
 int season_nat_qual_winners(int gold, int finals, uint32_t *out, int max)
 {
     uint32_t obj = object_of(gold);
@@ -406,6 +513,7 @@ int season_nat_qual_winners(int gold, int finals, uint32_t *out, int max)
     }
     const ChainStep *s = &c->step[c->phases - 1][0];
     if (!season_chain_last(obj, c)) return 0;
+    if (by_table(gold) && s->kind == 'G') return table_winners(obj, c, e, out, max);
     if (s->kind == 'K') {
         return season_chain_decided(obj, c, c->phases - 1) ? season_chain_through(obj, c, c->phases - 1, 1, out, max) : 0;
     }
@@ -448,9 +556,109 @@ long season_nat_qual_last_day(int gold, int finals)
 {
     if (!in_game(gold, finals)) return 0;
     int start = season_nat_qual_start(gold, finals);
-    const SeasonChain *c = season_chain(gold ? NATQ_GOLD : NATQ_OFC, start);
+    const SeasonChain *c = season_chain(season_nat_qual_file(gold), start);
     const ChainStep *s = c ? &c->step[c->phases - 1][0] : NULL;
     return s ? season_chain_abs(&s->day[s->days - 1], start) : 0;
+}
+
+/* ---- The finals of Africa and Asia (slice 29c, C36) ---- */
+
+#define COMPS 0xadadfcu                 /* competition objects by key id ([0xadadfc][key], 0x90fc89) */
+#define KEY_AFRICA 0x9cf77cu            /* the World Cup African Qualifying Section */
+#define F_STAGE_TYPE 0x43u              /* 2 a League_Stage (0x68992c..0x6899b5) */
+
+/* The teams that the World Cup's African section gives: the first places of each group of its last round, hosts left out.
+ * The class (0x90f210) plays them as its stages (0x90f357: five with no host). The section's year is the World Cup's less
+ * 2 (0x910736), the finals are in the year of the World Cup. 0 when the game holds no such tables. */
+static int joint_winners(const NatQualJoint *j, uint32_t *out, int max)
+{
+    uint32_t comps = rd32(g_mem, COMPS), obj = readable(comps) ? rd32(g_mem, comps + 4u * rd32(g_mem, KEY_AFRICA)) : 0;
+    if (!readable(obj) || year_of(obj) != j->finals - 2) return 0;
+    uint32_t arr = rd32(g_mem, obj + F_STAGES);
+    int n = 0, groups = 0, last = (int32_t)rd32(g_mem, obj + F_STAGE_NOW);
+    for (int i = 0; readable(arr) && i <= last; i++) {
+        uint32_t stage = rd32(g_mem, arr + 4u * (uint32_t)i), zero[1] = {0};
+        if (!readable(stage) || g_mem[stage + F_STAGE_TYPE] != 2) continue;
+        if (!group_over(stage)) return 0;
+        call_this(TABLE_SORT, stage, 1, zero);
+        if (rt_unwinding) return 0;
+        uint32_t table = rd32(g_mem, stage + F_TABLE);
+        int teams = (int16_t)rd16(g_mem, stage + F_TEAMS), left = j->through;
+        for (int p = 0; p < teams && left > 0; p++) {
+            uint32_t t = rd32(g_mem, table + (uint32_t)p * ROW_SIZE);
+            if (team_listed(j->direct, t)) continue;
+            left--;
+            if (n < max) out[n++] = t;
+        }
+        groups += left == 0;
+    }
+    return groups == j->groups ? n : 0;
+}
+
+static int add_team(uint32_t *out, int n, int max, uint32_t team)
+{
+    for (int i = 0; i < n; i++)
+        if (out[i] == team) return n;
+    if (team && n < max) out[n++] = team;
+    return n;
+}
+
+int season_nat_qual_finalists(int comp, int finals, uint32_t *out, int max)
+{
+    const NatQualEdition *e = season_nat_qual_edition(comp, finals);
+    const NatQualJoint *j = season_nat_qual_joint(comp, finals);
+    if ((!e && !j) || !season_changing_rules()) return 0;
+    uint32_t won[NATQ_MAX];
+    char name[64];
+    const char *direct = j ? j->direct : direct_of_edition(e, finals);
+    int m = j ? joint_winners(j, won, NATQ_MAX) : season_nat_qual_winners(comp, finals, won, NATQ_MAX), n = 0;
+    for (int i = 0; !rt_unwinding && season_nat_qual_name(direct, i, name, sizeof name); i++) n = add_team(out, n, max, team_named(name));
+    for (int i = 0; !rt_unwinding && i < m; i++) n = add_team(out, n, max, won[i]);
+    if (!m && j)
+        for (int i = 0; !rt_unwinding && season_nat_qual_name(j->real, i, name, sizeof name); i++) n = add_team(out, n, max, team_named(name));
+    if (!m && e && e->finals == finals)
+        for (int i = 0; !rt_unwinding && season_nat_qual_real(e, i, name, sizeof name); i++) n = add_team(out, n, max, team_named(name));
+    if (rt_unwinding) return 0;
+    fprintf(stderr, "recomp: national qualifying: the finals %s of %d: %d teams, %d from the qualifying%s\n", def_of(comp)->file, finals,
+            n, m, m ? "" : " (the real teams)");
+    return n;
+}
+
+void season_nat_qual_note(int comp, int finals, char *out, int room)
+{
+    const NatQualEdition *e = season_nat_qual_edition(comp, finals);
+    const NatQualJoint *j = season_nat_qual_joint(comp, finals);
+    uint32_t won[NATQ_MAX];
+    char form[CHAIN_FORM_MAX] = "";
+    *out = 0;
+    if ((!e && !j) || !season_changing_rules()) return;
+    int m = j ? joint_winners(j, won, NATQ_MAX) : season_nat_qual_winners(comp, finals, won, NATQ_MAX);
+    if (rt_unwinding) return;
+    if (!m) {           /* the qualifying of the World Cup of the section's year begins two years before the finals */
+        int before = j ? season_start_year() >= finals - 2 : !in_game(comp, finals);
+        snprintf(out, (size_t)room, "q:%s", before ? "real" : "none");
+        return;
+    }
+    if (j) {
+        snprintf(out, (size_t)room, "q:wc%dx%d:n%d", j->groups, j->through, m);
+        return;
+    }
+    if (playing(object_of(comp))) season_chain_form(playing(object_of(comp)), form, sizeof form);
+    for (char *p = form; *p; p++)
+        if (*p == '|') *p = ';';
+    snprintf(out, (size_t)room, "q:%s:t%db%d:n%d", form, e->through, e->best, m);
+}
+
+void season_nat_qual_draw_day(uint32_t self, int comp)
+{
+    int year = year_of(self), y, m, d;
+    long last = season_nat_qual_last_day(comp, year), now = season_abs_day(year + (int16_t)rd16(g_mem, self + 0xb8u), 1, 1) +
+                                                           (int16_t)rd16(g_mem, self + 0xb6u);
+    if (!last || last + 1 <= now) return;
+    season_from_abs_day(last + 1, &y, &m, &d);
+    wr16(g_mem, self + 0xb6u, (uint16_t)(season_abs_day(y, m, d) - season_abs_day(y, 1, 1)));
+    wr16(g_mem, self + 0xb8u, (uint16_t)(y - year));
+    fprintf(stderr, "recomp: national qualifying: the draw of the %s finals of %d is on %d.%d.%d\n", def_of(comp)->file, year, d, m, y);
 }
 
 void season_nat_qual_form(int gold, int finals, char *out, int room)
@@ -472,6 +680,7 @@ static void refresh(uint32_t obj)
     const SeasonChain *c = playing(obj);
     int32_t now = (int32_t)rd32(g_mem, obj + F_STAGE_NOW);
     int gold = which(obj), finals = finals_of(gold, year_of(obj)), ph = -1;
+    if (by_table(gold)) return;                             /* the entrants are the table's */
     for (int p = 0; c && p < c->phases; p++)
         if (c->step[p][0].stage == now + 1) ph = p;
     if (ph < 0 || season_chain_today() < season_chain_abs(&c->step[ph][0].day[0], year_of(obj)) - 12) return;
@@ -480,8 +689,8 @@ static void refresh(uint32_t obj)
     if (rt_unwinding || !n) return;
     int drawn = ph ? season_chain_list_at(c, ph, 0) : 0;
     for (int i = 0; i < drawn && h; i++) team[i] = have[i];
-    if (gold && finals >= 2021) m = season_gold_cup_direct(finals, direct, 16);
-    if (gold && !m && !rt_unwinding) m = kept(obj, 1, direct, 16);
+    if (gold == NATQ_C_GOLD && finals >= 2021) m = season_gold_cup_direct(finals, direct, 16);
+    if (gold == NATQ_C_GOLD && !m && !rt_unwinding) m = kept(obj, 1, direct, 16);
     if (!rt_unwinding) keep(obj, team, n > drawn ? n : drawn, direct, m);
 }
 
@@ -498,15 +707,15 @@ static void set_up(uint32_t obj)
     if (rt_unwinding) return;
     season_chain_set_up(obj, NULL, 0);
     fprintf(stderr, "recomp: national qualifying: %s %d: no two teams, nothing is played (L28)\n",
-            which(obj) ? "gold cup" : "ofc", year_of(obj));
+            def_of(which(obj))->file, year_of(obj));
 }
 
 /* The next edition on its own day. */
 static void next_edition(uint32_t obj)
 {
-    int gold = which(obj), y = season_nat_qual_next(gold, year_of(obj), gold ? gold_held : ofc_held);
+    int gold = which(obj), y = season_nat_qual_next(gold, year_of(obj), held_of(gold));
     int start = y ? season_nat_qual_start(gold, y) : 0;
-    if (!start || !season_changing_rules() || season_chain_today() < first_day(gold, start) - START_BEFORE) return;
+    if (!start || !season_changing_rules() || season_chain_today() < first_day(gold, start) - (by_table(gold) ? TABLE_DRAW_BEFORE + 2 : START_BEFORE)) return;
     uint32_t stats = rd32(g_mem, obj + F_STATS), one[1] = {1};
     season_chain_set_up(obj, NULL, 0);                      /* frees the stages of the edition that ended */
     if (!rt_unwinding && readable(stats)) call_this(STATS_ARCHIVE, stats, 1, one);
@@ -514,7 +723,7 @@ static void next_edition(uint32_t obj)
     wr16(g_mem, obj + F_YEAR, (uint16_t)start);
     forget(obj);
     set_up(obj);
-    if (!rt_unwinding) fprintf(stderr, "recomp: national qualifying: %s of %d starts\n", gold ? "gold cup" : "ofc nations cup", y);
+    if (!rt_unwinding) fprintf(stderr, "recomp: national qualifying: %s of %d starts\n", def_of(gold)->file, y);
 }
 
 static void qual_start(void)                                /* slot 2 */
@@ -578,7 +787,7 @@ static void host_rows(uint32_t rec, int gold)
     int n = 0;
     for (int i = 0; i < season_nat_qual_edition_count && n < 16; i++) {
         const NatQualEdition *e = &season_nat_qual_editions[i];
-        int id = *e->host && !strcmp(e->file, gold ? NATQ_GOLD : NATQ_OFC) ? season_nl_nation_by_name(e->host) : -1, have = 0;
+        int id = *e->host && !strcmp(e->file, season_nat_qual_file(gold)) ? season_nl_nation_by_name(e->host) : -1, have = 0;
         for (int k = 0; k < count; k++)
             if (rd32(g_mem, rows + (uint32_t)k * HOST_ROW) == key) {
                 /* A row with a cycle moves on once its year is past (daily_update 0x5faafa..0x5fab01). */
@@ -619,7 +828,7 @@ static int first_start(int gold, int season)
     if (today < from) today = from;
     int start = season - 1;
     for (int i = 0; i < 16; i++) {
-        int y = season_nat_qual_next(gold, start, gold ? gold_held : ofc_held);
+        int y = season_nat_qual_next(gold, start, held_of(gold));
         if (!y) return 0;
         start = season_nat_qual_start(gold, y);
         if (first_day(gold, start) > today) return start;
@@ -629,7 +838,7 @@ static int first_start(int gold, int season)
 
 static uint32_t make(const SeasonCompDef *d, uint32_t rec, int year, int loading)
 {
-    int gold = d == &season_goldcup_qual_comp, start = loading ? year : first_start(gold, year);
+    int gold = comp_of(d), start = loading ? year : first_start(gold, year);
     if (!loading && !season_changing_rules()) return 0;
     uint32_t v = start ? season_comps_vtable(d, SUPER_VTABLE, 40) : 0, size[1] = {SUPER_SIZE};
     if (!v) return 0;
@@ -657,7 +866,7 @@ static uint32_t make(const SeasonCompDef *d, uint32_t rec, int year, int loading
  * in the first such season from the start season on, and stays. */
 static int held(const SeasonCompDef *d, int s)
 {
-    int gold = d == &season_goldcup_qual_comp;
+    int gold = comp_of(d);
     if (!season_next_rules() && !season_changing_rules()) return 0;
     for (int start = s; start <= s + 1; start++) {
         int y = finals_of(gold, start);
@@ -671,3 +880,7 @@ const SeasonCompDef season_goldcup_qual_comp = {"goldcup_qualifying", NATQ_GOLD,
                                                 "World Cup CONCACAF Qualifying Section", "Gold Cup Qualifying", 12, 0, held};
 const SeasonCompDef season_ofc_qual_comp = {"ofc_nations_qualifying", NATQ_OFC, "OFC Nations Cup Qualifying", ENTRY, make,
                                             "World Cup Oceania Qualifying Section", "OFC Nations Cup Qualifying", 12, 0, held};
+const SeasonCompDef season_acn_qual_comp = {"acn_qualifying", NATQ_ACN, "Africa Cup of Nations Qualifying", ENTRY, make,
+                                            "World Cup African Qualifying Section", "ACN Qualifying", 12, 0, held};
+const SeasonCompDef season_asian_qual_comp = {"asian_cup_qualifying", NATQ_ASIAN, "Asian Cup Qualifying", ENTRY, make,
+                                              "World Cup Asian Qualifying Section", "Asian Cup Qualifying", 12, 0, held};

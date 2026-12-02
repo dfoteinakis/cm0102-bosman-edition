@@ -260,10 +260,7 @@ PATCHES = {
     0x5E0729: (0x3, "(rt_intl_copa_ko_ctor(esi, 2u) + 1u)"),        # ctor: stage count +0x2c
     # Copa America of two zones of 6 (0.7.4 slice 29, C35): rt_intl_copa_size gives the teams of a group (4).
     0x5E11E9: (0xEC, "(0x3bu * rt_intl_copa_size(esi))"),           # group A 0x5e11e0: malloc of the table
-    0x5E11EE: (0x4, "rt_intl_copa_size(esi)"),                      # group A: team count +0x3e
     0x5E16D0: (0x10, "(4u * rt_intl_copa_size(esi))"),              # group builder 0x5e16b0: malloc of the teams
-    0x5E171C: (0x4, "rt_intl_copa_size(esi)"),                      # group builder: teams to copy
-    0x5E17C5: (0x4, "rt_intl_copa_size(esi)"),                      # group builder: League_Stage team count
     0x5E0F56: (0x2, "rt_intl_copa_ko(ecx, 2u)"),                    # result news (vtable +0x48)
     0x5E13B5: (0x2, "rt_intl_copa_ko(ecx, 2u)"),                    # stage news (vtable +0x44)
     0x5E1437: (0x8, "(4u * rt_intl_copa_ko(esi, 2u))"),             # stage news: round record of stage[ko]

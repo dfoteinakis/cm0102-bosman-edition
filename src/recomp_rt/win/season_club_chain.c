@@ -65,7 +65,7 @@ static int source(const char **p, ChainStep *s, int phase)
     if (**p >= '0' && **p <= '9') x->phase = (int8_t)number(p);
     if (**p == '.') {
         (*p)++;
-        if (x->kind == 'w') x->tie = (int8_t)number(p);
+        if (x->kind == 'w' || x->kind == 'l') x->tie = (int8_t)number(p);
         else x->place = (int8_t)number(p);
     }
     if (**p == 'x') (*p)++, x->count = (int16_t)number(p);
@@ -108,7 +108,7 @@ static int read_step(const char **p, ChainStep *s, int phase)
             s->no_away = 1, q += 3;
         } else if (!strncmp(q, "sz", 2)) {
             for (q += 2; *q >= '0' && *q <= '9';) {
-                if (s->size_count >= 12) return 0;
+                if (s->size_count >= CHAIN_SIZES) return 0;
                 s->sizes[s->size_count++] = (int8_t)number(&q);
                 if (*q == ',') q++;
             }
@@ -116,7 +116,7 @@ static int read_step(const char **p, ChainStep *s, int phase)
             q++, s->meetings = (int8_t)number(&q);
         } else if (*q == 'h') {
             s->rule = *q++, s->record = (int8_t)number(&q);
-        } else if (is(*q, "bBdNnsxtSDPURcYZ")) {
+        } else if (is(*q, "bBdNnsxtSDPURcYZF")) {
             s->rule = *q++;
         } else {
             return 0;

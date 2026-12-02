@@ -125,8 +125,8 @@ C31	29	done	new (UEFA Nations League)	2020/21 to 2026/27	Nations League play-out
 C32	28	done	new (CONCACAF Nations League)	2023/24 to 2026/27	Nations League League A
 C33	28	done	new (CONCACAF Gold Cup)	2001/02 to 2026/27	Gold Cup
 C34	29	done	asia_nations	2003/04 to 2014/15	Asian Cup of 16
-C35	28,29	open	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and OFC Nations Cup
-C36	29	open	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying
+C35	28,29	done	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and OFC Nations Cup
+C36	29	done	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying
 O01	26	open	new	2011/12 to 2027/28	Copa Argentina
 O02	26	open	new	2019/20 to 2024/25	Copa de la Liga Profesional
 O03	26	open	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
@@ -167,3 +167,4 @@ X21	29	open	wc_europe_league;euro_champ_qual	2024/25, 2026/27	European qualifyin
 X22	29	open	new (UEFA Nations League)	2025/26	UEFA Nations League C/D play-offs of March 2026 in a game that starts in 2025/26: the game holds no 2024-25 edition then (decision 6 of 2026-10-18-nations-league.md), so it plays no late ties; the 2026-27 leagues are the real ones (found by slice 29)
 X24	13	open	bel_second;bel_third	2008/09	Belgian third-tier final round with the Second Division's 15th, 16th and 17th (the class takes one second-division club, 0x423a80)
 X55	15	done	nor_first	2018/19 to 2027/28	1. divisjon promotion play-off: 5th v 6th, then the 4th and the 3rd at home to the winner (the game played semi-finals of 3rd v 6th and 4th v 5th; found by slice 15, X18-s15)
+X56	29	open	asia_nations	2018/19, 2022/23, 2026/27	Asian Cup qualifying of 2019, 2023 and 2027: the first and second rounds were joint with the World Cup (8 groups of 5 for 2019 and 2023, 9 groups of 4 for 2027; first round of 2027 with 20 teams). The game's World Cup Asian section plays the original's rounds, so the teams that the second round sent straight to the finals and to the third round are the real ones (found by slice 29c)

@@ -329,6 +329,11 @@ def same(table, game):
     # rule of the pages; season_nl.c late_wait).
     if gp.get("form") == "late:cancelled" and str(tp.get("form")).startswith("late:"):
         return True
+    # 0.7.4 C36: a qualifying that began before the game did ("q:real", season_nat_qual_note) is not compared; the
+    # finals hold the real teams. "q:none" (a qualifying that the game should have played) is compared and fails.
+    if "q:real" in str(gp.get("form")).split("|") and "q:" in str(tp.get("form")):
+        return same_form("|".join(p for p in tp["form"].split("|") if not p.startswith("q:")),
+                         "|".join(p for p in gp["form"].split("|") if p != "q:real"))
     return all(tp[w] is None or tp[w] == gp[w] or 
                (w == "form" and gp[w] is not None and same_form(tp[w], gp[w])) for w in tp)
 

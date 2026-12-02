@@ -42,18 +42,36 @@ Built in 0.6.2 (`season_intl_cups.c`, `asian16`). The knockout brackets of the f
 
 Pages: 2021 Copa América (revision 944012462 of 5 March 2020) and 2021 Copa América knockout stage (revision 943988557 of 5 March 2020), the state before the move to 2021 (Q277). Two zones of 6 (A: Argentina, Australia, Bolivia, Uruguay, Chile, Paraguay. B: Colombia, Brazil, Qatar, Venezuela, Ecuador, Peru), five matchdays from 12, 16, 20, 25 and 30 June, the top four go through, A1-B4 and A2-B3, B2-A3 and B1-A4. Quarter-finals straight to penalties, then extra time. Code and addresses: head comment of `season_intl_copa.c`.
 
-Not real: the pairs of each matchday come from the League scheduler, not from the page's list. The rules row int-continental-209 said that only the final has extra time. The page of March 2020 gives extra time in the semi-finals, the third place match and the final, so the row is corrected. The form note is made at the draw, so it does not hold the level rules of the knockout.
+Not real: the pairs of each matchday come from the League scheduler, not from the page's list. The rules row int-continental-209 said that only the final has extra time. The page of March 2020 gives extra time in the semi-finals, the third place match and the final, so the row is corrected. Slice 29c: the form note also holds the level rules of the knockout template (`k:p,ep,ep,ep`: quarter-finals, semi-finals, third place, final), read from the template that the knockout uses.
 
-## 4. Africa Cup of Nations and Asian Cup qualifying (C36, open)
+## 4. Africa Cup of Nations and Asian Cup qualifying (C36, slice 29c)
 
-Not built. Each edition is a chain of rounds and groups on records that the game does not have, so it needs the chain engine of slice 27 (`season_club_chain*.c`, branch `claude/s074-27b-afc-conmebol`) with national teams as sources, and two new records (`season_comps.h`, `like`). Five editions share their first rounds with the World Cup sections. The forms from the pages:
+Built, with no game run. The objects are those of slice 28c (`season_nat_qual.c`, Eur_Super_Cup class on new records), with two more competitions (`new_acn_qual`, `new_asian_qual`). Chains: `season_club_chain_rows.c`. Entrants, real groups and real finalists: `season_nat_qual_rules.c`. Finals: `season_intl_cups.c` (`qualified_first`).
+
+Every page was read on 2 December 2026. "Moved" marks a date that is not the page's.
+
+- Entrants: the real ones of each edition, by name. A team that withdrew or was disqualified before its first match leaves its place empty. A team that left later plays on (Chad 2017, Sierra Leone 2019, Lebanon 2007).
+- Groups: the real groups of each page (chain rule `F`), with the winner of a preliminary tie in its real group. The rest of the groups after the table (from 2029) are drawn by reputation. The matchdays inside a group come from the League scheduler, not from the page.
+- Level teams of a group: head to head, as the pages of 2012 to 2027 (Africa) and of 2007 to 2027 (Asia). For 2004 and 2008 the pages do not say (inference).
+- Level ties: Africa away goals, then penalties (pages of 2013, 2015 and 2021; the other years: inference). Asia away goals, extra time, penalties (play-off pages of 2019 and 2023; 2007 and 2011: inference), no away goals in 2024 (inference).
+- Places: the pages' places, and the best teams of the next place by points, goal difference and goals per match. A host that plays in a group from 2019 has one of its places. 2012: the page leaves out the matches against the last team of a group after a withdrawal. The game ranks by the average of all matches.
+- Dates: the most common day of each matchday. 2021 and 2023 of Africa play the dates of the finals' planned months (January 2021: the page's revised dates; June 2023: the page's revision of 14 June 2022). Asia 2004: the groups had their own calendars, and all play that of group E (moved). Africa 2027: two matchdays in one window, the days inside it are an inference.
+- Draws: 88 days before the first match, and at the end of the round before. The finals are drawn the day after the last match (`season_nat_qual_draw_day`, +0xb6 and +0xb8; the class's own days are 5 October of the year before, 0x401afb to 0x401b59, and 5 May, 0x40f507 to 0x40f567, moved with the dates).
+- Finals: ACN 0x40242f takes exactly the hosts and the teams that qualified (the class sorts the list and takes the first, 0x402446 and 0x4024c6). Asian Cup 0x40ffc8: the same teams come first in the list. When the game starts after the qualifying began, the real finalists play. With changing rules off nothing changes.
+- 2006 and 2010 of Africa: no page of their own. "2006 FIFA World Cup qualification (CAF)" and "2010 FIFA World Cup qualification (CAF)" say that the top three of each of the five groups of the last round qualified, the host's place to the fourth of its group. The game reads the five groups of its own World Cup African section (stages of 0x90f210; five with no host, 0x90f357; last matchday 14 July, 0x90fa18). The finalists for a start after it: "2006 Africa Cup of Nations" and "2010 Africa Cup of Nations".
+
+Not real: X56 (the joint rounds of 2019, 2023 and 2027 in Asia: the real teams of their second round stand in), the Challenge Cup places of 2011 and 2015 (the real winners), the places of the last Asian Cup in 2011 and 2015 (the real top three), the grounds of the groups at one place (2004 first round and some groups of its second, 2023): the matches are at the grounds of the teams.
+
+X21, read and not built. "2026 FIFA World Cup qualification (UEFA)": drawn on 13 December 2024. Pot 1 held the eight quarter-finalists; the four winners had to be in groups of four; a group of five held at most one of the losers and of the play-off teams, and that team had two free matchdays in March. The draw used placeholders for the quarter-finals. The game's draw (0x918ec0, wrap in `season_wcq26.c`) holds no placeholder, and the League scheduler gives no team two free days running, so the groups of five need a fixed match list in the group builder 0x9196d0. X22, read and not built: the 2024-25 edition is not in an object of a 2025 start.
+
+Games drawn late or by a save of 0.7.3: such a save has no record, so no object, and its finals have the real teams of the edition.
 
 | Edition | Form (page "<year> Africa Cup of Nations qualification") |
 |---|---|
 | 2004 | 46 teams, 7 groups of 4 and 6 of 3: the winners and the best runner-up of the groups of 4. Hosts and holders direct |
-| 2006 | Joint with the 2006 World Cup (rules row int-continental-51: the top three of 5 groups). The page was not found |
+| 2006 | Joint with the 2006 World Cup (rules row int-continental-51: the top three of 5 groups). Page: "2006 and 2010 FIFA World Cup qualification (CAF)" |
 | 2008 | 11 groups of 4 and 1 of 3: the winners and the 3 best runners-up of the groups of 4 |
-| 2010 | Joint with the 2010 World Cup (rules row int-continental-95). The page was not found |
+| 2010 | Joint with the 2010 World Cup (rules row int-continental-95). Page: "2006 and 2010 FIFA World Cup qualification (CAF)" |
 | 2012 | 11 groups (44 teams, Togo added to group K as a fifth): the winners, the runner-up of K and the 2 best other runners-up |
 | 2013 | Preliminary round of 4, first round of 28 and second round of 30, two legs, away goals, then penalties with no extra time |
 | 2015 | Preliminary rounds, 7 groups of 4: the top two and the best third |

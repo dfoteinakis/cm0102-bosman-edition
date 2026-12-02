@@ -214,7 +214,7 @@ uint32_t rt_intl_copa_groups(uint32_t self, uint32_t original)
  * take every Gth place from their own on, the empty ones last). Both readers run on the draw day, after the entrants. */
 uint32_t rt_intl_copa_group_size(uint32_t self, uint32_t group)
 {
-    if (!season_gold_cup_of(self)) return 4u;
+    if (!season_gold_cup_of(self)) return rt_intl_copa_size(self);      /* 6 in a zone of 2020 (slice 29), else 4 */
     uint32_t groups = rt_intl_copa_groups(self, 3u), n = rd32(g_mem, self + TEAM_COUNT), list = rd32(g_mem, self + TEAMS_OF), held = 0;
     if (!readable(list) || n < groups * 2u || group >= groups || n > TEAMS) return 4u;
     for (uint32_t k = group; k < n; k += groups) held += rd32(g_mem, list + 4u * k) != 0;
@@ -254,15 +254,41 @@ static const char *const zone_bracket[8] = {"1A", "4B", "2A", "3B", "2B", "3A", 
 
 /* The form for the format-row check, when the draw of the zones is made (February: the report's end line of the season
  * comes on 1 June, before the first match): the teams of zone A and of the zone that is built now, the days, the
- * places that go through and the bracket. */
+ * places that go through and the bracket; then the level rules of the knockout's template (index ZONE_KO, the one that
+ * knockout16 asks for in July), quarter-final, semi-final, third place and final: e extra time (bit 2 of +0xd), p
+ * penalties (bit 1). */
+static void level_rules(uint32_t self, char *out, size_t room)
+{
+    static const uint16_t value[4] = {0x78, 0x82, 0x8c, 0x96};      /* the round ids of the template */
+    size_t at = (size_t)snprintf(out, room, "|k:");
+    uint32_t words = game_malloc(16);
+    if (rt_unwinding || !words) return;
+    uint32_t a[4] = {ZONE_KO, words, words + 4u, words + 8u};
+    uint32_t rec = vcall(self, 0x3cu, 4, a);
+    if (rt_unwinding) return;
+    int rounds = (int16_t)rd16(g_mem, words);
+    for (int v = 0; v < 4 && readable(rec); v++)
+        for (int k = 0; k < rounds && k < 4; k++) {
+            uint32_t r = rec + (uint32_t)k * 0x68u;     /* a knockout round record */
+            if (rd16(g_mem, r + 7u) != value[v] || at >= room) continue;
+            uint32_t f = rd16(g_mem, r + 0xdu);
+            at += (size_t)snprintf(out + at, room - at, "%s%s%s", v ? "," : "", f & 2u ? "e" : "", f & 1u ? "p" : "");
+        }
+    if (readable(rec)) game_free(rec);
+    if (!rt_unwinding) game_free(words);
+}
+
 static void note_zones(uint32_t self)
 {
     const SeasonIntlEdition *e = season_intl_rule_edition("goldcup", year_of(self));
-    char form[80];
+    char form[120], level[40] = "";
+    level_rules(self, level, sizeof level);
+    if (rt_unwinding) return;
     int at = snprintf(form, sizeof form, "g%d+%u|d%d|top%d|", (int16_t)rd16(g_mem, self + 0x3eu), rt_intl_copa_size(self),
                       ZONE_DAYS, (int8_t)rd8(g_mem, self + GROUP_PLACES));
     for (int k = 0; k < 8 && at < (int)sizeof form; k++)
         at += snprintf(form + at, sizeof form - (size_t)at, "%s%s", k && !(k & 1) ? "," : "", zone_bracket[k]);
+    if (at < (int)sizeof form) snprintf(form + at, sizeof form - (size_t)at, "%s", level);
     if (e) season_shape_form(self, e->season, form);
 }
 
