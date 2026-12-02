@@ -411,9 +411,9 @@ static uint32_t upper_club(uint32_t up, int from_bottom)
 
 /* The update day (day of the year) of the entry that holds the tier, or of Portugal's league table entry when the
  * tier is in none yet (the first season of a new game: the objects are made before the entries' competition arrays
- * are filled). The entries are the 8 continents, then the 27 nations of key_nation_build_table 0x667150 in the order
- * of docs/research/2026-10-16-season-change-points.md section 4d, so Portugal's is entry 26 (Russia's 27,
- * season_calendar_move.c). -1 when neither gives a day. */
+ * are filled). Portugal's is entry 26: key_nation_build_table 0x667150 writes its nation at 0xb644b0 = 0xb63d60 +
+ * 26 x 0x48 and its update day at 0xb644c5 (docs/research/data-map/key_nation.cpp.md). -1 when neither gives a
+ * day. */
 #define PORTUGAL_ENTRY 26
 static int update_day(uint32_t obj)
 {
@@ -958,7 +958,10 @@ static int build_phase(uint32_t obj, PorForm f, int k, const int *first)
     case POR_GROUPS_KO4:
     case POR_GROUPS_KO4_ONE:
         if (k == 0) {
-            if (!fits(obj, group_days(obj, season_po_group_rounds(6, 2)) + later_days(f, k))) return -1;
+            /* The promotion groups of 6 (10 rounds) and the relegation groups (2008/09: of 7, 14 rounds): the
+             * knockout waits for all of them. */
+            int most = f == POR_GROUPS_KO4_ONE ? SEASON_PO_GROUP_MAX : 6;
+            if (!fits(obj, group_days(obj, season_po_group_rounds(most, 2)) + later_days(f, k))) return -1;
             return zone_groups(obj, f, i) ? 1 : -1;
         }
         if (!four_of_groups(obj, first[0], four) || !fits(obj, ko4_days())) return -1;

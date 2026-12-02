@@ -23,23 +23,27 @@ sys.path.insert(0, HERE)
 
 TAG = "recomp: por third: "
 
-# year: [(the text of a drawn stage, how many)] (season_por_third.c group, tie and ko4 lines)
+# year: [(the text of a line, how many)] (season_por_third.c group, tie and ko4 lines; the zones' dates line comes
+# once for the own table and once for each zone)
 G = "drawn in slot"
 WANT = {}
 for y in (2001, 2002, 2003):
     WANT[y] = [("play-out group of 3 " + G, 1), ("1 meeting at neutral grounds", 1)]
 for y in (2005, 2006):
     WANT[y] = [("play-off of the zone winners " + G, 1), ("final of one match at a neutral ground", 1)]
+# The relegation groups: every zone club below the promotion places (14 in a zone of 20), sizes near the real ones.
 WANT[2007] = [("promotion group of 6 " + G, 3), ("relegation group of", 12), ("play-off of the group winners", 1),
-              ("zones' dates moved", 1)]
+              ("zones' dates moved", 3)]
 WANT[2008] = [("promotion group of 6 " + G, 3), ("relegation group of", 6), ("play-off of the group winners", 1),
-              ("zones' dates moved", 1)]
+              ("zones' dates moved", 3)]
+REL_SIZES = {2007: (3, 4), 2008: (6, 7), 2013: (7, 8), 2014: (7, 8), 2015: (7, 8), 2016: (7, 8)}
+REL = re.compile(r"relegation group of (\d+) drawn")
 for y in (2009, 2010, 2011):
     WANT[y] = [("group of the zone winners of 3 " + G, 1)]
 for y in (2013, 2014, 2015, 2016):
     WANT[y] = [("promotion group A of 8 " + G, 1), ("promotion group B of 8 " + G, 1), ("relegation group of", 6),
                ("final of the group winners " + G, 1), ("at a neutral ground", 1), ("play-out " + G, 3),
-               ("zones' dates moved", 1)]
+               ("zones' dates moved", 3)]
     WANT[y].append(("tie with the Segunda Liga " + G, 2) if y == 2016 else ("runners-up play-off " + G, 1))
     if y >= 2015:
         WANT[y].append(("play-out, second round " + G, 1))
@@ -76,6 +80,9 @@ def faults(log):
             got = sum(text in x for x in mine)
             if n and got != n:
                 out.append(f"{y}: {got} lines with {text!r}, want {n}")
+        sizes = [int(m.group(1)) for x in mine for m in [REL.search(x)] if m]
+        if y in REL_SIZES and any(n not in REL_SIZES[y] for n in sizes):
+            out.append(f"{y}: relegation groups of {sorted(set(sizes))}, want {REL_SIZES[y]}")
         if y == 2020 and any("Liga 3 qualification" in x for x in mine):
             stay = [int(m.group(1)) for x in mine for m in [STAY.search(x)] if m]
             if stay != [22]:

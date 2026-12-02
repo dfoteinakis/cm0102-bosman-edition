@@ -7,7 +7,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-
 static int failed;
 
 static void same(const char *what, int got, int want)
@@ -168,7 +167,10 @@ int main(int argc, char **argv)
     for (int i = 0; i < 14; i++) cnt[gof[i]]++;
     same("2007/08 group sizes", list4(cnt), 3344);
     same("2007/08 snake", gof[0] * 1000 + gof[3] * 100 + gof[4] * 10 + gof[7], 330);
-    same("2008/09 groups a zone (7 and 7)", season_por_third_rel_split(POR_GROUPS_KO4_ONE, 14, gof), 2);
+    same("2008/09 groups a zone", season_por_third_rel_split(POR_GROUPS_KO4_ONE, 14, gof), 2);
+    memset(cnt, 0, sizeof cnt);
+    for (int i = 0; i < 14; i++) cnt[gof[i]]++;
+    same("2008/09 group sizes (7 and 7)", cnt[0] * 10 + cnt[1], 77);
     memset(cnt, 0, sizeof cnt);
     same("2013/14 groups a zone", season_por_third_rel_split(POR_GROUPS_TIE, 15, gof), 2);
     for (int i = 0; i < 15; i++) cnt[gof[i]]++;
@@ -186,6 +188,8 @@ int main(int argc, char **argv)
     same("2013/14 group of 7 down", season_por_third_rel_places(POR_GROUPS_TIE, 7, 0, flags), 2);
     same("2013/14 group of 7: the 5th plays out", flags[4], 2);
     same("2008/09 group of 6 down", season_por_third_rel_places(POR_GROUPS_KO4_ONE, 6, 0, flags), 3);
+    same("2008/09 group of 7 down", season_por_third_rel_places(POR_GROUPS_KO4_ONE, 7, 0, flags), 3);
+    same("2008/09 group of 7: the last three", flags[3] * 1000 + flags[4] * 100 + flags[5] * 10 + flags[6], 111);
     same("2013/14 group of 8 down", season_por_third_rel_places(POR_GROUPS_TIE, 8, 0, flags), 2);
     same("2013/14 6th plays out", flags[5] * 100 + flags[6] * 10 + flags[7], 211);
     same("liga3 2021/22 series of 4", season_por_third_rel_places(POR_LIGA3_TWO, 4, 1, flags), 1);
