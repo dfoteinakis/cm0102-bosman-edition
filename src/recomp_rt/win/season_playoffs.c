@@ -118,6 +118,8 @@
 static int final_gap(int year)
 {
     static const int gap[] = {7, 8, 6, 7, 6, 6};              /* 2020/21 to 2025/26 */
+    if (year == 2014) return 4;                               /* 17 and 21 June 2015 (en.wikipedia "2015 Segunda
+                                                               * División play-offs"; season_ladder_table.c P18) */
     if (year < 2020) return FINAL_LEG_DAYS;
     return gap[year >= 2025 ? 5 : year - 2020];
 }

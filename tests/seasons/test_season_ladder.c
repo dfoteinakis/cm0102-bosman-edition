@@ -173,8 +173,8 @@ static void away_test(void)
 
 /* P18 (0.7.4 slice 11): the Segunda División's play-off of the 3rd to the 6th from 2010/11. The level rule of each
  * season (2010/11 extra time and penalties; from 2011/12 extra time, then the higher place; away goals come from
- * tools/seasons/tie_rules.tsv) and the days between the legs of the final (3 to 2019/20, then 7, 8, 6, 7, 6 and 6 from
- * 2020/21). The semi-finals and the other rows keep the gap of EngFirst's semi-finals (4 days, 0x572b20). */
+ * tools/seasons/tie_rules.tsv) and the days between the legs of the final (3 to 2019/20 but 4 in 2014/15, then 7, 8, 6,
+ * 7, 6 and 6 from 2020/21). The semi-finals and the other rows keep the gap of EngFirst's semi-finals (4 days, 0x572b20). */
 static void spain_test(void)
 {
     static const struct { int season, level, final_gap; } want[] = {

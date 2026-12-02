@@ -473,13 +473,14 @@ static int fixtures2(uint32_t obj, const Group *g, const int *sec, const Subgrou
     wr32(g_mem, obj + OBJ_TEMPLATE, tmpl);      /* before any return: the copy is freed below */
     if (rt_unwinding) return 0;
     season_sizes_game_free(copy);
+    uint32_t z[1] = {0};
+    call_this(F_SORT_TABLE, obj, 1, z);         /* draw_team_order left the rows in its own order */
+    if (rt_unwinding) return 0;
     if (rd32(g_mem, obj + OBJ_FIXED) == list) {
         fprintf(stderr, "recomp: subgroups: %s %d: the list of phase 2 was not played\n", file, year);
         return 0;
     }
-    uint32_t z[1] = {0};
-    call_this(F_SORT_TABLE, obj, 1, z);         /* draw_team_order left the rows in its own order */
-    return !rt_unwinding;
+    return 1;
 }
 
 /* Phase 2 of a group once every club has played its phase 1. */
@@ -510,7 +511,8 @@ static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
     int made = r2 > 0 && r2 <= rr && fixtures2(obj, g, sec, &p, r1, rr, file, year);
     if (rt_unwinding) return;
     /* The state: each row's last position byte. With no phase 2 (no days left, or the list not played) the sections
-     * stand on phase 1 alone and the table ends there (NO2), so the season still closes. */
+     * stand on phase 1 alone and the table ends there (NO2), so the season still closes; the log line says FAULT, as
+     * a real season always has the days. */
     for (int i = 0; i < g->n; i++) {
         uint32_t row = row_at(obj, i), at = rd32(g_mem, row + ROW_POSITIONS);
         int k = index_of(g, rd32(g_mem, row)), len = (int16_t)rd16(g_mem, obj + OBJ_MATCHES);
@@ -520,7 +522,7 @@ static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
     int cnt[SUBGROUPS_SECTIONS_MAX] = {0};
     for (int i = 0; i < g->n; i++) cnt[sec[i]]++;
     fprintf(stderr, "recomp: subgroups: %s %d (%.40s): phase 2 %s on day %d, sections", file, year,
-            win_str(rd32(g_mem, obj + OBJ_RECORD) + 4), made ? "made" : "not made, the table ends after phase 1",
+            win_str(rd32(g_mem, obj + OBJ_RECORD) + 4), made ? "made" : "FAULT: not made, the table ends after phase 1",
             (int16_t)rd16(g_mem, TODAY));
     for (int k = 0; k < s->sections; k++) fprintf(stderr, "%s%d", k ? "+" : " ", cnt[k]);
     fprintf(stderr, ", %d match days\n", made ? r2 : 0);

@@ -52,15 +52,24 @@ const SeasonLadder season_ladder_rows[] = {
      * División de España 2021-22"), 11 and 17 June 2023 (6), 16 and 23 June 2024 (7), 15 and 21 June 2025 (6), 14 and 20
      * June 2026 (6; es.wikipedia "Promoción de ascenso a Primera División de España" and the season pages); from 2026/27
      * 6 (inference). The semi-finals keep EngFirst's 4 days (real: 3 or 4). */
-    {"spa_second", 2010, 2010, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, PEN, PEN, PEN, 0, 0, 0, NULL, -1, 0, .final_gap = 3},
-    {"spa_second", 2011, 2013, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 3},
-    {"spa_second", 2014, 2014, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 4},
-    {"spa_second", 2015, 2019, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 3},
-    {"spa_second", 2020, 2020, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 7},
-    {"spa_second", 2021, 2021, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 8},
-    {"spa_second", 2022, 2022, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 6},
-    {"spa_second", 2023, 2023, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 7},
-    {"spa_second", 2024, 0, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0, .final_gap = 6},
+    {"spa_second", 2010, 2010, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, PEN, PEN, PEN, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 3},
+    {"spa_second", 2011, 2013, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 3},
+    {"spa_second", 2014, 2014, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 4},
+    {"spa_second", 2015, 2019, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 3},
+    {"spa_second", 2020, 2020, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 7},
+    {"spa_second", 2021, 2021, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 8},
+    {"spa_second", 2022, 2022, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 6},
+    {"spa_second", 2023, 2023, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 7},
+    {"spa_second", 2024, 0, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, ETH, ETH, ETH, 0, 0, 0, NULL, -1, 0,
+     .final_gap = 6},
 };
 
 const int season_ladder_row_count = (int)(sizeof season_ladder_rows / sizeof season_ladder_rows[0]);
