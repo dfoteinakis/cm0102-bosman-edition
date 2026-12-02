@@ -235,13 +235,14 @@ int season_comps_next_edition(const char *comp, int s)
 int season_comps_def_held(const SeasonCompDef *d, int s)
 {
     if (!d) return -1;
-    return d->held ? d->held(d, s) : season_comps_held(d->comp, s);
+    if (!d->held) return season_comps_held(d->comp, s);
+    return season_rules_count() ? d->held(d, s) : -1;   /* no rules table: nothing is known, as season_comps_held */
 }
 
 static int def_next_edition(const SeasonCompDef *d, int s)
 {
     if (!d->held) return season_comps_next_edition(d->comp, s);
-    int h = d->held(d, s);
+    int h = season_comps_def_held(d, s);
     if (h < 0) return 0;
     if (h) return s;
     /* A rule ends with the last row of its table (SEASON_RULE_LAST at most), and a row of one season may hold the
