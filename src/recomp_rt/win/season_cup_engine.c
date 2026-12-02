@@ -47,7 +47,8 @@
  *   the nation when it has more, the highest division first, each with 15 players or more (VIRTUAL_STAFF::
  *   fill_fixture_squads 0x90d2f0 wants 15, box virtual_staff.cpp 195). With too few clubs the first round is
  *   smaller (season_cup_engine_fit). The dates are the class's knockout dates; each extra round goes into a gap
- *   before the quarter-finals (season_cup_engine_when).
+ *   before the quarter-finals, or when that does not fit, every extra round before the class's first round
+ *   (season_cup_engine_when, slice 23).
  *   A save: League::save_to_temp_file 0x6891c0 writes +0x2c, +0x30 and the stages 0 to +0x30 with their kind, and
  *   League::load_from_temp_file 0x687b10 makes the stage array of +0x2c slots (0x688e53) and the Cup_Stage of slot 0
  *   (kind 1, Cup_Stage::Cup_Stage 0x5230e0). The constructor loads (0x63e961, 0x5f34b7), so after it the engine gives
