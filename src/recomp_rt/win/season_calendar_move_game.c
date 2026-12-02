@@ -276,8 +276,8 @@ static void move_after(const SeasonChange *c)
      * update day is from 1 October, c->started 0): the entry of the game, with no update day in the long season's
      * first year. */
     if (!c->started) {
-        if (c->creating && c->start)
-            write_entry_as(m, entry_state(m, c->comp), (int16_t)rd16(g_mem, c->comp + COMP_YEAR), 0, "the new game made");
+        if (c->creating && c->start && entry_state(m, c->comp) == SEASON_MOVE_LONG)
+            write_entry_as(m, SEASON_MOVE_LONG, (int16_t)rd16(g_mem, c->comp + COMP_YEAR), 0, "the new game made");
         return;
     }
     int edition = (int16_t)rd16(g_mem, c->comp + COMP_YEAR), state = entry_state(m, c->comp);

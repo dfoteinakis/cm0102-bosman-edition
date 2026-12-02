@@ -25,6 +25,10 @@ RECOMP_SEASON_CHANGE_LOG and RECOMP_SIZE_LOG write the lines that the checks rea
 is then 2013 unless given). Its edition 2011 holds the class's 30 rounds, so it plays to November 2011 and keeps the original's
 update day: entry 27 changes on 27 December 2011 (the edition of 2012, July 2012 to May 2013), not in 2012, and on 20
 June 2013. The long-season checks then do not apply.
+--start 2011 --saves "" makes a new game in the long season (the September 2011 database) and plays it to the end
+of 2012/13: the entry keeps the original's update day while the game is made, has none from the end of the new game
+to the end of 2011 ("the new game made", update day 65535), gets 20 June on 1 January 2012 and changes once, on 20 June
+2012.
 --reuse checks the logs in --keep again. Exit code 1 on a failure.
 """
 import os
@@ -62,13 +66,19 @@ def old_faults(keep):
     return out
 
 
-def faults(keep):
+def faults(keep, start=2010):
     legs = ire_calendar_run.logs(keep)
     text = "\n".join(t for _n, t in legs)
     out = []
     changes = [(s, int(d), int(y)) for s, d, y in
                re.findall(r"recomp: season change: entry 27 starts (\d+)/\d+ on day (\d+) of (\d+)", text)]
-    for want in (("2011", 360, 2010), ("2012", 170, 2012)):
+    if start == 2011:
+        for what, update in (("the competitions made", 360), ("the new game made", 65535),
+                             ("the last year of the edition", 170)):
+            if not re.search(r"recomp: calendar: Russia 2011: the long season \(%s\), [^\n]*update day %d\n" %
+                             (what, update), text):
+                out.append(f"new game: no entry of the long season ({what}) with update day {update}")
+    for want in ((("2011", 360, 2010),) if start == 2010 else ()) + (("2012", 170, 2012),):
         got = [c for c in changes if c == want]
         if len(got) != 1:
             out.append(f"changes: entry 27 starts {want[0]} on day {want[1]} of {want[2]}: {len(got)} times, want 1 "
@@ -147,7 +157,7 @@ def main(argv):
                 return run_new_game(dict(o2, program=os.path.abspath(old)), work, days)
             soak_run.new_game_leg = old_new_game
         code = ire_calendar_run.run_legs(o, keep, [int(x) for x in soak_run.arg(argv, "--saves", "281").split(",") if x])
-    fails = old_faults(keep) if "--old-save" in argv else faults(keep)
+    fails = old_faults(keep) if "--old-save" in argv else faults(keep, start)
     for f in fails:
         print("FAIL", f)
     ok = not fails and code == 0
