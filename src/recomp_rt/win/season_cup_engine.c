@@ -261,17 +261,21 @@ static int gather(uint32_t self, uint32_t *out, int want)
     return season_cup_engine_more(out, n, want);
 }
 
+/* The clubs to add for want of clubs stay at or below the strongest division of the list: the Scottish Challenge Cup
+ * holds no Premiership club, so it gets none (0.7.4 slice 24). A list with a top division club takes any. */
 int season_cup_engine_more(uint32_t *out, int n, int want)
 {
     if (n >= want || n == 0) return n;
-    int nation = nation_id(out[0]);
+    int nation = nation_id(out[0]), most = NO_LEVEL;
+    for (int i = 0; i < n; i++)
+        if (!foreign_league(out[i]) && level_of(out[i]) > most) most = level_of(out[i]);
     uint32_t table = rd32(g_mem, CLUBS);
     int clubs = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS);
     while (n < want && n < MAX_CLUBS && readable(table)) {
         uint32_t best = 0;
         for (int k = 0; k < clubs && k < 200000; k++) {
             uint32_t c = table + CLUB_SIZE * (uint32_t)k;
-            if (nation_id(c) != nation) continue;
+            if (nation_id(c) != nation || level_of(c) > most) continue;
             int in = 0;
             for (int j = 0; j < n && !in; j++) in = out[j] == c;
             if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c) && !never_topped_up(c) &&
@@ -329,7 +333,8 @@ static uint32_t build_table(uint32_t tmpl, int c, const SeasonCupRow *row, const
         g_mem[at + 0x22] = x.days;
         span[r] = x.legs == 2 ? x.days : 0;
     }
-    if (!season_cup_engine_when(tw, c, rounds, span, w)) {
+    if (row->dates ? season_cup_row_dates(row, year, &tw[c - 1], w, span) != rounds
+                   : !season_cup_engine_when(tw, c, rounds, span, w)) {
         game_free(t);
         return 0;
     }
@@ -346,6 +351,7 @@ static uint32_t build_table(uint32_t tmpl, int c, const SeasonCupRow *row, const
         wr16(g_mem, at + 0x1e, (uint16_t)first);
         set_when(at, 0, w[r].draw, year);
         set_when(at, 3, w[r].match, year);
+        if (row->dates && g_mem[at + 0x21] == 2 && span[r]) g_mem[at + 0x22] = (uint8_t)span[r];
         first += fresh;
     }
     return t;
@@ -888,14 +894,8 @@ static int schedule_wrap(uint32_t self, const LeagueCup *k)
     return 1;
 }
 
-void o_0063cf90(void);
-RT_WRAP(0063cf90, engine_ita_c_schedule)
-{
-    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
-    if (schedule_wrap(self, league_cup(self)) || rt_unwinding) return;
-    o_0063cf90();
-    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
-}
+/* ItaCCup's 0x63cf90 has its wrap in season_ita_c_playoff.c: before the original (1: answered here) and after it. */
+int season_cup_engine_ita_c_schedule(uint32_t self) { return schedule_wrap(self, league_cup(self)); }
 
 void o_005e8bf0(void);
 RT_WRAP(005e8bf0, engine_gre_schedule)
@@ -1100,8 +1100,7 @@ static void honours(void (*original)(void))
 void o_0063d770(void);
 RT_WRAP(0063d770, engine_ita_c_honours) { honours(o_0063d770); }
 
-void o_005e93e0(void);
-RT_WRAP(005e93e0, engine_gre_honours) { honours(o_005e93e0); }
+/* GreCup 0x5e93e0: its wrap is in season_bra_third.c, which calls season_cup_engine_kor_honours. */
 
 void o_00926890(void);                 /* slot 5, 0x926893 */
 RT_WRAP(00926890, engine_wel_honours) { honours(o_00926890); }

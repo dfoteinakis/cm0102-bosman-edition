@@ -268,7 +268,7 @@ static void phase_checks(void)
     int day[SEASON_CUP_ENGINE_MAX][SEASON_CUP_GROUP_DAYS];
     r = make_row("PPPGPPPP", rus, &rg, 1);
     int span[8] = {0};
-    CHECK(season_cup_phase_when(tw, 6, &r, span, kw, day), "Russian Cup 2020 dates");
+    CHECK(season_cup_phase_when(tw, 6, &r, 2020, (int *)span, kw, day), "Russian Cup 2020 dates");
     CHECK(day[3][0] > kw[2].last && day[3][1] - day[3][0] >= 7 && day[3][2] - day[3][1] >= 7 &&
               kw[3].draw > day[3][2] && kw[6].match == 326 && kw[5].match == 305 && kw[4].match == 276,
           "Russian Cup 2020: group days %d %d %d after round 3 (%d), the last 16 drawn on %d", day[3][0], day[3][1],
@@ -310,6 +310,21 @@ static void league_checks(void)
             CHECK(home[c] == 3, "%d clubs: club %d has %d home matches", n, c, home[c]);
             for (int o = 0; o < n; o++) CHECK(met[c][o] <= 1, "%d clubs: %d meets %d twice", n, c, o);
             for (int p = 0; p < 3 && n % 6 == 0; p++) CHECK(pot[c][p] == 2, "%d clubs: %d plays %d of pot %d", n, c, pot[c][p], p);
+        }
+    }
+    /* 0.7.4 slice 24: every row with dates plans them in its season and the ten after it. */
+    for (int i = 0; i < season_cup_row_count; i++) {
+        const SeasonCupRow *x = &season_cup_rows[i];
+        if (!x->dates) continue;
+        for (int y = x->season; y <= x->season + 10; y++) {
+            SeasonCupWhen f = {season_cup_day_serial(y + 1, 130), season_cup_day_serial(y + 1, 140), season_cup_day_serial(y + 1, 140)};
+            SeasonCupWhen w[SEASON_CUP_ENGINE_MAX], ko[SEASON_CUP_ENGINE_MAX];
+            int span[SEASON_CUP_ENGINE_MAX], day[SEASON_CUP_ENGINE_MAX][SEASON_CUP_GROUP_DAYS];
+            int n = season_cup_row_dates(x, y, &f, w, span);
+            CHECK(n > 0, "%s %d: the dates do not plan in %d", x->file, x->season, y);
+            for (int r = 0; r < n && strchr(x->types, 'G') == NULL; r++)
+                CHECK((strchr("LNQH", x->types[r]) != NULL) == (span[r] > 0), "%s %d round %d: legs and days", x->file, x->season, r + 1);
+            if (strchr(x->types, 'G')) CHECK(season_cup_phase_when(&f, 1, x, y, span, ko, day), "%s %d: phases in %d", x->file, x->season, y);
         }
     }
     CHECK(!season_cup_league_can(11, 6) && !season_cup_league_can(42, 6) && !season_cup_league_can(30, 8), "league_can");

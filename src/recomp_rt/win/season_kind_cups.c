@@ -137,7 +137,14 @@ static void cups_after(const SeasonChange *c)
      * wait for it; a row that cannot be built writes its own log line (season_cup_engine.c). */
     int league_cup = !strcmp(c->file, "ita_cup") || !strcmp(c->file, "hol_cup") ||
                      !strcmp(c->file, "wel_lge_cup") || !strcmp(c->file, "kor_league_cup");
-    if (!league_cup && (int16_t)rd16(g_mem, c->comp + CUP_ROUND_COUNT) != row->rounds) return;
+    if (league_cup) {
+        /* 0.7.4 slice 24: an engine row of the two classes that build at the season start, not applied: no sentence. */
+        if (season_cup_engine_row(row) && (!strcmp(c->file, "wel_lge_cup") || !strcmp(c->file, "kor_league_cup")) &&
+            (int16_t)rd16(g_mem, c->comp + 0x3eu) != 0)
+            return;
+    } else if (season_cup_engine_groups_row(row)) {
+        if (!season_cup_phases_owns(c->comp)) return;
+    } else if ((int16_t)rd16(g_mem, c->comp + CUP_ROUND_COUNT) != row->rounds) return;
     season_change_news("%s", row->sentence);
 }
 
@@ -271,13 +278,7 @@ RT_WRAP(00661ff0, cups_jap_emp_cup)
     if (!rt_unwinding) table_made(self, stage, count);
 }
 
-void o_00665640(void);
-RT_WRAP(00665640, cups_jap_j_cup)
-{
-    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
-    o_00665640();
-    if (!rt_unwinding) table_made(self, stage, count);
-}
+/* JapJCup 0x665640: its wrap is in season_calendar_move_game.c, which calls season_kind_cups_table. */
 
 /* 0.7.4 slice 24: NirCup 0x78a870 (vtable 0x96dac4), PolLgeCup 0x7ca7a0 (0x96e414), FinCup 0x592510 (0x96a360) and
  * ScoChalCup 0x7ecc40 (0x96f374). Each returns no table for a stage other than 0xff (0x78a881, 0x7ca7b2, 0x592521,

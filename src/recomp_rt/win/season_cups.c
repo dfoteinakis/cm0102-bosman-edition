@@ -2,6 +2,7 @@
 #include "season_cups.h"
 
 #include <stdlib.h>
+#include <stdio.h>
 #include <string.h>
 
 const SeasonCupRow *season_cups_row(const char *file, int season)
@@ -454,7 +455,46 @@ void season_cup_day_date(int serial, int year, int *day, int *month, int *years)
     *years = y - year;
 }
 
-int season_cup_phase_when(const SeasonCupWhen *tmpl, int class_rounds, const SeasonCupRow *row, const int *span,
+int season_cup_row_dates(const SeasonCupRow *row, int year, const SeasonCupWhen *final, SeasonCupWhen *out, int *span)
+{
+    static const int before[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    if (!row || !row->dates) return 0;
+    int n = 0, last_month = 0, add = 0, last = -1;
+    for (const char *p = row->dates; *p; n++) {
+        if (n >= SEASON_CUP_ENGINE_MAX) return 0;
+        int d = 0, m = 0, s = 0, at = 0;
+        if (*p == '.' && (!p[1] || p[1] == ' ')) {
+            if (p[1]) return 0;                         /* the final alone */
+            out[n] = *final;
+            p++;
+        } else {
+            if (sscanf(p, "%d/%d%n", &d, &m, &at) != 2 || d < 1 || d > 31 || m < 1 || m > 12) return 0;
+            p += at;
+            if (*p == ':') {
+                if (sscanf(p, ":%d%n", &s, &at) != 1 || s < 1 || s > 60) return 0;
+                p += at;
+            }
+            if (*p && *p != ' ') return 0;
+            if (m < last_month) add++;
+            last_month = m;
+            int y0 = row->season + add, y = year + add, day0 = before[m - 1] + d - 1 + (m > 2 && leap_year(y0)),
+                day = before[m - 1] + d - 1 + (m > 2 && leap_year(y));
+            int base = season_cup_day_serial(y0, day0), serial = season_cup_day_serial(y, day);
+            int off = ((base - serial) % 7 + 7) % 7;
+            out[n].match = serial + (off > 3 ? off - 7 : off);
+            out[n].last = out[n].match + s;
+            out[n].draw = out[n].match - 10;
+        }
+        if (last >= 0 && out[n].draw < last) out[n].draw = last;
+        if (out[n].match <= last || out[n].draw > out[n].match) return 0;
+        span[n] = s;
+        last = out[n].last;
+        if (*p == ' ') p++;
+    }
+    return n;
+}
+
+int season_cup_phase_when(const SeasonCupWhen *tmpl, int class_rounds, const SeasonCupRow *row, int year, int *span,
                           SeasonCupWhen *ko, int day[][SEASON_CUP_GROUP_DAYS])
 {
     SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
@@ -469,7 +509,13 @@ int season_cup_phase_when(const SeasonCupWhen *tmpl, int class_rounds, const Sea
         if (v + count > SEASON_CUP_ENGINE_MAX) return 0;
         for (int d = 0; d < count; d++) vspan[v++] = ph[i].kind == 'G' || !span ? 0 : span[k++];
     }
-    if (!season_cup_engine_when(tmpl, class_rounds, v, vspan, vw)) return 0;
+    if (row->dates) {
+        if (season_cup_row_dates(row, year, &tmpl[class_rounds - 1], vw, vspan) != v) return 0;
+        v = 0, k = 0;
+        for (int i = 0; i < n; i++)
+            for (int d = 0; d < (ph[i].kind == 'G' ? ph[i].days : ph[i].rounds); d++, v++)
+                if (ph[i].kind != 'G' && span) span[k++] = vspan[v];
+    } else if (!season_cup_engine_when(tmpl, class_rounds, v, vspan, vw)) return 0;
     v = 0, k = 0;
     for (int i = 0; i < n; i++) {
         if (ph[i].kind == 'G')

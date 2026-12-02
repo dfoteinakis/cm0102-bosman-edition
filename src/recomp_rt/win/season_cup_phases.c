@@ -264,7 +264,10 @@ static int plan_on(uint32_t tmpl, int c, const Layout *L, int year, Plan *P)
         span[k] = x.legs == 2 ? x.days : 0;
         k++;
     }
-    return season_cup_phase_when(tw, c, row, span, P->ko, P->day);
+    if (!season_cup_phase_when(tw, c, row, year, span, P->ko, P->day)) return 0;
+    for (k = 0; row->dates && k < K; k++)
+        if (P->rec[k][0x21] == 2 && span[k]) P->rec[k][0x22] = (uint8_t)span[k];
+    return 1;
 }
 
 static int make_plan(uint32_t obj, const Layout *L, Plan *P)
@@ -469,6 +472,7 @@ static int build_groups(uint32_t obj, const Layout *L, const Plan *P, int i)
         cpu.esp -= 16;
         uint32_t order = cpu.esp, places = cpu.esp + 8;
         g_mem[order] = 4, g_mem[order + 1] = 1, g_mem[order + 2] = 2, g_mem[order + 3] = 0;
+        if (g->league) g_mem[order] = 1, g_mem[order + 1] = 2, g_mem[order + 2] = 0;    /* no head-to-head */
         g_mem[places] = (uint8_t)g->per, g_mem[places + 1] = 0, g_mem[places + 2] = 0, g_mem[places + 3] = 0;
         int slot = L->slot[i] + x;
         /* The arguments of season_cup_groups.c (EuropeanCup::draw_phase2_groups 0x5860dd..0x58611d): parent, clubs,

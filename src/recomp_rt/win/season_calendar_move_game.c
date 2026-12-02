@@ -25,6 +25,7 @@
 #include "season_calendar.h"
 #include "season_calendar_move.h"
 #include "season_change.h"
+#include "season_cups.h"
 #include "season_league.h"
 #include "season_rules.h"
 #include "season_shape.h"
@@ -489,9 +490,10 @@ static void cup_dates(uint32_t self, uint32_t count_at)
 void o_00665640(void);
 RT_WRAP(00665640, jap_j_cup_rounds)
 {
-    uint32_t self = cpu.ecx, count_at = rt_arg(1);
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count_at = rt_arg(1);
     o_00665640();
     if (!rt_unwinding) cup_dates(self, count_at);
+    if (!rt_unwinding) season_kind_cups_table(self, stage, count_at);   /* 0.7.4 slice 23: the cup table on the moved dates */
 }
 
 void o_00666020(void);

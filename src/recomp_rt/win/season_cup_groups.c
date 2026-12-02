@@ -399,7 +399,13 @@ static void groups_failed(uint32_t cup, const SeasonCupGroups *g, int group, int
 #define CLUB_REPUTATION 0x80u
 static int academy_sides(uint32_t cup, uint32_t *clubs, int n)
 {
-    uint32_t all[MAX_CLUBS], nation = n ? rd32(g_mem, clubs[0] + CLUB_NATION) : 0, table = rd32(g_mem, CLUBS);
+    /* England: the nation of most of the clubs (a Welsh club may be the strongest). */
+    uint32_t all[MAX_CLUBS], nation = 0, table = rd32(g_mem, CLUBS);
+    for (int i = 0, most = 0; i < n; i++) {
+        int same = 0;
+        for (int j = 0; j < n; j++) same += rd32(g_mem, clubs[j] + CLUB_NATION) == rd32(g_mem, clubs[i] + CLUB_NATION);
+        if (same > most) most = same, nation = rd32(g_mem, clubs[i] + CLUB_NATION);
+    }
     const char *want[AUTO_ACADEMY];
     int wants = season_academy_clubs(cup_season(cup), want), m = AUTO_LEAGUE, real = 0, second = 0;
     int count = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS);
@@ -428,7 +434,16 @@ static int academy_sides(uint32_t cup, uint32_t *clubs, int n)
         clubs[m++] = best, second++;
     }
     for (int i = AUTO_LEAGUE; i < n && m < AUTO_LEAGUE + AUTO_ACADEMY; i++) clubs[m++] = all[i];
-    if (m < AUTO_LEAGUE + AUTO_ACADEMY) m = season_cup_engine_more(clubs, m, AUTO_LEAGUE + AUTO_ACADEMY);
+    if (m < AUTO_LEAGUE + AUTO_ACADEMY) {       /* the nation of the first club of the list is the one that fills */
+        for (int i = 0; i < AUTO_LEAGUE; i++)
+            if (rd32(g_mem, clubs[i] + CLUB_NATION) == nation) {
+                uint32_t t = clubs[0];
+                clubs[0] = clubs[i], clubs[i] = t;
+                m = season_cup_engine_more(clubs, m, AUTO_LEAGUE + AUTO_ACADEMY);
+                clubs[i] = clubs[0], clubs[0] = t;
+                break;
+            }
+    }
     fprintf(stderr, "recomp: cup groups: eng_auto_cup %d: %d of 16 academy sides by name, %d other second teams, %d other clubs\n",
             cup_season(cup), real, second, m - AUTO_LEAGUE - real - second);
     return m;
@@ -885,11 +900,8 @@ void season_cup_groups_mapped(uint32_t self)
 RT_WRAP(00519890, groups_staff_records)
 {
     uint32_t self = cpu.ecx;
-<<<<<<< HEAD
-    if (!layout(self) && !season_cup_phases_owns(self)) {      /* 0.7.4 slice 23: the cup engine's phases too */
-=======
-    if (!layout(self) && !season_con_champ_playing(self)) {
->>>>>>> lead-074-base
+    /* 0.7.4 slice 23: the cup engine's phases too */
+    if (!layout(self) && !season_cup_phases_owns(self) && !season_con_champ_playing(self)) {
         o_00519890();
         return;
     }

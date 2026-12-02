@@ -372,7 +372,6 @@ The cup table is one file per nation in `tools/seasons/cup_formats/` (`eng.tsv` 
 
 The club lists (`<part>-clubs.tsv`) keep their parts. `make_clubs.py` reads the rules rows by group.
 
-<<<<<<< HEAD
 ### League phase and early byes (0.7.4 slice 24)
 
 - `league=6`: the G is one table (g=1 m=1) of an even number of clubs, 12 to 40, in which each club plays six (`season_cup_league_draw`).
@@ -384,7 +383,7 @@ The club lists (`<part>-clubs.tsv`) keep their parts. `make_clubs.py` reads the 
 - `entry`: a number N is N new clubs. -N is no new club and N winners of the round before with a bye to the round after it. Not in round 1, in the final or in two rounds in a row, and not in a row with groups. The rule of the original: `2026-12-02-cups-part1-rows.md`, "Byes".
 - `who` (a column that a file may leave out): the clubs that enter, the strongest first, as words `N@L` and last `N@L+`. `2@1` is two clubs of the nation's top division by their last league place. `48@3+` is the 48 strongest of the third division and below that no earlier word took. A Cup class only. When a word finds too few clubs, the strongest clubs of the nation enter and a log line says so.
 - The log line of an engine season ends with the ties of each round.
-=======
+
 ## The play-offs of Wales and the two Irelands (slice 18)
 
 A shape of these nations' own (L7): `season_uk_po_plan.c` (the forms and their sources, ctest `season_uk_po_plan`) and `season_uk_po.c` (the game). Each tie is a knockout of two clubs (`season_finals_build`), one stage each.
@@ -392,4 +391,3 @@ A shape of these nations' own (L7): `season_uk_po_plan.c` (the forms and their s
 - The European play-off of `wel_first` and `nir_prm`: 2 to 6 clubs. Their number comes from the league places of the coming access list, the club with the cup's place and the last place that plays (7th, 8th in Wales to 2012/13). From 2025/26 the Northern Irish League Cup winner goes to the final. `europe:N` and `form:` are noted when the ties are drawn.
 - The ties of `ire_first` and `nir_first` with the division above (`ladder:N`) and the play-out of `ire_prm` (`playout:2`). Seed 1 of a tie form is the upper division's club, seed 2 the first play-off place.
 - `play_off_forms.tsv`: a form of `1of:a|b` is a list of every form that the season's rules allow. The game notes the one that it plays, and the check asks that it is in the list.
->>>>>>> lead-074-base

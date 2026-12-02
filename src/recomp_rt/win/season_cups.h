@@ -55,6 +55,8 @@ typedef struct {
     SeasonCupGroupSpec groups[SEASON_CUP_GROUP_MAX];   /* 0.7.4 slice 23: the spec of each G, in order */
     const char *sentence;    /* the news sentence of the change */
     const char *who;         /* 0.7.4 slice 23: the entrant rule of the season (season_cup_engine_who), or NULL */
+    const char *dates;       /* 0.7.4 slice 24: the dates of the rounds and group match days (season_cup_row_dates), or
+                              * NULL: the class's dates */
 } SeasonCupRow;
 
 extern const SeasonCupRow season_cup_rows[];     /* season_cups_table.c, sorted by file and season */
@@ -208,12 +210,20 @@ typedef struct {
 int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span,
                            SeasonCupWhen *out);
 
+/* 0.7.4 slice 24: the dates of a row (its `dates` column): a word for each knockout round and for each match day of a
+ * group stage, in order, "D/M" the first match, "D/M:S" a two-leg round whose second leg is S days on, "." the final on
+ * the class's day. A month before the month of the word before is the next year. The dates are those of the row's
+ * season; in a later season each moves to the nearest day with the same weekday. A round is drawn ten days before its
+ * match, not before the last match of the round before it. Writes out[] and span[] (0 for one match) and returns the
+ * words, or 0 (no dates, a bad word, days out of order). final: the class's final. */
+int season_cup_row_dates(const SeasonCupRow *row, int year, const SeasonCupWhen *final, SeasonCupWhen *out, int *span);
+
 /* The dates of the phases of a row from the class's `class_rounds` (tmpl, serial days). span[k] is the days from
  * the first match of knockout round k to its last. Each match day of a group stage counts as a round of its own, so
  * every match day and round gets its own week (season_cup_engine_when; the days of a group stage are a week apart).
  * Writes ko[k] for the knockout rounds and day[w][d] for match day d of word w (a G). Returns 1, or 0 when they do
  * not fit. */
-int season_cup_phase_when(const SeasonCupWhen *tmpl, int class_rounds, const SeasonCupRow *row, const int *span,
+int season_cup_phase_when(const SeasonCupWhen *tmpl, int class_rounds, const SeasonCupRow *row, int year, int *span,
                           SeasonCupWhen *ko, int day[][SEASON_CUP_GROUP_DAYS]);
 
 /* The game part (season_cup_engine.c). After the class's create_round_table of a Cup class (season_kind_cups.c): an
@@ -246,6 +256,7 @@ void season_cup_phases_end(uint32_t cup);
  * knockout, 0 of a group, -1 not an engine season. */
 void season_cup_engine_after_constructor(uint32_t self);
 /* 0.7.4 slice 24: the honours of KorLeagueCup in the wrap of 0x595160 (season_cup_groups.c); 1 when it ran them. */
+int season_cup_engine_ita_c_schedule(uint32_t self);
 int season_cup_engine_kor_honours(void (*original)(void));
 int season_cup_engine_ko_fixture(uint32_t comp, uint32_t fixture);
 

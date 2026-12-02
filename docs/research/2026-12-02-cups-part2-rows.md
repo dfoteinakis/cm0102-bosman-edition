@@ -28,3 +28,10 @@ The addresses are in the head comments of `season_cup_engine.c` (WelLgeCup, KorL
 ## Entrants by name
 
 `run-logs/0.7.4-s24b/entrants-by-name.tsv`: cup, edition, database, real size, found by name, filled. A match by name is not proof: some are false, and a page's links can hold clubs that did not enter. The game takes the strongest clubs of the nation, not the named ones. The Irish databases hold 37 to 95 clubs, so the first rounds of the Irish Cup are smaller there.
+
+## Dates
+
+The `dates` column gives the dates of a row (`season_cup_row_dates`). A class's own dates do not fit the Korean, Welsh, Ekstraklasa and Challenge Cup rows and the Copa del Rey rows of 2006/07 to 2018/19 (two legs of the last 32 meet the last 16, 0x84d410, 0x84d4b3).
+
+- From the pages: Korean finals of 2010 and 2011 and first days; Welsh 2002/03 (rsssf), 2005/06, 2010/11, 2012/13, 2021/22; Copa del Rey 2011/12 and 2012/13; Challenge Cup league and knockout days of 2025/26; the Ekstraklasa knockout of 2006/07.
+- Inference: the Korean group days and the knockout of 2007 and 2009 except the first day and the final; the Welsh group days of 2006/07 from the seventh on, and 2013/14, 2014/15, 2019/20 and 2024/25 before the quarter-finals, and the rest of 2025/26; Copa del Rey 2006/07 before the semi-finals; the Ekstraklasa group days; the Challenge Cup league days of 2026/27 between the first and the last, and its final.

@@ -61,6 +61,7 @@
 #include "../rt_host.h"
 #include "season.h"
 #include "season_change.h"
+#include "season_cups.h"
 #include "season_divisions_ita.h"
 #include "season_ita_c_plan.h"
 #include "season_ita_c_playoff.h"
@@ -315,11 +316,8 @@ static void cup_match_date(uint32_t table, uint32_t round, int day, int month, i
 }
 
 void o_0063cf90(void);
-RT_WRAP(0063cf90, ita_c_cup_schedule)
+static void ita_c_dates(uint32_t self, uint32_t count_at, int stage)
 {
-    uint32_t self = cpu.ecx, count_at = rd32(g_mem, cpu.esp + 8);
-    int stage = (int8_t)g_mem[cpu.esp + 4];
-    o_0063cf90();
     if (rt_unwinding || stage < 15 || !on() || !readable(cpu.eax) || !readable(count_at) ||
         (int16_t)rd16(g_mem, count_at) != 5)
         return;
@@ -335,6 +333,17 @@ RT_WRAP(0063cf90, ita_c_cup_schedule)
     cup_match_date(table, 4, d.day, d.month, d.gap, year);
     if (rt_unwinding) return;
     cpu = saved;
+}
+
+/* The dates on the class's table first: the cup engine takes them as its template, and in a season of phases it answers
+ * the stages after the class's slots (0.7.4 slice 23). */
+RT_WRAP(0063cf90, ita_c_cup_schedule)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
+    if (season_cup_engine_ita_c_schedule(self) || rt_unwinding) return;
+    o_0063cf90();
+    ita_c_dates(self, count, (int8_t)stage);
+    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
 }
 
 /* The log of the cup's honours rows of the season that ends in `year`. */

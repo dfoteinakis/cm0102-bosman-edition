@@ -51,6 +51,8 @@ from the "format" column of the cup rows of the rules table (docs/research/rules
     who       (0.7.4 slice 23; a file may leave the column out) "-", or the entrant rule of the season: words "N@L" and,
               last, "N@L+" (season_cups.h, season_cup_engine_who), the strongest first, for example "2@1 1@2 1@3 48@3+"
               (the Emperor's Cup of 2020). Their sum is the row's clubs. Cup classes only.
+    dates     (0.7.4 slice 24; a file may leave the column out) "-": the class's dates, or the dates of each round and
+              group match day (season_cups.h, season_cup_row_dates), "D/M", "D/M:S" for two legs, a last ".".
     sentence  the news sentence of the change, plain words (no "<" and no "%")
 A row holds the whole format of its cup from that season on: the game takes the latest row of a cup that is not
 later than the season. The round fields that the types set are in src/recomp_rt/win/season_cups.c and in
@@ -80,6 +82,7 @@ HEADER = ["file", "season", "rounds", "types", "sentence"]
 HEADER_ENTRY = ["file", "season", "rounds", "types", "entry", "sentence"]
 HEADER_GROUPS = ["file", "season", "rounds", "types", "entry", "groups", "sentence"]
 HEADER_WHO = ["file", "season", "rounds", "types", "entry", "groups", "who", "sentence"]
+HEADER_DATES = ["file", "season", "rounds", "types", "entry", "groups", "dates", "sentence"]
 GROUP_MAX = 3               # SEASON_CUP_GROUP_MAX in season_cups.h
 GROUP_DAYS = 10             # SEASON_CUP_GROUP_DAYS
 GROUPS_MAX = 32             # SEASON_CUP_GROUPS_MAX
@@ -275,7 +278,7 @@ def read_files():
         name = os.path.basename(path)
         with open(path, newline="", encoding="utf-8") as f:
             rows = list(csv.DictReader(f, delimiter="\t"))
-        if not rows or list(rows[0].keys()) not in (HEADER, HEADER_ENTRY, HEADER_GROUPS, HEADER_WHO):
+        if not rows or list(rows[0].keys()) not in (HEADER, HEADER_ENTRY, HEADER_GROUPS, HEADER_WHO, HEADER_DATES):
             fail(f"cup_formats/{name}: the first line must name {', '.join(HEADER_GROUPS)} (or the same without groups, "
                  f"or without entry and groups)")
         for n, r in enumerate(rows, 2):
@@ -328,6 +331,24 @@ def text():
             why = who_error(who, entry) if entry and "G" not in words else "an entrant rule needs a knockout engine row"
             if why:
                 fail(f"{where}: {why}")
+        dates = r.get("dates") or "-"
+        if dates != "-":
+            w = [WORDS[t] for t in words]
+            days = sum(1 for t in w if t != "G")
+            if "G" in w:
+                at = entry[0]
+                carry, g = 0, 0
+                for i, t in enumerate(w):
+                    teams = (entry[i] if i and w[i - 1] == "G" else carry + entry[i])
+                    if t == "G":
+                        z = specs[g]
+                        sizes = [teams] if z["league"] else group_sizes(teams, z["g"])
+                        days += z["league"] or (sizes[0] if sizes[0] % 2 else sizes[0] - 1) * z["m"]
+                        carry, g = z["g"] * z["p"] + z["x"], g + 1
+                    else:
+                        carry = teams // 2
+            if not entry or len(dates.split(" ")) != days or any(not re.fullmatch(r"\d+/\d+(:\d+)?|\.", d) for d in dates.split(" ")):
+                fail(f"{where}: dates must be {days} words D/M or D/M:S (the last may be .)")
         s = r["sentence"]
         if not s or not s.isascii() or any(c in s for c in '"\\<%') or len(s) > 200:
             fail(f"{where}: the sentence must be plain ASCII text of at most 200 characters without a quote, "
@@ -336,7 +357,7 @@ def text():
         if key in seen:
             fail(f"{where}: a second row for {r['file']} in {r['season']}")
         seen.add(key)
-        out.append((r["file"], int(r["season"]), int(r["rounds"]), "".join(WORDS[w] for w in words), entry, specs, s, who))
+        out.append((r["file"], int(r["season"]), int(r["rounds"]), "".join(WORDS[w] for w in words), entry, specs, s, who, dates))
     out.sort()
     lines = [
         "/* The round formats of the domestic cups by season (season_cups.h). Made by tools/seasons/make_cups_table.py",
@@ -345,11 +366,11 @@ def text():
         "",
         "const SeasonCupRow season_cup_rows[] = {",
     ]
-    for file, season, rounds, types, entry, specs, s, who in out:
+    for file, season, rounds, types, entry, specs, s, who, dates in out:
         numbers = ", ".join(map(str, entry or [0]))
         groups = ", ".join(f"{{{g['g']}, {g['m']}, {g['p']}, {g['x']}, {g['pass']}" + (f", {g['league']}, {g['early']}" if g['league'] or g['early'] else "") + "}" for g in specs) or "{0}"
         lines.append(f'    {{"{file}", {season}, {rounds}, "{types}", {{{numbers}}}, {{{groups}}}, "{s}"'
-                     + (f', "{who}"' if who != "-" else ", 0") + "},")
+                     + (f', "{who}"' if who != "-" else ", 0") + (f', "{dates}"' if dates != "-" else "") + "},")
     lines += ["};", f"const int season_cup_row_count = {len(out)};", ""]
     return "\n".join(lines)
 
