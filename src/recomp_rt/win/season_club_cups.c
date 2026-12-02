@@ -822,19 +822,21 @@ RT_WRAP(0092b8b0, world_club_cup_pick)
  * is the Libertadores' of the edition. The row of 2016/17 holds two editions of the Sudamericana: both forms. */
 static void chain_note(const ClubCup *k, uint32_t obj, const char *form)
 {
-    Edition e;
-    int year = (int16_t)rd16(g_mem, obj + YEAR_AT), y = season_rule_year(year);
+    int y = season_rule_year((int16_t)rd16(g_mem, obj + YEAR_AT));
     if (k == LIBER_QUAL) {
         uint32_t objects = rd32(g_mem, 0xadadfcu);
         int32_t id = (int32_t)rd32(g_mem, KEY_LIBERTADORES);
         uint32_t lib = objects && id >= 0 ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
         if (lib) season_shape_form(lib, y == 2002 ? 2002 : y - 1, form);
-    } else if (edition(k, year, &e) && e.row) {
+    } else {
+        /* The season of the row: ACL Two its own year; the Sudamericana of 2002 to 2016 (July to December) its year,
+         * from 2017 (February on) the year before. Rows with an unknown text (2027/28) too. */
+        int season = k == &cups[0] && y >= 2017 ? y - 1 : y;
         char both[2 * CHAIN_FORM_MAX];
-        const char *first = k == &cups[0] && y == 2017 && e.row->season == 2016 ? season_shape_form_of(obj, 2016) : "";
+        const char *first = k == &cups[0] && y == 2017 ? season_shape_form_of(obj, 2016) : "";
         if (strchr(first, ';')) first = "";                     /* a second set-up of 2017 */
         snprintf(both, sizeof both, "%s%s%s", first, *first ? ";" : "", form);
-        season_shape_form(obj, e.row->season, both);
+        season_shape_form(obj, season, both);
     }
 }
 
