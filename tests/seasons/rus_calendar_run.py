@@ -3,12 +3,12 @@
 the rules and dates in src/recomp_rt/win/season_calendar_move.h).
 
 Usage:
-    python3 tests/seasons/rus_calendar_run.py <cm0102_recomp> <game folder> --keep <folder> [--saves 281]
+    python3 tests/seasons/rus_calendar_run.py <cm0102_recomp> <game folder> --keep <folder> [--saves 310]
         [--start 2010] [--last 2012] [--database <folder>] [--timeout 14400] [--reuse]
         [--old-save <cm0102_recomp of 0.7.3>]
 
 A season game with changing rules on, England and Russia, played as the season jump (Tier A, soak_run.py legs). The
-default makes a new game from the 2010 database (start 7 August 2010) that saves after 281 game days, in May 2011 in
+default makes a new game from the 2010 database (start 10 July 2010) that saves after 310 game days, on 16 May 2011 in
 the first stage of the long season; a second program loads that save and plays through the move to the end of
 2012/13 (1 June 2013). Without --database the 2010 start takes the database of rules_report_check.py. RECOMP_CALENDAR_LOG,
 RECOMP_SEASON_CHANGE_LOG and RECOMP_SIZE_LOG write the lines that the checks read:
@@ -171,7 +171,7 @@ def main(argv):
             def old_new_game(o2, work, days):          # the first leg (the save of May 2011) on the 0.7.3 build
                 return run_new_game(dict(o2, program=os.path.abspath(old)), work, days)
             soak_run.new_game_leg = old_new_game
-        code = ire_calendar_run.run_legs(o, keep, [int(x) for x in soak_run.arg(argv, "--saves", "281").split(",") if x])
+        code = ire_calendar_run.run_legs(o, keep, [int(x) for x in soak_run.arg(argv, "--saves", "310").split(",") if x])
     fails = old_faults(keep) if "--old-save" in argv else faults(keep, start)
     for f in fails:
         print("FAIL", f)
