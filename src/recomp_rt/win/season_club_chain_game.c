@@ -547,7 +547,7 @@ static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e
                 for (int q = 0; q < c->steps[x->phase]; q++)
                     for (int t = 0; c->step[x->phase][q].kind == 'K' && t < c->step[x->phase][q].all; t++) {
                         uint32_t club = 0;
-                        if (step_club(cup, c, x->phase, q, t, x->kind == 'w', &club) && m < CHAIN_CLUBS) out[m++] = club;
+                        if (step_club(cup, c, x->phase, q, t, x->kind == 'w', &club)) n = add(e, n, club, -1);
                         else if (x->kind == 'w') n = add_hole(e, n);
                     }
             } else {
@@ -921,8 +921,13 @@ static int draw_groups(uint32_t cup, const SeasonChain *c, int ph, const ChainSt
         if (s->rule != 'P' && s->rule != 'U') sort_reputation(clubs, m);
         /* Pots of `groups` clubs: one club of each pot a group, no two clubs of one nation when a group is free. */
         for (int p = 0; p * groups < m; p++) {
-            int used[12] = {0};
-            for (int k = p * groups; k < (p + 1) * groups && k < m; k++) {
+            int used[12] = {0}, order[12], on = 0;
+            /* A place with no club (L28) first, so that no group takes two of them while a group has none. */
+            for (int hole = 1; hole >= 0; hole--)
+                for (int k = p * groups; k < (p + 1) * groups && k < m; k++)
+                    if ((clubs[k] == 0) == hole) order[on++] = k;
+            for (int o = 0; o < on; o++) {
+                int k = order[o];
                 int cand[12], cc = 0, keep[12], kc = 0;
                 for (int g = 0; g < groups; g++)
                     if (!used[g] && filled[g] < size[g]) cand[cc++] = g;

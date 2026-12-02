@@ -34,16 +34,18 @@ Decisions:
 
 - Dates: where a page gives two or three days, the first. Rounds with several weeks (2002 and 2003, the first round; round one from 2024) take the days of one tie.
 - 2020: the original days and the two-legged form (Q277). 2021: the second legs of the semi-finals on their original days.
-- 2027: no page gives days. The weeks of 2026. 2028: the rule of the last row stays (Q248).
-- Entrants: each nation's places of the edition. The clubs of a nation come by league order, the MLS and US Open Cup winners first, and by reputation for a nation with no league in the game. The places of the CONCACAF League and of the Central American and Caribbean cups go to clubs of Central America and the Caribbean by reputation (Q288), those of the Leagues Cup to the next MLS clubs (Q333).
+- 2028: the rule of the last row stays (Q248).
+- Entrants: each nation's places of the edition. The clubs of a nation come by league order, the MLS and US Open Cup winners first, and by reputation for a nation with no league in the game. The Leagues Cup places go to the next MLS clubs (Q333).
 - The seeding by the club index is the order of reputation (the game has no index).
 - Round of 16 from 2024: the bracket keeps the five clubs with byes and the three best clubs of round one apart, as the draw does; their order in the bracket is an inference.
 
-Not real yet (C29 stays open):
+Slice 28b:
 
-- The club with the better record of the earlier rounds is at home in the second leg (or the one match) of the semi-finals and the final of 2018 to 2023, and from the quarter-finals on from 2024. The game takes the order of the bracket.
-- The bracket places of the byes and of the unseeded ties of round one from 2024 are fixed here and drawn in real life.
-- The clubs of the CONCACAF League, the Central American Cup and the Caribbean Cup are chosen by reputation, and a place of a nation with too few clubs goes to another club of its region.
+- Home advantage by record (rule `h0`, `h1`): semi-finals and final of 2018 to 2023 over all previous rounds, quarter-finals to the final from 2024 on without round one (the page of each edition). Order of a record: points, goal difference, goals, away goals; level records: the first of the pair (inference).
+- 2024 on: round one by rule `R` (two clubs of one nation may meet: St. Louis v Houston 2024, Colorado v Los Angeles FC 2025). The three pre-seeded clubs have fixed places, the eight other ties drawn ones. Rule `c`: the five clubs with byes by reputation in the places 1, 5, 4, 2, 3. The brackets of 2024, 2025 and 2026 agree: byes 1 and 5 with seed 1 and bye 4, byes 2 and seed 3 with seed 2 and bye 3.
+- 2027: the days of the page of 2 December 2026; the Leagues Cup places stay with the MLS (Q333).
+- Entrants of the Central American and Caribbean cups and of Canada, and the Puerto Rican club of 2008/09 to 2011/12: the clubs of the edition by name (`season_con_champ.c` entrants; "Teams" of each page). After 2027 the clubs of the regions by reputation, Canada's last clubs. The databases hold the Canadian clubs of the MLS as clubs of the United States: they take no place of the United States.
+- L28: a place whose club is not in the database stays empty. A tie with an empty place has no match, the other club is through; a group has a club fewer. The cases are in section 6.
 
 ## 3. Oceania club competition (C30)
 
@@ -58,15 +60,40 @@ Decisions:
 - 2020: the knockout on its original days (Q273, Q277). 2021: not held.
 - 2005: the five preliminary ties of February to April play on the days of one tie. 2017 to 2020: the four groups play on the days of one group.
 - 2027 and 2028: the form of 2026 stays (the pages give no rounds).
-- Entrants by nation and league or reputation. A place of a nation with no club in the database goes to the Oceania club of the highest reputation (L5, logged).
+- Entrants by nation and league or reputation. Every nation of the rows has enough clubs in all the databases (section 6), so no place is open (L28).
+- Slice 28b: in a start from 2006/07 Australia is in Asia and no nation of the key table is in Oceania, so the original's creator made no object (0x831f84). It makes one when Australia is selected, as in the starts before. There is no Oceania ruling body there: cards in this competition give no ban (`season_intl.c`).
 
 ## 4. OFC Nations Cup (C35, the OFC part)
 
 The editions of 8 (2002, 2012, 2016, 2024), of 6 (2004) and of 4 (2008) are in the game since 0.6.2 (`season_intl_ofc.c`). This slice gives the note of the form on the draw day, and drops the third place match of 2016, which the edition's page does not give.
 
-## 5. Not built
+The qualifying rounds (2002 six teams for two places, 2004 ten teams for four, 2012 and 2016 four teams for one, 2024) are not played: they need a competition object of their own with national teams. Open.
 
-C32 (CONCACAF Nations League League A from 2023-24) and C33 (the Gold Cups of 2002 and 2003, the qualifying through the Nations League, the guests). Notes for the build:
+## 5. Nations League A (C32) and Gold Cup (C33), slice 28b
 
-- C32. `season_nl.c` takes +0x2c as the group count (`held_groups`), so a quarter-final stage needs a stage slot of its own there. The two groups of 6 need the fixed match list of League +0xea (`season_uefa_league_fixed`) and +0xa7 = 4. The page of 2026-27 gives the opponents by pot: 1 home to 2 and 4, away to 2 and 5; 2 home to 1 and 3, away to 1 and 6; 3 home to 4 and 6, away to 2 and 4; 4 home to 3 and 5, away to 1 and 3; 5 home to 1 and 6, away to 4 and 6; 6 home to 2 and 5, away to 3 and 5. In 2026-27 the fourth of the four pre-seeded nations meets the best group winner, the third the other, the second the best runner-up and the first the other. In 2023-24 the first four of each group went through.
-- C33. The class `copa_america` builds groups of 4 (0x5e0946, 0x5e11ee). The Gold Cup object has a vtable copy, so it can play a chain as the Oceania League object does.
+Sources, read on 2 December 2026 (wikitext of en.wikipedia.org): 2023-24, 2024-25 and 2026-27 CONCACAF Nations League and Nations League A, 2024 and 2025 CONCACAF Nations League Finals; the page of each CONCACAF Gold Cup from 2002 to 2027, the knockout stage of 2019, 2021, 2023 and 2025, and Gold Cup qualification 2021, 2023 and 2025.
+
+C32 (`season_nl.c`, `season_nl_rules.c`, `make_nl.py`):
+
+- Two groups of 6 of the real pots (column group `1.3` of nations-league-tiers.tsv: the pot of the place), 4 matches each by the list that the three editions played. Later editions: the four nations of the highest reputation have byes, the others go by pots of two. The matches are a fixed list (+0xea) and +0xa7 = 4.
+- A group of 5 or 4 (Martinique, Guadeloupe and French Guiana have no continent in some databases, so they cannot play, L28): each nation still plays 4 matches, 2 at home.
+- The quarter-finals are made on the day after the A groups end, because League calls advance_stage only after Leagues B and C end, in the slot after the groups (+0x2c = 10). Pairs by the pages. Away goals, then extra time and penalties. The nation with the bye is at home in the second leg (its choice in real life).
+- The four nations with byes are the nations of the edition that no group holds, so the save needs no new field. They are the first places of the ranking.
+- Semi-finals 1 v 4 and 2 v 3 by the record in the quarter-finals (the 2026-27 page; the draws of 2024 and 2025 agree). Third place match, with no extra time in 2024.
+- Down: places 5 and 6. A save of 0.7.3 inside an edition of 4 + 4 + 3 groups plays it out.
+
+C33 (`season_gold_cup.c`, `season_intl_copa.c`):
+
+- 2002 and 2003: 4 groups of 3. The group size is a value (sites 0x5e11ee, 0x5e171c, 0x5e17c5), so a team that the data cannot field leaves its place empty.
+- Teams and guests of each edition by name. From 2021 the Nations League gives the places when its object holds the tables of the edition and the league phase is over; else the real teams.
+- Brackets of the editions with four groups from the pages. Third place match in 2002, 2003 and 2015 only.
+- Open: the preliminary rounds of 2021 to 2027 are not played (the best of their teams take the places, inference); the editions with three groups keep the class's drawn quarter-finals (0x5e1b94); the groups are by strength, not the real draw.
+
+## 6. Places with no club (L28)
+
+Check: the clubs of each nation in club.dat (nation id at +0x53) of the databases of the starts, read on 2 December 2026.
+
+- Oceania: every nation of the rows has 3 clubs or more in every database from 3.9.68 to December 2025.
+- Canada: no club of the nation before November 2007. Montreal Impact and Vancouver Whitecaps are in every database as clubs of the United States, Toronto FC from September 2008, Forge and Cavalry from October 2019, Atlético Ottawa and Vancouver FC from October 2023.
+- Puerto Rico Islanders: only in the databases of September 2008 to September 2012. Dominican Republic: no club before September 2010. Guyana: none before September 2008, Alpha United from September 2012. Cavalier: not in September 2009 to September 2012. Arcahaie, Moca, Mount Pleasant, Central and others: only in databases after their founding or entry.
+- So a game of an early start has fewer clubs in the later editions. The log line "place of ... empty" names each case.

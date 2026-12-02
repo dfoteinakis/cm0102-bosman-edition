@@ -34,6 +34,7 @@
 #include "season_change.h"
 #include "season_comps.h"
 #include "season_nl.h"
+#include "season_shape.h"
 #include "season_intl.h"
 
 #include <stdio.h>
@@ -431,7 +432,14 @@ uint32_t season_gold_cup_entrants(uint32_t self)
     }
     gold_log_hosts(self);
     if (rt_unwinding) return 0;
-    if (n < 2 * season_gold_cup_groups(self) + 2) {
+    /* The form for the format-row check (C33): the rows are in the season of the year or of the year before. */
+    char form[64];
+    snprintf(form, sizeof form, "G%dx%d|K4x1|K2x1|K1x1%s", season_gold_cup_groups(self), want / season_gold_cup_groups(self),
+             season_gold_cup_third(self) ? "&K1x1" : "");
+    season_shape_form(self, year - 1, form);
+    season_shape_form(self, year, form);
+    /* Two teams a group; with three groups three, for the two best thirds (0x5e18a0). */
+    if (n < (season_gold_cup_groups(self) == 4 ? 8 : 9)) {
         fprintf(stderr, "recomp: season gold cup %d: only %d teams of %d\n", year, n, want);
         return 0;
     }

@@ -33,6 +33,7 @@
 #include "season_comps.h"
 #include "season_intl.h"
 #include "season_nl.h"
+#include "season_shape.h"
 #include "season_wcq26.h"
 
 #include <stdio.h>
@@ -1015,6 +1016,10 @@ static void round_template(void)
         if (rec && !rt_unwinding) cup_round(rec, 0, e->sf, year, 4, 0x82, 0x303, 0);
         if (rec && !rt_unwinding) cup_round(rec, 1, e->final, year, 2, 0x96, 0x203, 0);
         if (rec && third && !rt_unwinding) cup_round(rec, 2, e->third, year, 2, 0x8c, e->third_extra ? 0x203 : 0x201, 0);
+        if (rec && third && !rt_unwinding) {            /* its draw is the day after the semi-finals, as the Copa's (0x5e0ea4) */
+            uint32_t f[7] = {rec, 2, (uint32_t)e->sf.day + 1u, (uint32_t)(e->sf.month - 1), (uint32_t)e->sf.year, 0xffffffffu, (uint32_t)year};
+            call_cdecl(CUP_FIRST_DATE, 7, f);
+        }
     } else {
         if (readable(out_rounds)) wr16(g_mem, out_rounds, 0);
     }
@@ -1061,6 +1066,9 @@ static void start_new_season(void)
     if (rt_unwinding) return;
     rt_ret_stdcall(0, 0);
 }
+
+static int group_done(uint32_t stage);
+static void early_quarter_finals(uint32_t self, const SeasonNlEdition *e);
 
 /* vtable +0x14, thiscall (Date *today, int full), ret 8. On the draw day of a new edition: the leagues from the
  * tables of the edition that ended, then the original start_new_season 0x57eb20 (it frees the tables and
@@ -1145,6 +1153,10 @@ static void update_for_date(void)
     uint32_t a[2] = {today, full};
     uint32_t r = call_this(QUAL_UPDATE, self, 2, a);
     draw_edition = NULL;
+    if (rt_unwinding) return;
+    const SeasonNlEdition *now = conf ? edition(conf, year_of(self)) : NULL;
+    if (now && now->byes && readable(stage_at(self, 0)) && year_of(stage_at(self, 0)) == year_of(self))
+        early_quarter_finals(self, now);
     if (rt_unwinding) return;
     /* All stages complete, the finals too: Comp::all_stages_complete (vtable +0xc, 0x48ce10) calls
      * check_complete (1, 1), which tests every stage up to +0x30 (0x689bb6..0x689be8). The flag +0xdd alone
@@ -1285,12 +1297,39 @@ int season_nl_concacaf_results(int year, SeasonNlRow *rows, int winners[4], int 
     if (!e) return 0;
     SeasonNlEdition old = *e;
     old_layout(self, &old);
+    for (int g = 0; g < held_groups(self); g++)
+        if (!group_done(stage_at(self, g - 1))) return 0;       /* the league phase is not over */
     int n = read_results(self, &old, rows);
     if (rt_unwinding) return 0;
     season_nl_rank(rows, n);
     if (has_qf(self) && (int32_t)rd32(g_mem, self + F_STAGE) >= held_groups(self) - 1 && qf_winners(self, w))
         for (int i = 0; i < 4; i++) winners[(*n_winners)++] = season_nl_nation_of_club(w[i]);
     return n;
+}
+
+/* 1 when every row of a group's table has its matches (check_complete 0x689b47..0x689b64). */
+static int group_done(uint32_t stage)
+{
+    uint32_t table = readable(stage) ? rd32(g_mem, stage + F_TABLE) : 0;
+    int teams = readable(table) ? (int16_t)rd16(g_mem, stage + F_TEAMS) : 0, want = readable(table) ? (int16_t)rd16(g_mem, stage + 0xa7u) : 0;
+    for (int r = 0; r < teams; r++)
+        if ((int8_t)rd8(g_mem, table + (uint32_t)r * ROW_SIZE + 0x11u) < want) return 0;
+    return teams > 0 && want > 0;
+}
+
+/* The quarter-finals play in the November window, before the last match days of Leagues B and C, and League calls
+ * advance_stage only when every stage up to +0x30 is complete (0x6849aa..0x6849e0). So they are made on the day after
+ * the League A groups end, in their slot after the groups: +0x30 then covers the groups of B and C and them, and
+ * advance_stage makes the finals when all are complete. */
+static void early_quarter_finals(uint32_t self, const SeasonNlEdition *e)
+{
+    if (!has_qf(self) || !e->byes || !rd32(g_mem, self + F_DRAWN) ||
+        (int32_t)rd32(g_mem, self + F_STAGE) != held_groups(self) - 2)
+        return;
+    for (int g = 0; g < e->groups[0]; g++)
+        if (!group_done(stage_at(self, g - 1))) return;
+    SeasonNlEdition held = *e;
+    quarter_finals(self, &held);
 }
 
 /* vtable +0x28, thiscall (): when every group is complete, the finals of four: the winners of the League A groups, A1 v
@@ -1309,12 +1348,16 @@ static void advance_stage(void)
         e = &held;
     }
     if (e && has_qf(self) && e->byes && cur < groups - 1) {
-        quarter_finals(self, e);
-        if (rt_unwinding) return;
-    } else if (e && cur < finals_stage(self) && groups >= 2 && e->groups[0] >= 2) {
+        /* The quarter-finals could not be made (fewer than four nations with byes): the edition goes on with no slot for
+         * them, and the first two of each group play the finals. */
+        wr32(g_mem, self + F_STAGE_COUNT, (uint32_t)groups);
+        set_stage_bytes(self, groups, 0);
+        cur = groups - 2;
+    }
+    if (e && cur < finals_stage(self) && groups >= 2 && e->groups[0] >= 2) {
         uint32_t w[4] = {0};
         int a_groups = e->groups[0] < 4 ? e->groups[0] : 4;
-        int qf = has_qf(self) && e->byes;
+        int qf = has_qf(self) && e->byes, seconds = !qf && e->byes;
         if (qf && !qf_winners(self, w)) {
             fprintf(stderr, "recomp: season nl: %s: the quarter-finals give no four winners\n", label(e));
             rt_ret_stdcall(0, 0);
@@ -1327,10 +1370,22 @@ static void advance_stage(void)
             if (rt_unwinding) return;
             uint32_t table = rd32(g_mem, st + F_TABLE);
             if (readable(table)) w[g] = rd32(g_mem, table);
+            if (readable(table) && seconds && g < 2 && (int16_t)rd16(g_mem, st + F_TEAMS) > 1)
+                w[2 + g] = rd32(g_mem, table + ROW_SIZE);       /* A1 v B2, B1 v A2 */
         }
         const uint32_t bracket[4] = {w[0], w[3], w[1], w[2]};
         uint32_t cup = knockout(self, finals_stage(self), bracket, 4);
         if (rt_unwinding) return;
+        if (cup && qf) {                /* the form for the format-row check: League A as it was built (C32) */
+            uint32_t qs = stage_at(self, groups - 1), qr = readable(qs) ? rd32(g_mem, qs + 0xa3u) : 0, fr = rd32(g_mem, cup + 0xa3u);
+            char form[80];
+            snprintf(form, sizeof form, "G%dm%d|K%dx%d%s|K2x1|K1x1%s", e->groups[0], (int16_t)rd16(g_mem, self + 0xa7u),
+                     (int16_t)rd16(g_mem, qs + F_TEAMS) / 2, readable(qr) ? rd8(g_mem, qr + 0x21u) : 0,
+                     readable(qr) && (rd16(g_mem, qr + 0xdu) & 4u) ? "" : "a",
+                     (int16_t)rd16(g_mem, cup + 0x3cu) < 3 || !readable(fr) ? "" :
+                     rd16(g_mem, fr + 2u * ROUND_SIZE + 0xdu) & 2u ? "&K1x1e" : "&K1x1");
+            season_shape_form(self, e->season, form);
+        }
         if (logging() && cup) {
             /* Test log: the round records as the stage holds them (+0xa3, count +0x3c; class doc 12.1). */
             uint32_t rr = rd32(g_mem, cup + 0xa3u);
