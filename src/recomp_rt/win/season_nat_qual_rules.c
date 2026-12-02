@@ -163,13 +163,14 @@ const NatQualEdition season_nat_qual_editions[] = {
      CMR ";" EQG ";" RWA ";" LBR "|" ANG ";" ERI ";" KEN ";" SWZ "|" SEN ";" MOZ ";" TAN ";" BFA "|" GUI ";" ALG ";" GAM ";" CPV "|"
      MLI ";" BEN ";" TOG ";" SLE "|" NAM ";" COD ";" LBY ";" ETH "|" ZAM ";" RSA ";" CGO ";" CHA "|" MAR ";" ZIM ";" MWI,
      GHA, TUN ";" BEN ";" RSA, 3, 4, 0},
-    /* 2012: group K of five (its runner-up qualified too), then A to J; Mauritania withdrew from F before the first match.
+    /* 2012: A to J, and group K of five (its runner-up qualified too); Mauritania withdrew from F before the first match.
      * Its runner-up stays in the ranking of the runners-up, so the ranking is by matches played. */
     {NATQ_ACN, 2010, 2012, "", "", "", 1,
-     BOT ";" TUN ";" MWI ";" TOG ";" CHA "|" MLI ";" CPV ";" ZIM ";" LBR "|" GUI ";" NGA ";" ETH ";" MAD "|"
+     MLI ";" CPV ";" ZIM ";" LBR "|" GUI ";" NGA ";" ETH ";" MAD "|"
      ZAM ";" LBY ";" MOZ ";" COM "|" MAR ";" CTA ";" ALG ";" TAN "|" SEN ";" CMR ";" COD ";" MRI "|" BFA ";" GAM ";" NAM "|"
-     NIG ";" RSA ";" SLE ";" EGY "|" CIV ";" RWA ";" BDI ";" BEN "|" GHA ";" SUD ";" CGO ";" SWZ "|" ANG ";" UGA ";" KEN ";" GNB,
-     GAB ";" EQG, LBY ";" SUD, 2, 0, 1},
+     NIG ";" RSA ";" SLE ";" EGY "|" CIV ";" RWA ";" BDI ";" BEN "|" GHA ";" SUD ";" CGO ";" SWZ "|" ANG ";" UGA ";" KEN ";" GNB "|"
+     BOT ";" TUN ";" MWI ";" TOG ";" CHA,
+     GAB ";" EQG, LBY ";" SUD, 2, 0, 11},
     /* 2013: three knockout rounds. Swaziland withdrew. The second round: pot 1, then pot 2 (the 16 of the finals of 2012 and
      * the winners of the first round). */
     {NATQ_ACN, 2012, 2013, SEY ";-;" STP ";" LES ";"

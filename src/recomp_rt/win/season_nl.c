@@ -1563,8 +1563,30 @@ static void note_form(uint32_t self, const SeasonNlEdition *e, const char *march
     season_shape_form(self, e->year, form);
 }
 
-/* The form of the March stages that were made last, for note_form in June. */
-static char march_form[160];
+/* The ties of a stage of one round as the list that made it holds them (cup_team). */
+static int stage_ties(uint32_t cup, SeasonNlTie *out)
+{
+    int n = readable(cup) ? (int16_t)rd16(g_mem, cup + F_TEAMS) / 2 : 0;
+    if (n > NL_MAX_TIES) n = NL_MAX_TIES;
+    for (int k = 0; k < n; k++)
+        out[k] = (SeasonNlTie){season_nl_nation_of_club(cup_team(cup, 2 * k, NULL)), season_nl_nation_of_club(cup_team(cup, 2 * k + 1, NULL))};
+    return n;
+}
+
+/* The form of the March stages as the object holds them, for note_form in June (also after a load). */
+static void march_form(uint32_t self, const SeasonNlEdition *e, char *out, size_t room)
+{
+    SeasonNlRow rows[NL_MAX_NATIONS];
+    SeasonNlTie qf[NL_MAX_TIES], po[NL_MAX_TIES];
+    char text[2][100];
+    int g = held_groups(self), n = read_results(self, e, rows);
+    if (rt_unwinding) return;
+    season_nl_rank(rows, n);
+    season_nl_ties_text(rows, n, qf, stage_ties(stage_at(self, g - 1), qf), text[0], sizeof text[0]);
+    season_nl_ties_text(rows, n, po, stage_ties(stage_at(self, g), po), text[1], sizeof text[1]);
+    int at = snprintf(out, room, "qf:%s:%s|po:", text[0], rule_text(stage_at(self, g - 1)));
+    if (at < (int)room) snprintf(out + at, room - (size_t)at, "%s:%s", text[1], rule_text(stage_at(self, g)));
+}
 
 /* The March stages (C31): the quarter-finals and the play-offs, made together when every group is complete. */
 static int make_march(uint32_t self, const SeasonNlEdition *e)
@@ -1584,12 +1606,6 @@ static int make_march(uint32_t self, const SeasonNlEdition *e)
     }
     if (!make_ties(self, e, g - 1, qf, k, "quarter-final") || !make_ties(self, e, g, po, m, "play-off")) return 0;
     wr32(g_mem, self + F_STAGE, (uint32_t)g);
-    char text[2][100];
-    season_nl_ties_text(rows, n, qf, k, text[0], sizeof text[0]);
-    season_nl_ties_text(rows, n, po, m, text[1], sizeof text[1]);
-    snprintf(march_form, sizeof march_form, "qf:%s:%s|po:", text[0], rule_text(stage_at(self, g - 1)));
-    size_t at = strlen(march_form);
-    snprintf(march_form + at, sizeof march_form - at, "%s:%s", text[1], rule_text(stage_at(self, g)));
     return 1;
 }
 
@@ -1621,7 +1637,10 @@ static void make_finals(uint32_t self, const SeasonNlEdition *e, const uint32_t 
                  rd16(g_mem, fr + 2u * ROUND_SIZE + 0xdu) & 2u ? "&K1x1e" : "&K1x1");
         season_shape_form(self, e->season, form);
     } else if (made && !strcmp(e->confed, "UEFA")) {
-        note_form(self, e, march_stages(self) ? march_form : "");
+        char march[160] = "";
+        if (march_stages(self)) march_form(self, e, march, sizeof march);
+        if (rt_unwinding) return;
+        note_form(self, e, march);
     }
     if (logging() && readable(cup)) {
         /* Test log: the round records as the stage holds them (+0xa3, count +0x3c; class doc 12.1). */

@@ -593,7 +593,7 @@ static int collect(uint32_t cup, const SeasonChain *c, int ph, int k, Entrant *e
                     for (int t = 0; c->step[x->phase][q].kind == 'K' && t < c->step[x->phase][q].all; t++) {
                         uint32_t club = 0;
                         if (step_club(cup, c, x->phase, q, t, x->kind == 'w', &club)) n = add(e, n, club, -1);
-                        else if (x->kind == 'w') n = add_hole(e, n);
+                        else if (x->kind == 'w' || s->rule == 'F') n = add_hole(e, n);
                     }
             } else {
                 m = season_chain_result(cup, c, x->phase, x->kind == 'w', out, CHAIN_CLUBS);

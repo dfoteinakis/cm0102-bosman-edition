@@ -175,7 +175,12 @@ static const SeasonChain *playing(uint32_t obj)
 static long first_day(int gold, int start)
 {
     const SeasonChain *c = season_chain(season_nat_qual_file(gold), start);
-    return c ? season_chain_abs(&c->step[0][0].day[0], start) : 0;
+    long first = 0;
+    for (int k = 0; c && k < c->steps[0]; k++) {
+        long d = season_chain_abs(&c->step[0][k].day[0], start);
+        if (!first || d < first) first = d;
+    }
+    return first;
 }
 
 /* ---- Nations ---- */
@@ -428,6 +433,7 @@ static int can_play(int gold, int finals, const SeasonChain *c, uint32_t *only)
         else plays |= s->kind == 'K' ? have > s->all : have >= 2;
         at += per;
     }
+    if (by_table(gold)) *only = 0;                          /* no first round: the real finalists play */
     return plays;
 }
 
@@ -453,15 +459,28 @@ static int team_listed(const char *list, uint32_t team)
     return 0;
 }
 
-/* The hosts that a game of after the table plays with: season_intl's hosts are in the class; the table names the others. */
-static const char *direct_of_edition(const NatQualEdition *e, int finals) { return e->finals == finals && e->direct ? e->direct : ""; }
+/* After the table the hosts are the host row's; the direct teams of Asia stay (Q248). */
+static const char *direct_of_edition(const NatQualEdition *e, int finals)
+{
+    return e->direct && (e->finals == finals || !strcmp(e->file, NATQ_ASIAN)) ? e->direct : "";
+}
+
+/* 1 when the team takes no place of its group: a direct one, or after the table a host of the Africa Cup of Nations. */
+#define KEY_ACN 0x9cf7acu
+static int team_direct(const NatQualEdition *e, int finals, uint32_t team)
+{
+    int ids[6], n = e->finals != finals && !strcmp(e->file, NATQ_ACN) ? season_intl_host_ids(rd32(g_mem, KEY_ACN), finals, ids) : 0;
+    for (int i = 0; i < n; i++)
+        if (rd32(g_mem, NATIONS) + (uint32_t)ids[i] * NATION_SIZE == nation_of_team(team)) return 1;
+    return team_listed(direct_of_edition(e, finals), team);
+}
 
 /* Slice 29c: the teams that the last groups give: the places of each group with the direct teams left out (with
  * host_in a host that plays in a group has one of its places, and the best of the others the rest), then the best of the next
  * place, by points, goal difference and goals per match. */
 static int table_winners(uint32_t obj, const SeasonChain *c, const NatQualEdition *e, uint32_t *out, int max)
 {
-    const char *direct = direct_of_edition(e, finals_of(which(obj), year_of(obj)));
+    int finals = finals_of(which(obj), year_of(obj));
     struct { uint32_t team; double score; } next[CHAIN_STAGES];
     int n = 0, m = 0, group = 0, ph = c->phases - 1;
     for (int k = 0; k < c->steps[ph]; k++) {
@@ -475,10 +494,10 @@ static int table_winners(uint32_t obj, const SeasonChain *c, const NatQualEditio
             uint32_t table = rd32(g_mem, stage + F_TABLE);
             int teams = (int16_t)rd16(g_mem, stage + F_TEAMS), left = season_nat_qual_places(e, group);
             int full = !e->best_full || (s->size_count ? s->sizes[g] : s->size) == e->best_full;
-            for (int p = 0; p < teams && e->host_in; p++) left -= team_listed(direct, rd32(g_mem, table + (uint32_t)p * ROW_SIZE));
+            for (int p = 0; p < teams && e->host_in; p++) left -= team_direct(e, finals, rd32(g_mem, table + (uint32_t)p * ROW_SIZE));
             for (int p = 0; p < teams && left >= 0; p++) {
                 uint32_t row = table + (uint32_t)p * ROW_SIZE, t = rd32(g_mem, row);
-                if (team_listed(direct, t)) continue;
+                if (team_direct(e, finals, t)) continue;
                 if (left-- > 0) {
                     if (n < max) out[n++] = t;
                 } else if (e->best && full && !(e->two && e->two == group + 1) && m < CHAIN_STAGES) {
@@ -635,7 +654,8 @@ void season_nat_qual_note(int comp, int finals, char *out, int room)
     int m = j ? joint_winners(j, won, NATQ_MAX) : season_nat_qual_winners(comp, finals, won, NATQ_MAX);
     if (rt_unwinding) return;
     if (!m) {           /* the qualifying of the World Cup of the section's year begins two years before the finals */
-        int before = j ? season_start_year() >= finals - 2 : !in_game(comp, finals);
+        int before = j ? season_start_year() >= finals - 2
+                       : first_day(comp, season_nat_qual_start(comp, finals)) <= season_abs_day(season_start_year(), 8, 15);
         snprintf(out, (size_t)room, "q:%s", before ? "real" : "none");
         return;
     }
@@ -652,8 +672,11 @@ void season_nat_qual_note(int comp, int finals, char *out, int room)
 void season_nat_qual_draw_day(uint32_t self, int comp)
 {
     int year = year_of(self), y, m, d;
-    long last = season_nat_qual_last_day(comp, year), now = season_abs_day(year + (int16_t)rd16(g_mem, self + 0xb8u), 1, 1) +
-                                                           (int16_t)rd16(g_mem, self + 0xb6u);
+    const NatQualJoint *j = season_nat_qual_joint(comp, year);
+    long last = season_nat_qual_last_day(comp, year);
+    /* The section's last matchday is 12 October (rt_caf_round_date, season_caf_pool.c). */
+    if (j && season_intl_on() && season_changing_rules() && season_start_year() < year - 2) last = season_abs_day(year - 1, 10, 12);
+    long now = season_abs_day(year + (int16_t)rd16(g_mem, self + 0xb8u), 1, 1) + (int16_t)rd16(g_mem, self + 0xb6u);
     if (!last || last + 1 <= now) return;
     season_from_abs_day(last + 1, &y, &m, &d);
     wr16(g_mem, self + 0xb6u, (uint16_t)(season_abs_day(y, m, d) - season_abs_day(y, 1, 1)));
@@ -796,7 +819,7 @@ static void host_rows(uint32_t rec, int gold)
             }
         if (id < 0 || have) continue;
         /* After the table the last row's form stays (Q248): the OFC host of 2024 every four years. */
-        int last = !gold && i + 1 == season_nat_qual_edition_count;
+        int last = gold == NATQ_C_OFC && (i + 1 == season_nat_qual_edition_count || strcmp(season_nat_qual_editions[i + 1].file, e->file));
         plan[n].year = e->start, plan[n].nation = id, plan[n++].cycle = last ? 4 : 0;
     }
     if (!n) return;

@@ -278,6 +278,7 @@ void season_chain_form(const SeasonChain *c, char *out, size_t n)
             if (s->rule == 'h') ADD("%d", s->record);
             for (int i = 0; i < s->srcs; i++)
                 if (is(s->src[i].kind, "HXQA")) ADD("%c%d", s->src[i].kind, s->src[i].count);
+                else if (s->src[i].kind == 'l' && s->src[i].tie >= 0) ADD("l%d.%d", s->src[i].phase, s->src[i].tie);
                 else if (s->src[i].kind == 'l') ADD("l");
                 else if (is(s->src[i].kind, "gt")) ADD("%c%d", s->src[i].kind, s->src[i].place);
                 else if (s->src[i].kind == 'n') ADD("%s%d", s->src[i].nation, s->src[i].count);

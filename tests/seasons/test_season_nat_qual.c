@@ -161,7 +161,7 @@ static void real_groups(void)
     e = season_nat_qual_edition(NATQ_C_ACN, 2015);
     for (int t = 0; t < 7; t++) CHECK(season_nat_qual_group(e, 0, 7, t) == to2015[t], "2015 tie %d", t);
     e = season_nat_qual_edition(NATQ_C_ACN, 2012);
-    CHECK(season_nat_qual_places(e, 0) == 2 && season_nat_qual_places(e, 1) == 1, "the runner-up of group K");
+    CHECK(season_nat_qual_places(e, 10) == 2 && season_nat_qual_places(e, 0) == 1, "the runner-up of group K");
     CHECK(season_nat_qual_joint(NATQ_C_ACN, 2006) && season_nat_qual_joint(NATQ_C_ACN, 2010) && !season_nat_qual_edition(NATQ_C_ACN, 2006) &&
           !season_nat_qual_edition(NATQ_C_ACN, 2010) && !season_nat_qual_joint(NATQ_C_ASIAN, 2010), "the joint editions");
     CHECK(season_nat_qual_next(NATQ_C_ACN, 2010, always) == 2013 && season_nat_qual_next(NATQ_C_ACN, 2006, always) == 2012, "next");
