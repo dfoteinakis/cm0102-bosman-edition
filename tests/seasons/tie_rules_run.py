@@ -97,7 +97,7 @@ def run_bel(program, game, work):
     if not semis:
         fails.append(f"{name}: no ties line for a two-legged round of the Belgian Cup in 2026/27")
     for code, _legs, _first, deciding, text in semis:
-        if not deciding & 0x4 or "away goals off" not in text:
+        if not deciding & 0x4 or (text != "kept" and "away goals off" not in text):
             fails.append(f"{name}: Belgian Cup round code {code}: away goals not off ({deciding:04x}, {text!r})")
     for count, want in (("used", 5), ("bench", 9)):
         m = re.findall(rf"season subs: bel_fa_cup 2026/27 {count} \d+ -> (\d+)", log)

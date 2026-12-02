@@ -36,8 +36,6 @@ conmebol_liber	2001	keep	no	keep	keep	https://en.wikipedia.org/wiki/Copa_Liberta
 conmebol_liber	2004	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2005_Copa_Libertadores	2005 edition (Feb-Jul 2005, mapped to season 2004) first used away goals; finals exempt from the 2008 edition.
 conmebol_liber	2021	keep	no	keep	keep	https://en.wikipedia.org/wiki/2022_Copa_Libertadores ; https://www.insideworldfootball.com/2021/11/26/conmebol-scrap-away-goals-rule-immediate-effect/	Abolished from the 2022 edition (Feb-Oct 2022, mapped to season 2021).
 conmebol_merc	2001	keep	no	keep	keep	https://en.wikipedia.org/wiki/2001_Copa_Mercosur ; https://en.wikipedia.org/wiki/2002_Copa_Sudamericana	Level aggregates went to penalties (Flamengo v Gremio 2001, Barcelona v Alianza 2002).
-conmebol_merc	2005	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2005_Copa_Sudamericana	Sudamericana used away goals from 2005 (Aug-Dec edition mapped to season 2005).
-conmebol_merc	2022	keep	no	keep	keep	https://en.wikipedia.org/wiki/2022_Copa_Sudamericana	Abolished from the 2022 edition (Mar-Oct 2022, mapped to season 2021).
 cro_cup	2003	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2005–06_Croatian_Football_Cup ; https://en.wikipedia.org/wiki/Croatian_Football_Cup	Two-leg finals won on away goals (2004, 2006); later status not found.
 den_cup	2005	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2011–12_Danish_Cup	Two-leg semi-finals used away goals (Copenhagen v SonderjyskE 2011-12); later status not found.
 eng_auto_cup	2001	keep	keep	keep	5	https://en.wikipedia.org/wiki/2002_Football_League_Trophy_final	final Apr 2002 line-up: 5 subs listed per side; page rule 'maximum of 3 substitutions'
@@ -150,6 +148,9 @@ kor_fa_cup	2024	keep	keep	5	keep	https://sports.khan.co.kr/article/2024022215160
 kor_league_cup	2001	keep	keep	keep	unknown	https://en.wikipedia.org/wiki/2005_Korean_League_Cup ; https://en.wikipedia.org/wiki/2010_Korean_League_Cup	No line-ups or rule found.
 kor_super_cup	2001	keep	keep	keep	unknown	https://en.wikipedia.org/wiki/Korean_Super_Cup	Wikipedia has no line-ups. Bench unknown.
 kor_super_cup	2026	keep	keep	unknown	unknown	https://en.wikipedia.org/wiki/Korean_Super_Cup	2026 match played (Jeonbuk 2-0 Daejeon) but no line-up or rule found.
+new_sudamericana	2002	keep	no	keep	keep	https://en.wikipedia.org/wiki/2002_Copa_Sudamericana	The Copa Sudamericana of 2002 to 2004 sent a level aggregate straight to penalties. The game holds the edition year at +0x40.
+new_sudamericana	2005	keep	yes	keep	keep	https://en.wikipedia.org/wiki/2005_Copa_Sudamericana	The Copa Sudamericana used away goals from the 2005 edition.
+new_sudamericana	2022	keep	no	keep	keep	https://en.wikipedia.org/wiki/2022_Copa_Sudamericana ; https://www.insideworldfootball.com/2021/11/26/conmebol-scrap-away-goals-rule-immediate-effect/	CONMEBOL dropped away goals from the 2022 editions.
 nir_charity	2014	keep	keep	unknown	unknown	none found	no source found for this season
 nir_charity	2022	keep	keep	unknown	unknown	none found	no source found for this season
 nir_charity	2025	keep	keep	unknown	keep	none found	no source found for this season

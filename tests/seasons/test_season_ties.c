@@ -50,6 +50,10 @@ int main(void)
     CHECK(season_tie_away("conmebol_liber", 2004) == SEASON_TIE_AWAY_YES, "Libertadores 2004 (the 2005 edition)");
     CHECK(season_tie_away("conmebol_liber", 2021) == SEASON_TIE_AWAY_NO, "Libertadores 2021 (the 2022 edition)");
     CHECK(season_tie_away("no_such_cup", 2022) == SEASON_TIE_KEEP, "no row away");
+    /* The Copa Sudamericana is the new competition new_sudamericana (season_club_cups.c), held by its edition year. */
+    CHECK(season_tie_away("new_sudamericana", 2004) == SEASON_TIE_AWAY_NO, "Sudamericana 2004");
+    CHECK(season_tie_away("new_sudamericana", 2005) == SEASON_TIE_AWAY_YES, "Sudamericana 2005");
+    CHECK(season_tie_away("new_sudamericana", 2022) == SEASON_TIE_AWAY_NO, "Sudamericana 2022");
     /* Issue 224: the Belgian Cup bench and substitutes. */
     int used = -1, bench = -1, uf = -1, bf = -1;
     int m = season_tie_counts("bel_fa_cup", 2026, &used, &bench, &uf, &bf);
