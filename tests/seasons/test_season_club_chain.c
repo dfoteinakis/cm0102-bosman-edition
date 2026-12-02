@@ -92,6 +92,16 @@ static void forms(void)
         {"new_sudamericana", 2008, 33, NULL}, {"new_sudamericana", 2009, 30, NULL}, {"new_sudamericana", 2010, 38, NULL},
         {"new_sudamericana", 2012, 46, NULL}, {"new_sudamericana", 2017, 44, NULL}, {"new_sudamericana", 2021, 44, NULL},
         {"new_sudamericana", 2023, 44, "K16x1N|G8x4m2Q4|K8x2sX8|K8x2s|K4x2|K2x2|K1x1"},
+        /* Slice 28: the pages of the CONCACAF and OFC editions. */
+        {"con_champ", 2001, 16, "K8x2Da|K4x2a|K2x2a|K1x1"}, {"con_champ", 2003, 8, "K4x2Da|K2x2a|K1x2a"},
+        {"con_champ", 2008, 24, "K8x2D|G4x4m2P|K4x2s|K2x2|K1x2"}, {"con_champ", 2012, 24, "G8x3m2U|K4x2t|K2x2b|K1x2b"},
+        {"con_champ", 2017, 16, "K8x2Sp|K4x2bp|K2x2bp|K1x2bp"}, {"con_champ", 2021, 15, NULL},
+        {"con_champ", 2024, 27, "K11x2S|K8x2b|K4x2b|K2x2b|K1x1b"},
+        {"oceania_club_champ", 2004, 13, "K5x2b|G2x4m1|K2x1s|K1x1bl&K1x1b"},
+        {"oceania_club_champ", 2006, 6, "G2x3m2|K1x2"}, {"oceania_club_champ", 2009, 8, "G2x4m2|K1x2"},
+        {"oceania_club_champ", 2013, 15, "G1x4m1|G3x4m1|K2x2|K1x2"}, {"oceania_club_champ", 2017, 18, NULL},
+        {"oceania_club_champ", 2023, 18, "G1x4m1&K7x2N|G2x4m1|K2x1s|K1x1"}, {"oceania_club_champ", 2024, 10, NULL},
+        {"oceania_club_champ", 2025, 11, NULL},
         {"new_liber_qual", 2005, 12, "K6x2n"}, {"new_liber_qual", 2017, 19, "K3x2n|K8x2n|K4x2"},
     };
     for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
@@ -156,6 +166,19 @@ static void pairs(void)
     for (int i = 0; i < 16; i++) zone[i] = i < 8 ? 'W' : 'E';
     CHECK(season_chain_pairs('t', 1, 2, 16, nation, zone, group, 1, rnd, NULL, out) && out[0] == 7 && out[1] == 0 &&
               out[6] == 4 && out[7] == 3 && out[8] == 15 && out[9] == 8, "t: 1 v 8");
+    /* Slice 28: t with no zones, and the halves of S and D with no tie of two clubs of one nation. */
+    memset(zone, 0, sizeof zone);
+    CHECK(season_chain_pairs('t', 0, 2, 8, nation, zone, group, 1, rnd, NULL, out) && out[0] == 7 && out[1] == 0 &&
+              out[6] == 4 && out[7] == 3, "t with no zones: 1 v 8");
+    for (int t = 0; t < 200; t++) {
+        for (int i = 0; i < 16; i++) nation[i] = i % 4, group[i] = -1;
+        CHECK(season_chain_pairs('S', 0, 2, 16, nation, zone, group, 1, rnd, NULL, out), "S: no pairing");
+        for (int k = 0; k < 8; k++)
+            CHECK(out[2 * k + 1] < 8 && out[2 * k] >= 8 && nation[out[2 * k]] != nation[out[2 * k + 1]], "S: halves or nations");
+        CHECK(season_chain_pairs('D', 0, 2, 16, nation, zone, group, 1, rnd, NULL, out), "D: no pairing");
+        for (int k = 0; k < 8; k++)
+            CHECK((out[2 * k + 1] < 8) != (out[2 * k] < 8) && nation[out[2 * k]] != nation[out[2 * k + 1]], "D: halves or nations");
+    }
 }
 
 static void liber(void)

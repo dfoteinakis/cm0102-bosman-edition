@@ -11,9 +11,13 @@
  *   m1 one meeting a group (two is the default); sz4,3,4 the group sizes; neu a neutral ground;
  *   a pairing rule: b pairs in the order of the sources, N two clubs of one nation, n two nations, s the first half
  *   of the sources (seeded, at home in the deciding leg) against the rest, x West against East, t place 1 against 8
- *   of a zone's table; none: by chance;
+ *   of a zone's table; none: by chance; slice 28: S as s and no tie of two clubs of one nation, the clubs in the order
+ *   of reputation first; D the first half of the sources against the rest, not two clubs of one nation, at home by
+ *   chance; t in a step with no zones pairs the first source with the last; P (groups) the pots are the sources in
+ *   order; U as P, and a club of Mexico and one of the United States count as one nation;
+ *   pen: penalties with no extra time; nag: no away goals (slice 28);
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the
- *   phase before, <w1 of phase 1, <w1.3 of its tie 3, <g1.2 the second places of phase 1, <b1.2x3 the best 3 second
+ *   phase before, <w1 of phase 1, <w1.3 of its tie 3, <g1.2 the second places of phase 1, <l the losers of the phase before, <b1.2x3 the best 3 second
  *   places of each zone, <t1.8 the first 8 of each table, <X8 the third places of the Copa Libertadores groups, <Q4
  *   the losers of its last qualifying stage, <A3 the qualifying losers of the AFC Champions League. A step with zones
  *   takes new clubs for the places that its sources leave open. */
@@ -33,7 +37,7 @@
 typedef struct { int8_t day, month, year; } ChainDay;      /* month 1 to 12, year 0 to 2 after the edition's year */
 
 typedef struct {
-    char kind;                          /* f w g b t H X Q A, or n for a nation */
+    char kind;                          /* f w l g b t H X Q A, or n for a nation */
     char nation[4];
     int8_t phase, tie, place;           /* tie -1: all */
     int16_t count;
@@ -42,8 +46,8 @@ typedef struct {
 typedef struct {
     char kind;                          /* K G L */
     char zone;                          /* 0 none, 'z' both with their own counts, 'W', 'E' */
-    char rule;                          /* 0 b N n s x t */
-    int8_t neutral, meetings;
+    char rule;                          /* 0 b N n s x t S D P U */
+    int8_t neutral, meetings, pens, no_away;
     int16_t west, east, all;            /* ties or groups (L: the columns of a zone in each) */
     int8_t size;                        /* clubs a group or column */
     int8_t sizes[12], size_count;

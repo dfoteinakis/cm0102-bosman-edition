@@ -15,6 +15,8 @@ const SeasonChain *season_chain_playing(uint32_t cup, const char *file);
 /* The row year of an object: +0x40, or the start year with changing rules off. */
 int season_chain_year(uint32_t cup);
 
+int season_chain_on(void);              /* the chains play in this game */
+
 /* At a set-up of the season's rounds: the stages of the chain (or none, count then gives the class's count). */
 void season_chain_set_up(uint32_t cup, const SeasonChain *c, int class_stages);
 /* Slot 10 (advance_stage) of a cup that plays its chain: draws the next phase when its day has come. */

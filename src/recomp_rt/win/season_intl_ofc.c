@@ -86,6 +86,7 @@
  * A save made in the edition by an older build keeps the original's two groups of 3 and its path. */
 #include "win.h"
 #include "season_intl.h"
+#include "season_shape.h"
 #include "season_uefa_days.h"         /* season_day_of_year */
 
 #include <stdio.h>
@@ -281,7 +282,32 @@ static int club_reputation(uint32_t club) { return readable(club) ? (int16_t)rd1
  * six stay. */
 static void draw_one_group(uint32_t self, uint32_t six);
 
+/* The edition of 2016 has no third-place match (int-continental-164 and the edition's page, whose box has no third
+ * place; the others have one). */
+#define NO_THIRD_PLACE 2016
+
+/* The form that the draw made, for the format-row check (0.7.4 slice 28, item C35): an edition's rules row is the one
+ * of the season of its first match or, for the editions of two seasons, both (make_format_table.py compares only the
+ * rows that the table holds). */
+static void note_form(uint32_t self)
+{
+    int n = (int16_t)rd16(g_mem, self + TEAM_COUNT), y = year_of(self);
+    const char *form = n == TEAMS ? (y == NO_THIRD_PLACE ? "G2x4m1|K2x1|K1x1" : "G2x4m1|K2x1|K1x1l&K1x1")
+                       : n == ONE_GROUP && (int16_t)rd16(g_mem, self + MEETINGS) == 2 ? "G1x4m2"
+                       : n == SIX && six_staged(self) ? "G1x6m1|K1x2" : "G2x3m1|K2x1|K1x1l&K1x1";
+    season_shape_form(self, y - 1, form);
+    season_shape_form(self, y, form);
+}
+
+static void ofc_draw(uint32_t self);
+
 void season_intl_ofc_draw(uint32_t self)
+{
+    ofc_draw(self);
+    if (!rt_unwinding && season_intl_on() && is_ofc(self)) note_form(self);
+}
+
+static void ofc_draw(uint32_t self)
 {
     if (!season_intl_on() || !is_ofc(self)) return;
     const SeasonIntlEdition *e = season_intl_rule_edition("oceania_nations", year_of(self));
@@ -959,7 +985,12 @@ void season_intl_ofc_template(void (*original)(void))
     uint32_t self = cpu.ecx;
     int stage = (int8_t)rd8(g_mem, cpu.esp + 4u);
     if (one_group_template(self) || six_template(self)) return;
+    uint32_t rounds = rt_arg(1);
     original();
+    /* The knockout's rounds: the semi-finals, the final and the third place (0x8c at 0x79927a), the last record. */
+    if (!rt_unwinding && stage == 1 && season_intl_on() && is_ofc(self) && year_of(self) == NO_THIRD_PLACE &&
+        readable(rounds) && rd16(g_mem, rounds) == 3)
+        wr16(g_mem, rounds, 2);
     if (rt_unwinding || stage > 0 || !drawn8(self)) return;
     second_slots(cpu.eax);
 }

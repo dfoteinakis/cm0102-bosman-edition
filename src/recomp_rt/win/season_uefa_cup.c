@@ -27,6 +27,7 @@
  * its own entrants and qualifying rounds (season_uefa_qual.c), and for its knockout round play-offs the 8 thirds
  * of the Europa League groups. The format of 2004/05 to 2008/09 and the Intertoto hand-over are the Europa
  * League's only. */
+#include "season_con_champ.h"
 #include "season_bel_playoffs.h"
 #include "season_kor_stages.h"
 #include "season_por_third.h"
@@ -1029,6 +1030,10 @@ void o_009030e0(void);
 RT_WRAP(005a8f60, empty_or_uc_advance)
 {
     uint32_t uc = cpu.ecx;
+    if (season_con_champ_advance(uc)) {              /* 0.7.4 slice 28: the CONCACAF Champions Cup's chain */
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
     if (season_arg_advance(uc)) {                    /* 0.7.2 gap row 48: the Argentine Primera's title stages */
         if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
         return;
@@ -1102,6 +1107,7 @@ RT_WRAP(00519a90, cup_honours)
     uint32_t uc = cpu.ecx;
     uint32_t ko = groups_layout(uc) && (int32_t)rd32(g_mem, uc + 0x30) == ko_slot(uc) ? stage_at(uc, ko_slot(uc)) : 0;
     if (!readable(ko)) ko = season_cup_groups_ko(uc);  /* slice 21c: a domestic cup with groups */
+    if (!readable(ko)) ko = season_con_champ_final(uc);
     if (!readable(ko)) {
         o_00519a90();
         return;
