@@ -759,7 +759,8 @@ static void cup_update(void)
             if (rt_unwinding) return;
             cpu = saved;
         }
-        int lib = sud_lib_clubs(k, year), n = (int16_t)rd16(g_mem, obj + CLUB_COUNT_AT);
+        /* The second stage of 2017 to 2020 only: a group season's stand-in places go straight to the groups. */
+        int lib = group_row(k, year) ? 0 : sud_lib_clubs(k, year), n = (int16_t)rd16(g_mem, obj + CLUB_COUNT_AT);
         if (lib && (int16_t)rd16(g_mem, obj + ROUND_COUNT_AT) > 1 && n > lib && n <= MAX_CLUBS) {
             uint32_t r1 = table + ROUND_SIZE;               /* round 1: its draw day (+0x00) and year (+0x02) */
             int d1 = (int16_t)rd16(g_mem, r1) - 1, y1 = year + (int8_t)g_mem[r1 + 2];

@@ -133,9 +133,6 @@ static int team_list(uint32_t obj, int want)
     const SeasonClubGroupRow *r = season_club_group_row(FILE_NAME, season_of(obj));
     uint32_t holder = r && r->bye_kind == CLUB_GROUPS_BYE_HOLDER ? season_club_groups_holder(obj) : 0;
     if (holder) out[n++] = holder;
-    for (int i = 0; i < 32 && n < want; i++)            /* a holder among the picks */
-        if (readable(picks[i]) && season_club_groups_is_holder(obj, picks[i]) && !listed(out, n, picks[i]))
-            out[n++] = picks[i];
     uint32_t nations[3] = {nation_of_key(KEY_JAPAN), nation_of_key(KEY_KOREA), nation_of_key(KEY_AUSTRALIA)};
     for (int k = 0; k < 3; k++)                          /* the AFC places of Japan, South Korea and Australia */
         for (int i = 0; nations[k] && i < 32 && n < want; i++)

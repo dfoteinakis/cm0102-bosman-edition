@@ -89,6 +89,22 @@ int main(void)
     CHECK(season_club_groups_make("new_sudamericana", 2021, &g) && g.base_rounds == 1 &&
               g.extra_kind == CLUB_GROUPS_EXTRA_LIB_THIRD && g.per_group == 1,
           "Sudamericana 2021: first stage, group winners and the Libertadores third places");
+    /* Every group of every row holds 4 clubs, or as the rows say: the Sudamericana from 2021 has 32 group clubs (16
+     * first-stage winners, 12 of Argentina and Brazil, 4 Libertadores places), the ACL of 2004 to 2008 the holder
+     * outside its groups, the ACL Elite 8 clubs a group. */
+    for (int y = 2002; y <= 2027; y++) {
+        static const char *files[3] = {"asia_club_champ", "new_acl_two", "new_sudamericana"};
+        for (int f = 0; f < 3; f++) {
+            const SeasonClubGroupRow *r = season_club_group_row(files[f], y);
+            if (!r || r->groups <= 0) continue;
+            int direct = r->clubs - r->base_clubs + r->base_clubs / 2 - (r->bye_kind == CLUB_GROUPS_BYE_HOLDER);
+            int sizes[16];
+            CHECK(season_cup_group_sizes(direct, r->groups, sizes), "%s %d: no group sizes", files[f], y);
+            int want = y >= 2024 && f == 0 ? 8 : 4;
+            CHECK(sizes[0] == want && sizes[r->groups - 1] == want, "%s %d: groups of %d to %d, want %d",
+                  files[f], y, sizes[r->groups - 1], sizes[0], want);
+        }
+    }
     /* Through the lookup of the cup engine (season_cup_groups, season_cups_more.c). */
     const SeasonCupGroups *a = season_cup_groups("new_acl_two", 2025), *b = season_cup_groups("new_acl_two", 2025);
     CHECK(a && a == b && a->groups == 8, "season_cup_groups gives the club cups' format, cached");
