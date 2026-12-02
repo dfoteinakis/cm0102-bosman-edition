@@ -226,6 +226,13 @@ static void ranking(const BraForm *f, const BraSeason *s, int i, int *order) {
     memcpy(order, list, (size_t)f->clubs * sizeof *order);
 }
 
+int season_bra_form_slot_stage(const BraForm *f, const BraSeason *s, int slot) {
+    for (int i = 1; i < f->stages; i++)
+        if (s->stage[i].done != 2 && slot-- == 0)
+            return i;
+    return -1;
+}
+
 int season_bra_form_ties(const BraForm *f, const BraSeason *s, int i, const int *lots, int *home, int *away, int *better) {
     int club[BRA_CLUBS_MAX], order[BRA_CLUBS_MAX], rank[BRA_CLUBS_MAX], named[BRA_CLUBS_MAX];
     if (i < 0 || i >= f->stages || f->stage[i].kind != BRA_TIES)

@@ -55,7 +55,11 @@ static void play(const BraForm *f)
                 q->win[k] = w ? home[k] : away[k], q->lose[k] = w ? away[k] : home[k];
             }
         }
+        int slot = 0;
+        for (int k = 1; k < i; k++) slot += s.stage[k].done != 2;
+        if (i && season_bra_form_slot_stage(f, &s, slot) != i) fail(f, "slot of the stage being played", i);
         q->done = 1;
+        if (i && season_bra_form_slot_stage(f, &s, slot) != i) fail(f, "slot of the complete stage", i);
     }
     int c = season_bra_form_champion(f, &s), seen = 0;
     if (c < 0) fail(f, "no champion", 0);

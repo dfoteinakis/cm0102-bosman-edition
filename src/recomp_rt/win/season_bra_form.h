@@ -101,6 +101,10 @@ int season_bra_form_when(const BraForm *f, const BraSeason *s, int i);
 /* The next stage to play after stage i (-1: the first), skipped ones marked done 2 in s, or form->stages at the end. */
 int season_bra_form_next(const BraForm *f, BraSeason *s, int i);
 
+/* The stage that stage slot `slot` holds: the slot-th stage after the first that was not skipped (done 2), whether or not it
+ * is done. -1: none. */
+int season_bra_form_slot_stage(const BraForm *f, const BraSeason *s, int slot);
+
 /* The clubs placed P of a group: the order of group g of table stage i (the game's order, the clubs of the group only). */
 int season_bra_form_group(const BraForm *f, const BraSeason *s, int i, int g, int *club);
 
