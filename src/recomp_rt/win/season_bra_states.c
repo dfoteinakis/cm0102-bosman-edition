@@ -25,13 +25,13 @@
  * rounds of the class's meetings (rounds / (count - 1), or / count for an odd count), each a copy of a template
  * round, spread evenly from the template's first to its last day (Q604). The later stages stay the class's.
  *
- * This slice writes no club +0x60 (Q605), so the readers of the original's 12 state objects and records keep
+ * This file writes no club +0x60 (Q605; season_bra_champ.c does for seven single states, 0.7.4 slice 21c), so the readers of the original's 12 state objects and records keep
  * working: BraChampCup::select_entrants 0x426d80, BraCup::select_entrants 0x427f00, the exchange 0x42b130 and the
  * fills 0x42b760 (each table to its +0x3e, 0x42b8fe) and 0x42bba0 (Q606). */
 #include "win.h"
 #include "season.h"
-#include "season_bra_stage.h"
 #include "season_bra_states.h"
+#include "season_bra_champ.h"
 #include "season_change.h"
 #include "season_comps.h"
 #include "season_rules.h"
@@ -69,8 +69,6 @@ static const uint32_t REGION_KEYS[3] = {0x9cf994u, 0x9cf9a4u, 0x9cf998u};   /* N
 #define F_NORTH_CTOR 0x00435340u    /* BraRegNorth::BraRegNorth, thiscall (year, record), ret 8 */
 #define NORTH_SIZE 0xeeu
 #define BRAZIL_ENTRY 11
-#define SMALL_MIN 2                 /* the clubs a new championship needs */
-#define F_PREDICTED 0x0068a850u     /* League::set_predicted_positions, thiscall, no argument: any count */
 #define MAX_PICK 64
 #define DEFAULT_COUNT 16            /* Q601: no known count */
 
@@ -323,6 +321,13 @@ static int state_clubs(const State *st, uint32_t self, uint32_t *out, int max)
     return n < max ? n : max;
 }
 
+int season_bra_states_clubs(uint32_t obj, uint32_t *out, int max)
+{
+    const State *st = state_of(obj);
+    if (!st || (st - STATES < 3 && keeps_region((int)(st - STATES)))) return 0;
+    return state_clubs(st, obj, out, max);
+}
+
 /* ---- The count (Q601) ---- */
 
 /* The club count of the object's row: the start season at a new game and with changing rules off (Q232), else the
@@ -441,8 +446,6 @@ static int pick(uint32_t obj, const StateClass *k)
     int m = (int16_t)rd16(g_mem, obj + COMP_MATCHES), meet = (int16_t)rd16(g_mem, obj + COMP_MEETINGS);
     if (meet > 0 && m > 0 && m % meet == 0 && m / meet + 1 != n) wr16(g_mem, obj + COMP_MATCHES, 0xffffu);
     wr16(g_mem, obj + COMP_CLUBS, (uint16_t)n);
-    /* A championship of 2 or 3 clubs (below): two play the final. The class's set_up_rules gives 4 places (0x439430). */
-    if (n < NORTH.min && st - STATES >= 3) g_mem[obj + 0xbeu] = 2;
     wr32(g_mem, obj + COMP_TABLE, table);
     for (int i = 0; i < n && !rt_unwinding; i++) {
         uint32_t r[4] = {(uint32_t)i, clubs[i], 0, 0};
@@ -488,7 +491,7 @@ RT_WRAP(00435d80, bra_north_create_table)
 RT_WRAP(00436d90, bra_northeast_create_table)
 {
     uint32_t obj = cpu.ecx;
-    if (!pick(obj, &NORTHEAST)) o_00436d90(), log_region(obj);
+    if (!season_bra_champ_create(obj) && !pick(obj, &NORTHEAST)) o_00436d90(), log_region(obj);
 }
 RT_WRAP(00430ef0, bra_central_create_table)
 {
@@ -578,56 +581,12 @@ RT_WRAP(00435640, bra_north_schedule) { schedule(&NORTH, o_00435640); }
 RT_WRAP(004366f0, bra_northeast_schedule) { schedule(&NORTHEAST, o_004366f0); }
 RT_WRAP(004307b0, bra_central_schedule) { schedule(&CENTRAL, o_004307b0); }
 
-/* ---- A championship of 2 or 3 clubs (0.7.4 slice 21, O32) ----
- *
- * The North class needs 4 clubs: create_semi_final_stage 0x4360c0 takes rows 0 to 3, and set_predicted_positions
- * 0x436280 reads the first four clubs. A new championship with fewer (the database holds no more clubs of the state)
- * plays its league stage, then a two-leg final of the first two in the semi-finals' place (stage 0, the only stage
- * 0x436030 makes), the first at home in the second leg; its predicted places are the base League's. The final's codes
- * reach the class as those of its own final (stage 0). */
-static int small(uint32_t obj)
-{
-    const State *st = state_of(obj);
-    return st && st - STATES >= 3 && (int16_t)rd16(g_mem, obj + COMP_CLUBS) < NORTH.min;
-}
-
-void o_004360c0(void);
-RT_WRAP(004360c0, bra_north_semi_finals)
-{
-    uint32_t self = cpu.ecx, table = small(self) ? rd32(g_mem, self + COMP_TABLE) : 0;
-    if (!readable(table)) {
-        o_004360c0();
-        return;
-    }
-    uint32_t two[2] = {rd32(g_mem, table + ROW_SIZE), rd32(g_mem, table)};
-    /* 0x436030 has counted the stage (+0x30 0): when there is no memory for it, the count goes back. */
-    if (!season_bra_room(self, 1) || !season_bra_ties(self, 0, two, 2, BRA_ROUND_FINAL, BRA_LEVEL_PENALTIES, 1, 3, 4)) {
-        if (rt_unwinding) return;
-        wr32(g_mem, self + 0x30u, 0xffffffffu);      /* the next day's advance makes it */
-        rt_ret_stdcall(0, 0);
-        return;
-    }
-    fprintf(stderr, "recomp: brazil states: %s %d: final of %.40s and %.40s\n", state_of(self)->record,
-            (int16_t)rd16(g_mem, self + COMP_YEAR), (const char *)g_mem + two[0] + NAME_AT,
-            (const char *)g_mem + two[1] + NAME_AT);
-    if (!rt_unwinding) rt_ret_stdcall(0, 0);
-}
-
-void o_00436280(void);
-RT_WRAP(00436280, bra_north_predicted)
-{
-    if (small(cpu.ecx)) {
-        rt_jump(F_PREDICTED);
-        return;
-    }
-    o_00436280();
-}
-
 /* ---- The 12 new objects (slice 26's module) ---- */
 
 /* An object of the North class (0xee bytes, BraRegNorth 0x435340: the semi-finals and final format). The year is
  * that of the original's North object (create_brazilian_comps gives its objects one year, 0x832a1f), so the new
- * championships play in the same calendar year. A state with fewer than 2 clubs gets no object (Q603; 0.7.4 slice 21). */
+ * championships play in the same calendar year. A state with fewer clubs than the
+ * class needs (4) gets no object (Q603). */
 static uint32_t state_make(const SeasonCompDef *d, uint32_t rec, int year, int loading)
 {
     const State *st = NULL;
@@ -643,10 +602,9 @@ static uint32_t state_make(const SeasonCompDef *d, uint32_t rec, int year, int l
                     STATES[st->region].record, st->code);
             return 0;
         }
-        /* 0.7.4 slice 21 (O32): a state with 2 or 3 clubs plays with them (the league and a final, below). */
         int have = state_clubs(st, 0, clubs, MAX_PICK);
         if (rt_unwinding) return 0;
-        if (have < SMALL_MIN) {
+        if (have < NORTH.min) {
             fprintf(stderr, "recomp: brazil states: %s: %d clubs of %s, no championship\n", d->record, have, st->code);
             return 0;
         }

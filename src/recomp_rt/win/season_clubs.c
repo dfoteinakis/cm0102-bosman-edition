@@ -5,9 +5,12 @@
 #include "season_mls.h"
 #include "season_closed.h"
 #include "season_clubs.h"
+#include "season_den_groups.h"
 #include "season_second_teams.h"
+#include "season_fin_first.h"
 #include "season_fin_second.h"
 #include "season_bel_second.h"
+#include "season_bel_third.h"
 #include "season_esp_second.h"
 #include "season_tur_groups.h"
 #include "season_pol_first.h"
@@ -296,6 +299,10 @@ static int class_size(const char *name, int season)
 {
     int new_division = season_divisions_class_size(name, season);   /* slice 20 */
     if (new_division >= 0) return new_division;
+    int fin = season_fin_first_class_size(name, season);             /* 0.7.4 slice 16: the Ykkonen in one table */
+    if (fin >= 0) return fin;
+    int bel = season_bel_third_class_size(name, season);              /* 0.7.4 slice 13b */
+    if (bel >= 0) return bel;
     int mls = season_mls_division_size(name, season);                /* gap row 7: the MLS of real life */
     if (mls >= 0) return mls;
     if (!strncmp(name, "Polish First Division", 52)) {                 /* issue 92: one table of 14, 16 or 18 */
@@ -787,6 +794,7 @@ static void move_clubs(int season)
         to_div[r - first] = -1;
         if (rows[r].season != season_clubs_list_season(rows[r].division, season)) continue;
         if (!season_divisions_list_on(rows[r].division, season)) continue;     /* slice 20 */
+        if (!season_fin_first_list_on(rows[r].division, season)) continue;     /* 0.7.4 slice 16 */
         int t = find_division(div, ncomps, rows[r].division);
         if (t < 0) {
             unknown_division++;
@@ -933,6 +941,8 @@ static void move_clubs(int season)
      * place of a club that it lacks. */
     for (int t = 0; t < ncomps; t++) {
         int least = div[t].target ? season_divisions_real_least(div[t].name, season) : -1;
+        /* 0.7.4 slice 15b: the Danish 2nd Divisions too, from their first list (2005/06). */
+        if (div[t].target && !strncmp(div[t].name, "Danish Second Division", 52) && season_den2_sized()) least = 2;
         if (least < 0) continue;
         int real = div[t].kept > least ? div[t].kept : least;
         if (real >= div[t].want) continue;
@@ -1129,6 +1139,7 @@ static void move_clubs(int season)
         Club *c = &club[i];
         if (c->div || !c->db_div || c->national || !c->nation) continue;
         uint32_t d = season_divisions_leaver_division(c->db_div, season);
+        if (!d) d = season_fin_first_leaver(c->db_div, season);         /* 0.7.4 slice 16: to the Second Division */
         if (!d) continue;
         c->div = d;
         to_lower++;

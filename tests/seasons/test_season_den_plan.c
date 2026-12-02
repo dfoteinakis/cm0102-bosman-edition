@@ -54,6 +54,17 @@ static int m_result(void *c, int slot, unsigned *w, unsigned *l)
     return 0;
 }
 
+/* The result of any pair: the club of the higher number wins. */
+static int m_result_high(void *c, int slot, unsigned *w, unsigned *l)
+{
+    Model *m = c;
+    if (slot >= m->played) return 0;
+    unsigned a = m->pair[slot][0], b = m->pair[slot][1];
+    *w = a > b ? a : b;
+    *l = a > b ? b : a;
+    return 1;
+}
+
 static void play(const DenPlan *p, Model *m, DenState *st)
 {
     DenSide s = {m, m_club, m_out, m_at, m_result};
@@ -160,9 +171,73 @@ static void season_2019(void)
     is("2019 AGF keeps the place", st.win[p.final], 30);
 }
 
+/* One step of a season: the day's update makes the next tie, or the next made tie ends. 0 at the end. */
+static int one_step(const DenPlan *p, Model *m, DenState *st)
+{
+    DenSide s = {m, m_club, m_out, m_at, m_result_high};
+    memset(st, 0xa5, sizeof *st);                   /* nothing is kept outside the stages */
+    season_den_walk(p, &s, st);
+    if (st->next >= 0) m->pair[m->made][0] = st->a, m->pair[m->made++][1] = st->b;
+    else if (m->played < m->made) m->played++;
+    else return 0;
+    return 1;
+}
+
+/* A save between ties (P28, P34, P35). A load keeps only the stages with their clubs and results (League save 0x6891c0),
+ * and a later day can read the championship club, the 7th, the cup winner and the 1st Division's clubs anew. At each step
+ * of the season the game is "saved": the places of the ties that are made read another club from then on. The ties, the
+ * results and the clubs that go down must be those of the season without a save. */
+static void save_between(int season, int n, unsigned cup)
+{
+    DenPlan p;
+    DenState st, after;
+    is("save: plan", season_den_plan(season, n, &p), 1);
+    Model whole = model();
+    whole.cup = cup;
+    int steps = 0;
+    while (steps < 60 && one_step(&p, &whole, &st)) steps++;
+    is("save: the season ends", steps > 0 && steps < 60, 1);
+    for (int save = 0; save <= steps; save++) {
+        Model m = model();
+        m.cup = cup;
+        for (int k = 0; k < 60; k++) {
+            if (k >= save) {
+                DenSide s = {&m, m_club, m_out, m_at, m_result_high};
+                season_den_walk(&p, &s, &st);
+                for (int t = 0; t < p.n; t++) {
+                    if (st.slot[t] < 0) continue;
+                    if (p.t[t].first == DEN_X) m.src[DEN_X] = 33;
+                    if (p.t[t].second == DEN_P7) m.src[DEN_P7] = 34;
+                    if (p.t[t].first == DEN_F3) m.src[DEN_F3] = 46;
+                    if (p.t[t].second == DEN_F2) m.src[DEN_F2] = 45;
+                }
+            }
+            if (!one_step(&p, &m, &st)) break;
+        }
+        is("save: ties", m.made, whole.made);
+        for (int i = 0; i < whole.made; i++) {
+            is("save: first", m.pair[i][0], whole.pair[i][0]);
+            is("save: second", m.pair[i][1], whole.pair[i][1]);
+        }
+        DenSide a = {&m, m_club, m_out, m_at, m_result_high}, w = {&whole, m_club, m_out, m_at, m_result_high};
+        season_den_walk(&p, &a, &after);
+        season_den_walk(&p, &w, &st);
+        is("save: open", after.open, 0);
+        for (int t = 0; t < p.n; t++) {
+            is("save: slot", after.slot[t], st.slot[t]);
+            is("save: winner", after.win[t], st.win[t]);
+            is("save: loser", after.lose[t], st.lose[t]);
+        }
+        for (int d = 0; d < p.ndown; d++)
+            is("save: down", season_den_source(&a, &after, p.down[d]), season_den_source(&w, &st, p.down[d]));
+    }
+}
+
 int main(void)
 {
     DenPlan p;
+    for (int y = 2016; y <= 2019; y++) save_between(y, 14, 0), save_between(y, 14, 11);
+    for (int y = 2020; y <= 2021; y++) save_between(y, 12, 0);
     char buf[240];
     is("2015 none", season_den_plan(2015, 12, &p), 0);
     is("2016 of 12 none", season_den_plan(2016, 12, &p), 0);

@@ -296,6 +296,12 @@ if(NOT WIN32)
     target_include_directories(season_ladder_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_ladder COMMAND season_ladder_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_ladder PROPERTIES FIXTURES_REQUIRED rules_table)
+    # Spain's third tier play-offs: the rows and the pure part (0.7.4, audit H).
+    add_executable(season_spa_po_test tests/seasons/test_season_spa_po.c src/recomp_rt/win/season_spa_po_plan.c
+        src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+    target_include_directories(season_spa_po_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_spa_po COMMAND season_spa_po_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
+    set_tests_properties(season_spa_po PROPERTIES FIXTURES_REQUIRED rules_table)
     # The subgroups shape's rows and match plans (0.7.4 slice 11, S14).
     add_executable(season_subgroups_test tests/seasons/test_season_subgroups.c src/recomp_rt/win/season_subgroups_plan.c
                    src/recomp_rt/win/season_spa_groups_table.c
@@ -348,6 +354,11 @@ if(NOT WIN32)
     add_executable(season_bel_plan_test tests/seasons/test_season_bel_plan.c src/recomp_rt/win/season_bel_plan.c)
     target_include_directories(season_bel_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_bel_plan COMMAND season_bel_plan_test)
+    # The Belgian third tier by season (0.7.4 slice 13b).
+    add_executable(season_bel_third_plan_test tests/seasons/test_season_bel_third_plan.c
+        src/recomp_rt/win/season_bel_third_plan.c)
+    target_include_directories(season_bel_third_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_bel_third_plan COMMAND season_bel_third_plan_test)
     # The Irish calendar move of 2003 (gap row 2 of 0.7.2 league sizes).
     add_executable(season_calendar_test tests/seasons/test_season_calendar.c src/recomp_rt/win/season_calendar.c
         src/recomp_rt/win/season_template.c)
@@ -358,6 +369,12 @@ if(NOT WIN32)
         src/recomp_rt/win/season_calendar_move.c src/recomp_rt/win/season_calendar.c src/recomp_rt/win/season_template.c)
     target_include_directories(season_calendar_move_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_calendar_move COMMAND season_calendar_move_test)
+    # 0.7.4 slice 22: the regions and ties of the Japanese transition season of 2026.
+    add_executable(season_jap_vision_test tests/seasons/test_season_jap_vision.c
+        src/recomp_rt/win/season_jap_vision_plan.c src/recomp_rt/win/season_subgroups_plan.c
+        src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+    target_include_directories(season_jap_vision_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_jap_vision COMMAND season_jap_vision_test)
     add_test(NAME season_rules_readers COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/rules_readers_check.py")
     # 0.7.4 slice 1: the format table reads every format row and item, and the format-row check passes a row played
     # as the table gives it, fails a row edited to a wrong shape and lists an open row.
@@ -380,6 +397,11 @@ if(NOT WIN32)
     add_executable(season_swe_groups_test tests/seasons/test_season_swe_groups.c src/recomp_rt/win/season_swe_groups_plan.c)
     target_include_directories(season_swe_groups_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_swe_groups COMMAND season_swe_groups_test)
+    # The Finnish leagues: the second tier in one table and the European play-off (0.7.4 slice 16).
+    add_executable(season_fin_first_test tests/seasons/test_season_fin_first.c src/recomp_rt/win/season_fin_first_plan.c
+        src/recomp_rt/win/season_europe_po_plan.c)
+    target_include_directories(season_fin_first_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_fin_first COMMAND season_fin_first_test)
     add_executable(season_closed_test tests/seasons/test_season_closed.c src/recomp_rt/win/season_closed.c
                    src/recomp_rt/win/season_mls_plan.c)
     target_include_directories(season_closed_test PRIVATE src/recomp_rt/win)
@@ -397,6 +419,12 @@ if(NOT WIN32)
                    src/recomp_rt/win/season_nor_plan.c)
     target_include_directories(season_den_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_den_plan COMMAND season_den_plan_test)
+    # The Danish 2nd Divisions: the groups, the second stage and the ties of each season (0.7.4 slice 15b).
+    add_executable(season_den_second_plan_test tests/seasons/test_season_den_second_plan.c
+                   src/recomp_rt/win/season_den_second_plan.c src/recomp_rt/win/season_den_groups_table.c)
+    target_include_directories(season_den_second_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_den_second_plan COMMAND season_den_second_plan_test)
+    add_test(NAME season_den_groups_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_den_groups.py" --check)
     # The play-off group and the stage final (0.7.4 slice 4).
     add_executable(season_po_plan_test tests/seasons/test_season_po_plan.c src/recomp_rt/win/season_po_plan.c)
     target_include_directories(season_po_plan_test PRIVATE src/recomp_rt/win)
@@ -579,6 +607,19 @@ if(NOT WIN32)
     add_test(NAME season_round_names COMMAND season_round_names_test)
     # The state of a Brazilian club (0.6.0 slice 20e, Q600): the committed table matches bra-city-states.tsv, and its
     # lookup.
+    add_test(NAME season_bra_form_rows COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/check_bra_states.py")
+    add_test(NAME season_bra_form_rows_self COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/check_bra_states.py" --self-test)
+    add_test(NAME season_bra_form_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_bra_formats.py" --check)
+    add_executable(season_bra_form_test tests/seasons/test_season_bra_form.c src/recomp_rt/win/season_bra_form.c)
+    target_include_directories(season_bra_form_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_bra_form COMMAND season_bra_form_test)
+    add_executable(season_bra_form_table_test tests/seasons/test_season_bra_table.c
+        src/recomp_rt/win/season_bra_form.c src/recomp_rt/win/season_bra_form_table.c)
+    target_include_directories(season_bra_form_table_test PRIVATE src/recomp_rt/win)
+    add_executable(season_bra_pick_test tests/seasons/test_season_bra_pick.c src/recomp_rt/win/season_bra_pick.c)
+    target_include_directories(season_bra_pick_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_bra_pick COMMAND season_bra_pick_test)
+    add_test(NAME season_bra_form_table_play COMMAND season_bra_form_table_test)
     add_test(NAME season_bra_states_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_bra_states.py" --check)
     add_executable(season_bra_states_test tests/seasons/test_season_bra_states.c
         src/recomp_rt/win/season_bra_names.c src/recomp_rt/win/season_bra_states_table.c)

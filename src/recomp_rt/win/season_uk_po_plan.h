@@ -23,6 +23,9 @@ typedef struct {
     int ticket;         /* 1: the League Cup winner of the league goes to the final (Northern Ireland from 2025/26) */
 } UkEuroForm;
 
+/* Pure: 1 when the play-offs text of a nir_prm row has no play-off with the First Division. */
+int uk_prm_no_tie(const char *playoffs);
+
 /* The form of a season (the start year of the rules row) of wel_first or nir_prm. 0: no play-off. */
 int uk_euro_form(const char *file, int season, UkEuroForm *f);
 

@@ -244,7 +244,7 @@ const NatQualEdition season_nat_qual_editions[] = {
      OMA ";" JOR ";" SYR ";" SIN "|" IRN ";" KUW ";" LIB ";" THA "|" KSA ";" IRQ ";" CHN ";" IDN "|" BHR ";" QAT ";" MAS ";" YEM "|"
      UAE ";" UZB ";" HKG ";" VIE, AUS ";" JPN ";" KOR ";" PRK ";" PLE, CHN, 1, 0, 0},
     /* 2019, 2023 and 2027: the two joint rounds with the World Cup are not played here: direct are the real teams of their
-     * second round, and the real entrants play the play-off rounds and the third round (item X56). */
+     * second round, and the real entrants play the play-off rounds and the third round (item X98). */
     {NATQ_ASIAN, 2016, 2019, TPE ";" CAM ";" MDV ";" YEM ";" TJK ";" BAN ";" MAS ";" TLS ";" LAO ";" IND ";" BHU, "", "", 2,
      IND "*5;" KGZ ";" MYA ";" MAC "|" LIB ";" PRK ";" HKG ";" MAS "*4|" JOR ";" VIE ";" AFG ";" CAM "*1|" OMA ";" PLE ";" MDV "*6;" BHU "*7|"
      BHR ";" TKM ";" TPE "*8;" SIN "|" PHI ";" YEM "*2;" TJK "*3;" NEP,

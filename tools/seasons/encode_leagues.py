@@ -182,6 +182,9 @@ def split_by_hand(r):
 # The section meetings of split rows whose texts do not give them (0.7.2 league sizes, slice 11): {(comp_file, first
 # season, last season): (split_meet, evidence)}. Checked against the matches per club of the section tables.
 SPLIT_MEET_BY_HAND = {
+    # 0.7.4 slice 15b (S09): the 2nd Division from 2021/22.
+    ("den_second", 2021, 2027): ("2+2", "en.wikipedia.org 2021-22 Danish 2nd Division: 22 matches, then 32 in the "
+                                          "tables of the promotion group and the relegation group (10 more in sixes)"),
     ("cro_a1", 2003, 2005): ("2+2", "format cell: 22 rounds then split (32 matches), so 10 more in sections of 6, as "
                                     "the 2002/03 row (championship and relegation groups of 6, 10 more matches)"),
     ("gre_prm", 2019, 2021): ("2+1", "en.wikipedia.org 2019-20, 2020-21 and 2021-22 Super League Greece: top 6 meet "
@@ -483,6 +486,9 @@ BY_HAND = {
     "top 4 of each group: group winners play two-legged ties, the 2 winners go up and play for the title; the 2 "
     "losers join the other play-off rounds for the last 2 places": ("1-4", "-", "title",
                                                                     "partial: the places of each group"),
+    "top 4 of each group, single matches at neutral grounds with extra time and penalties: the group winners meet for 2 "
+    "places, and the 2 losers join the other play-off rounds for the last 2 places":
+        ("1-4", "-", "-", "partial: the places of each group"),
     # Sweden.
     "Group winners play promotion play-offs for Superettan; 10th of each group plays a relegation play-off "
     "against Division 3 clubs.": ("1", "10", "-", "partial: the places of each group"),
@@ -752,7 +758,14 @@ def encode_split_text(r):
     return "-"
 
 
+# The transition seasons of a short calendar move (0.7.4 slice 22, src/recomp_rt/win/season_calendar_move.h): the real
+# season is the year alone, as a calendar season's.
+SHORT_TRANSITIONS = {"aus-jap-kor-214", "aus-jap-kor-241", "arg-usa-242"}
+
+
 def encode_calendar(r):
+    if r["id"] in SHORT_TRANSITIONS:
+        return "transition"
     rs = r["real_season"]
     if re.fullmatch(r"\d{4}", rs):
         return "calendar"

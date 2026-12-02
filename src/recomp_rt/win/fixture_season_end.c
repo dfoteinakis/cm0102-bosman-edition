@@ -78,7 +78,10 @@
 #include "win.h"
 #include "../rt.h"
 #include "../rt_host.h"
+#include "season_bra_champ.h"
 #include "season_subgroups.h"
+#include "season_jap_vision.h"
+#include "season_den_groups.h"
 #include "season_change.h"
 #include "season_names.h"
 #include "fixture_season_end.h"
@@ -790,7 +793,9 @@ static void nearby_today_test(void)
 void fixture_season_end_add_fixture(void)
 {
     /* 0.7.3 item 291 and 0.7.4 S14: a round of two zones or subgroups with no match here (one club twice) */
-    if (season_arg_second_drop_fixture(rt_arg(0)) || season_subgroups_drop_fixture(rt_arg(0))) {
+    if (season_arg_second_drop_fixture(rt_arg(0)) || season_subgroups_drop_fixture(rt_arg(0)) ||
+        season_jap_vision_drop_fixture(rt_arg(0)) || season_den2_drop_fixture(rt_arg(0)) ||
+        season_bra_champ_drop_fixture(rt_arg(0))) {
         rt_ret_stdcall(1, 2);
         return;
     }

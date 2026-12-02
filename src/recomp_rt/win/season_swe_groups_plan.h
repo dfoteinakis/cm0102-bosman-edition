@@ -14,6 +14,10 @@ typedef struct {
 /* 1 and the plan when the row's split reads "2 groups of N" and its count is 2 x N, else 0 (the class's six groups). */
 int season_swe_groups_plan(const char *split, int clubs, int up, int down, SweGroupsPlan *out);
 
+/* The play-offs of a row's playoffs text: *up 1 when the runners-up play the Superettan 13th and 14th, *down 1 when the
+ * place above the direct relegation places of each group plays a relegation play-off (0.7.4 slice 16, P39 and P74). */
+void season_swe_groups_playoffs(const char *text, int *up, int *down);
+
 /* The group of each of n clubs: 0 Norra for the `size` clubs of the highest score, 1 Sodra for the others. Clubs of an
  * equal score keep their order. n is at most SWE_GROUPS_MAX_CLUBS. */
 #define SWE_GROUPS_MAX_CLUBS 128

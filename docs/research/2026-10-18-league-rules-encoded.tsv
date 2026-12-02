@@ -105,7 +105,7 @@ arg-usa-238	2022	usa_mls	1	29	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
 arg-usa-239	2023	usa_mls	1	29	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
 arg-usa-240	2024	usa_mls	1	30	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
 arg-usa-241	2025	usa_mls	1	30	-	-	title	ok	-	calendar	-	0	-	0	0	-	-
-arg-usa-242	2026	usa_mls	1	30	-	-	title	ok	-	calendar	1	0	-	0	0	-	-
+arg-usa-242	2026	usa_mls	1	30	-	-	title	ok	-	transition	1	0	-	0	0	-	-
 arg-usa-243	2027	usa_mls	1	30	-	-	title	ok	-	split	-	0	-	0	0	-	-
 arg-usa-244	2001	usa_mls_all_stars	0	2	-	-	-	ok	-	calendar	-	-	-	-	-	-	-
 arg-usa-245	2002	usa_mls_all_stars	0	2	-	-	-	ok	-	calendar	-	-	-	-	-	-	-
@@ -239,7 +239,7 @@ aus-jap-kor-210	2021	jap_j1	1	18	-	16	-	ok	-	calendar	2	0	-	0	0	-	34
 aus-jap-kor-211	2022	jap_j1	1	18	-	-	-	ok	-	calendar	2	0	-	0	0	-	34
 aus-jap-kor-212	2023	jap_j1	1	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
 aus-jap-kor-213	2024	jap_j1	1	20	-	-	-	ok	-	calendar	2	0	-	0	0	-	38
-aus-jap-kor-214	2025	jap_j1	1	20	-	-	title	partial: ties of the regions (needs the split kind)	zones	calendar	2	0	10+10	0	0	-	18
+aus-jap-kor-214	2025	jap_j1	1	20	-	-	title	partial: ties of the regions (needs the split kind)	zones	transition	2	0	10+10	0	0	-	18
 aus-jap-kor-215	2026	jap_j1	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 aus-jap-kor-216	2027	jap_j1	1	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-
 aus-jap-kor-217	2001	jap_j2	2	12	-	-	-	ok	-	calendar	4	0	-	0	0	-	44
@@ -266,7 +266,7 @@ aus-jap-kor-237	2021	jap_j2	2	22	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	42
 aus-jap-kor-238	2022	jap_j2	2	22	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	42
 aus-jap-kor-239	2023	jap_j2	2	20	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	38
 aus-jap-kor-240	2024	jap_j2	2	20	3-6	-	-	ok	-	calendar	2	0	-	0	0	-	38
-aus-jap-kor-241	2025	jap_j2	2	20	-	-	title	partial: ties of the groups (needs the split kind)	zones	calendar	2	0	-	0	0	-	-
+aus-jap-kor-241	2025	jap_j2	2	20	-	-	title	partial: ties of the groups (needs the split kind)	zones	transition	2	0	-	0	0	-	-
 aus-jap-kor-242	2026	jap_j2	2	20	3-6	-	-	ok	-	split	2	0	-	0	0	-	38
 aus-jap-kor-243	2027	jap_j2	2	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-
 aus-jap-kor-325	2001	kor_league	1	10	-	-	-	ok	-	calendar	3	0	-	0	0	-	27
@@ -628,25 +628,25 @@ den-swe-117	2020	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	
 den-swe-118	2020	den_second	3	28	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 den-swe-122	2021	den_prm	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-123	2021	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
-den-swe-124	2021	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
+den-swe-124	2021	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-128	2022	den_prm	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-129	2022	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
-den-swe-130	2022	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
+den-swe-130	2022	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-134	2023	den_prm	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-135	2023	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
-den-swe-136	2023	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
+den-swe-136	2023	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-140	2024	den_prm	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-141	2024	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
-den-swe-142	2024	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
+den-swe-142	2024	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-146	2025	den_prm	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-147	2025	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
-den-swe-148	2025	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
+den-swe-148	2025	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-152	2026	den_prm	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-153	2026	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
-den-swe-154	2026	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
+den-swe-154	2026	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-158	2027	den_prm	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-159	2027	den_first	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
-den-swe-160	2027	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	?	22
+den-swe-160	2027	den_second	3	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 den-swe-164	2001	swe_prm	1	14	-	12	-	ok	-	calendar	2	0	-	0	0	-	26
 den-swe-165	2001	swe_first	2	16	3	-	-	ok	-	calendar	2	0	-	0	0	-	30
 den-swe-166	2001	swe_second	3	72	1	10	-	partial: the places of each group	zones	calendar	2	0	-	0	0	-	-
@@ -1538,12 +1538,12 @@ hol-bel-236	2019	hol_prm	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 hol-bel-237	2019	hol_first	2	20	-	-	-	ok	-	split	2	0	-	0	4	-	38
 hol-bel-242	2019	bel_first	1	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-243	2019	bel_second	2	8	1-2	-	-	partial: the winners of the two stages, not table places	-	split	4	0	-	0	2	-	28
-hol-bel-244	2019	bel_third	3	16	1-4	-	-	ok	-	split	2	0	-	0	0	-	30
+hol-bel-244	2019	bel_third	3	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-249	2020	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-250	2020	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
 hol-bel-255	2020	bel_first	1	18	-	17	europe	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34
 hol-bel-256	2020	bel_second	2	8	2	-	-	ok	-	split	4	0	-	0	0	-	28
-hol-bel-257	2020	bel_third	3	16	-	-	-	ok	-	split	1	0	-	0	0	-	15
+hol-bel-257	2020	bel_third	3	15	-	-	-	ok	-	split	1	0	-	0	0	-	15
 hol-bel-262	2021	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-263	2021	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
 hol-bel-268	2021	bel_first	1	18	-	17	europe	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34
@@ -1810,7 +1810,7 @@ nor-fin-167	2017	fin_prm	1	12	-	11	-	ok	-	calendar	3	0	-	0	0	-	33
 nor-fin-168	2017	fin_first	2	10	2	-	-	ok	-	calendar	3	0	-	0	0	-	27
 nor-fin-172	2018	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-173	2018	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-177	2018	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-177	2018	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-178	2018	fin_first	2	10	2	-	-	ok	-	calendar	3	0	-	0	0	-	27
 nor-fin-182	2019	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-183	2019	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
@@ -1819,18 +1819,18 @@ nor-fin-188	2019	fin_first	2	12	2	-	-	ok	-	calendar	2	0	-	0	0	-	22
 nor-fin-192	2020	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-193	2020	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-197	2020	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
-nor-fin-198	2020	fin_first	2	12	2	-	-	ok	groups	calendar	2	0	-	0	0	-	-
+nor-fin-198	2020	fin_first	2	12	2	-	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-202	2021	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-203	2021	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-207	2021	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
-nor-fin-208	2021	fin_first	2	12	2-4	-	-	ok	groups	calendar	2	0	-	0	0	-	-
+nor-fin-207	2021	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-208	2021	fin_first	2	12	2-4	-	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-212	2022	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-213	2022	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-217	2022	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
-nor-fin-218	2022	fin_first	2	12	2-4	-	-	ok	groups	calendar	2	0	-	0	0	-	-
+nor-fin-217	2022	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-218	2022	fin_first	2	12	2-4	-	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-222	2023	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-223	2023	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-227	2023	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-227	2023	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-228	2023	fin_first	2	10	2	9	-	ok	-	calendar	3	0	-	0	0	-	27
 nor-fin-232	2024	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-233	2024	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
@@ -2228,7 +2228,7 @@ spa-139	2018	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to
 spa-140	2018	spa_second_b	3	80	1-4	-	title	partial: the places of each group	-	split	2	0	-	0	0	-	-
 spa-146	2019	spa_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 spa-147	2019	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to the next club	-	split	2	0	-	0	0	-	42
-spa-148	2019	spa_second_b	3	80	1-4	-	title	partial: the places of each group	-	split	2	0	-	0	0	-	-
+spa-148	2019	spa_second_b	3	80	1-4	-	-	partial: the places of each group	-	split	2	0	-	0	0	-	-
 spa-154	2020	spa_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 spa-155	2020	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to the next club	-	split	2	0	-	0	0	-	42
 spa-156	2020	spa_second_b	3	102	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	groups	split	2	0	-	0	0	-	-
@@ -2459,8 +2459,8 @@ wal-nir-irl-461	2019	nir_first	2	12	-	-	-	ok	after 22: 6+6, points unknown	split
 wal-nir-irl-466	2019	ire_prm	1	10	-	9	-	ok	-	calendar	4	0	-	0	0	-	36
 wal-nir-irl-467	2019	ire_first	2	10	2-5	-	-	ok	-	calendar	3	0	-	0	0	-	27
 wal-nir-irl-479	2020	wel_first	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
-wal-nir-irl-485	2020	nir_prm	1	12	-	11	europe	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
-wal-nir-irl-486	2020	nir_first	2	12	2	11	-	ok	-	split	2	0	-	0	0	-	22
+wal-nir-irl-485	2020	nir_prm	1	12	-	-	europe	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
+wal-nir-irl-486	2020	nir_first	2	12	-	-	-	ok	-	split	2	0	-	0	0	-	22
 wal-nir-irl-491	2020	ire_prm	1	10	-	9	-	ok	-	calendar	4	0	-	0	0	-	36
 wal-nir-irl-492	2020	ire_first	2	10	2-5	-	-	ok	-	calendar	3	0	-	0	0	-	27
 wal-nir-irl-504	2021	wel_first	1	12	-	-	europe	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22

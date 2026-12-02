@@ -29,8 +29,8 @@ Stages: the quarter-finals and the play-offs are two Cup_Stages after the groups
 
 Not real:
 
-- X21: the game draws the European qualifying of the 2026 World Cup and of Euro 2028 in March of the campaign year (Date 0x549f70 with 10 March at 0x57e983 for the Euro class). In real life the draw came after the Nations League phase, and a nation of the March ties played in a group of four or rested in March. So a March tie can meet a matchday of a group of five, and the game then moves a match.
-- X22: a game that starts in 2025/26 holds no 2024-25 edition, so it plays no C/D play-offs in March 2026.
+- X96: the game draws the European qualifying of the 2026 World Cup and of Euro 2028 in March of the campaign year (Date 0x549f70 with 10 March at 0x57e983 for the Euro class). In real life the draw came after the Nations League phase, and a nation of the March ties played in a group of four or rested in March. So a March tie can meet a matchday of a group of five, and the game then moves a match.
+- X97: a game that starts in 2025/26 holds no 2024-25 edition, so it plays no C/D play-offs in March 2026.
 - The qualifying for the 2028-29 edition (three leagues of 18) is after the table. The 2026-27 sizes stay (Q248).
 - CONCACAF: League A from 2023-24 and its quarter-finals are C32 (slice 28). `march_stages` takes two more stages for the two March stages, so a quarter-final stage alone needs its own case there.
 
@@ -60,9 +60,9 @@ Every page was read on 2 December 2026. "Moved" marks a date that is not the pag
 - Finals: ACN 0x40242f takes exactly the hosts and the teams that qualified (the class sorts the list and takes the first, 0x402446 and 0x4024c6). Asian Cup 0x40ffc8: the same teams come first in the list. When the game starts after the qualifying began, the real finalists play. With changing rules off nothing changes.
 - 2006 and 2010 of Africa: no page of their own. "2006 FIFA World Cup qualification (CAF)" and "2010 FIFA World Cup qualification (CAF)" say that the top three of each of the five groups of the last round qualified, the host's place to the fourth of its group. The game reads the five groups of its own World Cup African section (stages of 0x90f210; five with no host, 0x90f357; last matchday 14 July, 0x90fa18). The finalists for a start after it: "2006 Africa Cup of Nations" and "2010 Africa Cup of Nations".
 
-Not real: X56 (the joint rounds of 2019, 2023 and 2027 in Asia: the real teams of their second round stand in), the Challenge Cup places of 2011 and 2015 (the real winners), the places of the last Asian Cup in 2011 and 2015 (the real top three), the grounds of the groups at one place (2004 first round and some groups of its second, 2023): the matches are at the grounds of the teams.
+Not real: X98 (the joint rounds of 2019, 2023 and 2027 in Asia: the real teams of their second round stand in), the Challenge Cup places of 2011 and 2015 (the real winners), the places of the last Asian Cup in 2011 and 2015 (the real top three), the grounds of the groups at one place (2004 first round and some groups of its second, 2023): the matches are at the grounds of the teams.
 
-X21, read and not built. "2026 FIFA World Cup qualification (UEFA)": drawn on 13 December 2024. Pot 1 held the eight quarter-finalists; the four winners had to be in groups of four; a group of five held at most one of the losers and of the play-off teams, and that team had two free matchdays in March. The draw used placeholders for the quarter-finals. The game's draw (0x918ec0, wrap in `season_wcq26.c`) holds no placeholder, and the League scheduler gives no team two free days running, so the groups of five need a fixed match list in the group builder 0x9196d0. X22, read and not built: the 2024-25 edition is not in an object of a 2025 start.
+X96, read and not built. "2026 FIFA World Cup qualification (UEFA)": drawn on 13 December 2024. Pot 1 held the eight quarter-finalists; the four winners had to be in groups of four; a group of five held at most one of the losers and of the play-off teams, and that team had two free matchdays in March. The draw used placeholders for the quarter-finals. The game's draw (0x918ec0, wrap in `season_wcq26.c`) holds no placeholder, and the League scheduler gives no team two free days running, so the groups of five need a fixed match list in the group builder 0x9196d0. X97, read and not built: the 2024-25 edition is not in an object of a 2025 start.
 
 Games drawn late or by a save of 0.7.3: such a save has no record, so no object, and its finals have the real teams of the edition.
 

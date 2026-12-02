@@ -44,11 +44,15 @@
 #include "win.h"
 #include "../rt_host.h"
 #include "season_bel_playoffs.h"
+#include "season_bel_third.h"
+#include "season_bra_champ.h"
 #include "season_change.h"
+#include "season_den_groups.h"
 #include "season_den_playoffs.h"
 #include "season_league.h"
 #include "season_sizes.h"
 #include "season_split.h"
+#include "season_jap_vision.h"
 #include "season_subgroups.h"
 #include "season_template.h"
 #include "season_calendar_move.h"
@@ -297,10 +301,11 @@ static uint32_t order_fn(void)
  * split goes to the comparators' global [0xb67a00], as the other path does at 0x682884. */
 void rt_split_sort_order(uint32_t obj)
 {
-    if (season_subgroups_sort_order(obj)) {             /* 0.7.4 S14: the order of a subgroups season */
+    if (season_subgroups_sort_order(obj) || season_den2_sort_order(obj)) {     /* 0.7.4 S14, slice 15b: our orders */
         wr32(g_mem, ORDER_GLOBAL, rd32(g_mem, obj + COMP_ORDER));
         return;
     }
+    if (season_jap_vision_sort_order(obj)) return;      /* 0.7.4 slice 22 */
     if (!season_sizes_on() || !readable(obj) || !order_addr || rd32(g_mem, obj + COMP_ORDER) != order_addr) return;
     wr32(g_mem, ORDER_GLOBAL, order_addr);
 }
@@ -309,6 +314,10 @@ uint32_t rt_league_played_target(uint32_t obj, uint32_t original)
 {
     /* A group of a subgroups season (0.7.4 S14, season_subgroups.c): its clubs play different counts. */
     uint32_t sub = season_subgroups_played_target(obj, original);
+    if (sub != original) return sub;
+    sub = season_den2_played_target(obj, original);     /* 0.7.4 slice 15b: the Danish 2nd Divisions */
+    if (sub != original) return sub;
+    sub = season_bra_champ_played_target(obj, original);    /* 0.7.4 S17 */
     if (sub != original) return sub;
     /* The state of the league, not its order (+0xa3): a load whose order was not set yet still completes. */
     if (!season_sizes_on() || !readable(obj)) return original;
@@ -782,5 +791,6 @@ RT_WRAP(006847c0, league_update_for_date)
     if (!rt_unwinding) season_subgroups_update(self);   /* 0.7.4 S14: phase 2 of a subgroups season */
     if (!rt_unwinding) season_den_update(self);     /* 0.7.4 slice 15: the Superliga's play-offs */
     if (!rt_unwinding) season_bel_po_update(self);  /* issue 150: the groups of Play-off II */
+    if (!rt_unwinding) season_bel_third_update(self);   /* 0.7.4 slice 13b: the ACFF play-off groups */
     if (!rt_unwinding) cpu = saved;
 }

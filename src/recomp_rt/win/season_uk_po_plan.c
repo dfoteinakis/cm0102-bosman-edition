@@ -58,6 +58,13 @@ int uk_euro_form(const char *file, int season, UkEuroForm *f)
     return 1;
 }
 
+int uk_prm_no_tie(const char *playoffs)
+{
+    if (!strcmp(playoffs, "none")) return 1;
+    return strstr(playoffs, "European play-off") && !strstr(playoffs, "relegation play-off") &&
+           !strstr(playoffs, "Championship");
+}
+
 int uk_euro_pick(const UkEuroForm *f, int places, int cup_row, int rows, int out[UK_EURO_MAX])
 {
     int direct = f->prize ? places - 1 : places, n = 0, taken = 0;
