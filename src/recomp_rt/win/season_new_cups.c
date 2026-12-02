@@ -22,6 +22,7 @@
 #include "season_change.h"
 #include "season_comps.h"
 #include "season_cups.h"
+#include "season_europe_po.h"
 #include "season_ned_playoff.h"
 #include "season_playoffs.h"
 
@@ -1006,7 +1007,7 @@ RT_WRAP(0051c410, new_cups_draw_round)
         set = !drawn && home_draw(cup, round);
         cpu = saved;
     }
-    if (season_ned_playoff_round_waits(cup, round)) {   /* 0.6.2 item 307: a tie of the round before is open */
+    if (season_ned_playoff_round_waits(cup, round) || season_europe_po_round_waits(cup, round)) {   /* 0.6.2 item 307 */
         rt_ret_stdcall(0, 1);
         return;
     }

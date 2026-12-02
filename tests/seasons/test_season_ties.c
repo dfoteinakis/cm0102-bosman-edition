@@ -50,6 +50,12 @@ int main(void)
     CHECK(season_tie_away("spa_second", 2010) == SEASON_TIE_AWAY_YES, "Segunda 2010");
     CHECK(season_tie_away("spa_second", 2020) == SEASON_TIE_AWAY_YES, "Segunda 2020");
     CHECK(season_tie_away("spa_second", 2021) == SEASON_TIE_AWAY_NO, "Segunda 2021");
+    /* P26, the Eredivisie's European play-offs: away goals 2005/06 to 2018/19, none from 2021/22 (audit H, M4). */
+    CHECK(season_tie_away("hol_prm", 2004) == SEASON_TIE_KEEP, "Eredivisie 2004");
+    CHECK(season_tie_away("hol_prm", 2005) == SEASON_TIE_AWAY_YES, "Eredivisie 2005");
+    CHECK(season_tie_away("hol_prm", 2018) == SEASON_TIE_AWAY_YES, "Eredivisie 2018");
+    CHECK(season_tie_away("hol_prm", 2021) == SEASON_TIE_AWAY_NO, "Eredivisie 2021");
+    CHECK(season_tie_away("hol_prm", 2022) == SEASON_TIE_AWAY_NO, "Eredivisie 2022");
     /* The Libertadores object holds edition Y as year Y - 1 (its constructor takes the game year, 0x831a96). */
     CHECK(season_tie_away("conmebol_liber", 2003) == SEASON_TIE_AWAY_NO, "Libertadores 2003");
     CHECK(season_tie_away("conmebol_liber", 2004) == SEASON_TIE_AWAY_YES, "Libertadores 2004 (the 2005 edition)");

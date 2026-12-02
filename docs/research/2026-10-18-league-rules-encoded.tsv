@@ -2228,7 +2228,7 @@ spa-139	2018	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to
 spa-140	2018	spa_second_b	3	80	1-4	-	title	partial: the places of each group	-	split	2	0	-	0	0	-	-
 spa-146	2019	spa_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 spa-147	2019	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to the next club	-	split	2	0	-	0	0	-	42
-spa-148	2019	spa_second_b	3	80	1-4	-	title	partial: the places of each group	-	split	2	0	-	0	0	-	-
+spa-148	2019	spa_second_b	3	80	1-4	-	-	partial: the places of each group	-	split	2	0	-	0	0	-	-
 spa-154	2020	spa_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 spa-155	2020	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to the next club	-	split	2	0	-	0	0	-	42
 spa-156	2020	spa_second_b	3	102	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	groups	split	2	0	-	0	0	-	-

@@ -136,3 +136,8 @@ nor_first	2017	2017	3v6.1a,4v5.1a,W0vW1.1h,W2vU.2d	https://en.wikipedia.org/wiki
 nor_first	2018	2018	5v6.1a,4vW0.1a,3vW1.1a,W2vU.2d	https://en.wikipedia.org/wiki/2019_Norwegian_First_Division
 nor_first	2019	2020	5v6.1a,4vW0.1a,3vW1.1a,W2vU.1n	https://en.wikipedia.org/wiki/2020_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2021_Norwegian_First_Division
 nor_first	2021	2027	5v6.1a,4vW0.1a,3vW1.1a,W2vU.2d	https://en.wikipedia.org/wiki/2022_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2025_Norwegian_First_Division ; https://en.wikipedia.org/wiki/2026_Norwegian_First_Division (2027: no page yet)
+spa_second_b	2008	2018	16.2away.title2	https://en.wikipedia.org/wiki/2015_Segunda_División_B_play-offs (and the rows)
+spa_second_b	2019	2019	16.1npens	https://en.wikipedia.org/wiki/2020_Segunda_División_B_play-offs
+spa_second_b	2021	2021	8.1nplace.title1	https://es.wikipedia.org/wiki/Anexo:Promoción_de_ascenso_a_Segunda_División_de_España_2022 (and the row)
+spa_second_b	2022	2024	8.2place.title2	https://es.wikipedia.org/wiki/Anexo:Promoción_de_ascenso_a_Segunda_División_de_España_2023 (also 2024 and 2025, and the rows)
+spa_second_b	2025	2027	8.2place	https://es.wikipedia.org/wiki/Anexo:Promoción_de_ascenso_a_Segunda_División_de_España_2026 (2026/27 and 2027/28: the rows)

@@ -483,6 +483,9 @@ BY_HAND = {
     "top 4 of each group: group winners play two-legged ties, the 2 winners go up and play for the title; the 2 "
     "losers join the other play-off rounds for the last 2 places": ("1-4", "-", "title",
                                                                     "partial: the places of each group"),
+    "top 4 of each group, single matches at neutral grounds with extra time and penalties: the group winners meet for 2 "
+    "places, and the 2 losers join the other play-off rounds for the last 2 places":
+        ("1-4", "-", "-", "partial: the places of each group"),
     # Sweden.
     "Group winners play promotion play-offs for Superettan; 10th of each group plays a relegation play-off "
     "against Division 3 clubs.": ("1", "10", "-", "partial: the places of each group"),

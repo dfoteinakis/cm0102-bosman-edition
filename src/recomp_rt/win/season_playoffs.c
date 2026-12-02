@@ -638,6 +638,7 @@ static void nor_ladder_draw_round(uint32_t cup, int round)
 void season_playoffs_draw_round(uint32_t cup, int round)
 {
     if (season_ladder_draw_round(cup, round)) return;     /* 0.7.4 slice 2: a ladder or play-out stage */
+    if (season_europe_po_draw_round(cup, round)) return;  /* 0.7.4 P26: the final of a European play-off */
     if (season_ita_c_draw_round(cup, round)) return;      /* 0.7.4 slice 10: the Serie C play-offs */
     if (playoffs_on() && round == 0 && readable(cup) && (int16_t)rd16(g_mem, cup + 0x3c) == 1) {
         tie_venue_draw_round(cup);                        /* 0.7.4 slice 8: the tie of Germany and France */
