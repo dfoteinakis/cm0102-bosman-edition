@@ -245,7 +245,25 @@ static int keeps_region(int i)
             !single_state_record(rd32(g_mem, c + CLUB_STATE_RECORD)))
             n++;
     }
-    return n < REGION_CLASS[i]->min;
+    if (n < REGION_CLASS[i]->min) return 1;
+    /* A running game whose region object kept its region keeps it for good: a build that finds more clubs of the state
+     * (0.7.4 slice 21) must not take the championship from the clubs of the region's other states, whose new objects the
+     * game does not have. Such an object holds a club of another state in its table. While the season change has freed
+     * the table (0x687970), or in a constructor (the object is not in the object table yet), the new objects tell. */
+    uint32_t obj = object_of_state(i), table = obj ? rd32(g_mem, obj + COMP_TABLE) : 0;
+    if (!obj || season_change_is_creating()) return 0;
+    if (readable(table)) {
+        int rows = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
+        for (int r = 0; r < rows && r < 64; r++) {
+            uint32_t c = rd32(g_mem, table + (uint32_t)r * ROW_SIZE);
+            char code[3];
+            if (readable(c) && (!club_state(c, code) || strcmp(code, STATES[i].code))) return 1;
+        }
+        return 0;
+    }
+    for (int k = 3; k < 15; k++)
+        if (STATES[k].region == i && object_of_state(k)) return 0;
+    return 1;
 }
 
 /* ---- The clubs of a state (Q602) ---- */
@@ -423,6 +441,8 @@ static int pick(uint32_t obj, const StateClass *k)
     int m = (int16_t)rd16(g_mem, obj + COMP_MATCHES), meet = (int16_t)rd16(g_mem, obj + COMP_MEETINGS);
     if (meet > 0 && m > 0 && m % meet == 0 && m / meet + 1 != n) wr16(g_mem, obj + COMP_MATCHES, 0xffffu);
     wr16(g_mem, obj + COMP_CLUBS, (uint16_t)n);
+    /* A championship of 2 or 3 clubs (below): two play the final. The class's set_up_rules gives 4 places (0x439430). */
+    if (n < NORTH.min && st - STATES >= 3) g_mem[obj + 0xbeu] = 2;
     wr32(g_mem, obj + COMP_TABLE, table);
     for (int i = 0; i < n && !rt_unwinding; i++) {
         uint32_t r[4] = {(uint32_t)i, clubs[i], 0, 0};
@@ -580,11 +600,10 @@ RT_WRAP(004360c0, bra_north_semi_finals)
         return;
     }
     uint32_t two[2] = {rd32(g_mem, table + ROW_SIZE), rd32(g_mem, table)};
-    /* 0x436030 has counted the stage (+0x30 0): when it cannot be made, the class ends with no stage. */
+    /* 0x436030 has counted the stage (+0x30 0): when there is no memory for it, the count goes back. */
     if (!season_bra_room(self, 1) || !season_bra_ties(self, 0, two, 2, BRA_ROUND_FINAL, BRA_LEVEL_PENALTIES, 1, 3, 4)) {
         if (rt_unwinding) return;
-        wr32(g_mem, self + 0x2cu, 0);
-        wr32(g_mem, self + 0x30u, 0xffffffffu);
+        wr32(g_mem, self + 0x30u, 0xffffffffu);      /* the next day's advance makes it */
         rt_ret_stdcall(0, 0);
         return;
     }
@@ -608,7 +627,7 @@ RT_WRAP(00436280, bra_north_predicted)
 
 /* An object of the North class (0xee bytes, BraRegNorth 0x435340: the semi-finals and final format). The year is
  * that of the original's North object (create_brazilian_comps gives its objects one year, 0x832a1f), so the new
- * championships play in the same calendar year. A state with fewer than 4 clubs gets no object (Q603). */
+ * championships play in the same calendar year. A state with fewer than 2 clubs gets no object (Q603; 0.7.4 slice 21). */
 static uint32_t state_make(const SeasonCompDef *d, uint32_t rec, int year, int loading)
 {
     const State *st = NULL;

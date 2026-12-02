@@ -29,6 +29,6 @@ Real participants (rsssfbrasil.com: ac2017, ac2018, ac2026, pi2017, pi2018, pi20
 | Piauí | October 2016 | River | 4 de Julho, Altos, Flamengo-PI, Parnahyba, Piauí, Picos (2017) |
 | Piauí | December 2025 | 4 de Julho, Altos, Fluminense-PI, River | Atlético Piauiense, Corisabbá, Oeirense, Parnahyba, Piauí, Teresina |
 | Tocantins | October 2016 | Palmas, Tocantinópolis | Araguaína (2018), Capital (2017), Colinas (2017), Gurupi, Interporto, Paraíso, Sparta, Tocantins de Miracema (2017) |
-| Tocantins | December 2025 | Palmas, Tocantinópolis, and Capital CF if its city is Palmas | Araguaína, Bela Vista, Guaraí, Gurupi, União-TO |
+| Tocantins | December 2025 | Palmas, Tocantinópolis | Araguaína, Bela Vista, Capital-TO (the Capital CF of the database is of Brasília), Guaraí, Gurupi, União-TO |
 
 With one club of its state in the database (Piauí 2016), no championship can be played.

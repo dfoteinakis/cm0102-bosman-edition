@@ -125,7 +125,7 @@ void season_sizes_bra_rules(uint32_t obj, const char *file)
     /* One meeting after a season of two (no room for the dates): the play-off again, when the stage array is there
      * (a loaded game of a two-meeting season has none, League::load 0x688e49, and keeps the table's end). The
      * original's set_up_rules writes +0xbe 4 again. */
-    if (count == 0 && readable(rd32(g_mem, obj + COMP_STAGES))) wr32(g_mem, obj + COMP_STAGE_COUNT, 1);
+    if (count != 1 && readable(rd32(g_mem, obj + COMP_STAGES))) wr32(g_mem, obj + COMP_STAGE_COUNT, 1);
 }
 
 /* The dates. The classes play Sundays and Wednesdays from the first Sunday of August to early December (27 dates,
@@ -207,9 +207,8 @@ RT_WRAP(0042abc0, bra_first_result)
  * The real play-offs:
  * - Rows 2001 to 2004 (Série B 2002 to 2005): the top 8 play for 2 places with no direct place. 2002: two-legged
  *   quarter-finals, semi-finals and final, the finalists promoted. 2003 to 2005: two groups of 4 and a final group
- *   of 4, its top 2 promoted. The game plays the 2002 form in all four seasons (no league class here plays groups
- *   after its table, D2: the nearest form): 1 v 8, 4 v 5, 2 v 7, 3 v 6, the winners of the first two and of the
- *   last two meet (fixed pairs). Places: +0xbe 0, +0xbf 8, so League::update_positions_and_status 0x684cd0 gives
+ *   of 4, its top 2 promoted (0.7.4 slice 21, below). The 2002 form: 1 v 8, 4 v 5, 2 v 7, 3 v 6, the winners of the
+ *   first two and of the last two meet (fixed pairs). Places: +0xbe 0, +0xbf 8, so League::update_positions_and_status 0x684cd0 gives
  *   the 8 rows status 1, the play-off status (0x685204..0x685213), and none moves up. The final's winner gets code 1
  *   (status 5 and the title record, the class's own code) and its loser code 2 (BraNatSecond::build_fate_news_text
  *   0x42d0d0: "loses its final", 0x42d1eb); the wrap gives the loser status 0 and both the promotion record.
@@ -293,6 +292,9 @@ static int playoff_now(uint32_t self)
 {
     int k = playoff_kind(self), count = k == PO_CLASS ? 0 : (int32_t)rd32(g_mem, self + COMP_STAGE_COUNT);
     if (k == PO_TITLE8) return count == 3 ? k : PO_CLASS;
+    /* A save of a build before 0.7.4 slice 21 in an edition of the groups holds count 1 (set_up_rules does not run at a
+     * load): it plays its top-8 knockout to the end. */
+    if (k == PO_GROUPS && count == 1) k = PO_TOP8;
     if (k == PO_GROUPS) return (count == 4 || count == 3) && g_mem[self + UP_PLAYOFF] ? k : PO_CLASS;
     return count == 1 && g_mem[self + UP_PLAYOFF] ? k : PO_CLASS;
 }
