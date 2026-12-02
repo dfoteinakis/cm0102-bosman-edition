@@ -1,7 +1,9 @@
 /* The Argentine second division at its real size (season_sizes_arg_second.h). */
 #include "win.h"
 #include "season_sizes_arg_second.h"
+#include "season_arg_po.h"
 #include "season_shape.h"
+#include "season_po_shapes.h"
 #include "season_sizes_arg.h"
 #include "season_sizes.h"
 #include "season_league.h"
@@ -37,6 +39,7 @@
 #define CLUB_DIVISION 0x57u
 #define ROW_SIZE 0x3bu
 #define ROW_STATUS 0x37u
+#define RULE_FLAGS 0xd9u                /* u16: 0x1 a champion row (0x684dc0), 0x40 the dates in order (0x68a081) */
 #define STATUS_DOWN 3               /* the rows that the swap sends down (0x406a11) */
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
@@ -62,6 +65,7 @@ static int is_second(uint32_t obj) { return readable(obj) && !strcmp(season_chan
 
 typedef struct {
     int season;             /* the rules row */
+    int form;               /* the row whose form it plays (season_arg_second_form_row) */
     int meetings;           /* of the one table */
     const char *why;        /* the row's form, for the log */
 } Form;
@@ -76,10 +80,16 @@ static int form_of(uint32_t obj, Form *f)
     memset(f, 0, sizeof *f);
     if (!season_sizes_on() || !is_second(obj)) return 0;
     f->season = season_sizes_row_season(obj, FILE_SECOND);
-    const SeasonRule *r = f->season >= 0 ? season_rules_find(f->season, FILE_SECOND, 0) : NULL;
-    const SeasonLeagueRule *l = f->season >= 0 ? season_league_row(FILE_SECOND, f->season) : NULL;
+    f->form = season_changing_rules() ? season_arg_second_form_row(f->season) : f->season;
+    const SeasonRule *r = f->season >= 0 ? season_rules_find(f->form, FILE_SECOND, 0) : NULL;
+    const SeasonLeagueRule *l = f->season >= 0 ? season_league_row(FILE_SECOND, f->form) : NULL;
     if (!r || !l) return 0;
-    if (r->clubs == CLASS_CLUBS && l->halves == 1) return 0;
+    if (r->clubs == CLASS_CLUBS && l->halves == 1) {
+        /* X03 (0.7.4 slice 20): the class's Apertura, Clausura zones, Reducido and promoción are the form of 2001/02
+         * (en.wikipedia.org 2001-02 Primera B Nacional). */
+        season_shape_structure(obj, f->season, "stages");
+        return 0;
+    }
     int m = l->meetings >= 1 && l->meetings <= 4 ? l->meetings : 1;
     if (l->halves == 1) {
         /* Apertura and Clausura (2002/03 to 2006/07): one table of both halves, every pair meets in each half. */
@@ -89,7 +99,7 @@ static int form_of(uint32_t obj, Form *f)
         /* Zones (2019/20 on): with changing rules on two zones of two meetings in one table (item 291, season_arg_stages.c);
          * with them off one table of one meeting, the form of 0.7.2. */
         SeasonArgReducido rd;
-        int zoned = season_changing_rules() && season_arg_reducido_of(f->season, &rd) && rd.zone_last;
+        int zoned = season_changing_rules() && season_arg_reducido_of(f->form, &rd) && rd.zone_last;
         f->meetings = zoned ? 2 : 1;
         f->why = zoned ? "two zones of two meetings" : "zones as one table of one meeting";
         if (zoned) season_shape_structure(obj, f->season, "zones");     /* 0.7.4 slice 1 (season_shape.h) */
@@ -153,7 +163,7 @@ void season_arg_second_rules(uint32_t obj)
         }
         return;
     }
-    const SeasonRule *r = season_rules_find(f.season, FILE_SECOND, 0);
+    const SeasonRule *r = season_rules_find(f.form, FILE_SECOND, 0);
     /* No stages: the table is the season (League::update_for_date 0x6847c0 calls advance_stage only while
      * +0x30 < +0x2c - 1, 0x6849d1..0x6849e0), so the Clausura zones of 24 fixed rows (create_zone_stages 0x4081b0,
      * 0x408233..0x40838a), the Reducido of 8 (0x408630) and the promotion ties (0x408910) are not played. The
@@ -161,12 +171,22 @@ void season_arg_second_rules(uint32_t obj)
      * relegation places go down to the third division through the Primera's swap (0x4068d0, at most 4 at 0x4069fb) and,
      * with changing rules on, arg_swap below: the class relegates by its averages in the Reducido's stage (0x408630),
      * which is not played. */
-    wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
-    wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);
+    /* 0.7.4 slice 20: a start whose season is under way runs the rules again (sizes_new_game, season_sizes.c); the tables
+     * of the halves made so far stay (season_kor_stages.c has the same case). A season change resets +0x30 before
+     * set_up_rules (0x407f66), so nothing is live there. */
+    if (!season_arg_halves_live(obj)) {
+        wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
+        wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);
+    }
     int down = season_arg_second_down_places(r ? r->down : -1, season_changing_rules());
     g_mem[obj + COMP_UP_PLAYOFF] = 0;
     g_mem[obj + COMP_DOWN_PLAYOFF] = 0;
     g_mem[obj + COMP_DOWN] = (uint8_t)down;
+    /* 0.7.4 slice 20: the halves' dates in order, and no champion row (the final gives the champion). set_up_rules
+     * 0x407e50 writes the flags again each season (3, 0x407ec0). */
+    int red;
+    if (season_arg_halves_spec(obj, &red))
+        wr16(g_mem, obj + RULE_FLAGS, (uint16_t)((rd16(g_mem, obj + RULE_FLAGS) | 0x40u) & ~0x1u));
     season_arg_reducido_rules(obj);     /* item 291: its ties are the stages of the edition */
     if (rt_unwinding) return;
     if (logging())
@@ -356,6 +376,12 @@ RT_WRAP(00408cd0, arg_second_result)
 {
     uint32_t self = cpu.ecx;
     int stage = (int8_t)(rt_arg(2) & 0xff);
+    if (season_arg_halves_live(self) && stage >= 0 && (int8_t)(rt_arg(1) & 0xff) == 1) {
+        /* 0.7.4 slice 20: the winner of the first final is the champion. */
+        uint32_t s = season_po_stage_at(self, stage);
+        if (s && (int16_t)rd16(g_mem, s + 0x3a) == SEASON_ARG_NAME_CHAMPIONSHIP) season_arg_halves_champion(self, rt_arg(0));
+        if (rt_unwinding) return;
+    }
     if (!season_arg_reducido_marked(self) || stage < 0) {
         o_00408cd0();
         return;

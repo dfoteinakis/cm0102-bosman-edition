@@ -1,5 +1,6 @@
 file	season	golden	away_goals	final	subs_used	bench	source	note
 *	2004	none	keep	keep	keep	keep	https://en.wikipedia.org/wiki/Golden_goal	IFAB removed the golden goal and the silver goal from the Laws of the Game after Euro 2004.
+arg_second	2003	golden	keep	keep	keep	keep	https://www.rsssf.org/tablesa/arg2-04.html	The first promotion final of 2003/04 (Instituto v Almagro) ended by a golden goal.
 asia_club_champ	2001	unknown	yes	keep	keep	keep	https://en.wikipedia.org/wiki/2001–02_Asian_Club_Championship	Al-Ittihad v Esteghlal 4-4 decided on away goals; golden goal use not found.
 asia_club_champ	2004	none	yes	keep	keep	keep	https://en.wikipedia.org/wiki/2004_AFC_Champions_League ; https://en.wikipedia.org/wiki/Golden_goal	Away goals, extra time and penalties; calendar 2004 edition mapped to season 2004.
 asia_club_champ	2023	keep	no	keep	keep	keep	https://en.wikipedia.org/wiki/Away_goals_rule	AFC abolished away goals in all club competitions from 2023-24.
