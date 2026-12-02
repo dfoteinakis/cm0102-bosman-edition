@@ -878,7 +878,9 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
             pick = next((x for x in both if x["year"] == r["season"]), pick)
         if pick is None and real.isdigit() and t["kind"] == "league" and file not in CALENDAR_START_FILES:
             continue                                   # the edition of a calendar league row is not in the report (yet)
-        pick = pick or phases.get("end") or phases["start"]
+        if pick is None and "end" not in phases:
+            continue                                   # the season has no end line in the report (yet)
+        pick = pick or phases["end"]
         line = keys.get((season, pick["phase"], slot))
         game = line["key"] if line else "(no format line)"
         words = game.split()
@@ -921,11 +923,12 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
     if release and open_rows:
         failed.append(f"{len(open_rows)} open rows in {len(by_item)} items (L6: the release has no open row)")
     # A row of the run's seasons and nations with no object that holds its edition is not compared: whether the game
-    # holds a competition is the rules report's check (no_row, not_held, idle, not_in_game).
+    # holds a competition is the rules report's check (no_row, not_held, idle, not_in_game). Nor is a row whose
+    # season or edition has no end line in the report yet (a run that has not ended).
     absent = [t for t in table.values() if t["status"] == "check" and t["season"] in held_seasons
               and t["shape"] not in FORMAT_SKIP and nation_in(t["nation"], nations) and t["row"] not in seen]
-    lines.append(f"  not compared: {len(absent)} rows with no competition of their edition in the game (the rules "
-                 f"report checks them)")
+    lines.append(f"  not compared: {len(absent)} rows with no competition of their edition in the game, or no end "
+                 f"line yet (the rules report checks the competitions)")
     counts = collections.Counter(x[0] for x in seen.values())
     lines.insert(0, f"format rows compared: {len(seen)} (ok {counts['ok']}, open {counts['open']}, accepted "
                     f"{counts['accepted']}, failed {counts['FAIL']}); open rows of the run: {len(open_rows)} in "
