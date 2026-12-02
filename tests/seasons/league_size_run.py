@@ -2103,8 +2103,11 @@ def self_test():
         ([] if shortages(mls_log, "usa_mls") == {} else ["shortage"], False),
         ([] if shortages("recomp: mls: 2002: 12 clubs, the row 10: a club that folds has a human manager\n",
                          "usa_mls") == {} else ["fold"], False),
-        (mls_faults(mls_log.replace("2025", "2027"), [(2026, "end", 2027, 29, 0, 34)], [], "usa_mls", 2027, 2027,
+        # 0.7.4 slice 22: 2027 is the short season of 14 matches, 2026 has 34.
+        (mls_faults(mls_log.replace("2025", "2026"), [(2025, "end", 2026, 29, 0, 34)], [], "usa_mls", 2026, 2026,
                     lambda ed: (29, 0), games), False),
+        (mls_faults(mls_log.replace("2025", "2027"), [(2026, "end", 2027, 29, 0, 34)], [], "usa_mls", 2027, 2027,
+                    lambda ed: (29, 0), games), True),
     ]
     # A template of 7-day gaps only (the Brazilian classes) has no winter break: a Wednesday in a gap is good, and the
     # earlier starts go up to the class's limit.
