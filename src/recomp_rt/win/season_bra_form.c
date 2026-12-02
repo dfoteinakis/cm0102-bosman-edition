@@ -90,6 +90,23 @@ static int ref_before(const BraForm *f, const BraSeason *s, BraRef r, const int 
                 return order[k];
         return -1;
     }
+    if (r.stage == BRA_SUM) {               /* the clubs of the sum: those that the stages hold */
+        int order[BRA_CLUBS_MAX], in[BRA_CLUBS_MAX], n = 0;
+        for (int j = 0; j < 8; j++)
+            if ((r.b >> j & 1) && (j >= limit || s->stage[j].done != 1))
+                return -1;
+        if (!overall(f, s, r.b, limit, order))
+            return -1;
+        for (int k = 0; k < f->clubs; k++)
+            for (int j = 0, found = 0; j < 8 && !found; j++)
+                if ((r.b >> j & 1) && holds(s->stage[j].club, s->stage[j].n, order[k])) {
+                    in[n++] = order[k];
+                    found = 1;
+                }
+        if (r.a < 1 || r.a > n)
+            return -1;
+        return r.what == BRA_PLACE ? in[r.a - 1] : r.what == BRA_LAST ? in[n - r.a] : -1;
+    }
     if (r.stage < 0 || r.stage >= limit || s->stage[r.stage].done != 1)
         return -1;
     const BraPlayed *p = &s->stage[r.stage];
@@ -177,7 +194,7 @@ int season_bra_form_next(const BraForm *f, BraSeason *s, int i) {
 /* The clubs by "better ranked" of ties stage i, best first. One table stage is its own table (the game's order, with carry,
  * bonus and its level rules), its clubs before the others. Anything else counts the matches. */
 static void ranking(const BraForm *f, const BraSeason *s, int i, int *order) {
-    uint16_t mask = f->stage[i].rank;
+    uint16_t mask = f->stage[i].rank & (uint16_t)~BRA_RANK_PLACE;
     overall(f, s, mask, i, order);
     if (!mask || (mask & (mask - 1)))
         return;
@@ -193,6 +210,19 @@ static void ranking(const BraForm *f, const BraSeason *s, int i, int *order) {
     for (int k = 0; k < f->clubs; k++)
         if (!holds(p->order, p->n, order[k]))
             list[n++] = order[k];
+    memcpy(order, list, (size_t)f->clubs * sizeof *order);
+    if (!(f->stage[i].rank & BRA_RANK_PLACE))
+        return;
+    n = 0;                                  /* the group winners, then the seconds, and so on; each in the order above */
+    for (int place = 0; place < BRA_CLUBS_MAX; place++)
+        for (int k = 0; k < f->clubs; k++)
+            for (int g = 0; g < f->stage[j].groups; g++) {
+                int group[BRA_CLUBS_MAX], m = season_bra_form_group(f, s, j, g, group);
+                if (place < m && group[place] == order[k])
+                    list[n++] = order[k];
+            }
+    for (int k = p->n; k < f->clubs; k++)
+        list[n++] = order[k];
     memcpy(order, list, (size_t)f->clubs * sizeof *order);
 }
 
@@ -270,6 +300,15 @@ int season_bra_form_runner_up(const BraForm *f, const BraSeason *s) {
     BraRef r = f->champion[champion_ref(f, s)];
     if (r.stage == BRA_FIELD)
         return -1;
+    if (r.stage == BRA_SUM) {
+        r.what = BRA_PLACE;
+        for (r.a = 1; r.a <= f->clubs; r.a++) {
+            int c = ref_final(f, s, r, NULL, 0);
+            if (c != champion)
+                return c;
+        }
+        return -1;
+    }
     if (r.stage == BRA_ALL) {
         season_bra_form_overall(f, s, 0, list);
         n = f->clubs;

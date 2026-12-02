@@ -20,6 +20,8 @@
 /* A reference. stage: the index of an earlier stage, BRA_ALL for '*', BRA_FIELD for '@'. */
 #define BRA_ALL (-1)
 #define BRA_FIELD (-2)
+#define BRA_SUM (-3)        /* 'A+B': b = the mask of the stages (the first 8), BRA_PLACE or BRA_LAST with a */
+#define BRA_RANK_PLACE 0x8000   /* in rank, 'A^': the place in the group of the table stage of the mask counts first */
 enum {
     BRA_PLACE,              /* A.3, *.3, @.3: a = the place (1 up) */
     BRA_GROUP,              /* A.b2: a = the group (0 up), b = the place in it */
