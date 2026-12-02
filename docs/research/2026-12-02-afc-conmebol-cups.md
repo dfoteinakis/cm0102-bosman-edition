@@ -45,6 +45,7 @@ What the sources settle:
 - The season 2001/02 of C26 and C24: a game that starts in 2001 plays the original's editions of that season (the rules of the start season stay the original's, L2), and no other start plays January to July 2002.
 - The edition of 2017 to 2022 and later: from the quarter-finals of the Sudamericana the club at home in the second leg comes by chance, not by the seed. The bracket after the draw is drawn round by round.
 - Zones: the two nation lists of AsiaClubChamp::select_qualified_clubs 0x40b950 (0x40b96e..0x40bb68). Bangladesh, India, the Maldives, Nepal, Pakistan and Sri Lanka are in the East until 2016 and in the West from 2017 (the qualifying pages: India in the East in 2015 and 2016, in the West in 2017).
+- ACL Two in the first season of a game: its object is made on 28 August (entry 6), so the preliminary stage of the edition of the start season plays in the days after it (17 days late in a 2025 start).
 - An edition that is under way on the day a game starts is not played (the Copa Sudamericana of 2025 in a game that starts in July 2025, the AFC Champions League of 2010 in a game that starts in July 2010).
 - The Copa Libertadores of 2004 plays 8 groups of 4, not the 9 groups and two play-offs of the page (a League object with 8 fixed groups, 0x4c3b10). It is outside C26, which is the qualifying; see the open items.
 

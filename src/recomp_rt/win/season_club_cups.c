@@ -491,7 +491,8 @@ static uint32_t zone_club(char zone, int y, const uint32_t *skip, int n, const u
     return best;
 }
 
-int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, int bn, uint32_t *out, int n)
+int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, int bn, uint32_t holder,
+                            uint32_t *out, int n)
 {
     uint32_t skip[3 * CHAIN_CLUBS];
     int m = 0, filled = 0, cap = 4;                         /* a nation's clubs: the most that the pages give */
@@ -500,6 +501,7 @@ int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, i
         m = acl_clubs(skip, CHAIN_CLUBS);
         bn = 0, cap = 2;
     }
+    if (holder) skip[m++] = holder;
     uint32_t used[CHAIN_CLUBS];
     int un = 0;
     /* The last phase first: the best clubs go straight to it. */
@@ -533,7 +535,7 @@ static int pick_acl_two(const ClubCup *k, uint32_t obj, int year, uint32_t *out,
     (void)obj;
     const SeasonChain *c = season_chain(k->def->file, season_rule_year(year));
     if (c) {
-        season_chain_fill_zones(c, season_rule_year(year), NULL, -1, out, n);
+        season_chain_fill_zones(c, season_rule_year(year), NULL, -1, 0, out, n);
         return n;
     }
     int m = 0;
@@ -832,9 +834,10 @@ static void chain_note(const ClubCup *k, uint32_t obj, const char *form)
         /* The season of the row: ACL Two its own year; the Sudamericana of 2002 to 2016 (July to December) its year,
          * from 2017 (February on) the year before. Rows with an unknown text (2027/28) too. */
         int season = k == &cups[0] && y >= 2017 ? y - 1 : y;
-        char both[2 * CHAIN_FORM_MAX];
+        char both[2 * CHAIN_FORM_MAX], old[CHAIN_FORM_MAX];
         const char *first = k == &cups[0] && y == 2017 ? season_shape_form_of(obj, 2016) : "";
-        if (strchr(first, ';')) first = "";                     /* a second set-up of 2017 */
+        snprintf(old, sizeof old, "%.*s", (int)strcspn(first, ";"), first);     /* a second set-up of 2017 keeps it */
+        first = old;
         snprintf(both, sizeof both, "%s%s%s", first, *first ? ";" : "", form);
         season_shape_form(obj, season, both);
     }

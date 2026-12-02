@@ -530,6 +530,7 @@ static void failed(uint32_t cup, const SeasonChain *c, const char *why)
     fprintf(stderr, "recomp: club chain: %s %d: FAILED (%s), the cup ends\n", c->file, object_year(cup), why);
     wr32(g_mem, cup + CUP_STAGE_COUNT, (uint32_t)(now + 1));
     season_chain_note(cup, "failed");
+    season_shape_fail();
 }
 
 /* The round's name (season_new_cup_round_code): final 150, semi-final 130, quarter-final 120, else by number. */
@@ -816,6 +817,7 @@ void season_chain_advance(uint32_t cup, const SeasonChain *c)
         if (n < want) {
             fprintf(stderr, "recomp: club chain: %s %d phase %d: %d clubs of %d\n", c->file, object_year(cup), ph, n, want);
             season_chain_note(cup, "short");
+            season_shape_fail();
         }
         int ok = s->kind == 'K' ? draw_knockout(cup, c, ph, s, e, n)
                  : s->kind == 'G' ? draw_groups(cup, c, ph, s, e, n)

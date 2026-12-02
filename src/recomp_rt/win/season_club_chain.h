@@ -9,7 +9,7 @@
  *   @d.m,d.m  the dates of a step: the legs of a tie, or the match days. "+" after a date is the next year, "++" two
  *   years on. @E:... the dates of the East when they differ;
  *   m1 one meeting a group (two is the default); sz4,3,4 the group sizes; neu a neutral ground;
- *   a pairing rule: d the sources in the order of their results (groups, third places), first against last, b pairs in the order of the sources, N two clubs of one nation, n two nations, s the first half
+ *   a pairing rule (s: the half is of each zone in a step with zones): d the sources in the order of their results (groups, third places), first against last, b pairs in the order of the sources, N two clubs of one nation, n two nations, s the first half
  *   of the sources (seeded, at home in the deciding leg) against the rest, x West against East, t place 1 against 8
  *   of a zone's table; none: by chance;
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the

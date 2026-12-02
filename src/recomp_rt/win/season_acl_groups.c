@@ -140,11 +140,12 @@ static int team_list(uint32_t obj, const SeasonChain *c, uint32_t list)
         uint32_t nat = rd32(g_mem, club + CLUB_NATION);
         if (nat && (nat == nations[0] || nat == nations[1] || nat == nations[2])) best[n++] = club;
     }
-    int filled = season_chain_fill_zones(c, y, best, n, out, want);
+    int filled = season_chain_fill_zones(c, y, best, n, holder, out, want);
     for (int i = 0; i < want; i++) {                        /* a zone with too few clubs in the database */
         if (out[i]) continue;
-        uint32_t skip[CHAIN_CLUBS];
+        uint32_t skip[CHAIN_CLUBS + 1];
         int s = 0;
+        if (holder) skip[s++] = holder;
         for (int j = 0; j < want; j++)
             if (out[j]) skip[s++] = out[j];
         out[i] = season_comps_top_club(CONT_ASIA, skip, s);

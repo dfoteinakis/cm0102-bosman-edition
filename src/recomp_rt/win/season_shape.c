@@ -85,6 +85,8 @@ void season_shape_cup(uint32_t comp, int season, int rounds, int groups)
     if (groups > 0) note(comp, season, "cupgroups", groups, 0);
 }
 
+void season_shape_fail(void) { lost += shape_on; }
+
 const char *season_shape_form_of(uint32_t comp, int season)
 {
     for (int i = 0; i < note_count; i++)

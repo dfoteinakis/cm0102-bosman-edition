@@ -332,7 +332,7 @@ typedef struct {
     char rule;
     int zones, n, strict;
     const int *nation, *group;
-    const char *zone;
+    const char *zone, *seeded;
     int *partner, steps;
     ChainRandom rnd;
     void *ctx;
@@ -341,7 +341,7 @@ typedef struct {
 static int may_meet(const Pairing *p, int a, int b)
 {
     if (p->rule == 'x' ? p->zone[a] == p->zone[b] : p->zones && p->zone[a] != p->zone[b]) return 0;
-    if (p->rule == 's' && (a < p->n / 2) == (b < p->n / 2)) return 0;
+    if (p->rule == 's' && p->seeded[a] == p->seeded[b]) return 0;
     if (!p->strict) return 1;
     if (p->rule == 'n' && p->nation[a] == p->nation[b]) return 0;
     if (p->rule == 'N' && p->nation[a] != p->nation[b]) return 0;
@@ -402,7 +402,15 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
         return k == n;
     }
     for (int i = 0; i < n; i++) partner[i] = -1;
-    Pairing p = {rule, zones, n, strict, nation, group, zone, partner, 0, rnd, ctx};
+    /* Rule s: the first half of the sources, with zones the first half of each zone. */
+    char seeded[CHAIN_CLUBS];
+    for (int i = 0; i < n; i++) {
+        int place = 0, all = 0;
+        for (int j = 0; j < n; j++)
+            if (!zones || zone[j] == zone[i]) all++, place += j < i;
+        seeded[i] = (char)(place < all / 2);
+    }
+    Pairing p = {rule, zones, n, strict, nation, group, zone, seeded, partner, 0, rnd, ctx};
     if (!match_rest(&p)) return 0;
     for (int a = 0; a < n; a++) {
         int b = partner[a];

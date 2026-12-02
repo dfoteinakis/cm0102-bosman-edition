@@ -146,6 +146,13 @@ static void pairs(void)
             CHECK(b < 8 && a >= 8, "s: the seeded club is at home in the second leg");
             CHECK(zone[a] == zone[b] && group[a] != group[b], "s: zone or group");
         }
+        /* 5 winners and 3 runners-up of each zone in the sources' order W, E, W, E (2021 to 2023/24). */
+        char zone2[16];
+        int group2[16], mixed = 0;
+        for (int i = 0; i < 16; i++) zone2[i] = i < 5 || (i >= 10 && i < 13) ? 'W' : 'E', group2[i] = i % 10;
+        CHECK(season_chain_pairs('s', 1, 1, 16, nation, zone2, group2, 1, rnd, NULL, out), "s: 5 and 3");
+        for (int k = 0; k < 8; k++) mixed += zone2[out[2 * k]] != zone2[out[2 * k + 1]];
+        CHECK(!mixed, "s: 5 and 3, zones");
         CHECK(season_chain_pairs('x', 0, 1, 8, nation, zone, group, 1, rnd, NULL, out), "x: no pairing");
         for (int k = 0; k < 4; k++) CHECK(zone[out[2 * k]] != zone[out[2 * k + 1]], "x: zones");
         for (int i = 0; i < 32; i++) nation[i] = i / 4, group[i] = -1;
