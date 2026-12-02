@@ -74,6 +74,7 @@ CASES = {
                    first=[],
                    after=[r"new divisions: spa_second_b 2021: .* 40 clubs"],
                    not_first=[r"spa groups: ", r"new divisions: spa_second_b 2021"],
+                   count=[(r"subgroups: spa_second_b 2020: 6 days for 2 and 4 rounds", 4)],   # the class's play-off groups
                    up=None),
     "p18old": dict(year=2016, save=328, play=70, first_program=REF073,
                    first=[r"playoffs: spa_second 2016: play-off of places 3, 4, 5 and 6 drawn on day \d+"],

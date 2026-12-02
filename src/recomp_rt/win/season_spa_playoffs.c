@@ -1030,8 +1030,7 @@ RT_WRAP(00857150, spa_po_advance)
 /* ---- The daily step ---- */
 
 /* The play-off's Cup_Stages of the season: P19 and P20 slots 3 to 6, S14 slots 4 and 5, P21 slots 1 to 2 or 3. 0
- * when the slots hold none
- * of them (a season of the original's groups, or a save of an earlier build). */
+ * when the slots hold none of them (a season of the original's groups, or a save of an earlier build). */
 static int ours(uint32_t obj, const Form *f, int *first, int *count)
 {
     *first = f->form == FORM_P21 ? 1 : f->form == FORM_S14 ? S14_FIRST : 3;
