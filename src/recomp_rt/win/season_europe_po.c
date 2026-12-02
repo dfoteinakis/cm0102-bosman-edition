@@ -322,7 +322,7 @@ static int days_to_change(uint32_t obj)
             if (buf[i] != obj) continue;
             int upd = (int16_t)rd16(g_mem, ENTRIES + 0x48u * (uint32_t)e + 0x15u), today = (int16_t)rd16(g_mem, GAME_DATE);
             if (upd < 0 || upd > 366) return -1;
-            /* Past the update day within the wait of season_playoffs_hold (60 days): the change is due now. */
+            /* Past the update day within the wait of season_playoffs_hold: the change is due now. */
             if (today >= upd && today - upd <= SEASON_PLAYOFFS_WAIT_DAYS) return 0;
             int y = (int16_t)rd16(g_mem, GAME_DATE + 2), len = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0 ? 366 : 365;
             return upd >= today ? upd - today : upd + len - today;
