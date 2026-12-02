@@ -708,12 +708,32 @@ static int series_of(int season, int *sizes)
 
 int season_divisions_por_series(int season, int *sizes) { return series_of(season, sizes); }
 
+/* 1 when the object plays fewer series than the row's n (L28: series without clubs are left out; no second stage, so +0x30
+ * stays at the last series). The class's zones and an earlier build's games have 20 clubs in the own table and slot 0. One
+ * series: +0x2c 0 (por_group_build), so an object in its constructor (the class's count) is not one. */
+static int series_fewer(uint32_t obj, int n)
+{
+    int now = (int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW), m = now + 2, own = (int16_t)rd16(g_mem, obj + OBJ_CLUBS);
+    uint32_t arr = rd32(g_mem, obj + OBJ_STAGES);
+    if (m < 1 || m >= n || own < 2 || own > 20) return 0;
+    if (m == 1) return own < 20 && !rd32(g_mem, obj + OBJ_STAGE_COUNT);
+    if (!readable(arr) || !rt_is_block(arr) || rt_block_size(arr) < 4u * (uint32_t)(m - 1)) return 0;
+    for (int i = 0; i < m - 1; i++) {
+        uint32_t s = rd32(g_mem, arr + 4u * (uint32_t)i);
+        if (!readable(s) || !season_spa_po_is_group(s)) return 0;
+        int k = (int16_t)rd16(g_mem, s + OBJ_CLUBS);
+        if (k < 2 || k > 20 || (!i && own == 20 && k == 20)) return 0;
+    }
+    return 1;
+}
+
 int season_divisions_por_layout(uint32_t obj)
 {
     int sizes[SERIES_MAX];
     if (!readable(obj) || group_tier(obj) != &PORTUGAL) return 0;
     int n = series_of(season_of(obj), sizes);
     uint32_t arr = rd32(g_mem, obj + OBJ_STAGES);
+    if (n && series_fewer(obj, n)) return (int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW) + 2;
     /* At most the row's sizes: a series can lack clubs (L28). The class's zones of 20 are over every row's size. */
     if (!n || (int16_t)rd16(g_mem, obj + OBJ_CLUBS) > sizes[0] || !readable(arr) || !rt_is_block(arr) ||
         rt_block_size(arr) < 4u * (uint32_t)(n - 1) || (int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW) < n - 2)
@@ -760,19 +780,31 @@ static int built_season = -1, built_n, built[SERIES_MAX];
 int season_divisions_por_built(uint32_t obj, int *sizes)
 {
     int n = group_tier(obj) == &PORTUGAL ? series_of(season_of(obj), sizes) : 0;
-    if (n && built_season == season_of(obj) && built_n == n) memcpy(sizes, built, sizeof built);
-    return n;
+    if (!n || built_season != season_of(obj) || !built_n) return n;
+    memcpy(sizes, built, sizeof built);
+    return built_n;
 }
 
 int season_divisions_real_least(const char *division, int season)
 {
     int sizes[SERIES_MAX];
     if (!season_changing_rules() || strncmp(division, "Portuguese Second Division B ", 29)) return -1;
-    if (series_of(season, sizes)) return 0;             /* series_table knows the series and their least */
+    if (series_of(season, sizes)) return 0;
     if (!divisions_on() || !nation_flag(PORTUGAL.nation_key) || !group_row(&PORTUGAL, season)) return -1;
     for (int k = 0; k < 2; k++)
-        if (!strcmp(division, PORTUGAL.group_names[k])) return MIN_CLUBS;   /* Liga 3: the top 4 and the rest */
+        if (!strcmp(division, PORTUGAL.group_names[k])) return 0;
     return -1;
+}
+
+void season_divisions_real_total(int season, int total)
+{
+    int sizes[SERIES_MAX], least = series_of(season, sizes) ? 2 : 4;
+    uint32_t table = rd32(g_mem, NATIONS), nation = table + rd32(g_mem, PORTUGAL.nation_key) * NATION_SIZE;
+    if (total >= least || !readable(table) || !nation_flag(PORTUGAL.nation_key)) return;
+    g_mem[nation + NATION_SELECTED] &= (uint8_t)~EXTRA_DIVISION;
+    wr32(g_mem, 0x00ae2d00u, rd32(g_mem, 0x00ae2d00u) - 1);      /* LEAGUES_TO_LOAD, as the box of the screen, 0x81e139 */
+    fprintf(stderr, "recomp: new divisions: por_second_b %d: %d real clubs in this database, the extra division is not played\n",
+            season, total);
 }
 
 /* 1 when a club of the table is one of the real clubs of a season of Portugal's third tier: the same record name, the name
@@ -818,6 +850,7 @@ static int real_first(uint32_t pool, int npool, int need, int season)
 static void series_order(uint32_t list, int have, int n, const int *sizes, const uint32_t *zone, int first, int season)
 {
     int at[SERIES_MAX], left[SERIES_MAX], of[128], from = 0;
+    memset(built, 0, sizeof built);
     for (int s = 0; s < n; s++) left[s] = sizes[s];
     for (int i = 0; i < have; i++) {
         uint32_t c = rd32(g_mem, list + 4u * (uint32_t)i);
@@ -837,8 +870,10 @@ static void series_order(uint32_t list, int have, int n, const int *sizes, const
         if (s == n) break;
         of[i] = s, left[s]--, dealt++;
     }
-    built_season = season, built_n = n;
-    for (int s = 0; s < n; s++) built[s] = sizes[s] - left[s], at[s] = from, from += built[s];
+    built_season = season, built_n = n = season_por_third_few(n, of, have);
+    for (int i = 0; i < have; i++)
+        if (of[i] >= 0) built[of[i]]++;
+    for (int s = 0; s < n; s++) at[s] = from, from += built[s];
     for (int i = 0; i < 128; i++) series_list[i] = 0;
     for (int i = 0; i < have; i++)
         if (of[i] >= 0) series_list[at[of[i]]++] = rd32(g_mem, list + 4u * (uint32_t)i);
@@ -872,22 +907,10 @@ static void series_table(uint32_t self, int n, const int *sizes)
             }
     }
     season_esp_second_moves();      /* the names of group_pool_club's reserve side rule */
-    int have = series_clubs(rec, list), in = 0, cut = 0, target[SERIES_MAX], real[SERIES_MAX];
+    int have = series_clubs(rec, list), in = 0, cut = 0, target[SERIES_MAX];
     memcpy(target, sizes, sizeof target);
-    if (lists && !rt_unwinding) {
-        /* L28: the real clubs that the database holds, without a stand-in. A series with fewer clubs than its form can be
-         * played with (a database of another season) takes the places up to that count alone. */
-        series_order(list, have, n, sizes, zone, 1, season_of(self));
-        const SeasonRule *r = row_in(PORTUGAL.file, season_of(self), 0);
-        int least = season_por_third_least(r ? season_por_third_form(season_of(self), r->playoffs_text, r->split_text,
-                                                                     r->up_text) : POR_NONE);
-        memcpy(real, built, sizeof real);
-        want = 0;
-        for (int s = 0; s < n; s++) {
-            target[s] = built[s] >= least ? built[s] : least < sizes[s] ? least : sizes[s];
-            want += target[s];
-        }
-    }
+    /* L28: a new game with the season's list plays with the real clubs that the database holds, and takes none from the pool. */
+    if (lists) want = have < want ? have : want;
     if (have < want && !rt_unwinding) {
         int npool = 0;
         for (int i = 0; i < count && npool < POOL_MAX && !rt_unwinding; i++) {
@@ -906,22 +929,16 @@ static void series_table(uint32_t self, int n, const int *sizes)
     have = series_clubs(rec, list);
     if (rt_unwinding) return;
     if (!lists && have < want) season_por_third_short(n, target, have);     /* the whole pool is too small */
-    for (int k = want; lists && k > have; k--) {    /* as that: the series with the most places left gives one */
-        int most = 0;
-        for (int s = 1; s < n; s++)
-            if (target[s] - real[s] >= target[most] - real[most]) most = s;
-        target[most]--;
-    }
     series_order(list, have, n, target, zone, first, season_of(self));
     int at = 0, all = 0;
     for (int s = 0; s < n; s++) all += sizes[s];
-    for (int s = 0; s < n; s++)
+    for (int s = 0; s < built_n; s++)
         for (int i = 0; i < built[s]; i++, at++)
             if (series_list[at]) wr32(g_mem, series_list[at] + CLUB_GROUP, zone[s < 3 ? s : 2]);
     game_free(list);
     fprintf(stderr, "recomp: new divisions: por_second_b %d: %d series, %d clubs (row %d, %d from the pool, %d left%s);",
-            season_of(self), n, have, all, in, cut, lists ? ", the season's club list" : "");
-    for (int s = 0; s < n; s++) fprintf(stderr, " %d", built[s]);
+            season_of(self), built_n, have, all, in, cut, lists ? ", the season's club list" : "");
+    for (int s = 0; s < built_n; s++) fprintf(stderr, " %d", built[s]);
     fprintf(stderr, "\n");
 }
 
@@ -963,7 +980,8 @@ static void series_build(uint32_t self, int slot, int n, const int *sizes, void 
     game_free(list);
     const SeasonRule *r = row_in(PORTUGAL.file, season_of(self), 0);
     int down[SERIES_MAX];
-    season_por_third_series_down(r ? r->down_text : NULL, n, down);
+    int row_sizes[SERIES_MAX], rows = series_of(season_of(self), row_sizes);     /* the text names the row's series */
+    season_por_third_series_down(r ? r->down_text : NULL, rows, down);
     arr = rd32(g_mem, self + OBJ_STAGES);
     uint32_t stage = readable(arr) ? rd32(g_mem, arr + 4u * (uint32_t)slot) : 0;
     if (readable(stage)) g_mem[stage + DOWN] = (uint8_t)season_por_third_down_cap(sizes[slot + 1], down[slot + 1]);
@@ -984,7 +1002,24 @@ static int liga3_clubs(int season, int z)
         uint32_t club = table + (uint32_t)i * CLUB_SIZE, div = rd32(g_mem, club + CLUB_DIVISION);
         k += div == zone || (div == rec && rd32(g_mem, club + CLUB_GROUP) == zone);
     }
-    return k >= MIN_CLUBS && k < n ? k : n;
+    return k >= 2 && k < n ? k : n;
+}
+
+/* Liga 3 at a new game: a series of fewer than two clubs (a database of another season) takes clubs of the other one (at
+ * least 4 real clubs: season_divisions_real_total). */
+static void liga3_even(uint32_t self)
+{
+    uint32_t zone[2] = {record_of(PORTUGAL.groups[0]), record_of(PORTUGAL.groups[1])}, table = rd32(g_mem, CLUBS);
+    int count = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, NATION_COUNT), n[2] = {0, 0};
+    if (!season_changing_rules() || !group_new_form(self) || !zone[0] || !zone[1]) return;
+    for (int i = 0; i < count; i++)
+        for (int z = 0; z < 2; z++) n[z] += rd32(g_mem, table + (uint32_t)i * CLUB_SIZE + CLUB_DIVISION) == zone[z];
+    int few = n[0] < 2 ? 0 : 1;
+    if (n[0] + n[1] < 4) return;
+    for (int i = 0; i < count && n[few] < 2; i++) {
+        uint32_t at = table + (uint32_t)i * CLUB_SIZE + CLUB_DIVISION;
+        if (rd32(g_mem, at) == zone[1 - few]) wr32(g_mem, at, zone[few]), n[few]++;
+    }
 }
 
 /* Portugal's group sizes: PorSecondB::create_table 0x7d2400 stores 20 at 0x7d2412, and the zone builder
@@ -999,7 +1034,7 @@ uint32_t rt_por_group_clubs(uint32_t obj, uint32_t original)
     }
     if (!group_new_form(obj)) return original;
     int n = liga3_clubs(season_of(obj), 0);
-    if (n < MIN_CLUBS / 2 || n > 20) return original;
+    if (n < 2 || n > 20) return original;
     if ((uint32_t)n != rd16(g_mem, obj + OBJ_CLUBS)) wr16(g_mem, obj + OBJ_MATCHES, 0xffffu);
     return (uint32_t)n;
 }
@@ -1010,7 +1045,7 @@ uint32_t rt_por_stage_clubs(uint32_t obj, uint32_t original)
     if (series_slot >= 0 && season_divisions_por_built(obj, sizes) > series_slot + 1) return (uint32_t)sizes[series_slot + 1];
     if (!group_new_form(obj)) return original;
     int n = liga3_clubs(season_of(obj), 1);
-    return n >= MIN_CLUBS / 2 && n <= 20 ? (uint32_t)n : original;
+    return n >= 2 && n <= 20 ? (uint32_t)n : original;
 }
 
 /* The group builders (SpaSecondB 0x857210, PorSecondB 0x7d2870; thiscall (slot), ret 4): in the new form only
@@ -1073,12 +1108,27 @@ static void group_build(void (*original)(void), uint32_t class_bytes)
         g_mem[stage + UP] = (uint8_t)up;
         g_mem[stage + UP_PLAYOFF] = (uint8_t)playoff;
         g_mem[stage + DOWN_PLAYOFF] = 0;
+        if (g == &PORTUGAL && season_changing_rules()) {        /* a short series (L28) */
+            g_mem[self + DOWN] = (uint8_t)season_por_third_down_cap((int16_t)rd16(g_mem, self + OBJ_CLUBS), down);
+            down = season_por_third_down_cap((int16_t)rd16(g_mem, stage + OBJ_CLUBS), down);
+        }
         g_mem[stage + DOWN] = (uint8_t)down;
     }
 }
 
 void o_00857210(void);
 RT_WRAP(00857210, spa_group_build) { group_build(o_00857210, 0x24u); }
+/* Fewer series than the row's: the places that go up by the class (+0xbe, 1 a series) make the row's count where no second
+ * stage settles them (the own table takes the rest; season_por_third.c settles the others). */
+static void series_up(uint32_t self, int n)
+{
+    int row_sizes[SERIES_MAX];
+    const SeasonRule *r = row_in(PORTUGAL.file, season_of(self), 0);
+    if (!r || n >= series_of(season_of(self), row_sizes) || r->up < n || r->up - (n - 1) > (int16_t)rd16(g_mem, self + OBJ_CLUBS))
+        return;
+    g_mem[self + UP] = (uint8_t)(r->up - (n - 1));
+}
+
 void o_007d2870(void);
 /* 0.7.4 slice 12: after the last zone or group of a season (slot 1), the stage count of Portugal's second stage. */
 RT_WRAP(007d2870, por_group_build)
@@ -1087,12 +1137,21 @@ RT_WRAP(007d2870, por_group_build)
     int slot = (int8_t)(rt_arg(0) & 0xff);
     int sizes[SERIES_MAX], n = season_divisions_por_built(self, sizes);
     if (n) {
-        series_build(self, slot, n, sizes, o_007d2870);
+        if (slot < n - 1) {
+            series_build(self, slot, n, sizes, o_007d2870);
+        } else {                        /* fewer series than the class's three: the slot stays empty, as Liga 3's slot 1 */
+            uint32_t arr = rd32(g_mem, self + OBJ_STAGES);
+            uint32_t room = readable(arr) && rt_is_block(arr) ? rt_block_size(arr) / 4u : 0;
+            if ((uint32_t)slot < room) wr32(g_mem, arr + 4u * (uint32_t)slot, 0);
+            wr32(g_mem, self + OBJ_STAGE_COUNT, (uint32_t)(n - 1));
+            rt_ret_stdcall(0, 1);
+        }
+        if (slot == 1 && !rt_unwinding) series_up(self, n);
         for (int s = 2; slot == 1 && s < n - 1 && !rt_unwinding; s++) {
             uint32_t a[1] = {(uint32_t)s};
             call_this(0x007d2870u, self, 1, a);
         }
-        if (!rt_unwinding && slot == 1) season_por_third_setup(self);
+        if (!rt_unwinding && slot == 1 && n > 1) season_por_third_setup(self);
         return;
     }
     group_build(o_007d2870, 8u);
@@ -1166,7 +1225,8 @@ static void group_rules(void (*original)(void))
     int series = rt_unwinding ? 0 : season_divisions_por_built(self, sizes);
     if (series) {
         const SeasonRule *r = row_in(PORTUGAL.file, season_of(self), 0);
-        season_por_third_series_down(r ? r->down_text : NULL, series, downs);
+        int row_sizes[SERIES_MAX];
+        season_por_third_series_down(r ? r->down_text : NULL, series_of(season_of(self), row_sizes), downs);
         g_mem[self + DOWN] = (uint8_t)season_por_third_down_cap(sizes[0], downs[0]);
         return;
     }
@@ -1492,6 +1552,7 @@ RT_WRAP(007d2400, por_group_merge)
         o_007d2400();
         return;
     }
+    liga3_even(self);
     group_merge(&PORTUGAL, o_007d2400);
 }
 

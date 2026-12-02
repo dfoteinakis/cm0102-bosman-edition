@@ -254,7 +254,57 @@ int season_por_third_series(const char *text, int *sizes)
     return sum == total && !whole ? n : 0;
 }
 
-int season_por_third_least(PorForm form) { return form == POR_GROUPS_KO4 ? 10 : form == POR_GROUPS_KO4_ONE ? 8 : 6; }
+int season_por_third_holds(PorForm form, int season, int n, const int *sizes)
+{
+    int series = 0, least = 2;
+    switch (form) {
+    case POR_PLAYOUT3:
+    case POR_GROUP3: series = 3; break;
+    case POR_KO4: series = 4; break;
+    case POR_GROUPS_KO4: series = 4, least = 10; break;
+    case POR_GROUPS_KO4_ONE: series = 4, least = 8; break;
+    case POR_KO8: series = season == 2017 ? 5 : 4; break;
+    case POR_GROUPS_TIE:
+    case POR_GROUPS_TIE2:
+    case POR_GROUPS_CROSS:
+    case POR_GROUPS2:
+    case POR_GROUPS2_NOQ: series = 8, least = 5; break;
+    case POR_LIGA3_TWO: series = 2, least = 8; break;
+    case POR_LIGA3_ONE: series = 2, least = 6; break;
+    default: return 1;
+    }
+    if (n != series) return 0;
+    for (int i = 0; i < n; i++)
+        if (sizes[i] < least) return 0;
+    return 1;
+}
+
+int season_por_third_few(int n, int *of, int count)
+{
+    for (;;) {
+        int size[POR_SERIES_MAX] = {0}, one = -1, none = -1;
+        for (int i = 0; i < count; i++)
+            if (of[i] >= 0) size[of[i]]++;
+        for (int s = n - 1; s >= 0; s--) {
+            if (!size[s]) none = s;
+            if (size[s] == 1) one = s;
+        }
+        if (none >= 0) {
+            for (int i = 0; i < count; i++)
+                if (of[i] > none) of[i]--;
+            if (!--n) return 0;
+            continue;
+        }
+        if (one < 0 || n == 1) return n;
+        int to = one == 0 ? 1 : one == n - 1 ? n - 2 : size[one + 1] <= size[one - 1] ? one + 1 : one - 1;
+        int gives = size[to] >= 20;
+        for (int i = count - 1; i >= 0; i--)
+            if (of[i] == (gives ? to : one)) {
+                of[i] = gives ? one : to;
+                break;
+            }
+    }
+}
 
 int season_por_third_short(int n, int *sizes, int have)
 {

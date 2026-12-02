@@ -60,7 +60,15 @@ The clubs that a list leaves out of the three zones go to the Third Division at 
 
 The second stage with a short series: the promotion groups take the places of the form (top 6 in 2007/08 and 2008/09, top 2 in 2013/14 to 2016/17, the first five in 2020/21), and the relegation groups hold the other clubs. In a relegation group at least one club does not go down directly. The last places of a group go down as in real life, and the play-out place is the one above them. Direct places are at most half of a series. A round robin of an odd count rests one club a round, as Série B of 2007/08 (13) and the zones of 19 and 15.
 
-Least counts: 10 clubs a series in 2007/08 (a promotion group of 6 and two relegation groups of 2), 8 in 2008/09 (one relegation group of 2), 6 in the other forms, 8 in Liga 3. Every season database gives every series at least that many. A start on a database of another season can give fewer (3.9.68 in 2020/21: 0 to 5 a series). There the places up to the least count take clubs of the pool, because the second stage cannot be played without them.
+No club of the pool joins a series of a new game. A start on a database of another season can leave a series with few clubs:
+
+- 0 clubs: the series is left out, and the tier has one series less.
+- 1 club: no match is possible, so the club joins the smaller neighbouring series (a series of 20 gives it a club instead, as the class's list holds 20: push 0x50 at 0x7d28d3).
+- 2 clubs: the series plays its round robin, two matches a club (record_season_honours 0x684640 reads row 2 only with more than 2 clubs, 0x684653..0x684663).
+
+The second stage is left out when the series cannot hold it (`season_por_third_holds`): a series count other than the form's, or fewer clubs in a series than 10 (2007/08), 8 (2008/09), 5 (2013/14 to 2016/17, 2020/21), 8 (Liga 3 of 2021/22 and 2022/23) or 6 (from 2023/24). Then the winners by points a match, and after them the next places, go up to the row's count, and the direct places go down. With fewer than 2 real clubs in all (Liga 3: 4) the extra division is not played. A Liga 3 series of fewer than 2 takes clubs of the other.
+
+Every season database holds every second stage: no season of the table below leaves one out. The starts on the base data (3.9.68) are in `2026-12-02-portugal-third-tier-3968.tsv`, by series and name (the plain names that the club moves match; initials and records made at the start can find more). Starts on other databases are not listed: the log line of the club moves names the missing clubs.
 
 Next seasons: the season change fills the tier to the next row's count, the real clubs of that season in the pool first (by their names, best reputation first), then the pool (`real_first`).
 
@@ -89,4 +97,4 @@ Four of these clubs are in the club.dat as a record with no nation, no squad and
 
 Clubs that slice 12c called missing and the database holds under another name: RSC Queluz (2005/06) and Real SC (2008/09, 2010/11) are "Real Sport Club Massamá" (en.wikipedia.org: RSC Queluz redirects to Real S.C., of Queluz). Atlético SC (2011/12), Atl. Reguengos (2014/15) and Atlético de Reguengos (2015/16) are "Atlético Sport Clube" (pt.wikipedia.org: Reguengos de Monsaraz; the record's short name is "Atl. Reguengos"). Oliveirense in Série C of 2016/17 is União Desportiva Oliveirense (the page's link), not a second AD Oliveirense. CD Santo António (2003/04), Mirandês (2018/19) and Estrela da Amadora (2020/21) matched a club of another nation, or of none, in the old check. The lists of 2004/05 (59 clubs) and 2006/07 (56) are from en.wikipedia.org, 2004–05 Segunda Divisão B and 2006–07 Segunda Divisão (read 2 December 2026).
 
-Expected file `changing-2020-...-spain-portugal.tsv`: two lines of por_second_b change (10 clubs in Série A at the start, 18 rounds). They were derived by reading. No game run made them.
+Expected file `changing-2020-...-spain-portugal.tsv`: not regenerated, not proved. The lines of por_second_b 2020 that the new sizes change wait for a run with `--update-expected`.

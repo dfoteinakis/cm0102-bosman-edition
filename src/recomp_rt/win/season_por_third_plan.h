@@ -141,10 +141,17 @@ typedef struct {
 extern const PorSeriesClub season_por_series_clubs[];
 extern const int season_por_series_club_count;
 
-/* The least clubs of a series that its form can be played with: 10 in 2007/08 (the promotion group of 6 and two relegation
- * groups of 2), 8 in 2008/09 (one relegation group of 2), 6 in the others (2013/14 to 2016/17: 2 in the promotion group, a relegation group of 3 or more;
- * 2020/21: the first five places). */
-int season_por_third_least(PorForm form);
+/* 1 when the base series (n of them, sizes[]) hold the second stage of a form, 0 when it is left out (L28: a start whose
+ * database lacks real clubs): the count of series of the form, and in each series 10 clubs in 2007/08 (a promotion group
+ * of 6 and two relegation groups of 2), 8 in 2008/09 (one of 2), 5 in 2013/14 to 2016/17 (a relegation group of 3) and
+ * 2020/21, 8 in Liga 3 of 2021/22 and 2022/23 (relegation series of 2), 6 from 2023/24, 2 in the others. */
+int season_por_third_holds(PorForm form, int season, int n, const int *sizes);
+
+/* Series that hold no table (L28): of[i] is the series of club i of `count` (-1: none), n the series. A series with no club is
+ * left out. The club of a series with one club joins the smaller neighbour (one with 20 gives it a club instead: the
+ * class's list holds 20). A series of two plays (two matches a club). The series keep their order. Returns the series
+ * left; of[] holds the new numbers. */
+int season_por_third_few(int n, int *of, int count);
 
 /* The sizes of the series when the tier has only `have` clubs: the largest series (the last of them) gives one club at a
  * time. Returns the sum of the new sizes (have, or the sum of the sizes when it has that many). */

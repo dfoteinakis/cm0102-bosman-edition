@@ -849,7 +849,7 @@ static int rel_eight(uint32_t obj, PorForm f, int at)
 {
     uint32_t c[8][TABLE_MAX];
     int count[8];
-    if (!eight_series(obj, season_por_third_least(f), c, count)) return 0;
+    if (!eight_series(obj, 5, c, count)) return 0;
     for (int g = 0; g < 8; g++) {
         uint32_t list[8];
         int start[8], size = 0;
@@ -970,7 +970,16 @@ static int build_phase(uint32_t obj, PorForm f, int k, const int *first)
 {
     int i = first[k], grp = season_po_group_rounds(4, 2);
     uint32_t c[TABLE_MAX], a[TABLE_MAX], b[TABLE_MAX], tree[4];
-    if (k == 0) say_series(obj);
+    if (k == 0) {
+        say_series(obj);
+        uint32_t t[ZONES];
+        int sizes[ZONES], nt = base_tables(obj, t);
+        for (int z = 0; z < nt; z++) sizes[z] = (int16_t)rd16(g_mem, t[z] + COMP_CLUBS);
+        if (!season_por_third_holds(f, season_of(obj), nt, sizes)) {
+            fprintf(stderr, "recomp: por third: %d: the series hold too few clubs for the second stage (L28)\n", year_of(obj));
+            return -1;
+        }
+    }
     switch (f) {
     case POR_PLAYOUT3:
         /* One meeting at neutral grounds (rows por-3 to -21). */
@@ -1366,7 +1375,22 @@ static void settle(uint32_t obj, PorForm f, const int *first, const int *last, i
     if (rt_unwinding) return;
     /* The base tables: their statuses from the second stage. */
     uint32_t t[ZONES];
-    int nt = base_tables(obj, t);
+    int nt = base_tables(obj, t), sizes[ZONES];
+    for (int z = 0; z < nt; z++) sizes[z] = (int16_t)rd16(g_mem, t[z] + COMP_CLUBS);
+    if (!s.promotion && !season_por_third_holds(f, season, nt, sizes)) {
+        /* Left out (L28): the row's clubs up, the winners by points a match, then the next places. */
+        const SeasonRule *r = season_rules_row_of(FILE_B, season);
+        int up = f == POR_GROUPS_TIE || f == POR_GROUPS_TIE2 ? 3 : r && r->up > 0 ? r->up : 2;
+        for (int pl = 0; pl < TABLE_MAX && s.nup < up; pl++) {
+            uint32_t c[ZONES];
+            int zp[ZONES], zm[ZONES], rank[ZONES], nz = zone_places(obj, pl, c, zp, zm);
+            if (!nz) break;
+            season_por_third_rank(zp, zm, nz, rank);
+            for (int x = 0; x < nz && s.nup < up; x++) add_up(&s, c[rank[x]]);
+        }
+        s.promotion = s.nup > 0;
+        note_nearest(obj, season, f);
+    }
     for (int z = 0; z < nt; z++) {
         int n = (int16_t)rd16(g_mem, t[z] + COMP_CLUBS);
         for (int i = 0; i < n && i < TABLE_MAX; i++) {

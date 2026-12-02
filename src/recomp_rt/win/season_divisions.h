@@ -56,6 +56,9 @@ int season_divisions_por_built(uint32_t obj, int *sizes);
 /* L28: the least clubs of a division that plays with the real clubs of its list alone at a new game (no stand-in for a
  * club that the database lacks), or -1 for any other division. */
 int season_divisions_real_least(const char *division, int season);
+/* The real clubs that a new game's lists of such divisions found: with too few for one table (2; Liga 3: 4) the extra
+ * division of Portugal is not played. */
+void season_divisions_real_total(int season, int total);
 /* Around the reserve sides' season change of PorPrm (0x7d0320): 1 before, 0 after. */
 void season_divisions_por_swap(int begin);
 

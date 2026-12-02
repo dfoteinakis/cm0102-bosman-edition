@@ -344,9 +344,30 @@ int main(int argc, char **argv)
                                                 sizeof why), 0);
 
     /* L28: series that lack clubs. */
-    same("2007/08 least", season_por_third_least(POR_GROUPS_KO4), 10);
-    same("2008/09 least", season_por_third_least(POR_GROUPS_KO4_ONE), 8);
-    same("2013/14 least", season_por_third_least(POR_GROUPS_TIE), 6);
+    int eight[8] = {10, 9, 10, 9, 8, 10, 10, 8}, four[4] = {14, 11, 10, 12}, c8[4] = {12, 10, 8, 10}, l3[2] = {12, 11};
+    same("2013/14 start holds", season_por_third_holds(POR_GROUPS_TIE, 2013, 8, eight), 1);
+    same("2007/08 start holds", season_por_third_holds(POR_GROUPS_KO4, 2007, 4, four), 1);
+    same("2008/09 start holds", season_por_third_holds(POR_GROUPS_KO4_ONE, 2008, 4, c8), 1);
+    same("2021/22 start holds", season_por_third_holds(POR_LIGA3_TWO, 2021, 2, l3), 1);
+    c8[2] = 7, eight[7] = 4, l3[1] = 7;
+    same("2008/09 with 7 left out", season_por_third_holds(POR_GROUPS_KO4_ONE, 2008, 4, c8), 0);
+    same("2013/14 with 4 left out", season_por_third_holds(POR_GROUPS_TIE, 2013, 8, eight), 0);
+    same("2021/22 with 7 left out", season_por_third_holds(POR_LIGA3_TWO, 2021, 2, l3), 0);
+    same("2005/06 with 3 series left out", season_por_third_holds(POR_KO4, 2005, 3, four), 0);
+    same("2019/20 any", season_por_third_holds(POR_BEST2, 2019, 2, l3), 1);
+    /* Series of 3, 0, 1, 2 clubs: the second left out, the club of the third joins the smaller neighbour, 2 plays. */
+    int of[6] = {0, 0, 0, 2, 3, 3};
+    same("few: two series", season_por_third_few(4, of, 6), 2);
+    same("few: 3 and 3", of[0] * 1000 + of[3] * 100 + of[4] * 10 + of[5], 111);
+    int alone[1] = {2};
+    same("few: one club", season_por_third_few(3, alone, 1), 1);
+    int nobody[1] = {-1};
+    same("few: none", season_por_third_few(3, nobody, 1), 0);
+    int full20[22];
+    for (int i = 0; i < 22; i++) full20[i] = i == 21;
+    for (int i = 0; i < 20; i++) full20[i] = 0;
+    full20[20] = 1, full20[21] = -1;
+    same("few: a series of 20 gives one", season_por_third_few(2, full20, 22) * 10 + full20[19], 21);
     int few[4] = {14, 13, 14, 14};
     same("short: 53 of 55", season_por_third_short(4, few, 53), 53);
     same("short: the last of the largest gave", few[0] * 1000000 + few[1] * 10000 + few[2] * 100 + few[3], 14131313);

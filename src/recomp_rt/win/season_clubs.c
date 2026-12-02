@@ -908,6 +908,9 @@ static void move_clubs(int season)
                         "%s)\n", div[t].name, real, div[t].kept, div[t].listed, div[t].missing_names);
         div[t].want = real;
     }
+    int real_division = 0, real_total = 0;
+    for (int t = 0; t < ncomps; t++)
+        if (div[t].target && season_divisions_real_least(div[t].name, season) >= 0) real_division = 1, real_total += div[t].kept;
     for (int r = first; r <= last; r++) {
         int k = by_list[r - first], t = to_div[r - first];
         if (k < 0 || t < 0 || club[k].div != div[t].at || !club[k].kept || real_clubs == REAL_MAX) continue;
@@ -915,6 +918,7 @@ static void move_clubs(int season)
         snprintf(real_club[real_clubs].record, sizeof real_club[0].record, "%s", win_str(club[k].at + CLUB_NAME));
         real_club[real_clubs++].list = rows[r].club;
     }
+    if (real_division) season_divisions_real_total(season, real_total);
     /* Leave: a club in a target that no list keeps there. */
     int left = 0;
     for (int i = 0; i < count; i++) {
