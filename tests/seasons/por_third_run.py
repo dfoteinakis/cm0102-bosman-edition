@@ -154,6 +154,18 @@ def self_test():
     assert faults(bad)[0], "a play-out of two meetings fails"
     worse = good.replace("the second stage is complete", "the nearest form")
     assert faults(worse)[0], "a nearest form fails"
+    # 2008/09: 3 promotion groups of 6, 6 relegation groups of 7, the knockout, the zones' dates line 3 times.
+    lines = [f"{TAG}2008 (edition 2008): form 11, stage count 13"]
+    lines += [f"{TAG}2008: zones' dates moved: last round on day 52 of 2009"] * 3
+    lines += [f"{TAG}2008: promotion group of 6 drawn in slot {2 + i}, 2 meetings, 70 days" for i in range(3)]
+    lines += [f"{TAG}2008: relegation group of 7 drawn in slot {5 + i}, 2 meetings, 98 days" for i in range(6)]
+    lines += [f"{TAG}2008: play-off of the group winners drawn in slot 11: semi-finals",
+              f"{TAG}2008: settled (the second stage is complete): a up, b up"]
+    assert not faults("\n".join(lines))[0], faults("\n".join(lines))
+    small = "\n".join(lines).replace("relegation group of 7", "relegation group of 4")
+    assert faults(small)[0], "relegation groups of 4 in 2008/09 fail"
+    once = "\n".join(x for i, x in enumerate(lines) if not (1 < i < 4))
+    assert faults(once)[0], "the zones' dates of one table only fail"
     print("self-test PASS")
     return 0
 

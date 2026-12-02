@@ -958,8 +958,9 @@ static int build_phase(uint32_t obj, PorForm f, int k, const int *first)
     case POR_GROUPS_KO4:
     case POR_GROUPS_KO4_ONE:
         if (k == 0) {
-            /* The promotion groups of 6 (10 rounds) and the relegation groups (2008/09: of 7, 14 rounds): the
-             * knockout waits for all of them. */
+            /* The promotion groups of 6 (10 rounds) and the relegation groups (2008/09: of up to 8, 14 rounds): the
+             * knockout waits for all of them, as League::update_for_date 0x6847c0 calls advance_stage only when every
+             * stage up to +0x30 is complete (0x6849aa..0x6849e3). */
             int most = f == POR_GROUPS_KO4_ONE ? SEASON_PO_GROUP_MAX : 6;
             if (!fits(obj, group_days(obj, season_po_group_rounds(most, 2)) + later_days(f, k))) return -1;
             return zone_groups(obj, f, i) ? 1 : -1;
