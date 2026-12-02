@@ -32,7 +32,7 @@ the shape "new". The status of a row is that of the item that covers it, else "c
     open                         the slice has not brought it: the check lists the row and does not fail on it
     accepted: outside the game: <division>
                                  L5, a play-off against a division that the game does not hold: the check accepts a
-                                 difference
+                                 key without that play-off (accepts), and compares every other piece
     done                         the slice brought it: the check compares the row as any other
 A slice that brings an item sets its status to done (or accepted under L5) in the items file, never in this tool.
 
@@ -345,22 +345,31 @@ def shared_split(table, game):
 ACCEPTED_STARTS = re.compile(r"\b(\d{4}) start: (\d+) clubs")
 
 
+def without(key, word):
+    """The key without one piece."""
+    words = key.split()
+    return " ".join(words[:1] + [w for w in words[1:] if w.split(":")[0] != word])
+
+
 def accepts(status, table, game, start):
-    """1 when the accepted status of a row accepts the game's key in a run from `start`. A status with "YYYY start: N
-    clubs" (X20, L28) accepts a split only in that start, only of N clubs and only in the row's proportions. No other
-    status accepts a structure that is not the row's split (P54 accepts the play-off against K League 2 and not a
-    missing split)."""
-    if not split_sizes(parse_key(table)[0]) or parse_key(table)[0] == parse_key(game)[0]:
-        return not all(ACCEPTED_STARTS.search(s) for s in status.split("; "))
-    for s in status.split("; "):
-        held = {int(y): int(n) for y, n in ACCEPTED_STARTS.findall(s)}
-        if held.get(start) == sum(split_sizes(parse_key(game)[0])) and shared_split(table, game):
-            # Another accepted item of the row (P54) is a play-off against a division outside the game.
-            drop = {"playout"} if len(status.split("; ")) > 1 else set()
-            if [{w: n for w, n in parse_key(k)[1].items() if w not in drop} for k in (table, game)].count(
-                    {w: n for w, n in parse_key(table)[1].items() if w not in drop}) == 2:
-                return True
-    return False
+    """1 when the accepted status of a row accepts the game's key in a run from `start` (audit H of 0.7.4). An accepted
+    status covers one thing only, and every other piece of the row is compared as in any row (same): the ladder, the
+    form, the split, the rounds of a cup and so on.
+    - The play-off against a division outside the game (L5): the game may lack the row's playout piece. No other piece,
+      and a playout of another count is a difference.
+    - A status with "YYYY start: N clubs" (X20, L28): in that start the split may be one of N clubs in the row's
+      proportions."""
+    statuses = status.split("; ")
+    wants = [table]
+    if not all(ACCEPTED_STARTS.search(s) for s in statuses):
+        wants.append(without(table, "playout"))
+    if any(same(w, game) for w in wants):
+        return True
+    size = sum(split_sizes(parse_key(game)[0]))
+    if not any({int(y): int(n) for y, n in ACCEPTED_STARTS.findall(s)}.get(start) == size for s in statuses) or \
+            not shared_split(table, game):
+        return False
+    return any(same(" ".join(game.split()[:1] + w.split()[1:]), game) for w in wants)
 
 
 def nation_of_rows(nations):

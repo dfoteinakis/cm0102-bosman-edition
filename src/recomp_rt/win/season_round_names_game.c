@@ -13,6 +13,7 @@
  * game (start 2001, changing rules off) and RECOMP_SEASON_CODE=off get the original's text. */
 #include "season_bra_third.h"
 #include "season_sizes_arg.h"
+#include "season_sizes_arg_second.h"
 #include "win.h"
 #include "season.h"
 #include "season_change.h"
@@ -139,7 +140,12 @@ RT_WRAP(00493ee0, fixtures_tab_round_name) { with_comp(rt_arg(0), o_00493ee0); }
 /* comp_screens_draw_schedule_tab, cdecl (comp, top, bottom): calls 0x4bffc0 */
 RT_WRAP(004947a0, schedule_tab_round_name) { with_comp(rt_arg(0), o_004947a0); }
 /* comp_screens_draw_average_points_tab, cdecl (comp, top, bottom) */
-RT_WRAP(00495050, points_tab_round_name) { with_comp(rt_arg(0), o_00495050); }
+RT_WRAP(00495050, points_tab_round_name)
+{
+    season_arg_second_averages_draw(rt_arg(0));     /* audit H of 0.7.4: not the clubs that are in the Primera */
+    with_comp(rt_arg(0), o_00495050);
+    season_arg_second_averages_draw(0);
+}
 /* printouts_write_league_tables, cdecl (record, file) */
 RT_WRAP(007d8120, printout_round_name) { with_comp(rt_arg(0), o_007d8120); }
 /* Comp::write_progress_text, thiscall: the progress of a club in a competition (calls 0x4bffc0) */

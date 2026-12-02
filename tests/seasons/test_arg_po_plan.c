@@ -36,6 +36,27 @@ static void halves(void)
     for (int r = 0; r <= 4; r += 2) CHECK(season_arg_halves_stages(r) != 6, "stages of a Reducido of %d", r);
 }
 
+/* The relegation by the averages: es.wikipedia Campeonato de Primera B Nacional. */
+static void averages(void)
+{
+    static const int none[6] = {0};
+    int out[4];
+    CHECK(!season_arg_second_avg_of(2001) && season_arg_second_avg_of(2002) == 2 && season_arg_second_avg_of(2003) == 2 &&
+          season_arg_second_avg_of(2004) == 1 && season_arg_second_avg_of(2011) == 1 && !season_arg_second_avg_of(2012),
+          "the rows of the averages");
+    /* 2003/04: Gimnasia (CdU) 1.184 and CAI 1.210 (Interior), Los Andes 1.228 and Union 1.236 (direct): Gimnasia and Los
+     * Andes go down. */
+    const int direct[4] = {0, 0, 1, 1};
+    CHECK(season_arg_second_avg_pick(2, direct, none, 4, 2, out) == 2 && out[0] == 0 && out[1] == 2, "2003/04");
+    CHECK(season_arg_second_avg_pick(1, direct, none, 4, 2, out) == 2 && out[0] == 0 && out[1] == 1, "the worst two");
+    const int one[4] = {1, 1, 1, 1}, skip[4] = {1, 0, 0, 0};
+    CHECK(season_arg_second_avg_pick(2, one, none, 4, 2, out) == 2 && out[1] == 1, "one affiliation only");
+    CHECK(season_arg_second_avg_pick(1, direct, skip, 4, 2, out) == 2 && out[0] == 1 && out[1] == 2, "a club that goes up");
+    CHECK(season_arg_direct("Argentine Metropolitan Zone", "Los Andes") && !season_arg_direct("Argentine Interior Zone", "CAI") &&
+          season_arg_direct("Argentine Interior Zone", "Uni\363n de Santa F\351") && !season_arg_direct("", "Boca Unidos"),
+          "the affiliation");
+}
+
 static void liguilla(void)
 {
     int f[SEASON_ARG_LIG_FIRST][2], s[4][2];
@@ -109,7 +130,10 @@ int main(void)
     CHECK(season_arg_tiebreak_next(1, 2, 2) == 0 && season_arg_tiebreak_next(1, 2, 3) == -1, "three, two go down");
     text("arg_prm", 2012, "APvCL.1en");
     text("arg_prm", 2015, "1Av1B.1en,2Av2B.1en");
-    text("arg_second", 2005, "APvCL.2e,LvBEST.2e,next4.2b,17vR.2b,18vL.2b");
+    text("arg_second", 2005, "APvCL.2e,LvBEST.2e,next4.2b,17vR.2b,18vL.2b,downavg");
+    text("arg_second", 2003, "APvCL.2e,LvBEST.2e,next2.2b,17vR.2b,18vL.2b,downavg.affil");
+    text("arg_second", 2011, "17v4.2b,18v3.2b,downavg");
+    averages();
     text("arg_second", 2023, "1Av1B.1en,down.1en,2-8AB,14.1b,loser,8.2b,4.2b,2.1en,derbies.rest");
     text("arg_second", 2026, "1Av1B.1en,2-8AB,14.1b,loser,8.2b,4.2b,2.2p,derbies.7+25");
     text("arg_second", 2016, "");
