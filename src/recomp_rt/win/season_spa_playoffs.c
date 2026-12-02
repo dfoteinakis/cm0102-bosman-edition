@@ -605,8 +605,8 @@ static int build_p20(uint32_t obj, const Form *f)
     int season = season_sizes_row_season(obj, FILE_B);
     season_shape_ladder(obj, season, 16);
     season_shape_title(obj, season, 4);
-    fprintf(stderr, "recomp: spa playoffs: %d: group winners' ties and the route (P20), legs %d days apart, the last "
-                    "match on day %d\n", (int16_t)rd16(g_mem, obj + OBJ_YEAR), gap, plan[3].last);
+    fprintf(stderr, "recomp: spa playoffs: %d: group winners' ties and the route (P20), legs %d days apart, round 1 "
+                    "ends on day %d\n", (int16_t)rd16(g_mem, obj + OBJ_YEAR), gap, plan[0].last);
     return 1;
 }
 
@@ -684,9 +684,9 @@ static int build_p21(uint32_t obj, const Form *f)
     int season = season_sizes_row_season(obj, FILE_B);
     season_shape_ladder(obj, season, 8);
     if (n == 3) season_shape_title(obj, season, 2);
-    fprintf(stderr, "recomp: spa playoffs: %d: cross-group play-off of the 2nd to 5th (P21)%s, legs %d, the last match "
-                    "on day %d\n", (int16_t)rd16(g_mem, obj + OBJ_YEAR), n == 3 ? " and the title final" : "", f->legs,
-            plan[1].last);
+    fprintf(stderr, "recomp: spa playoffs: %d: cross-group play-off of the 2nd to 5th (P21)%s, legs %d, the semi-finals "
+                    "end on day %d\n", (int16_t)rd16(g_mem, obj + OBJ_YEAR), n == 3 ? " and the title final" : "", f->legs,
+            plan[0].last);
     return 1;
 }
 
