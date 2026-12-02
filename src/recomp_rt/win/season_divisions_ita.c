@@ -827,11 +827,23 @@ static void chain(uint32_t serie_a)
         call_this(F_PROMOTE_RELEGATE, serie_a, 6, bg);
     }
     if (rt_unwinding) return;
-    /* The check of the moves: each club that choose_promoted sent up is in Serie B now (club +0x57). */
-    for (int i = 0; i < chosen_n; i++)
-        if (rd32(g_mem, chosen_up[i] + 0x57u) != record_of(KEY_B))      /* the club's division */
-            fprintf(stderr, "recomp: serie c: fault: %.51s was sent up but is not in Serie B\n",
+    /* A club that choose_promoted sent up and that is not in Serie B now (club +0x57) goes there on its own
+     * (League::move_club_to_division 0x6830b0, as the second-team code does). The cause (0.7.4 slice 10, found by the
+     * check of the moves): group C is ItaSerC2a, a class outside the size table, so the wrap of 0x689c80 in
+     * season_sizes.c keeps the B and C call in pairs; when the call of B and group A moved its clubs on their own
+     * (the counts differ and the next rows fit), every relegated row of Serie B had gone, and a row of group C had no
+     * partner (0x689d26..0x689d5d). The 2016 run of slice 10: the winner of group C stayed in group C. Serie B's
+     * relegated clubs have all left it by then, into one of the groups, and the regroup shares the groups' clubs
+     * out again. */
+    uint32_t serie_b = record_of(KEY_B);
+    for (int i = 0; i < chosen_n && !rt_unwinding; i++) {
+        if (rd32(g_mem, chosen_up[i] + 0x57u) == serie_b) continue;
+        uint32_t m[3] = {chosen_up[i], serie_b, 1};
+        call_this(F_PROMOTE_TO, serie_a, 3, m);
+        if (!rt_unwinding)
+            fprintf(stderr, "recomp: serie c: %.51s goes up to Serie B on its own (no partner in the pairs)\n",
                     win_str(chosen_up[i] + 0x04));
+    }
     /* The relegated rows of each group (status 3) go to the Serie D data division, as exchange_serie_d_clubs does
      * for C2 (0x642317..0x6423e6), and as many clubs of the Serie D come up (0x6422a3..0x64230c), into group C
      * (the regroup then puts each club in its group). Q620, Q622. */
