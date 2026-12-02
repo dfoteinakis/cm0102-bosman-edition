@@ -62,6 +62,20 @@ int season_cup_field_division(const char *list, const char *division)
     return -1;
 }
 
+int season_cup_field_second(const char *name)
+{
+    if (!name || !strncmp(name, "Willem II", 9)) return 0;
+    for (const char *p = name; *p;) {
+        size_t n = strcspn(p, " -");
+        int first = p == name, dash = !first && p[-1] == '-';
+        if (!first && ((n == 1 && (*p == '2' || *p == '3' || (*p == 'M' && dash))) ||
+                       (n == 2 && !strncmp(p, "II", 2)) || (n == 3 && !strncmp(p, "III", 3))))
+            return 1;
+        p += n + (p[n] != 0);
+    }
+    return 0;
+}
+
 static int cmp(const SeasonCupFieldPick *a, const SeasonCupFieldPick *b, int groups)
 {
     if (groups && a->group != b->group) return a->group - b->group;
@@ -83,13 +97,13 @@ static void sort(SeasonCupFieldPick *c, int n, int groups)
 int season_cup_field_pick(SeasonCupFieldPick *c, int n, int want)
 {
     for (int i = 0; i < n; i++) {
-        c[i].group = c[i].full >= 0 ? 0 : c[i].real ? 1 : 2;
+        c[i].group = c[i].full >= 0 ? 0 : c[i].real ? 1 : 2;                     /* 3 below */
         c[i].tier = c[i].full >= 0 ? c[i].full : c[i].near >= 0 ? 100 + c[i].near : 1000;
     }
     sort(c, n, 1);
     for (int i = 0; i < n; i++)                         /* one club a real club: the first stays */
         for (int j = 0; j < i && c[i].group == 1; j++)
-            if (c[j].real == c[i].real && c[j].group < 2) c[i].group = 2;
+            if (c[j].real == c[i].real && c[j].group < 2) c[i].group = 3;
     sort(c, n, 1);
     if (n > want) n = want;
     sort(c, n, 0);

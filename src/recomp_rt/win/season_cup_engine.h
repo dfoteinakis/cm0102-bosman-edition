@@ -42,6 +42,9 @@ int season_cup_engine_more(uint32_t *clubs, int n, int want);
 /* The real field of a cup of the field table (L33, season_cup_engine.c "The field"): clubs[0..n-1] is the class's list,
  * and gets at most `want` clubs, the strongest first. Returns the clubs, or 0 for a cup with no field. */
 int season_cup_engine_field(uint32_t cup, uint32_t *clubs, int n, int want);
+/* The field of n clubs that season_cup_engine_field gave, cut to `total` clubs: its places go by the same order, so a fill
+ * goes out before a named club. */
+int season_cup_engine_field_fit(uint32_t cup, uint32_t *clubs, int n, int total);
 int season_cup_engine_has_field(uint32_t cup);
 void season_cup_engine_turn(uint32_t *clubs, int n);
 void season_cup_engine_log(uint32_t cup, const char *what);

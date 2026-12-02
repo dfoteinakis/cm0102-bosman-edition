@@ -101,6 +101,7 @@
 #define CLUB_DIVISION 0x57u
 #define CLUB_REPUTATION 0x80u
 #define CLUB_NAME 0x4u
+#define CLUB_SHORT 0x38u
 #define CLUB_LAST_DIVISION 0x5bu
 #define CLUB_LAST_POSITION 0x5fu    /* s8, its last league place (League::record_final_positions 0x68aa30) */
 #define RECORD_NAME 0x4u
@@ -221,7 +222,7 @@ static int never_topped_up(uint32_t club)
 static int second_team(uint32_t club)
 {
     uint32_t d = rd32(g_mem, club + CLUB_DIVISION);
-    return season_clubs_reserve_name(win_str(club + CLUB_NAME)) ||
+    return (season_clubs_reserve_name(win_str(club + CLUB_NAME)) && strcmp(win_str(club + CLUB_NAME), "Willem II")) ||
            (readable(d) && !strncmp(win_str(d + RECORD_NAME), "Reserve", 7));
 }
 
@@ -285,18 +286,22 @@ static uint32_t most_nation(const uint32_t *out, int n)
     return nation;
 }
 
-/* A club that can enter as a club of the nation. A club with no nation of its own gets no virtual player (0x90db33). */
-static int can_enter(uint32_t club, uint32_t nation)
+/* A club of the nation's football that the top-up can fill. A club with no nation of its own gets no virtual player
+ * (0x90db33). */
+static int can_play(uint32_t club, uint32_t nation)
 {
-    return football_nation(club) == nation && !second_team(club) && !never_topped_up(club) && nation_id(club) >= 0;
+    return football_nation(club) == nation && !never_topped_up(club) && nation_id(club) >= 0;
 }
+
+/* A club that can enter as a club of the nation. */
+static int can_enter(uint32_t club, uint32_t nation) { return can_play(club, nation) && !second_team(club); }
 
 /* ---- The field (L33) ----
  *
  * A cup of the field table (season_cup_fields.h) takes no list of the class: first every club of the divisions that
  * really enter, then the clubs that the page of the edition names and the game holds, then, for the places still
  * missing, the other clubs of the nation, the divisions nearest to the real entry level first (near), else the
- * strongest. out[] holds the list of the class (its nation) and gets at most `want` clubs, the strongest first: the
+ * strongest. A second team enters only when the page names it (the Russian Cup to 2013/14). out[] holds the list of the class (its nation) and gets at most `want` clubs, the strongest first: the
  * divisions that enter in their order (the levels of a database can be wrong: the Russian divisions of 2022), then the
  * others by strength. Returns the clubs, 0 for a cup
  * with no row (the caller fills as before). */
@@ -310,24 +315,32 @@ int season_cup_engine_field(uint32_t cup, uint32_t *out, int n, int want)
     uint32_t nation = f ? most_nation(out, n) : 0, table = rd32(g_mem, CLUBS);
     if (!readable(nation) || !readable(table)) return 0;
     static SeasonCupFieldPick pool[FIELD_POOL];
-    int total = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS), m = 0, got[3] = {0};
+    int total = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS), m = 0, got[4] = {0};
     for (int k = 0; k < total && k < 200000 && m < FIELD_POOL; k++) {
         uint32_t c = table + CLUB_SIZE * (uint32_t)k;
-        if (!can_enter(c, nation)) continue;
+        if (!can_play(c, nation)) continue;
+        int real = season_cup_field_names_club(names, win_str(c + CLUB_NAME));
+        if (!real && (second_team(c) || season_cup_field_second(win_str(c + CLUB_NAME)) ||
+                      season_cup_field_second(win_str(c + CLUB_SHORT))))
+            continue;
         uint32_t d = rd32(g_mem, c + CLUB_DIVISION);
         const char *div = readable(d) ? season_change_data_name(d) : NULL;
         SeasonCupFieldPick p = {c, season_cup_field_division(f->full, div), season_cup_field_division(f->near, div),
-                                season_cup_field_names_club(names, win_str(c + CLUB_NAME)), level_of(c),
-                                (int16_t)rd16(g_mem, c + CLUB_REPUTATION), 0, 0};
+                                real, level_of(c), (int16_t)rd16(g_mem, c + CLUB_REPUTATION), 0, 0};
         pool[m++] = p;
     }
     m = season_cup_field_pick(pool, m, want < MAX_CLUBS ? want : MAX_CLUBS);
     for (int i = 0; i < m; i++) out[i] = pool[i].club, got[pool[i].group]++;
     char what[120];
     snprintf(what, sizeof what, "the field: %d clubs of %d, %d of the divisions that enter, %d named, %d filled", m, want,
-             got[0], got[1], got[2]);
+             got[0], got[1], got[2] + got[3]);
     season_cup_engine_log(cup, what);
     return m;
+}
+
+int season_cup_engine_field_fit(uint32_t cup, uint32_t *out, int n, int total)
+{
+    return total < n ? season_cup_engine_field(cup, out, n, total) : n;
 }
 
 int season_cup_engine_has_field(uint32_t cup) { return season_cup_field(season_change_file(cup), cup_season(cup)) != NULL; }
@@ -563,6 +576,7 @@ static int follow_row(uint32_t cup, const SeasonCupRow *row, int16_t *layout)
     if (rt_unwinding) return 0;
     int total = season_cup_engine_fit(row->entry, row->rounds, n, layout);
     if (!total) return 0;
+    if (field) season_cup_engine_field_fit(cup, clubs, n, total);
     if (named || field) {                               /* the strongest first: turned round */
         season_cup_engine_turn(clubs, total);
     } else {
@@ -831,6 +845,7 @@ static int build_ko(uint32_t self, const LeagueCup *k)
         return 0;
     }
     if (!field) sort_clubs(clubs, n, 1);
+    else season_cup_engine_field_fit(self, clubs, n, total);
     n = total;                                          /* the strongest `total` clubs */
     if (field) season_cup_engine_turn(clubs, n);        /* the weakest first: they play the first round */
     else sort_clubs(clubs, n, 0);

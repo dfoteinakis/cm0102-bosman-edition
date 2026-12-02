@@ -16,7 +16,6 @@
 #include "season_cups.h"
 #include "season_nat_qual.h"
 #include "season_ofc_champ.h"
-#include "season_rules.h"
 #include "season_shape.h"
 #include "season_uefa_days.h"
 #include "season_uefa_league.h"

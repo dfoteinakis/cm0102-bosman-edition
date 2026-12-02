@@ -47,17 +47,23 @@ int season_cup_field_names_club(const SeasonCupFieldNames *names, const char *na
 /* The place of a division in a list of full or near (0 the first), or -1. */
 int season_cup_field_division(const char *list, const char *division);
 
+/* 1 for the name of a second team by a number in it (Rubin-2 Kazan, Enisey 2 Krasnoyarsk, Rodina-M Moscow, Club Brugge
+ * KV II): season_clubs_reserve_name reads the last word only. Willem II is a first team. */
+int season_cup_field_second(const char *name);
+
 /* A club of the nation that can enter. */
 typedef struct {
     uint32_t club;
     int full, near;          /* its place in the lists of the row, -1 for none */
     int real;                /* season_cup_field_names_club */
     int level, reputation;
-    int group, tier;         /* written: 0 a division that enters, 1 named, 2 a fill; the order in the list */
+    int group, tier;         /* written: 0 a division that enters, 1 named, 2 a fill, 3 another name of a club of 0 or 1;
+                              * the order in the list */
 } SeasonCupFieldPick;
 
 /* The field: the clubs of the divisions that enter, then one club for each real club that the page names (none for a
- * real club of those divisions), then fills by near and by strength, at most `want`. Orders clubs[], the strongest
+ * real club of those divisions), then fills by near and by strength, then the other names of the real clubs that are
+ * in, at most `want`. Orders clubs[], the strongest
  * first: full, near and the rest, each by the level and the reputation. Returns the clubs of the field. */
 int season_cup_field_pick(SeasonCupFieldPick *clubs, int n, int want);
 
