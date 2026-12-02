@@ -1482,7 +1482,7 @@ static int tie_rules(uint32_t obj, const char *file)
             if (k == 1)
                 fprintf(stderr, "recomp: playoffs: %s %d: place %d plays off with %s\n", file, season, last,
                         season_change_file(below));
-            else
+            else if (last >= k)                 /* at a new game the table has no clubs yet */
                 fprintf(stderr, "recomp: playoffs: %s %d: places %d to %d play off with %s\n", file, season,
                         last - k + 1, last, season_change_file(below));
         } else if (!want && (int8_t)g_mem[obj + DOWN_PLAYOFF] == k) {

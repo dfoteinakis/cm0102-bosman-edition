@@ -548,6 +548,10 @@ static void note_shape(uint32_t self)
     /* The class's five groups of 10: 2001/02, 2006/07, 2007/08. 2005/06 (51 clubs, a knockout of 16), 2008/09 (54 clubs)
      * and 2009/10 (four groups) are other forms (item S11). */
     if (!strstr(f, "promotion group") || !r->split_text || strncmp(r->split_text, "5 groups of 10", 14)) return;
+    /* The object plays the class form: its 11 stage slots (+0x2c 0xb, set at 0x8ff52d before the constructor's
+     * set_up_rules call at 0x8ff541; start_new_season 0x900500 keeps it), whose create_group_stage 0x900780 stops
+     * (tur_second_b.cpp 695, 0x900961) unless each of the five groups holds 10 clubs. */
+    if ((int32_t)rd32(g_mem, self + OBJ_STAGE_COUNT) != (int32_t)CLASS_SLOTS) return;
     season_shape_structure(self, s, "groups");
     season_shape_ladder(self, s, 8);
 }
