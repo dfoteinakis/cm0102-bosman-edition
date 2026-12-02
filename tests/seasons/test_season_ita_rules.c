@@ -187,15 +187,15 @@ int main(void)
     check((int)f.decide, 5, "relegation: penalties, no extra time, no away goals");
 
     /* From 2026/27 no tie-break when a club in it is a UEFA club competition finalist (FIGC C.U. 244/A of 27 May
-     * 2026, point iv): the finalist's row takes the zone of the level row across the line, so the pair has one zone. */
-    check(ita_serie_a_final_zone(2025, 1, 1, -1, 0, 0, 1), 1, "2025/26: the title tie-break of a finalist stays");
-    check(ita_serie_a_final_zone(2026, 1, 0, -1, 0, 0, 1), 1, "2026/27: no finalist, the zone stays");
-    check(ita_serie_a_final_zone(2026, 1, 1, -1, 0, 0, 1), 0, "2026/27: 1st a finalist, level with the 2nd");
-    check(ita_serie_a_final_zone(2026, 0, 1, 1, 1, 0, 0), 1, "2026/27: 2nd a finalist, level with the 1st");
-    check(ita_serie_a_final_zone(2026, 1, 1, -1, 0, 0, 0), 1, "2026/27: a finalist not level keeps its zone");
-    check(ita_serie_a_final_zone(2026, 0, 1, 0, 1, 5, 1), 5, "2026/27: 17th a finalist, level with the 18th");
-    check(ita_serie_a_final_zone(2027, 5, 1, 0, 1, 5, 1), 0, "2027/28: 18th a finalist, level with the 17th");
-    check(ita_serie_a_final_zone(2026, 0, 1, 0, 1, 0, 1), 0, "2026/27: a finalist level with rows of its zone");
+     * 2026, point iv): every row of a level block with a finalist takes the zone of the block's first row, so no pair
+     * of the block has two zones. */
+    check(ita_serie_a_final_zone(2025, 0, 1, 1, 1), 0, "2025/26: the title tie-break of a finalist stays");
+    check(ita_serie_a_final_zone(2026, 0, 1, 1, 0), 0, "2026/27: no finalist in the block, the zone stays");
+    check(ita_serie_a_final_zone(2026, 0, 1, 1, 1), 1, "2026/27: 1st and 2nd level, a finalist: the 2nd takes 1");
+    check(ita_serie_a_final_zone(2026, 1, 1, 1, 1), 1, "2026/27: the 1st keeps 1");
+    check(ita_serie_a_final_zone(2026, 5, 0, 1, 1), 0, "2026/27: 16th to 18th level, a finalist: the 18th takes 0");
+    check(ita_serie_a_final_zone(2027, 0, 0, 1, 1), 0, "2027/28: the 16th and the 17th keep 0");
+    check(ita_serie_a_final_zone(2026, 5, 5, 0, 1), 5, "2026/27: a block of one zone keeps it");
 
     if (!fails) printf("PASS season_ita_rules\n");
     return fails ? 1 : 0;

@@ -800,6 +800,8 @@ int season_ladder_draw_round(uint32_t cup, int round)
         if (l->level_points && final && legs == 2 && k == 1) {
             int level = row_points(league, better.place - 1) == row_points(league, worse.place - 1);
             wr16(g_mem, rt + 0x0f, (uint16_t)season_ladder_points_decide(rd16(g_mem, rt + 0x0f), level));
+            /* No mark of extra time, then the higher place (season_ladder_tie_result): penalties decide. */
+            if (level) wr16(g_mem, rt + 0x11, 0);
             if (level)
                 fprintf(stderr, "recomp: ladder: %s %d: %s of two clubs level on points: extra time and penalties\n",
                         season_change_file(league), (int16_t)rd16(g_mem, league + COMP_YEAR),

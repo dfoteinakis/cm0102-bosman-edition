@@ -100,27 +100,27 @@ uint32_t rt_ita_zone(uint32_t obj, uint32_t serie_b, uint32_t row, uint32_t at)
         int down = (int8_t)g_mem[obj + DOWN];
         int zone = ita_serie_a_zone(year, n, down, i, i < SERIE_A_CLASS ? g_mem[at] : 0);
         if (year < ITA_SERIE_A_UEFA_FINAL_FIRST || !season_changing_rules()) return (uint32_t)zone;
-        /* From 2026/27 (0.7.4 slice 9b): no tie-break of a UEFA club competition finalist. The zones of the rows
-         * above and below, and whether they are level on points (s16 +0x19 of a row, as 0x6429d9..0x6429dd). */
+        /* From 2026/27 (0.7.4 slice 9b): no tie-break of a UEFA club competition finalist. The block of adjacent rows
+         * level on this row's points (s16 +0x19 of a row, as 0x6429d9..0x6429dd), its zones (the class byte of row j
+         * is at + j - i: the caller's array of 18 bytes, one per row, 0x6429e3 and 0x641bba) and its clubs. */
         uint32_t rows = rd32(g_mem, obj + TABLE);
         if (!readable(rows)) return (uint32_t)zone;
-        int pts = (int16_t)rd16(g_mem, rows + (uint32_t)i * ROW_SIZE + ROW_POINTS);
-        int zp = -1, zn = -1, lp = 0, ln = 0;
-        if (i > 0) {
-            zp = ita_serie_a_zone(year, n, down, i - 1, i - 1 < SERIE_A_CLASS ? g_mem[at - 1] : 0);
-            lp = (int16_t)rd16(g_mem, rows + (uint32_t)(i - 1) * ROW_SIZE + ROW_POINTS) == pts;
+        int pts = (int16_t)rd16(g_mem, rows + (uint32_t)i * ROW_SIZE + ROW_POINTS), a = i, b = i;
+        while (a > 0 && (int16_t)rd16(g_mem, rows + (uint32_t)(a - 1) * ROW_SIZE + ROW_POINTS) == pts) a--;
+        while (b + 1 < n && (int16_t)rd16(g_mem, rows + (uint32_t)(b + 1) * ROW_SIZE + ROW_POINTS) == pts) b++;
+        if (a == b) return (uint32_t)zone;
+        int first = 0, mixed = 0, finalist = 0;
+        for (int j = a; j <= b; j++) {
+            int zj = ita_serie_a_zone(year, n, down, j, j < SERIE_A_CLASS ? g_mem[at + (uint32_t)(j - i)] : 0);
+            if (j == a) first = zj;
+            else if (zj != first) mixed = 1;
         }
-        if (i + 1 < n) {
-            zn = ita_serie_a_zone(year, n, down, i + 1, i + 1 < SERIE_A_CLASS ? g_mem[at + 1] : 0);
-            ln = (int16_t)rd16(g_mem, rows + (uint32_t)(i + 1) * ROW_SIZE + ROW_POINTS) == pts;
-        }
-        if (!((lp && zp != zone) || (ln && zn != zone))) return (uint32_t)zone;
-        uint32_t club = rd32(g_mem, rows + (uint32_t)i * ROW_SIZE);
-        int finalist = season_ita_uefa_finalist(club);
-        int z = ita_serie_a_final_zone(year, zone, finalist, zp, lp, zn, ln);
+        for (int j = a; mixed && j <= b && !finalist; j++)
+            finalist = season_ita_uefa_finalist(rd32(g_mem, rows + (uint32_t)j * ROW_SIZE));
+        int z = ita_serie_a_final_zone(year, zone, first, mixed, finalist);
         if (z != zone)
-            fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: %.40s plays a UEFA club final, no tie-break with "
-                            "the level club (head-to-head)\n", year, win_str(club + 4));
+            fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: places %d to %d level, a club plays a UEFA club "
+                            "final: no tie-break (head-to-head)\n", year, a + 1, b + 1);
         return (uint32_t)z;
     }
     if (n == cls || n < 2 || i < 0 || i >= n) return g_mem[at];
