@@ -491,10 +491,6 @@ const BraForm season_bra_forms[] = {
          {.name = "S", .kind = BRA_TIES, .from_count = 4, .from = {{1, BRA_WIN, 1, 0}, {1, BRA_WIN, 2, 0}, {1, BRA_WIN, 3, 0}, {1, BRA_WIN, 4, 0}}, .legs = 2, .pair = BRA_PAIR_BEST, .home = BRA_HOME_BETTER, .level = BRA_LV_PENS, .rank = 0},
          {.name = "F", .kind = BRA_TIES, .from_count = 2, .from = {{3, BRA_WIN, 1, 0}, {3, BRA_WIN, 2, 0}}, .legs = 2, .pair = BRA_PAIR_LISTED, .home = BRA_HOME_BETTER, .level = BRA_LV_PENS, .rank = 0},
      }},
-    {.uf = "pr", .season = 2001, .clubs = 8, .stages = 1, .champions = 1, .champion = {{0, BRA_PLACE, 1, 0}},
-     .stage = {
-         {.name = "A", .kind = BRA_TABLE, .all = 1, .groups = 1, .size = {8}, .in = 2, .out = 0},
-     }},
     {.uf = "pr", .season = 2002, .clubs = 16, .stages = 4, .champions = 1, .champion = {{3, BRA_WIN, 1, 0}}, .downs = 2, .down = {{0, BRA_PLACE, 15, 0}, {0, BRA_PLACE, 16, 0}}, .usual = 1,
      .stage = {
          {.name = "A", .kind = BRA_TABLE, .all = 1, .groups = 2, .size = {8, 8}, .in = 0, .out = 1},
@@ -1012,7 +1008,7 @@ const BraForm season_bra_forms[] = {
          {.name = "F", .kind = BRA_TIES, .from_count = 2, .from = {{1, BRA_WIN, 1, 0}, {1, BRA_WIN, 2, 0}}, .legs = 2, .pair = BRA_PAIR_LISTED, .home = BRA_HOME_BETTER, .level = BRA_LV_PENS, .rank = 0},
      }},
 };
-const int season_bra_form_count = 141;
+const int season_bra_form_count = 140;
 
 const BraForm *season_bra_form_find(const char *uf, int season)
 {
