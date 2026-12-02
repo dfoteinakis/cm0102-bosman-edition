@@ -832,7 +832,8 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
     these nations only (the nation filter of a slice). edits: {row id: shape} for the test of a wrong row. release:
     an open row of the run fails too (L6: the release fails while any row is open)."""
     rows = make_rules.read_rows() if rows is None else rows
-    table = {t["row"]: t for t in make_format_table.format_rows(rows) if t["kind"] != "new"}
+    every = make_format_table.format_rows(rows)
+    table = {t["row"]: t for t in every if t["kind"] != "new"}   # an item with no row (kind new) is only listed
     for rid, shape in (edits or {}).items():
         table[rid] = dict(table[rid], shape=shape, status="check")
     held_seasons = {s["season"] for s in seasons}
@@ -875,8 +876,8 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
         pick = next((x for x in both if real.isdigit() and x["year"] == int(real)), None)
         if file in CALENDAR_START_FILES:
             pick = next((x for x in both if x["year"] == r["season"]), pick)
-        if pick is None and real.isdigit() and file not in CALENDAR_START_FILES:
-            continue                                   # the edition of a calendar row is not in the report (yet)
+        if pick is None and real.isdigit() and t["kind"] == "league" and file not in CALENDAR_START_FILES:
+            continue                                   # the edition of a calendar league row is not in the report (yet)
         pick = pick or phases.get("end") or phases["start"]
         line = keys.get((season, pick["phase"], slot))
         game = line["key"] if line else "(no format line)"
@@ -906,7 +907,8 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
             lines.append(f"  ACCEPTED {season}/{(season + 1) % 100:02d} {file} row {rid} ({table[rid]['status']}): "
                          f"game {game!r}, table {shape!r}")
     # The open rows of the run's seasons and nations, by item.
-    open_rows = [t for t in table.values() if t["status"] == "open" and t["season"] in held_seasons
+    open_rows = [t for t in list(table.values()) + [x for x in every if x["kind"] == "new"]
+                 if t["status"] == "open" and t["season"] in held_seasons
                  and nation_in(t["nation"], nations)]
     by_item = collections.defaultdict(list)
     for t in open_rows:

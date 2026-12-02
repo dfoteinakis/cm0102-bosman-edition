@@ -130,7 +130,7 @@ static int form_of(uint32_t obj, int n, Form *f)
         f->matches = f->meet * (n - 1) + f->extra;
     }
     /* 0.7.4 slice 1: the shape of the edition (season_shape.h): two zones, or the Apertura and Clausura as stages. */
-    if (f->zones || f->halves) season_shape_structure(obj, f->season, f->zones ? "zones" : "stages");
+    if (f->zones || f->halves) season_shape_structure(obj, f->season, f->halves ? "stages" : "zones");
     return 1;
 }
 
@@ -360,6 +360,11 @@ int season_arg_stage_kind(uint32_t obj, int *season)
     int n = readable(obj) ? (int16_t)rd16(g_mem, obj + COMP_CLUBS) : 0;
     if (!is_prm(obj) || !form_of(obj, n, &f)) return SEASON_ARG_KO_NONE;
     if (season) *season = f.season;
+    /* 0.7.4 slice 1 (season_shape.h): the title stages that season_arg_stages.c builds, a knockout of 16 after each
+     * half, or the final of the two zone winners. */
+    if (f.zones && f.halves) season_shape_title(obj, f.season, 16);
+    else if (f.zones) season_shape_final(obj, f.season, 2);
+    else if (f.split) season_shape_title(obj, f.season, 16);
     if (f.zones) return f.halves ? SEASON_ARG_KO_ZONES : SEASON_ARG_KO_FINAL;
     if (f.split) return SEASON_ARG_KO_TABLE;
     if (f.season >= SEASON_ARG_PROMO_FIRST && f.season <= SEASON_ARG_PROMO_LAST) return SEASON_ARG_KO_PROMO;

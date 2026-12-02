@@ -18,8 +18,7 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  A play-off text that the encoder reads only in part (po_status not ok) gives "ladder" or "playout"
                  with no count: the check then compares only that the division has such places. A play-off that only
                  the up or down text names gives the word with no count (not in a split season, TEXT_PLAYOFF). A text
-                 that the encoder cannot read, or reads in part with no places, gives "unread": no play-off piece
-                 of the row is compared
+                 that the encoder cannot read (po_status gap) gives "unread": no play-off piece of the row is compared
     cup row      (tier cup or super cup) cup
     other row    comp
     not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
@@ -117,7 +116,7 @@ def covers(item, row):
                 return True
         elif f == "new state championships" and row["comp_file"] == "new" and "state" in row["comp"].lower():
             return True
-        elif f in row["comp_file"].split(";"):
+        elif f != "new" and f in row["comp_file"].split(";"):    # a bare "new": a cup with no row yet (O01)
             return True
     return False
 
@@ -145,11 +144,18 @@ def league_shape(e, r=None):
         structure = "gap"
     exact = e["po_status"] == "ok"
     pieces = []
-    # The encoder cannot read the play-off text, or reads it only in part with no places: no play-off piece is compared.
-    if e["po_status"].startswith("gap") or (not exact and e["po_up"] == "-" and e["po_down"] == "-"):
+    # The encoder cannot read the play-off text: no play-off piece is compared.
+    if e["po_status"].startswith("gap"):
         pieces.append("unread")
+    # A text read in part with no places still says which play-off the division has (the period winners of the
+    # Eerste Divisie play the promotion play-off): that word with no count.
+    status = e["po_status"]
+    partial = {"ladder": not exact and ("period winners" in status or "play-off places are not given" in status),
+               "playout": not exact and ("play-out places" in status or "relegation play-off" in status)}
     for word, places, text in (("ladder", e["po_up"], "up_text"), ("playout", e["po_down"], "down_text")):
-        if places != "-":
+        if places == "-" and partial[word]:
+            pieces.append(word)
+        elif places != "-":
             pieces.append(f"{word}:{count(places)}" if exact else word)
         elif r is not None and not structure.startswith("split") and TEXT_PLAYOFF.search(r.get(text) or ""):
             pieces.append(word)
