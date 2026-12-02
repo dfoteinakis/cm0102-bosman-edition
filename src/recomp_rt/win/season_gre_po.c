@@ -53,6 +53,7 @@
 
 #define VT_GRE_PRM 0x0096b568u
 #define VT_GRE_SECOND 0x0096b61cu
+#define KEY_FIRST 0x009cf86cu           /* the record id of the National A Division (season_gre_second.c) */
 #define KEY_SECOND 0x009cf870u          /* the record id of the National B Division (0x5ebd54) */
 #define ENTRY_UPDATE 0x00b64285u        /* s16: the update day of the Greek entry (18: 0xb63d60 + 18 x 0x48 + 0x15) */
 
@@ -61,12 +62,9 @@
 #define COMP_ABOVE 0x1cu                /* s32: the competition id of the league above */
 #define COMP_STAGE_COUNT 0x2cu
 #define COMP_STAGE_LAST 0x30u
-#define COMP_MEETINGS 0x3cu             /* s16 */
 #define COMP_CLUBS 0x3eu                /* s16 */
 #define COMP_YEAR 0x40u                 /* s16 */
-#define COMP_DATES 0xa9u
 #define COMP_TABLE 0xb1u
-#define COMP_TEMPLATE 0xbau
 #define UP 0xbeu
 #define UP_PLAYOFF 0xbfu
 #define DOWN_PLAYOFF 0xc0u
@@ -76,9 +74,7 @@
 #define GAME_DATE 0x00ae2c90u           /* s16 day of the year (0 = 1 January), +2 s16 year */
 #define CLUB_DIVISION 0x57u
 #define CLUB_LAST_PLACE 0x5fu
-#define DATE_SIZE 0x41u
 #define ROW_SIZE 0x3bu
-#define ROW_POINTS 0x19u
 #define ROW_STATUS 0x37u
 #define ST_UP 0
 #define ST_DOWN 3
@@ -88,11 +84,7 @@
 #define TABLE_MAX 64
 #define SLOTS 4                         /* the most stages of a form and one */
 #define ENTRY_COMPS 256
-#define GROUP_FIRST 2                   /* season_po_shapes.c: the first round at least 2 days away */
-#define WEEK 7
 #define MARGIN 2
-#define EUROPE_FIRST 1                  /* the row index of the first club of the European group: the 2nd */
-#define EUROPE_CLUBS 4
 
 extern const SeasonCompDef season_div_gre_group;    /* season_divisions.c: the second group of the second tier */
 
@@ -166,7 +158,7 @@ int season_gre_po_unfinished(int e, int year, const char **file)
 static void note_form(uint32_t obj, int season, GrePoForm f)
 {
     switch (f) {
-    case GRE_PO_EUROPE: season_shape_europe(obj, season, EUROPE_CLUBS); break;
+    case GRE_PO_EUROPE: season_shape_europe(obj, season, 4); break;
     case GRE_PO_2009:
         season_shape_group(obj, season, 4);
         season_shape_playout(obj, season, 4);
@@ -182,11 +174,12 @@ static void note_form(uint32_t obj, int season, GrePoForm f)
         break;
     default: return;
     }
-    season_shape_form(obj, season, season_gre_po_text(f, season));
+    char text[GRE_PO_TEXT];
+    if (season_gre_po_text(f, season, text)) season_shape_form(obj, season, text);
 }
 
 /* A phase that is not played: the form piece goes, so the format-row check fails. */
-static void note_nearest(uint32_t obj)
+static void drop_note(uint32_t obj)
 {
     uint32_t other = season_comps_object(&season_div_gre_group);
     season_shape_form(obj, season_sizes_row_season(obj, file_of(obj)), NULL);
@@ -310,15 +303,6 @@ static int left_days(uint32_t obj)
     return left + wait;
 }
 
-/* The days to the last of `rounds` weekly rounds, as season_po_shapes.c group_dates draws them. */
-static int group_days(uint32_t obj, int rounds)
-{
-    uint32_t tmpl = rd32(g_mem, obj + COMP_TEMPLATE);
-    int have = (int16_t)rd16(g_mem, obj + COMP_DATES);
-    if (!readable(tmpl) || have < 1 || rounds < 1) return -1;
-    return GROUP_FIRST + WEEK - 1 + WEEK * (rounds - 1);
-}
-
 static int fits(uint32_t obj, int days)
 {
     int l = left_days(obj);
@@ -330,12 +314,21 @@ static int tie_days(int legs) { return season_po_knockout_days(2, 1, legs) + 1; 
 int season_gre_po_cut(uint32_t obj, const char *file, int base)
 {
     if (!on() || !file || strcmp(file, "gre_second") || file_of(obj) == NULL) return 0;
-    int need = season_gre_po_need_days(form_of(obj)), upd = (int16_t)rd16(g_mem, ENTRY_UPDATE);
-    if (!need || upd <= 0 || upd > 365) return 0;
-    int cut = season_template_day(base, 1, upd) - need - MARGIN;
+    int need = season_gre_po_need_days(form_of(obj));
+    if (!need) return 0;
+    /* The entry's own update day: while the entry changes its season late, the field holds that day
+     * (season_playoffs_hold). The group that gre_swap makes now is in no entry yet, so the Super League is asked; a new
+     * game has no entries yet and takes the field. */
+    uint32_t objects = rd32(g_mem, COMP_OBJECTS);
+    int32_t id = (int32_t)rd32(g_mem, KEY_FIRST);
+    uint32_t prm = readable(objects) && id >= 0 && id < (int32_t)rd32(g_mem, COMP_SLOTS) ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    int upd = readable(prm) ? season_playoffs_update_day(prm) : -1;
+    if (upd <= 0) upd = (int16_t)rd16(g_mem, ENTRY_UPDATE);
+    if (upd <= 0 || upd > 365) return 0;
+    int day = season_template_day(base, 1, upd) - need - MARGIN;
     fprintf(stderr, "recomp: gre po: %s %d: the rounds of the groups end before day %d from 1 January (%d days for the "
-                    "second stage)\n", file, base, cut, need);
-    return cut;
+                    "second stage)\n", file, base, day, need);
+    return day;
 }
 
 /* ---- The builders ---- */
@@ -378,83 +371,79 @@ static int winners(uint32_t obj, int index, uint32_t *win, uint32_t *lose)
     return season_po_knockout_winners(season_po_stage_at(obj, index), win, lose);
 }
 
-/* The Super League's club of the tie: the place just above its direct relegation places. */
-static uint32_t upper_club(uint32_t up)
+/* The club at a place (from 1) of the Super League's table. */
+static uint32_t upper_club(uint32_t up, int place)
 {
     uint32_t club[TABLE_MAX];
-    int n = season_po_order(up, club, TABLE_MAX), at = n - (int8_t)g_mem[up + DOWN] - 1;
-    return !rt_unwinding && at >= 0 && at < n ? club[at] : 0;
+    int n = season_po_order(up, club, TABLE_MAX);
+    return !rt_unwinding && place >= 1 && place <= n ? club[place - 1] : 0;
 }
 
-/* The four clubs of a group of one table from row `first`, with their start points by `divisor`. */
-static int four(uint32_t obj, int first, int divisor, int promote, uint32_t *club, int *start)
+/* The clubs of group g of a plan from one table, with their start points. */
+static int table_group(uint32_t obj, const GrePoPlan *plan, int g, uint32_t *club, int *start)
 {
     uint32_t c[TABLE_MAX];
-    int p[TABLE_MAX], n = order(obj, c, p, promote);
-    if (first < 0 || first + 4 > n) return 0;
-    memcpy(club, c + first, 4 * sizeof *c);
-    season_po_group_start(p + first, 4, divisor, start);
+    int first = plan->group[g].first - 1, clubs = plan->group[g].clubs;
+    int p[TABLE_MAX], n = order(obj, c, p, plan->group[g].up > 0);
+    if (clubs > SEASON_PO_GROUP_MAX || first + clubs > n) return 0;
+    memcpy(club, c + first, (size_t)clubs * sizeof *c);
+    season_po_group_start(p + first, clubs, plan->group[g].divisor, start);
     return 1;
 }
 
 /* Builds phase k. 1 built, 0 waits (the next day again), -1 not played. */
-static int build(uint32_t obj, GrePoForm f, int k)
+static int build(uint32_t obj, const GrePoPlan *plan, int k)
 {
     uint32_t c[TABLE_MAX], d[TABLE_MAX], club[SEASON_PO_GROUP_MAX];
     int p[TABLE_MAX], q[TABLE_MAX], start[SEASON_PO_GROUP_MAX];
-    if (f == GRE_PO_EUROPE) {
-        int divisor = season_gre_po_europe_divisor(season_sizes_row_season(obj, "gre_prm"));
-        if (!fits(obj, group_days(obj, 6)) || !four(obj, EUROPE_FIRST, divisor, 0, club, start)) return -1;
-        return group(obj, 0, club, 4, start, "European play-off group") ? 1 : -1;
+    for (int g = 0; g < plan->groups; g++) {
+        static const char *const what[GRE_PO_GROUPS] = {"play-off group", "play-out group"};
+        if (!fits(obj, season_gre_po_group_days(plan->group[g].clubs)) || !table_group(obj, plan, g, club, start) ||
+            !group(obj, g, club, plan->group[g].clubs, start, what[g]))
+            return -1;
     }
-    if (f == GRE_PO_2009) {
-        int low = (int16_t)rd16(g_mem, obj + COMP_CLUBS) - (int8_t)g_mem[obj + DOWN] - 4;
-        if (!fits(obj, group_days(obj, 6)) || !four(obj, (int8_t)g_mem[obj + UP], 4, 1, club, start)) return -1;
-        if (!group(obj, 0, club, 4, start, "promotion play-off group")) return -1;
-        if (!four(obj, low, 4, 0, club, start)) return -1;
-        return group(obj, 1, club, 4, start, "relegation play-out group") ? 1 : -1;
-    }
+    if (plan->groups) return 1;
     uint32_t south = group_of(obj);
     if (!south) return -1;
     if (k == 0) {
-        int rounds = f == GRE_PO_2013 ? 14 : f == GRE_PO_2014 ? 10 : 0;
-        int days = rounds ? group_days(obj, rounds) : tie_days(2);
-        if (f == GRE_PO_2013) days += tie_days(1);
-        if (f == GRE_PO_2021) days += tie_days(2);
+        int days = plan->joint ? season_gre_po_group_days(2 * plan->joint) : tie_days(plan->title_legs);
+        if (plan->rel_clubs > 2 * plan->joint) days = season_gre_po_group_days(plan->rel_clubs);
+        if (plan->tie_place >= 0) days += tie_days(plan->tie_legs);
         if (!fits(obj, days)) return -1;
         if (!season_playoffs_table_done(south)) return 0;
-        int n = order(obj, c, p, 1), m = order(south, d, q, 1);
-        if (n < 10 || m < 10) return -1;
-        if (f == GRE_PO_2021) return tie(obj, 0, c[0], d[0], 2, SEASON_PO_VENUE_HOME, "title play-off") ? 1 : -1;
-        int each = f == GRE_PO_2013 ? 4 : 3, sa[SEASON_PO_GROUP_MAX], sb[SEASON_PO_GROUP_MAX];
-        season_gre_po_promotion_start(p, each, sa);
-        season_gre_po_promotion_start(q, each, sb);
-        for (int i = 0; i < each; i++)
-            club[i] = c[i], start[i] = sa[i], club[each + i] = d[i], start[each + i] = sb[i];
-        if (!group(obj, 0, club, 2 * each, start, "promotion play-off round")) return -1;
-        if (f == GRE_PO_2013) return 1;
-        /* The 5th to the 10th of each table, B sides or not (no B side played before 2021). */
+        int n = order(obj, c, p, 1), m = order(south, d, q, 1), need = plan->rel_clubs ? plan->rel_first + plan->rel_clubs - 1 : plan->joint;
+        if (n < need || m < need || n < 1 || m < 1) return -1;
+        if (plan->title_legs)
+            return tie(obj, 0, c[0], d[0], plan->title_legs, SEASON_PO_VENUE_HOME, "title play-off") ? 1 : -1;
+        int sa[SEASON_PO_GROUP_MAX], sb[SEASON_PO_GROUP_MAX];
+        season_gre_po_promotion_start(p, plan->joint, sa);
+        season_gre_po_promotion_start(q, plan->joint, sb);
+        for (int i = 0; i < plan->joint; i++) {
+            club[i] = c[i], start[i] = sa[i];
+            club[plan->joint + i] = d[i], start[plan->joint + i] = sb[i];
+        }
+        if (!group(obj, 0, club, 2 * plan->joint, start, "promotion play-off round")) return -1;
         uint32_t t[2] = {obj, south};
-        for (int g = 0; g < 2; g++) {
-            if (order(t[g], c, p, 0) < 10) return -1;
-            season_gre_po_relegation_start(p + 4, 6, start);
-            if (!group(obj, 1 + g, c + 4, 6, start, g ? "relegation play-off group South" : "relegation play-off group North"))
+        for (int g = 0; plan->rel_clubs && g < 2; g++) {
+            if (order(t[g], c, p, 0) < need) return -1;
+            season_gre_po_relegation_start(p + plan->rel_first - 1, plan->rel_clubs, start);
+            if (!group(obj, 1 + g, c + plan->rel_first - 1, plan->rel_clubs, start,
+                       g ? "relegation play-off group South" : "relegation play-off group North"))
                 return -1;
         }
         return 1;
     }
-    /* Phase 1 of 2013/14 and 2021/22: the tie with the Super League's club. */
+    /* The tie with the Super League's club. */
     uint32_t up = league_above(obj), lower = 0, win = 0;
-    int legs = f == GRE_PO_2013 ? 1 : 2;
-    if (f == GRE_PO_2013) {
-        if (ordered(obj, 0, c) >= 3) lower = c[2];
+    if (plan->tie_place > 0) {
+        if (ordered(obj, 0, c) >= plan->tie_place) lower = c[plan->tie_place - 1];
     } else {
         winners(obj, 0, &win, &lower);
     }
-    if (!up || !lower || !fits(obj, tie_days(legs))) return -1;
+    if (!up || !lower || !fits(obj, tie_days(plan->tie_legs))) return -1;
     if (!season_playoffs_table_done(up)) return 0;
-    return tie(obj, 1, lower, upper_club(up), legs, legs == 1 ? SEASON_PO_VENUE_NEUTRAL : SEASON_PO_VENUE_HOME,
-               "tie with the Super League") ? 1 : -1;
+    return tie(obj, 1, lower, upper_club(up, plan->upper_place), plan->tie_legs,
+               plan->tie_neutral ? SEASON_PO_VENUE_NEUTRAL : SEASON_PO_VENUE_HOME, "tie with the Super League") ? 1 : -1;
 }
 
 /* ---- The settle ---- */
@@ -466,12 +455,12 @@ static int in_list(const uint32_t *l, int n, uint32_t c)
     return 0;
 }
 
-static void settle(uint32_t obj, GrePoForm f)
+static void settle(uint32_t obj, GrePoForm f, const GrePoPlan *plan)
 {
-    uint32_t up[4], down[8], c[TABLE_MAX], win = 0, lose = 0, upper_down = 0;
-    int nup = 0, ndown = 0, decided = 0, made = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1;
-    int planned = season_gre_po_count(f) - 1, n;
-    if (made < planned) note_nearest(obj);
+    uint32_t up[8], down[16], c[TABLE_MAX], win = 0, lose = 0, upper_down = 0;
+    int nup = 0, ndown = 0, decided = 0, made = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1, n;
+    int planned = plan->stages;
+    if (made < planned) drop_note(obj);
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES), upper = league_above(obj);
     if (f == GRE_PO_EUROPE) {
         /* The stage stays for season_gre_po_final_places. */
@@ -480,25 +469,29 @@ static void settle(uint32_t obj, GrePoForm f)
                 made ? "is complete" : "is not played");
         return;
     }
-    if (f == GRE_PO_2009) {
-        if (ordered(obj, 0, c) == 4) up[nup++] = c[0];
-        else if ((n = order(obj, c, (int[TABLE_MAX]){0}, 1)) > (int8_t)g_mem[obj + UP]) up[nup++] = c[(int8_t)g_mem[obj + UP]];
-        if (made > 1 && ordered(obj, 1, c) == 4) down[ndown++] = c[3];
-    } else if (f == GRE_PO_2021) {
-        if (made > 0 && winners(obj, 0, &win, &lose)) {
-            up[nup++] = win, decided = 1;
-            uint32_t lower = lose;
-            if (made > 1 && winners(obj, 1, &win, &lose)) {
-                if (win == lower) up[nup++] = lower, upper_down = lose;
-            }
+    for (int g = 0; g < plan->groups; g++) {
+        n = made > g ? ordered(obj, g, c) : 0;
+        if (n == plan->group[g].clubs) {
+            for (int i = 0; i < plan->group[g].up; i++) up[nup++] = c[i];
+            for (int i = 0; i < plan->group[g].down; i++) down[ndown++] = c[n - 1 - i];
+        } else if (plan->group[g].up) {
+            /* Not played: the first place of the group goes up, as the Super League sends that many down. */
+            int p[TABLE_MAX];
+            if (order(obj, c, p, 1) >= plan->group[g].first) up[nup++] = c[plan->group[g].first - 1];
         }
-    } else if (made > 0 && ordered(obj, 0, c) >= 6) {
-        up[nup++] = c[0], up[nup++] = c[1], decided = 1;
-        if (f == GRE_PO_2013 && made > 1 && winners(obj, 1, &win, &lose) && win == c[2]) up[nup++] = win, upper_down = lose;
-        for (int g = 0; f == GRE_PO_2014 && g < 2; g++)
-            if (made > 1 + g && ordered(obj, 1 + g, c) == 6)
-                for (int i = 3; i < 6; i++) down[ndown++] = c[i];
     }
+    if (plan->title_legs && made > 0 && winners(obj, 0, &win, &lose)) up[nup++] = win, decided = 1;
+    if (plan->joint && made > 0 && ordered(obj, 0, c) == 2 * plan->joint) {
+        for (int i = 0; i < plan->joint_up; i++) up[nup++] = c[i];
+        decided = 1;
+    }
+    if (decided && plan->tie_place >= 0 && made > 1) {
+        uint32_t lower = plan->tie_place > 0 ? c[plan->tie_place - 1] : lose;
+        if (winners(obj, 1, &win, &lose) && win == lower) up[nup++] = win, upper_down = lose;
+    }
+    for (int g = 0; decided && plan->rel_clubs && g < 2; g++)
+        if (made > 1 + g && (n = ordered(obj, 1 + g, c)) == plan->rel_clubs)
+            for (int i = 0; i < plan->rel_down; i++) down[ndown++] = c[n - 1 - i];
     if (rt_unwinding) return;
     uint32_t t[2] = {obj, f == GRE_PO_2009 ? 0 : group_of(obj)};
     for (int k = 0; k < 2; k++) {
@@ -518,7 +511,7 @@ static void settle(uint32_t obj, GrePoForm f)
     for (int i = 0; i < nup; i++) fprintf(stderr, " %.40s up,", name(up[i]));
     for (int i = 0; i < ndown; i++) fprintf(stderr, " %.40s down,", name(down[i]));
     if (upper_down) fprintf(stderr, " %.40s down from the Super League,", name(upper_down));
-    fprintf(stderr, " champions %s\n", decided ? "by the play-off" : "by the tables");
+    fprintf(stderr, " champions %s\n", decided ? "by the play-off" : "of the tables keep their status");
     /* The stages leave the array (as season_por_third.c settle), so the season closes with the table. */
     for (int i = 0; readable(arr) && i < SLOTS; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
     wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
@@ -527,17 +520,19 @@ static void settle(uint32_t obj, GrePoForm f)
 
 int season_gre_po_advance(uint32_t obj)
 {
+    GrePoPlan plan;
     if (!season_gre_po_live(obj)) return 0;
     GrePoForm f = host_form(obj);
-    int now = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), last = season_gre_po_count(f) - 2;
-    int k = now < 0 ? 0 : now < last && (f == GRE_PO_2013 || f == GRE_PO_2021) ? 1 : -1;
-    int r = k < 0 ? -1 : build(obj, f, k);
+    if (!season_gre_po_plan(f, season_sizes_row_season(obj, file_of(obj)), &plan)) return 0;
+    int now = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST);
+    int k = now < 0 ? 0 : now == 0 && plan.tie_place >= 0 ? 1 : -1;
+    int r = k < 0 ? -1 : build(obj, &plan, k);
     if (rt_unwinding) return 1;
     if (k >= 0 && r < 0)
         fprintf(stderr, "recomp: gre po: %s %d: phase %d not played (%d days to the end of the wait)\n", file_of(obj),
                 year_of(obj), k + 1, left_days(obj));
     /* A phase built in part plays to its end: the next call settles. */
-    if (r < 0 && (k < 0 || (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) == now)) settle(obj, f);
+    if (r < 0 && (k < 0 || (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) == now)) settle(obj, f, &plan);
     return 1;
 }
 
@@ -551,11 +546,13 @@ void season_gre_po_final_places(uint32_t obj)
 {
     uint32_t c[TABLE_MAX];
     if (host_form(obj) != GRE_PO_EUROPE || (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) != 0) return;
+    GrePoPlan plan;
+    if (!season_gre_po_plan(GRE_PO_EUROPE, season_sizes_row_season(obj, "gre_prm"), &plan)) return;
     int n = ordered(obj, 0, c);
     uint32_t rec = rd32(g_mem, obj + COMP_RECORD);
-    if (rt_unwinding || n != EUROPE_CLUBS) return;
+    if (rt_unwinding || n != plan.group[0].clubs) return;
     for (int i = 0; i < n; i++)             /* only a club of the division still, as the original (0x68aa58) */
-        if (rd32(g_mem, c[i] + CLUB_DIVISION) == rec) g_mem[c[i] + CLUB_LAST_PLACE] = (uint8_t)(EUROPE_FIRST + 1 + i);
+        if (rd32(g_mem, c[i] + CLUB_DIVISION) == rec) g_mem[c[i] + CLUB_LAST_PLACE] = (uint8_t)(plan.group[0].first + i);
     fprintf(stderr, "recomp: gre po: gre_prm %d: places 2 to 5 for Europe: %.40s, %.40s, %.40s, %.40s\n", year_of(obj),
             name(c[0]), name(c[1]), name(c[2]), name(c[3]));
 }

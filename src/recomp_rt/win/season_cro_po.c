@@ -23,8 +23,10 @@
 #include "win.h"
 #include "season.h"
 #include "season_change.h"
+#include "season_names.h"
 #include "season_cro_po.h"
 #include "season_playoffs.h"
+#include "season_po_plan.h"
 #include "season_po_shapes.h"
 #include "season_rules.h"
 #include "season_shape.h"
@@ -60,7 +62,7 @@
 #define ST_CHAMPION 5
 #define ST_NONE 0xff
 
-#define STAGES 2
+#define STAGES CRO_PO_TIES
 #define TABLE_MAX 64
 #define ENTRY_COMPS 256
 #define MARGIN 2
@@ -125,12 +127,14 @@ void season_cro_po_rules(uint32_t obj)
         /* The row's direct places (the loser of a tie goes down beside them) and the places of the ties. */
         const SeasonRule *r = season_rules_row_of(file, season);
         if (r && r->down >= 0) g_mem[obj + DOWN] = (uint8_t)r->down;
-        g_mem[obj + DOWN_PLAYOFF] = (uint8_t)(f == 1 ? 2 : 1);
+        CroPoPlan plan;
+        g_mem[obj + DOWN_PLAYOFF] = (uint8_t)(season_cro_po_plan(season, f, &plan) ? plan.upper_places : 0);
         return;
     }
     g_mem[obj + UP_PLAYOFF] = 1;
     season_shape_ladder(obj, season, 1);
-    season_shape_form(obj, season, season_cro_po_text(season, f));
+    char text[CRO_PO_TEXT];
+    if (season_cro_po_text(season, f, text)) season_shape_form(obj, season, text);
     if (!north || (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) >= 0) return;
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
     if (!readable(arr) || (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) != STAGES + 1) {
@@ -173,13 +177,13 @@ static int done(uint32_t lg)
 
 /* ---- The ties ---- */
 
-static int tie(uint32_t obj, int index, uint32_t home, uint32_t away, const char *what)
+static int tie(uint32_t obj, int index, uint32_t home, uint32_t away, int legs)
 {
     if (!readable(home) || !readable(away)) return 0;
     uint32_t club[2] = {home, away};
-    if (!season_po_knockout_make(obj, index, club, 2, 1, 2, SEASON_PO_NAME_PLAYOFF) || rt_unwinding) return 0;
-    fprintf(stderr, "recomp: cro po: %d: %s drawn in slot %d on day %d: %.40s v %.40s, 2 legs\n", year_of(obj), what,
-            index, (int16_t)rd16(g_mem, GAME_DATE), name(home), name(away));
+    if (!season_po_knockout_make(obj, index, club, 2, 1, legs, SEASON_PO_NAME_PLAYOFF) || rt_unwinding) return 0;
+    fprintf(stderr, "recomp: cro po: %d: tie drawn in slot %d on day %d: %.40s v %.40s, %d legs\n", year_of(obj), index,
+            (int16_t)rd16(g_mem, GAME_DATE), name(home), name(away), legs);
     return 1;
 }
 
@@ -190,37 +194,37 @@ static uint32_t place(uint32_t lg, int at)
     return !rt_unwinding && at >= 0 && at < n ? club[at] : 0;
 }
 
-/* The Prva HNL's club `above` places above the direct relegation places (1 the place just above). */
-static uint32_t upper(uint32_t a1, int above)
+static uint32_t side_club(uint32_t obj, uint32_t south, uint32_t a1, int side)
 {
-    return place(a1, (int16_t)rd16(g_mem, a1 + COMP_CLUBS) - (int8_t)g_mem[a1 + DOWN] - above);
+    uint32_t win = 0, lose = 0;
+    switch (side) {
+    case CRO_PO_N1: return place(obj, 0);
+    case CRO_PO_S1: return place(south, 0);
+    case CRO_PO_LOSER: return season_po_knockout_winners(season_po_stage_at(obj, 0), &win, &lose) ? lose : 0;
+    case CRO_PO_A11: return place(a1, 10);
+    default: return place(a1, 11);
+    }
 }
 
 /* Builds the next ties. 1 built, 0 waits, -1 not played. */
-static int build(uint32_t obj, int f, int now)
+static int build(uint32_t obj, const CroPoPlan *plan, int now)
 {
     uint32_t a1 = league(KEY_A1), south = league(KEY_SOUTH);
-    int season = season_sizes_row_season(obj, "cro_a2a");
+    int first = now + 1, last = plan->together ? STAGES - 1 : first;
     if (!a1 || !south || year_of(a1) != year_of(obj) || year_of(south) != year_of(obj)) return -1;
-    if (f == 1) {
-        if (!fits(obj, 1)) return -1;
-        if (!done(south) || !done(a1)) return rt_unwinding ? -1 : 0;
-        return tie(obj, 0, place(obj, 0), upper(a1, 2), "the North's winner v the 11th") &&
-               tie(obj, 1, place(south, 0), upper(a1, 1), "the South's winner v the 12th") ? 1 : -1;
+    if (!fits(obj, plan->together ? 1 : STAGES - first)) return -1;
+    for (int i = first; i <= last; i++)
+        for (int s = 0; s < 2; s++) {
+            int side = s ? plan->tie[i].b : plan->tie[i].a;
+            uint32_t lg = side == CRO_PO_S1 ? south : side == CRO_PO_A11 || side == CRO_PO_A12 ? a1 : 0;
+            if (lg && !done(lg)) return rt_unwinding ? -1 : 0;
+        }
+    for (int i = first; i <= last; i++) {
+        uint32_t a = side_club(obj, south, a1, plan->tie[i].a), b = side_club(obj, south, a1, plan->tie[i].b);
+        int swap = plan->tie[i].host;
+        if (rt_unwinding || !tie(obj, i, swap ? b : a, swap ? a : b, plan->tie[i].legs)) return -1;
     }
-    if (now < 0) {
-        if (!fits(obj, 2)) return -1;
-        if (!done(south)) return rt_unwinding ? -1 : 0;
-        uint32_t n1 = place(obj, 0), s1 = place(south, 0);
-        int swap = season_cro_po_south_first(season);
-        return tie(obj, 0, swap ? s1 : n1, swap ? n1 : s1, "the tie of the winners") ? 1 : -1;
-    }
-    uint32_t win = 0, lose = 0;
-    if (!season_po_knockout_winners(season_po_stage_at(obj, 0), &win, &lose) || !fits(obj, 1)) return -1;
-    if (!done(a1)) return rt_unwinding ? -1 : 0;
-    uint32_t u = upper(a1, 1);
-    int swap = season_cro_po_upper_first(season);
-    return tie(obj, 1, swap ? u : lose, swap ? lose : u, "the loser v the 11th") ? 1 : -1;
+    return 1;
 }
 
 /* The status of a club's row in a league. */
@@ -258,8 +262,8 @@ static void settle(uint32_t obj, int f)
         for (int k = 0; k < 2; k++)
             if (t[k]) season_shape_form(t[k], season, NULL);
     fprintf(stderr, "recomp: cro po: %d: settled, %d of %d ties: %.40s %s, %.40s %s", year_of(obj), made, STAGES,
-            name(champion[0]), !decided || champion[0] == up[0] || champion[0] == up[1] ? "up" : "stays", name(champion[1]),
-            !decided || champion[1] == up[0] || champion[1] == up[1] ? "up" : "stays");
+            name(champion[0]), !decided ? "by the table" : champion[0] == up[0] || champion[0] == up[1] ? "up" : "stays", name(champion[1]),
+            !decided ? "by the table" : champion[1] == up[0] || champion[1] == up[1] ? "up" : "stays");
     for (int i = 0; i < STAGES; i++)
         if (down[i]) fprintf(stderr, ", %.40s down from the Prva HNL", name(down[i]));
     fprintf(stderr, "\n");
@@ -270,9 +274,11 @@ static void settle(uint32_t obj, int f)
 
 int season_cro_po_advance(uint32_t obj)
 {
+    CroPoPlan plan;
     if (!live(obj)) return 0;
     int f = form_of(obj), now = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST);
-    int r = now >= STAGES - 1 ? -1 : f == 1 && now >= 0 ? -1 : build(obj, f, now);
+    if (!season_cro_po_plan(season_sizes_row_season(obj, "cro_a2a"), f, &plan)) return 0;
+    int r = now >= STAGES - 1 || (plan.together && now >= 0) ? -1 : build(obj, &plan, now);
     if (rt_unwinding) return 1;
     if (r < 0 && now < STAGES - 1)
         fprintf(stderr, "recomp: cro po: %d: ties after slot %d not played (%d days to the end of the wait)\n", year_of(obj),

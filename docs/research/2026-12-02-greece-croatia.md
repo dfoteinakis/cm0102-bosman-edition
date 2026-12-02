@@ -1,6 +1,6 @@
 # Greek and Croatian play-offs (0.7.4 slice 14, items P27, P47 to P52, S07, S08)
 
-Every page named here was opened on 2 December 2026. Code: `season_gre_po.c`, `season_gre_po_plan.c`, `season_cro_po.c`, `season_cro_po_plan.c`, the Greek part of `season_divisions.c`. Test: ctest `season_gre_cro_po`, which holds the points and the start points of the season pages.
+Every page named here was opened on 2 December 2026. Code: `season_gre_po.c`, `season_gre_po_plan.c`, `season_cro_po.c`, `season_cro_po_plan.c`, the Greek part of `season_divisions.c`. Test: ctest `season_gre_cro_po`, which holds the points and the start points of the season pages (the European group of 2015/16 is not in it: its page holds no regular season points).
 
 ## Greece, Super League (P27, S07)
 

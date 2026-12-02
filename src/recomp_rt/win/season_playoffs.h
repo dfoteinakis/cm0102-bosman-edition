@@ -64,10 +64,8 @@ int season_playoffs_tie_moves(uint32_t league, int up);
  * of the season, or none. */
 void season_playoffs_rules(uint32_t obj);
 
-/* 1 when a league's own table is complete; the same with its tie-break stage or split stages (the wait for the upper
- * division of a tie). 0.7.4 slice 14. */
+/* 1 when a league's own table is complete (0.7.4 slice 14). */
 int season_playoffs_table_done(uint32_t league);
-int season_playoffs_upper_done(uint32_t upper);
 
 /* The longest wait of a season change for a play-off, in days after the update day. */
 #define SEASON_PLAYOFFS_WAIT_DAYS 60

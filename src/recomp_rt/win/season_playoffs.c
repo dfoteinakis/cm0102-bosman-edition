@@ -1713,7 +1713,6 @@ static int upper_done(uint32_t up)
 }
 
 int season_playoffs_table_done(uint32_t league) { return table_complete(league); }
-int season_playoffs_upper_done(uint32_t upper) { return upper_done(upper); }
 
 /* The upper division's play-off club: its row of status 2, else the place above its direct relegation places. -1 for
  * none. */

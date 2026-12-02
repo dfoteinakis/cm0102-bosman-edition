@@ -73,12 +73,12 @@ static void rows(const char *dir, const char *nation, const char *forms)
         if (!file || !text) continue;
         file[strcspn(file, "\t")] = 0;
         text[strcspn(text, "\t")] = 0;
+        char buf[GRE_PO_TEXT + CRO_PO_TEXT];
         const char *got = NULL, *want = wanted(forms, file, season);
         if (greek) {
-            GrePoForm g = season_gre_po_form(file, season, text);
-            got = season_gre_po_text(g, season);
+            if (season_gre_po_text(season_gre_po_form(file, season, text), season, buf)) got = buf;
         } else if (!strncmp(file, "cro_a2", 6)) {
-            got = season_cro_po_text(season, season_cro_po_form(season, text));
+            if (season_cro_po_text(season, season_cro_po_form(season, text), buf)) got = buf;
         }
         held += got != NULL;
         if ((got == NULL) != (want == NULL) || (got && strcmp(got, want))) {
@@ -100,6 +100,8 @@ int main(int argc, char **argv)
     europe(2010, 60, 50, 48, 47, 3, 1, 0, 0);
     europe(2011, 66, 50, 50, 48, 4, 0, 0, 0);
     europe(2012, 62, 56, 46, 44, 4, 2, 0, 0);
+    europe(2013, 69, 66, 66, 58, 2, 2, 2, 0);       /* PAOK's 2 less a penalty of 3 */
+    europe(2014, 66, 65, 59, 54, 2, 2, 1, 0);
     europe(2016, 61, 57, 53, 52, 2, 1, 0, 0);
 
     /* The second tier's groups of 4 (divisor 4): 2009/10 up and down, 2010/11, 2011/12, 2012/13. */
@@ -140,7 +142,12 @@ int main(int argc, char **argv)
     /* A changed text has no form. */
     same("changed text", 2013, season_gre_po_form("gre_second", 2013, "none"), GRE_PO_NONE);
     same("changed text", 2003, season_cro_po_form(2003, "none"), 0);
-    same("the stages of 2013/14: the group, the tie and the settle", 2013, season_gre_po_count(GRE_PO_2013), 3);
+    static const int counts[] = {0, 2, 3, 3, 4, 3};
+    for (int f = GRE_PO_NONE; f <= GRE_PO_2021; f++) same("stage count", f, season_gre_po_count((GrePoForm)f), counts[f]);
+    /* 14 weekly rounds and the tie; 10 weekly rounds. The weekly rounds start at most 8 days after the last round. */
+    same("need days 2013/14", 2013, season_gre_po_need_days(GRE_PO_2013), 8 + 91 + 2 + 1 + 4);
+    same("need days 2014/15", 2014, season_gre_po_need_days(GRE_PO_2014), 8 + 63 + 2);
+    same("need days 2021/22", 2021, season_gre_po_need_days(GRE_PO_2021), 0);
     if (argc > 2) {
         rows(argv[1], "gre", argv[2]);
         rows(argv[1], "cro", argv[2]);

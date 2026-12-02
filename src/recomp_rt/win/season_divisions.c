@@ -1235,6 +1235,16 @@ static int gre_count(int season)
     return n > most ? most : n;
 }
 
+static const uint32_t *gre_gone;        /* the clubs that went down in this change and that gre_fill leaves (gre_swap) */
+static int gre_ngone;
+
+static int gre_just_down(uint32_t club)
+{
+    for (int i = 0; i < gre_ngone; i++)
+        if (gre_gone[i] == club) return 1;
+    return 0;
+}
+
 /* Fills a record from the Greek Lower Division up to n clubs, as 0x5eb120 takes its new clubs: the clubs of the
  * Lower Division sorted by 0x4afbd0 (0x5eb1d7..0x5eb20f), the first ones moved (0x6830b0 at 0x5eb23e). */
 static int gre_fill(uint32_t rec, int n)
@@ -1245,7 +1255,7 @@ static int gre_fill(uint32_t rec, int n)
     uint32_t pool = game_malloc(4u * POOL_MAX);
     for (int i = 0; pool && i < count && npool < POOL_MAX; i++) {
         uint32_t club = table + (uint32_t)i * CLUB_SIZE;
-        if (rd32(g_mem, club + CLUB_DIVISION) == lower) wr32(g_mem, pool + 4u * (uint32_t)npool++, club);
+        if (rd32(g_mem, club + CLUB_DIVISION) == lower && !gre_just_down(club)) wr32(g_mem, pool + 4u * (uint32_t)npool++, club);
     }
     if (need > npool) need = npool;
     if (need > 0 && !rt_unwinding) {
@@ -1274,6 +1284,7 @@ static int gre_fill(uint32_t rec, int n)
  * (the club lists). */
 static int gre_deal_now;                /* 1 while the group starts its season: gre_rules deals after its size step */
 static int gre_waits;                   /* the season of a group that gre_make left to gre_swap, or 0 */
+static int gre_making;                  /* 1 while gre_swap makes that group */
 
 int season_divisions_gre_waits(const SeasonCompDef *d) { return d == &season_div_gre_group && gre_waits; }
 
@@ -1305,15 +1316,14 @@ static uint32_t gre_make(const SeasonCompDef *d, uint32_t rec, int year, int loa
         /* At a season change the entry hook comes before GrePrm's start, so before the clubs of the new season are
          * known, and the constructor makes the table at once: the group waits for gre_swap. */
         uint32_t prm = object_of(KEY_GRE_FIRST);
-        if (season_changing_rules() && !season_change_is_creating() && readable(prm) && gre_waits != year &&
+        if (season_changing_rules() && !season_change_is_creating() && readable(prm) && !gre_making &&
             (int16_t)rd16(g_mem, prm + OBJ_YEAR) == year - 1) {
             gre_waits = year;
             return 0;
         }
-        int dealt = gre_waits == year;
         gre_waits = 0;
         int n = gre_count(year), got = gre_fill(rec, n);
-        if (dealt && !rt_unwinding) gre_deal(rec);
+        if (gre_making && !rt_unwinding) gre_deal(rec);
         fprintf(stderr, "recomp: new divisions: Greek second group %d: %d clubs (%d from the Lower Division)\n", year,
                 clubs_in(rec), got);
         if (clubs_in(rec) < MIN_CLUBS) return 0;
@@ -1399,13 +1409,34 @@ RT_WRAP(005eb120, gre_swap)
     if (!group || rt_unwinding) {
         /* Both groups' clubs: the original's exchange, then the size step to the rows of the new season (it would run at
          * GrePrm's free_table, 0x5eaf72, right after this), then the group with its clubs dealt (gre_make). */
-        int season = gre_waits;
+        int season = gre_waits && gre_waits == next_season_of(self) ? gre_waits : 0;
+        uint32_t second = object_of(KEY_GRE_SECOND), gone[32];
+        int ngone = 0, rows = season && readable(second) ? (int16_t)rd16(g_mem, second + OBJ_CLUBS) : 0;
+        for (int i = 0; i < rows && ngone < 32; i++) {
+            uint32_t row = rd32(g_mem, second + OBJ_TABLE) + (uint32_t)i * ROW_SIZE;
+            if (g_mem[row + ROW_STATUS] == 3) gone[ngone++] = rd32(g_mem, row);
+        }
         o_005eb120();
         if (season && divisions_on() && !rt_unwinding) {
+            /* The safe clubs over the row of the one table (21 clubs of 2012/13 to 14 and 14) go to the group, not down,
+             * the worst placed first. A club that has just gone down does not come back (as the existing group's fill,
+             * which runs before the leavers go). */
+            const SeasonRule *r = season_rules_find(season, "gre_second", 0);
+            uint32_t north = record_of(KEY_GRE_SECOND), south = season_comps_record(SEASON_DIV_GRE_RECORD);
+            for (int i = rows - 1; r && north && south && i >= 0; i--) {
+                uint32_t club = rd32(g_mem, rd32(g_mem, second + OBJ_TABLE) + (uint32_t)i * ROW_SIZE);
+                if (clubs_in(north) <= r->clubs || clubs_in(south) >= gre_count(season)) break;
+                if (rd32(g_mem, club + CLUB_DIVISION) == north) wr32(g_mem, club + CLUB_DIVISION, south);
+            }
             season_sizes_step_now(self);
+            gre_gone = gone;
+            gre_ngone = ngone;
+            gre_making = 1;
             if (!rt_unwinding && !season_comps_make_late(&season_div_gre_group, season) && !rt_unwinding)
                 fprintf(stderr, "recomp: new divisions: Greek second group %d: not made\n", season);
             gre_waits = 0;
+            gre_making = 0;
+            gre_ngone = 0;
         }
         return;
     }

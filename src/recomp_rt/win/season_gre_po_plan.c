@@ -1,7 +1,10 @@
 /* The plans of the Greek play-offs and play-outs (0.7.4 slice 14). See season_gre_po_plan.h. */
 #include "season_gre_po_plan.h"
 
+#include "season_po_plan.h"
+
 #include <stddef.h>
+#include <stdio.h>
 #include <string.h>
 
 static const struct {
@@ -26,30 +29,68 @@ GrePoForm season_gre_po_form(const char *file, int season, const char *playoffs_
     return GRE_PO_NONE;
 }
 
-int season_gre_po_count(GrePoForm f)
+int season_gre_po_europe_divisor(int season) { return season <= 2007 ? 3 : 5; }
+
+int season_gre_po_plan(GrePoForm f, int season, GrePoPlan *p)
 {
+    memset(p, 0, sizeof *p);
+    p->tie_place = -1;
     switch (f) {
-    case GRE_PO_EUROPE: return 2;
-    case GRE_PO_2009: return 3;
-    case GRE_PO_2013: return 3;
-    case GRE_PO_2014: return 4;
-    case GRE_PO_2021: return 3;
+    case GRE_PO_EUROPE:
+        p->stages = p->groups = 1;
+        p->group[0].first = 2, p->group[0].clubs = 4, p->group[0].divisor = season_gre_po_europe_divisor(season);
+        return 1;
+    case GRE_PO_2009:
+        p->stages = p->groups = 2;
+        p->group[0].first = 3, p->group[0].clubs = 4, p->group[0].divisor = 4, p->group[0].up = 1;
+        p->group[1].first = 13, p->group[1].clubs = 4, p->group[1].divisor = 4, p->group[1].down = 1;
+        return 1;
+    case GRE_PO_2013:
+        p->stages = 2;
+        p->joint = 4, p->joint_up = 2;
+        p->tie_place = 3, p->upper_place = 16, p->tie_legs = 1, p->tie_neutral = 1;
+        return 1;
+    case GRE_PO_2014:
+        p->stages = 3;
+        p->joint = 3, p->joint_up = 2;
+        p->rel_first = 5, p->rel_clubs = 6, p->rel_down = 3;
+        return 1;
+    case GRE_PO_2021:
+        p->stages = 2;
+        p->title_legs = 2;
+        p->tie_place = 0, p->upper_place = 13, p->tie_legs = 2;
+        return 1;
     default: return 0;
     }
 }
 
-int season_gre_po_europe_divisor(int season) { return season <= 2007 ? 3 : 5; }
-
-const char *season_gre_po_text(GrePoForm f, int season)
+int season_gre_po_count(GrePoForm f)
 {
-    switch (f) {
-    case GRE_PO_EUROPE: return season_gre_po_europe_divisor(season) == 3 ? "2-5.group2.div3" : "2-5.group2.div5";
-    case GRE_PO_2009: return "3-6.group2.div4.up1,13-16.group2.div4.down1";
-    case GRE_PO_2013: return "1-4x2.group2.lead3div3+3.up2,3rd.v16.1n";
-    case GRE_PO_2014: return "1-3x2.group2.lead3div3+3.up2,5-10x2.group2.down3";
-    case GRE_PO_2021: return "1x2.title.2N,loser.v13.2l";
-    default: return NULL;
+    GrePoPlan p;
+    return season_gre_po_plan(f, 0, &p) ? p.stages + 1 : 0;
+}
+
+int season_gre_po_text(GrePoForm f, int season, char out[GRE_PO_TEXT])
+{
+    GrePoPlan p;
+    int n = 0;
+    out[0] = 0;
+    if (!season_gre_po_plan(f, season, &p)) return 0;
+    for (int g = 0; g < p.groups; g++) {
+        n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), "%s%d-%d.group2.div%d", g ? "," : "", p.group[g].first,
+                      p.group[g].first + p.group[g].clubs - 1, p.group[g].divisor);
+        if (p.group[g].up) n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), ".up%d", p.group[g].up);
+        if (p.group[g].down) n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), ".down%d", p.group[g].down);
     }
+    if (p.joint) n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), "1-%dx2.group2.lead3div3+3.up%d", p.joint, p.joint_up);
+    if (p.rel_clubs)
+        n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), ",%d-%dx2.group2.down%d", p.rel_first, p.rel_first + p.rel_clubs - 1,
+                      p.rel_down);
+    if (p.title_legs) n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), "1x2.title.%dN", p.title_legs);
+    if (p.tie_place > 0) n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), ",%drd.v%d", p.tie_place, p.upper_place);
+    if (p.tie_place == 0) n += snprintf(out + n, (size_t)(GRE_PO_TEXT - n), ",loser.v%d", p.upper_place);
+    if (p.tie_place >= 0) snprintf(out + n, (size_t)(GRE_PO_TEXT - n), ".%d%s", p.tie_legs, p.tie_neutral ? "n" : "l");
+    return 1;
 }
 
 void season_gre_po_promotion_start(const int *points, int n, int *start)
@@ -70,15 +111,16 @@ void season_gre_po_relegation_start(const int *points, int n, int *start)
     }
 }
 
+/* The first round at most 8 days away (season_po_shapes.c: at least 2 days, on the weekday of the last date). */
+int season_gre_po_group_days(int n) { return 8 + 7 * (season_po_group_rounds(n, 2) - 1); }
+
 int season_gre_po_need_days(GrePoForm f)
 {
-    switch (f) {
-    /* 14 rounds: 8 + 13 x 7 days, the advance and the tie on day 4 after it, the advance that settles. */
-    case GRE_PO_2013: return 8 + 13 * 7 + 1 + 4 + 2;
-    /* 10 rounds: 8 + 9 x 7 days and the advance that settles. */
-    case GRE_PO_2014: return 8 + 9 * 7 + 2;
-    default: return 0;
-    }
+    GrePoPlan p;
+    if (!season_gre_po_plan(f, 0, &p) || !p.joint) return 0;
+    /* The group, the tie after it (an advance and season_po_knockout_days) and the advance that settles. */
+    int days = season_gre_po_group_days(p.rel_clubs > 2 * p.joint ? p.rel_clubs : 2 * p.joint) + 2;
+    return p.tie_place > 0 ? days + 1 + season_po_knockout_days(2, 1, p.tie_legs) : days;
 }
 
 int season_gre_po_tie(int season, int *legs, int *neutral, int *upper_first)

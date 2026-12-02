@@ -20,11 +20,22 @@ int season_cro_po_unfinished(int e, int year, const char **file);
  * winners meet, the loser meets the Prva HNL's 11th). */
 int season_cro_po_form(int season, const char *playoffs_text);
 
-/* The host of the first leg: of the winners' tie (1 the South), and of the tie with the 11th (1 the Prva HNL club). */
-int season_cro_po_south_first(int season);
-int season_cro_po_upper_first(int season);
+#define CRO_PO_TIES 2
+#define CRO_PO_TEXT 64
+enum { CRO_PO_N1, CRO_PO_S1, CRO_PO_LOSER, CRO_PO_A11, CRO_PO_A12 };   /* the sides of a tie */
 
-/* The form:<text> of the format-row check, or NULL. */
-const char *season_cro_po_text(int season, int form);
+/* What a season plays: the sides of each tie, its legs and the side (0 the first, 1 the second) at home in the first
+ * leg. The game builds the ties from this and the form text is made from it. */
+typedef struct {
+    int together;               /* 1: both ties are drawn at once */
+    int upper_places;           /* the Prva HNL's places in the ties */
+    struct { int a, b, legs, host; } tie[CRO_PO_TIES];
+} CroPoPlan;
+
+/* The plan of a form (season_cro_po_form) in a season; 0 for none. */
+int season_cro_po_plan(int season, int form, CroPoPlan *p);
+
+/* The form:<text> of the format-row check, made from the plan: 1, or 0 for none. */
+int season_cro_po_text(int season, int form, char out[CRO_PO_TEXT]);
 
 #endif
