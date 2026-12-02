@@ -188,12 +188,36 @@ int season_por_third_carry(PorForm form, int rel, int points)
     return 0;
 }
 
-int season_por_third_liga3_bonus(PorForm form, int place)
+int season_por_third_liga3_bonus(PorForm form, int season, int place, int points)
 {
     if (form == POR_LIGA3_TWO && place >= 5 && place <= 12) return 13 - place;
-    if (form == POR_LIGA3_ONE && place >= 5 && place <= 10) return 11 - place;
-    return 0;
+    if (form != POR_LIGA3_ONE || place < 5 || place > 10) return 0;
+    if (season < 2024) return 11 - place;
+    if (points < 10) return 0;
+    return 11 - place + (points >= 25 ? 3 : points >= 20 ? 2 : points >= 15 ? 1 : 0);
 }
+
+int season_por_third_liga3_cross(int g, int place) { return place == 0 || place == 3 ? g : 1 - g; }
+
+int season_por_third_liga3_rel(int g, int j, int *series)
+{
+    *series = g / 2;
+    return 5 + g % 2 + 2 * j;
+}
+
+int season_por_third_upper_first(int season, int i) { return season == 2016 ? i == 0 : season >= 2025; }
+
+int season_por_third_runner_first(int season) { return season == 2013 || season == 2015; }
+
+void season_por_third_playout_ties(int season, int *home, int *away)
+{
+    for (int i = 0; i < 3; i++) {
+        home[i] = season == 2014 ? 2 * i + 1 : i;
+        away[i] = season == 2014 ? 2 * i : 5 - i;
+    }
+}
+
+int season_por_third_middle_north(int n) { return n >= 0 && n <= 8 ? 8 - n : 0; }
 
 static int group_span(int clubs, int meetings) { return 7 * season_po_group_rounds(clubs, meetings) + 2; }
 

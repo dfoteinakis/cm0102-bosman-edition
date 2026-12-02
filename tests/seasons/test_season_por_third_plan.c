@@ -200,10 +200,61 @@ int main(int argc, char **argv)
     same("2013/14 relegation 33", season_por_third_carry(POR_GROUPS_TIE, 1, 33), 17);
     same("2013/14 promotion group", season_por_third_carry(POR_GROUPS_TIE, 0, 33), 0);
     same("2016/17 relegation 33", season_por_third_carry(POR_GROUPS_CROSS, 1, 33), 9);
-    same("liga3 2021 5th", season_por_third_liga3_bonus(POR_LIGA3_TWO, 5), 8);
-    same("liga3 2021 12th", season_por_third_liga3_bonus(POR_LIGA3_TWO, 12), 1);
-    same("liga3 2023 5th", season_por_third_liga3_bonus(POR_LIGA3_ONE, 5), 6);
-    same("liga3 2023 4th", season_por_third_liga3_bonus(POR_LIGA3_ONE, 4), 0);
+    same("liga3 2021 5th", season_por_third_liga3_bonus(POR_LIGA3_TWO, 2021, 5, 36), 8);
+    same("liga3 2021 12th", season_por_third_liga3_bonus(POR_LIGA3_TWO, 2021, 12, 7), 1);
+    same("liga3 2023 5th", season_por_third_liga3_bonus(POR_LIGA3_ONE, 2023, 5, 25), 6);
+    same("liga3 2023 4th", season_por_third_liga3_bonus(POR_LIGA3_ONE, 2023, 4, 30), 0);
+    /* Every club of the real relegation series of 2024/25 and 2025/26: {season, place, first stage points, start
+     * points} (the pages' tables; Anadia's 19 points of 2024/25 from the Portuguese page's table). */
+    static const int real[24][4] = {
+        {2024, 5, 27, 9}, {2024, 6, 26, 8}, {2024, 7, 23, 6}, {2024, 8, 19, 4}, {2024, 9, 12, 2}, {2024, 10, 8, 0},
+        {2024, 5, 26, 9}, {2024, 6, 24, 7}, {2024, 7, 23, 6}, {2024, 8, 22, 5}, {2024, 9, 16, 3}, {2024, 10, 13, 1},
+        {2025, 5, 27, 9}, {2025, 6, 25, 8}, {2025, 7, 24, 6}, {2025, 8, 19, 4}, {2025, 9, 14, 2}, {2025, 10, 13, 1},
+        {2025, 5, 22, 8}, {2025, 6, 22, 7}, {2025, 7, 21, 6}, {2025, 8, 21, 5}, {2025, 9, 17, 3}, {2025, 10, 14, 1}};
+    for (int i = 0; i < 24; i++) {
+        char w[64];
+        snprintf(w, sizeof w, "liga3 bonus %d place %d points %d", real[i][0], real[i][1], real[i][2]);
+        same(w, season_por_third_liga3_bonus(POR_LIGA3_ONE, real[i][0], real[i][1], real[i][2]), real[i][3]);
+    }
+
+    /* Liga 3 2021/22 and 2022/23: the promotion series cross (1A 2B 3B 4A, 1B 2A 3A 4B), the relegation series do not
+     * (5A 7A 9A 11A, 6A 8A 10A 12A, and the same of B). */
+    static const int cross[2][4] = {{0, 1, 1, 0}, {1, 0, 0, 1}};
+    for (int g = 0; g < 2; g++)
+        for (int p = 0; p < 4; p++) same("liga3 cross", season_por_third_liga3_cross(g, p), cross[g][p]);
+    static const int rel[4][5] = {{0, 5, 7, 9, 11}, {0, 6, 8, 10, 12}, {1, 5, 7, 9, 11}, {1, 6, 8, 10, 12}};
+    for (int g = 0; g < 4; g++)
+        for (int j = 0; j < 4; j++) {
+            int series = -1, place = season_por_third_liga3_rel(g, j, &series);
+            same("liga3 rel series", series, rel[g][0]);
+            same("liga3 rel place", place, rel[g][1 + j]);
+        }
+
+    /* Who is at home first. 2016/17: the Segunda Liga's 17th hosts the North runner-up first, the South runner-up
+     * hosts the 18th first. Liga 3: the Liga 3 club first to 2024/25, Farense (16th) first in 2025/26. */
+    same("2016/17 17th", season_por_third_upper_first(2016, 0), 1);
+    same("2016/17 18th", season_por_third_upper_first(2016, 1), 0);
+    for (int y = 2021; y <= 2024; y++) same("liga3 tie first leg", season_por_third_upper_first(y, 0), 0);
+    same("2025/26 tie first leg", season_por_third_upper_first(2025, 0), 1);
+    /* The runners-up: Benfica e Castelo Branco (S) 2014, Varzim (N) 2015, Casa Pia (S) 2016; Liga 3: series 1. */
+    same("runners-up 2013/14", season_por_third_runner_first(2013), 1);
+    same("runners-up 2014/15", season_por_third_runner_first(2014), 0);
+    same("runners-up 2015/16", season_por_third_runner_first(2015), 1);
+    same("runners-up 2021/22", season_por_third_runner_first(2021), 0);
+    /* Play-outs. 2013/14: series A v H, B v G, C v F, D v E, the northern at home first; 2014/15: D v B, A v C,
+     * F v E, H v G: neighbours, the later at home first in three of four. The six groups of the game, north to
+     * south. */
+    int home[3], away[3], code = 0;
+    season_por_third_playout_ties(2013, home, away);
+    for (int i = 0; i < 3; i++) code = code * 100 + home[i] * 10 + away[i];
+    same("play-outs 2013/14", code, 51423);
+    season_por_third_playout_ties(2014, home, away);
+    code = 0;
+    for (int i = 0; i < 3; i++) code = code * 100 + home[i] * 10 + away[i];
+    same("play-outs 2014/15", code, 103254);
+    /* The promotion groups North and South: the clubs of the middle zone that go north. */
+    same("north: 5 of the north, 6 of the middle", season_por_third_middle_north(5), 3);
+    same("north: 6 of the north, 5 of the middle", season_por_third_middle_north(6), 2);
 
     /* The days of each form after the series: the groups of 6 and of 8 need more than the 68 days that the zones of
      * 38 rounds leave (last round 11 June, the change on 19 June plus the 60 days of the wait). */

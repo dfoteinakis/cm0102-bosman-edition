@@ -71,6 +71,11 @@ uint32_t season_po_knockout_make(uint32_t league, int index, const uint32_t *clu
 uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
                                     int final_legs, int name, int final_venue);
 
+/* The same with the away goals rule of its rounds of two legs: away_off 1 turns it off (the caller reads the season's
+ * tie rule, season_tie_away of season_tie_rules.h); 0, as the two functions above, leaves it on. */
+uint32_t season_po_knockout_make_rules(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
+                                       int final_legs, int name, int final_venue, int away_off);
+
 /* The winner (result 1) and the finalist (result 2) of a complete knockout stage. */
 int season_po_knockout_winners(uint32_t stage, uint32_t *win, uint32_t *second);
 

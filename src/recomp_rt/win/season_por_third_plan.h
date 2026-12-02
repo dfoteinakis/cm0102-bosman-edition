@@ -96,12 +96,42 @@ int season_por_third_rel_places(PorForm form, int size, int down_each, int *flag
 /* The points a club takes into a group of the second stage from its points in the series: 2007/08 and 2008/09 half,
  * rounded up, in every group (the season pages' tables: Ribeirão 44 to 22 in 2007/08, Penafiel 50 to 25 in
  * 2008/09); 2013/14 to 2015/16 relegation groups half, rounded up (2013/14: Fafe 33 to 17); 2016/17 relegation groups
- * a quarter, rounded up ("25% of the first-stage points"); every other group 0. rel: 1 for a relegation group. */
+ * a quarter, rounded up ("25% of the first-stage points"; 62 of the 64 start points of the page fit); every other group 0. rel: 1 for a relegation group. */
 int season_por_third_carry(PorForm form, int rel, int points);
 
-/* The bonus points of Liga 3's relegation series by the club's place in its series (1 the top): 2021/22 and 2022/23
- * 13 - place (5th 8 to 12th 1); from 2023/24 11 - place (5th 6 to 10th 1). 0 for other forms or places. */
-int season_por_third_liga3_bonus(PorForm form, int place);
+/* The start points in Liga 3's relegation series of a club at a place of its series (1 the top) with its points of
+ * the first stage. 2021/22 and 2022/23: 13 - place (5th 8 to 12th 1). 2023/24: 11 - place (5th 6 to 10th 1; the FPF's
+ * format of Liga 3 2023/24, point 15). From 2024/25: the same by place and 1, 2 or 3 more from 15, 20 and 25 points,
+ * and 0 in all with fewer than 10 points (the steps fit all 24 start points of the pages of 2024/25 and 2025/26; 30
+ * points and more: not seen, 3). 2026/27 and 2027/28: as 2025/26 (no source yet). 0 for other forms or places. */
+int season_por_third_liga3_bonus(PorForm form, int season, int place, int points);
+
+/* Liga 3 2021/22 and 2022/23 (en.wikipedia.org, "Format" of the season pages): the series (0 A, 1 B) that gives the
+ * club of a place (0 the top, 3 the 4th) to promotion series g (0: 1A 2B 3B 4A; 1: 1B 2A 3A 4B). */
+int season_por_third_liga3_cross(int g, int place);
+
+/* The place (5 to 12) of club j of relegation series g of 2021/22 and 2022/23, and its series in *series: 5A 7A 9A 11A,
+ * 6A 8A 10A 12A, 5B 7B 9B 11B, 6B 8B 10B 12B (the same pages). */
+int season_por_third_liga3_rel(int g, int j, int *series);
+
+/* 1 when the upper league's club of tie i is at home first. 2016/17: tie 0 (the 17th v the North runner-up) 1, tie 1
+ * (the 18th v the South runner-up) 0 (Viseu 2-0 Merelinense and Praiense 0-1 Leixões on 27 May 2017). Liga 3: 0 to
+ * 2024/25, 1 in 2025/26 (Farense 1-0 Belenenses, 23 May 2026) and after it (no source yet: as the last known). */
+int season_por_third_upper_first(int season, int i);
+
+/* The group (0 North or series 1, 1 South or series 2) whose runner-up is at home first in the runners-up's tie: South
+ * in 2013/14 and 2015/16, North in 2014/15, series 1 in Liga 3. */
+int season_por_third_runner_first(int season);
+
+/* The first play-out round over the six relegation groups, north to south (0 to 5): home[i] v away[i], home first.
+ * 2013/14: the mirrored pairs of the page (A v H, B v G, C v F, D v E), the northern at home first. 2014/15: neighbours
+ * (D v B, A v C, F v E, H v G). 2015/16 and 2016/17: the pages give no rule (2015/16: D v G, E v H, C v B, A v F): as
+ * 2013/14. */
+void season_por_third_playout_ties(int season, int *home, int *away);
+
+/* The promotion groups North and South of 8 (2013/14 to 2016/17: series A to D and E to H): the clubs of the middle
+ * zone, northernmost first, that join the north zone's n clubs. */
+int season_por_third_middle_north(int n);
 
 /* The days that a form needs after the last round of its zones or series: the groups of its first phase (weekly, the
  * first round at most 9 days after the last round: 7 x rounds + 2) and each later phase (a day for the advance and the

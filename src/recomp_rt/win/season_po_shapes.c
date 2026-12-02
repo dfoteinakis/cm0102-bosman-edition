@@ -299,6 +299,12 @@ uint32_t season_po_knockout_make(uint32_t league, int index, const uint32_t *clu
 uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
                                     int final_legs, int name, int final_venue)
 {
+    return season_po_knockout_make_rules(league, index, club, n, semi_legs, final_legs, name, final_venue, 0);
+}
+
+uint32_t season_po_knockout_make_rules(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
+                                       int final_legs, int name, int final_venue, int away_off)
+{
     if (!readable(league) || (n != 2 && n != 4)) return 0;
     int rounds = n == 4 ? 2 : 1;
     uint32_t year = (uint32_t)(int16_t)rd16(g_mem, league + COMP_YEAR);
@@ -312,9 +318,10 @@ uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *
         wr16(g_mem, t + 9, (uint16_t)r);
         wr16(g_mem, t + 0xb, 0);                    /* no home rule: the tree order (0x51e8b2) */
         /* The fixed bracket (0x200). One match: extra time and penalties on the day (3). Two legs: both in the
-         * second leg (+0xf 3, OR'd in after the first leg, 0x51a6b3). */
+         * second leg (+0xf 3, OR'd in after the first leg, 0x51a6b3); away_off adds the bit 0x4 there (no away goals,
+         * read at 0x51f751). */
         wr16(g_mem, t + 0xd, (uint16_t)(0x200 | (legs == 2 ? 0 : 3)));
-        wr16(g_mem, t + 0xf, (uint16_t)(legs == 2 ? 3 : 0));
+        wr16(g_mem, t + 0xf, (uint16_t)(legs == 2 ? (away_off ? 7 : 3) : 0));
         g_mem[t + 0x17] = 6;
         wr16(g_mem, t + 0x18, (uint16_t)teams);
         wr16(g_mem, t + 0x1a, (uint16_t)(teams / 2));
