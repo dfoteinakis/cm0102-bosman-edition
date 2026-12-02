@@ -1810,7 +1810,7 @@ nor-fin-167	2017	fin_prm	1	12	-	11	-	ok	-	calendar	3	0	-	0	0	-	33
 nor-fin-168	2017	fin_first	2	10	2	-	-	ok	-	calendar	3	0	-	0	0	-	27
 nor-fin-172	2018	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-173	2018	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-177	2018	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-177	2018	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-178	2018	fin_first	2	10	2	-	-	ok	-	calendar	3	0	-	0	0	-	27
 nor-fin-182	2019	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-183	2019	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
@@ -1819,18 +1819,18 @@ nor-fin-188	2019	fin_first	2	12	2	-	-	ok	-	calendar	2	0	-	0	0	-	22
 nor-fin-192	2020	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-193	2020	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-197	2020	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
-nor-fin-198	2020	fin_first	2	12	2	-	-	ok	groups	calendar	2	0	-	0	0	-	-
+nor-fin-198	2020	fin_first	2	12	2	-	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-202	2021	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-203	2021	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-207	2021	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
-nor-fin-208	2021	fin_first	2	12	2-4	-	-	ok	groups	calendar	2	0	-	0	0	-	-
+nor-fin-207	2021	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-208	2021	fin_first	2	12	2-4	-	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-212	2022	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-213	2022	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-217	2022	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
-nor-fin-218	2022	fin_first	2	12	2-4	-	-	ok	groups	calendar	2	0	-	0	0	-	-
+nor-fin-217	2022	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-218	2022	fin_first	2	12	2-4	-	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-222	2023	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-223	2023	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30
-nor-fin-227	2023	fin_prm	1	12	-	11	-	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
+nor-fin-227	2023	fin_prm	1	12	-	11	europe	ok	after 22: 6+6, points kept	calendar	2	0	-	0	0	1+1	22
 nor-fin-228	2023	fin_first	2	10	2	9	-	ok	-	calendar	3	0	-	0	0	-	27
 nor-fin-232	2024	nor_prm	1	16	-	14	-	ok	-	calendar	2	0	-	0	0	-	30
 nor-fin-233	2024	nor_first	2	16	3-6	14	-	ok	-	calendar	2	0	-	0	0	-	30

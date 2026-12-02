@@ -34,6 +34,7 @@
  * The base game (2001/02, changing rules off) and RECOMP_SEASON_CODE=off get none of it (Q152, Q342). */
 #include "win.h"
 #include "season.h"
+#include "season_fin_first.h"
 #include "season_change.h"
 #include "season_cups.h"
 #include "season_pol_first.h"
@@ -863,6 +864,7 @@ RT_WRAP(00595160, groups_stage_honours)
 {
     if (season_intl_ofc_honours(cpu.ecx)) return;   /* the OFC Nations Cup of one group (season_intl_ofc.c) */
     if (season_pol_first_honours(cpu.ecx)) return;  /* the Ekstraklasa in one table (season_pol_first.c) */
+    if (season_fin_first_honours(cpu.ecx)) return;  /* the Ykkonen in one table (season_fin_first.c) */
     uint32_t self = cpu.ecx, ko = season_cup_groups_ko(self);
     if (!ko) {
         o_00595160();

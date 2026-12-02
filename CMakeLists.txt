@@ -380,6 +380,11 @@ if(NOT WIN32)
     add_executable(season_swe_groups_test tests/seasons/test_season_swe_groups.c src/recomp_rt/win/season_swe_groups_plan.c)
     target_include_directories(season_swe_groups_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_swe_groups COMMAND season_swe_groups_test)
+    # The Finnish leagues: the second tier in one table and the European play-off (0.7.4 slice 16).
+    add_executable(season_fin_first_test tests/seasons/test_season_fin_first.c src/recomp_rt/win/season_fin_first_plan.c
+        src/recomp_rt/win/season_europe_po_plan.c)
+    target_include_directories(season_fin_first_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_fin_first COMMAND season_fin_first_test)
     add_executable(season_closed_test tests/seasons/test_season_closed.c src/recomp_rt/win/season_closed.c
                    src/recomp_rt/win/season_mls_plan.c)
     target_include_directories(season_closed_test PRIVATE src/recomp_rt/win)
