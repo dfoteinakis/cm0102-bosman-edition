@@ -1,5 +1,6 @@
 /* The Argentine Primera at its real size (season_sizes_arg.h). */
 #include "win.h"
+#include "season_bel_third.h"
 #include "season_sizes_arg.h"
 #include "season_arg_po.h"
 #include "season_kor_stages.h"
@@ -749,6 +750,8 @@ RT_WRAP(00684640, league_record_honours)
     int kor = season_kor_stages_honours(self, rows, SEASON_ARG_HONOURS_ROWS);
     /* 0.7.4 slice 11: the title final of Spain's third tier gives its champion and runner-up. */
     if (!kor && !rt_unwinding) kor = season_spa_po_honours(self, rows, SEASON_ARG_HONOURS_ROWS);
+    /* 0.7.4 slice 13b: the winner of the Belgian third tier's mini league. */
+    if (!kor && !rt_unwinding) kor = season_bel_third_honours(self, rows, SEASON_ARG_HONOURS_ROWS);
     if (rt_unwinding) return;
     if (kor) {
         o_00684640();

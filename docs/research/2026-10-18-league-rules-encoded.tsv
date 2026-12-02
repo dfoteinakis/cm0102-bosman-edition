@@ -1538,12 +1538,12 @@ hol-bel-236	2019	hol_prm	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 hol-bel-237	2019	hol_first	2	20	-	-	-	ok	-	split	2	0	-	0	4	-	38
 hol-bel-242	2019	bel_first	1	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-243	2019	bel_second	2	8	1-2	-	-	partial: the winners of the two stages, not table places	-	split	4	0	-	0	2	-	28
-hol-bel-244	2019	bel_third	3	16	1-4	-	-	ok	-	split	2	0	-	0	0	-	30
+hol-bel-244	2019	bel_third	3	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-249	2020	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-250	2020	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
 hol-bel-255	2020	bel_first	1	18	-	17	europe	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34
 hol-bel-256	2020	bel_second	2	8	2	-	-	ok	-	split	4	0	-	0	0	-	28
-hol-bel-257	2020	bel_third	3	16	-	-	-	ok	-	split	1	0	-	0	0	-	15
+hol-bel-257	2020	bel_third	3	15	-	-	-	ok	-	split	1	0	-	0	0	-	15
 hol-bel-262	2021	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-263	2021	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
 hol-bel-268	2021	bel_first	1	18	-	17	europe	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34

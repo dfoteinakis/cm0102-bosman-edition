@@ -15,6 +15,7 @@
 #include "season_sizes_arg.h"
 #include "season_sizes_arg_second.h"
 #include "win.h"
+#include "season_bel_third.h"
 #include "season.h"
 #include "season_change.h"
 #include "season_round_names.h"
@@ -93,6 +94,7 @@ RT_WRAP(004b4850, round_name)
     }
     if (!name && readable(buf) && size >= 2 && size <= 0x1000) {
         name = season_swe_groups_name(code);             /* issue 106: Norra and Sodra */
+        if (!name) name = season_bel_third_name(code);   /* 0.7.4 slice 13b: VV and ACFF */
         if (name) part = 0;
     }
     if (!name && readable(buf) && size >= 2 && size <= 0x1000) {

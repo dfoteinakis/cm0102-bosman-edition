@@ -9,6 +9,7 @@
 #include "season_fin_first.h"
 #include "season_fin_second.h"
 #include "season_bel_second.h"
+#include "season_bel_third.h"
 #include "season_esp_second.h"
 #include "season_tur_groups.h"
 #include "season_pol_first.h"
@@ -299,6 +300,8 @@ static int class_size(const char *name, int season)
     if (new_division >= 0) return new_division;
     int fin = season_fin_first_class_size(name, season);             /* 0.7.4 slice 16: the Ykkonen in one table */
     if (fin >= 0) return fin;
+    int bel = season_bel_third_class_size(name, season);              /* 0.7.4 slice 13b */
+    if (bel >= 0) return bel;
     int mls = season_mls_division_size(name, season);                /* gap row 7: the MLS of real life */
     if (mls >= 0) return mls;
     if (!strncmp(name, "Polish First Division", 52)) {                 /* issue 92: one table of 14, 16 or 18 */
