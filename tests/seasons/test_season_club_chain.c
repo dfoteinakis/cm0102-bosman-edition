@@ -317,6 +317,10 @@ static void afc(void)
     CHECK(!season_afc_match("IRN", "Esteghlal", "Esteghlal Ahvaz", "Esteghlal Ahvaz") &&
           season_afc_match("IRN", "Esteghlal", "Esteghlal Tehran", "Esteghlal"), "Esteghlal");
     CHECK(!season_afc_match("MAS", "Johor", "Johor Darul Ta'zim II", "Johor DT II"), "a second side");
+    CHECK(season_afc_match("KSA", "Al-Wehda", "Al-Wahda Mekka", "Al-Wahda (KSA)") && season_afc_match("VIE", "Hanoi T&T", "H\xe0 N\xf4i Footbal Club", "HN FC") &&
+          season_afc_match("MAS", "Johor", "Johor FA", "Johor FA") && season_afc_match("UZB", "Neftchi", "FK Neft\xe7i Fergana", "Neft\xe7i Fergana") &&
+          !season_afc_match("IDN", "Sriwijaya", "Persija Timur", "Persija Timur") &&
+          !season_afc_match("IDN", "Persita", "Persitara Jakarta Utara", "Persitara"), "names of the databases");
     CHECK(season_afc_moved("UAE", "Al Ain", "Al Ain", 2010) == 'E' && !season_afc_moved("UAE", "Al Wahda (UAE)", "Al Wahda (UAE)", 2010) &&
           season_afc_moved("UZB", "FC Bunyodkor", "Bunyodkor", 2012) == 'E' && !season_afc_moved("UZB", "FC Bunyodkor", "Bunyodkor", 2013),
           "West clubs in the East");

@@ -519,6 +519,8 @@ static uint32_t afc_named(uint32_t nation, const char *code, const char *club)
 {
     uint32_t clubs = rd32(g_mem, CLUBS), best = 0;
     int32_t count = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT) - 2 * (int32_t)rd32(g_mem, 0xae2350u);
+    /* The "Melbourne City" of the data before 2009 is another club: the club of the A-League was founded in 2009. */
+    if (club && season_start_year() < 2009 && !strncmp(club, "Melbourne City", 14)) return 0;
     for (int32_t i = 0; clubs && nation && club && i < count; i++) {
         uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
         if (rd32(g_mem, c + 0x53) != nation) continue;

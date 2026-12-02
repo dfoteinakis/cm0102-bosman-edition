@@ -86,19 +86,24 @@ Sources: the section on the teams of each edition's page (2002-03 to 2026-27, AC
 - 2027-28: the nations' places, the first and the last day are the page's. The form is that of 2026-27 and the other days are those of 2026-27 a day earlier (inference). ACL Two of 2027-28 keeps the form of 2026-27: the page has no count of the qualifying losers that it can settle.
 - 2009: the draw of the quarter-finals had no restriction (the knockout page). 2010 to 2013: two nations. The pages of 2004 and 2008 also bar two clubs of one group: the winners of different groups and the holder, who is in no group, meet that rule in every draw.
 
-L28: a place whose club is not in the database stays empty, and the log names it. Check: the names against the `club.dat` of the databases of the starts (2 December 2026, the matching rule of `season_afc_match`). Empty places by edition:
+L28: a place whose club is not in the database stays empty, and the log names it. Check: the names of the first two seasons of editions of each start against the `club.dat` of all 49 databases of the starts (2 December 2026, the texts of `season_afc_match`). The empty places are below. Every other start has none. Later editions of an early start lack more (3.9.68: 3 to 19 places of an edition from 2007/08 on), clubs that were founded later or that the early databases do not hold.
 
-| Start database | First editions | Clubs that it lacks |
+| Start database (start year) | Editions, real clubs, game clubs | Clubs that it lacks |
 |---|---|---|
-| 3.9.68 (2001) | 2002/03 53, 2003/04 28, 2004/05 28, 2005/06 24, 2006/07 27 | 2002: Al-Aqsa (PLE). 2004: Salmiya (KUW). 2005: Saba (IRN), Mash'al (UZB). 2006: Adelaide United, Sydney FC (AUS), Bangkok University (THA). Later editions 3 to 19 clubs, founded or named later |
-| September 2005 | 2005/06 24, 2006/07 27, 2007/08 28 | Saba, Mash'al; Bangkok University; Bunyodkor |
-| September 2009 | 2009/10 37, 2010/11 36, 2011/12 37 | Muangthong (2009, 2010); Lekhwiya, Buriram (2011) |
-| September 2012 | 2012/13 35, 2013/14 47, 2014/15 49 | none; Al-Hidd; Al-Nahda, Bengaluru |
-| October 2016 | 2016/17 47, 2017/18 46, 2018/19 51 | none; none; Minerva |
-| October 2019 | 2019/20 52, 2020/21 50, 2021/22 49 | none; Al-Wehda, Viettel; none |
-| October 2023 | 2023/24 53, 2024/25 27 and 31, 2025/26 26 and 33 | none; Al-Khaldiya (ACL Two); Al-Khaldiya, Manila Digger (ACL Two) |
-| December 2025 | 2025/26 26 and 33, 2026/27 36 and 31 | none |
-| October 2026 | 2026/27 36 and 31 | none |
+| 3.9.60, 3.9.65 (2001) | 2002/03: 53, 50 | Al-Aqsa (PLE), DPMM (BRU), Air Force (SRI) |
+| 3.9.68 (2001) | 2002/03: 53, 52 | Al-Aqsa |
+| September 2005 (2005) | 2005/06: 24, 22. 2006/07: 27, 26 | Saba (IRN), Mash'al (UZB). Bangkok University (THA) |
+| November 2007, February 2008 (2007) | 2007/08: 28, 27. 2008/09: 35, 33 | Bunyodkor (UZB). Bunyodkor, PEA (THA) |
+| September 2008, December 2008, March 2009 (2008) | 2008/09: 35, 34. 2009/10: 37, 36 | PEA. Muangthong (THA) |
+| September 2009 (2009) | 2009/10: 37, 36. 2010/11: 36, 35 | Muangthong. Muangthong |
+| June 2010, September 2010, February 2011 ODB (2010) | 2011/12: 37, 36 | Buriram (THA) |
+| September 2011 ODB (2011) | 2012/13: 35, 34 | El Jaish (QAT) |
+| March 2012 SIM (2011) | 2012/13: 35, 34 | Lokomotiv (UZB) |
+| September 2012, March 2013 (2012) | 2013/14: 47, 46 | Al-Hidd (BHR) |
+| Autumn 2013 (2013) | 2014/15: 49, 48 | Al-Nahda (OMA) |
+| October 2015 (2015) | 2016/17: 47, 46 | Sukhothai (THA) |
+| April 2016 (2015) | 2015/16: 45, 44. 2016/17: 47, 46 | Johor Darul Ta'zim (MAS). Johor Darul Ta'zim |
+| April 2017 (2016) | 2016/17: 47, 46 | Hanoi (VIE) |
 
 The stages with empty places: a tie with one has no match and the other club is through. A group has a club fewer. A league stage with fewer clubs than its grid plays a round robin in at most 8 days (`season_chain_circle`); the stage ends when every club has played `most` matches (League::check_complete 0x689ad0 compares row +0x11 with +0xa7). A step with no tie, and a group of one club, is a table of one club with no match. Read in the code: a null club in the list +0xa7 saves as -1 and loads as null (0x521468..0x521476, 0x520a70..0x520a8f); rank_teams 0x5223a0 takes null clubs (the copy 0x4c09ae, the test 0x5225b2). Not proved: no game run.
 
