@@ -88,6 +88,8 @@
 #define ROW_STATUS 0x37u
 #define ST_CHAMPION 5
 
+#define KOR_STAGE_FORM "S1vX2.1a,S2vX1.1a,W1vW2.2f"    /* the better stage winner S1 v the lower X2 of the best others, the other
+                                         * S2 v X1, at the stage winners; final of two legs, the first at W1 */
 #define KOR_STAGES 3                    /* the two stage tables and the championship */
 #define CHAMPIONSHIP 2
 #define TABLE_MAX 64
@@ -166,6 +168,9 @@ static void title_rules(uint32_t obj, int season, uint16_t flags)
     wr32(g_mem, obj + COMP_STAGE_LAST, 0xffffffffu);
     wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(flags & ~(FLAG_IN_ORDER | FLAG_CHAMPION)));
     season_shape_title(obj, season, 6);
+    FinPlan p;
+    fin_plan_kor_six(&p);
+    season_finals_form(obj, season, &p);
     fprintf(stderr, "recomp: kor title: row %d (edition %d): one table and the championship play-off of six\n", season,
             (int16_t)rd16(g_mem, obj + COMP_YEAR));
 }
@@ -230,6 +235,7 @@ void season_kor_stages_rules(uint32_t obj)
     wr16(g_mem, obj + RULE_FLAGS, (uint16_t)((flags | FLAG_IN_ORDER) & ~FLAG_CHAMPION));
     season_shape_structure(obj, season, "stages");
     season_shape_title(obj, season, 4);
+    season_shape_form(obj, season, KOR_STAGE_FORM);
     fprintf(stderr, "recomp: kor stages: row %d (edition %d): two stages and a championship of 4\n", season,
             (int16_t)rd16(g_mem, obj + COMP_YEAR));
 }
@@ -285,6 +291,7 @@ static void no_championship(uint32_t obj, const char *why)
     uint32_t top[TABLE_MAX];
     /* The format-row check sees the nearest form: no championship of 4. */
     season_shape_title(obj, season_sizes_row_season(obj, "kor_league"), 0);
+    season_shape_form(obj, season_sizes_row_season(obj, "kor_league"), NULL);
     int n = season_po_order(obj, top, TABLE_MAX);
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1));
     if (rt_unwinding || !n) return;

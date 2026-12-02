@@ -55,13 +55,14 @@ CUP_ROWS = make_cups_table.engine_rows()      # {file: [(season, rounds, entry)]
 
 ITEMS = os.path.join(ROOT, "docs", "research", "2026-12-01-format-items.tsv")
 ITEM_COLUMNS = ["item", "slice", "status", "comp_files", "seasons", "competition"]
+FORMS = os.path.join(HERE, "play_off_forms.tsv")     # the form of a play-off by file and season (0.7.4 slice 19b)
 OUT_COLUMNS = ["row", "season", "nation", "comp_file", "kind", "shape", "item", "slice", "status"]
 NOT_PLAYED = "not played in the game"          # the notes mark of tests/seasons/rules_report_check.py not_played
 STRUCTURES = {"table", "split", "cup", "comp", "stages", "zones", "groups", "gap", "not_held", "not_played", "new"}
 PIECES = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "transition", "rounds", "cupgroups",
-          "unread"}
+          "unread", "form"}
 # The play-off words: a row with "unread" (the encoder cannot read its play-off text) compares none of them.
-PLAYOFF_WORDS = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "unread"}
+PLAYOFF_WORDS = {"ladder", "playout", "europe", "group", "final", "title", "tiebreak", "unread", "form"}
 
 
 def fail(text):
@@ -135,6 +136,29 @@ def count(places):
 TEXT_PLAYOFF = re.compile(r"play-?offs?|play-?outs?|promoci[oó]n|barrage|test match", re.I)
 
 
+def read_forms(path=FORMS):
+    """{(file, season): form}: the ties of the play-offs of the Asian, American and Australian leagues, from the
+    sources (the source column), not from the game's code. "a|b" is a season whose form depends on its table (the J1
+    championship stage): the game plays one of them. The text is fin_plan_text (season_finals_plan.h), season_mls_form
+    (season_mls_plan.h) or the ladder's (season_ladder.c)."""
+    out = {}
+    with open(path, newline="", encoding="utf-8") as f:
+        lines = list(csv.reader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    if not lines or lines[0] != ["file", "first", "last", "form", "source"]:
+        fail(f"{path}: the columns must be file, first, last, form, source")
+    for n, c in enumerate(lines[1:], start=2):
+        if len(c) != 5 or not c[3] or not c[4] or " " in c[3]:
+            fail(f"forms line {n}: {c!r}")
+        for y in range(int(c[1]), int(c[2]) + 1):
+            if (c[0], y) in out:
+                fail(f"forms line {n}: a second form of {c[0]} {y}")
+            out[(c[0], y)] = c[3]
+    return out
+
+
+PLAY_OFF_FORMS = read_forms()
+
+
 def league_shape(e, r=None):
     split = e["split"]
     if r is not None and r["split_text"].strip().lower().startswith("unknown"):
@@ -177,6 +201,9 @@ def league_shape(e, r=None):
         pieces += other
     if e["calendar"] == "transition":
         pieces.append("transition")
+    form = r is not None and PLAY_OFF_FORMS.get((r["comp_file"], int(r["season"])))
+    if form:
+        pieces.append("form:" + form)
     return " ".join([structure] + sorted(pieces))
 
 
@@ -230,10 +257,11 @@ def format_rows(rows=None, items=None):
             continue
         mine = [it for it in items if covers(it, r)]
         used.update(x["item"] for x in mine)
-        # A row of two items is open while either is open, accepted while either is accepted, else done.
+        # A row of two items is open while either is open, accepted while either is accepted (the accepted statuses
+        # joined by "; "), else done.
         statuses = [x["status"] for x in mine]
         status = ("open" if "open" in statuses else
-                  next((s for s in statuses if s.startswith("accepted")), "done") if statuses else "check")
+                  "; ".join(s for s in statuses if s.startswith("accepted")) or "done" if statuses else "check")
         slices = sorted({s for x in mine for s in x["slice"].split(",")}, key=int)
         out.append({"row": r["id"], "season": r["season"], "nation": r["nation"], "comp_file": r["comp_file"],
                     "kind": kind_of(r, encoded), "shape": shape_of(r, encoded),
@@ -256,7 +284,7 @@ def parse_key(key):
     pieces = {}
     for w in words[1:]:
         word, _, n = w.partition(":")
-        pieces[word] = int(n) if n.isdigit() else None
+        pieces[word] = (n or None) if word == "form" else int(n) if n.isdigit() else None
     return words[0], pieces
 
 
@@ -276,7 +304,45 @@ def same(table, game):
         gp = {w: n for w, n in gp.items() if w not in PLAYOFF_WORDS}
     if set(tp) != set(gp):
         return False
-    return all(tp[w] is None or tp[w] == gp[w] for w in tp)
+    return all(tp[w] is None or tp[w] == gp[w] or (w == "form" and gp[w] in tp[w].split("|")) for w in tp)
+
+
+def split_sizes(structure):
+    """[8, 8] of "split:8+8", [] of any other structure."""
+    word, _, n = structure.partition(":")
+    return [int(x) for x in n.split("+")] if word == "split" and re.match(r"^\d+(\+\d+)*$", n) else []
+
+
+def shared_split(table, game):
+    """1 when the game's split is the table's in the same proportions of fewer clubs (season_split_share: the row's
+    shares, the left-over clubs to the upper sections)."""
+    want, got = split_sizes(parse_key(table)[0]), split_sizes(parse_key(game)[0])
+    n, rows = sum(got), sum(want)
+    if not want or len(want) != len(got) or n >= rows:
+        return False
+    share = [w * n // rows for w in want]
+    for k in range(n - sum(share)):
+        share[k % len(share)] += 1
+    return share == got
+
+
+ACCEPTED_STARTS = re.compile(r"\b(\d{4}) start: (\d+) clubs")
+
+
+def accepts(status, table, game, start):
+    """1 when the accepted status of a row accepts the game's key in a run from `start`. A status with "YYYY start: N
+    clubs" (X20, L28) accepts a split only in that start, only of N clubs and only in the row's proportions. No other
+    status accepts a structure that is not the row's split (P54 accepts the play-off against K League 2 and not a
+    missing split)."""
+    if not split_sizes(parse_key(table)[0]) or parse_key(table)[0] == parse_key(game)[0]:
+        return not all(ACCEPTED_STARTS.search(s) for s in status.split("; "))
+    for s in status.split("; "):
+        held = {int(y): int(n) for y, n in ACCEPTED_STARTS.findall(s)}
+        if held.get(start) == sum(split_sizes(parse_key(game)[0])) and shared_split(table, game):
+            rest = parse_key(table)[1], parse_key(game)[1]
+            if rest[0] == rest[1] or len(status.split("; ")) > 1:
+                return True
+    return False
 
 
 def nation_of_rows(nations):

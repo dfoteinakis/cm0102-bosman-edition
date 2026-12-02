@@ -924,6 +924,7 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
     for rid, shape in (edits or {}).items():
         table[rid] = dict(table[rid], shape=shape, status="check")
     held_seasons = {s["season"] for s in seasons}
+    start = min(held_seasons, default=0)
     keys = {(f["season"], f["phase"], f["slot"]): f for f in FORMAT_LINES if "lost" not in f}
     by_season_file = collections.defaultdict(list)
     for r in rows:
@@ -980,7 +981,7 @@ def format_check(seasons, comps, rows=None, nations=None, edits=None, release=Fa
             status = "open"
         elif ok:
             status = "ok"
-        elif t["status"].startswith("accepted"):
+        elif t["status"].startswith("accepted") and make_format_table.accepts(t["status"], want, game, start):
             status = "accepted"
         else:
             status = "FAIL"

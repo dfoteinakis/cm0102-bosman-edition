@@ -228,7 +228,12 @@ int season_ladder_rules(uint32_t obj)
     int direct = l ? l->first_place - 1 : 0;
     /* A ladder: the division above relegates the direct places and one more. One tie with the division above: the
      * tie's rows and the league sizes (season_playoffs_upper_tie_shape). */
-    int fits = l && (l->upper_tie ? season_playoffs_upper_tie_shape(obj) : season_playoffs_balanced(obj, direct));
+    /* X19: J1 of 2023 sends 1 down and takes 3 up, as it grows from 18 to 20 clubs (season_places_jap_grows, the same
+     * exception as the play-off of four in season_playoffs_rules; the size step moves each club on its own). */
+    int fits = l && (l->upper_tie ? season_playoffs_upper_tie_shape(obj) :
+                     season_playoffs_balanced(obj, direct) ||
+                         (!strcmp(file, "jap_j2") && season_changing_rules() &&
+                          season_places_jap_grows(season_playoffs_season_now(obj, file), direct)));
     if (rt_unwinding) return 0;
     if (!fits) {
         /* At a new game the constructors run before the object table is filled, so no division above is found;
@@ -284,6 +289,13 @@ int season_ladder_rules(uint32_t obj)
     }
     int season = season_sizes_row_season(obj, file);
     season_shape_ladder(obj, season, l->clubs);
+    if (!strcmp(file, "jap_j2")) {      /* slice 19b: the form of Japan's rows (tools/seasons/play_off_forms.tsv) */
+        char form[40];
+        snprintf(form, sizeof form, "%d-%d,semi%d%c,final%s%c", l->first_place, l->first_place + l->clubs - 1, l->semi_legs,
+                 "pre"[l->level_semi], l->final_at == LADDER_NEUTRAL ? "N" : l->final_at == LADDER_AT_HIGHER ? "H" :
+                 l->final_at == LADDER_AT_LOWER ? "L" : "2", "pre"[l->level_final]);
+        season_shape_form(obj, season, form);
+    }
     if (l->playout_direct > 0) season_shape_playout(obj, season, 2);
     if (l->upper_tie)
         fprintf(stderr, "recomp: ladder: %s %d: place %d plays one tie with the division above%s\n", file,

@@ -394,6 +394,10 @@ if(NOT WIN32)
     add_executable(season_finals_plan_test tests/seasons/test_season_finals_plan.c src/recomp_rt/win/season_finals_plan.c)
     target_include_directories(season_finals_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_finals_plan COMMAND season_finals_plan_test)
+    # The proportional split of the K League (0.7.4 slice 19b, X20).
+    add_executable(season_split_share_test tests/seasons/test_season_split_share.c src/recomp_rt/win/season_split_share.c)
+    target_include_directories(season_split_share_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_split_share COMMAND season_split_share_test)
     add_test(NAME season_por_third_run_self COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/por_third_run.py"
              --self-test)
     # The cups of eastern Europe and Asia follow the divisions (0.7.2 league sizes, slice 6).

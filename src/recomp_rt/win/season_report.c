@@ -249,7 +249,7 @@ static void write_comp(FILE *f, int season, const char *phase, const char *slot,
     /* 0.7.4 slice 1: the format line, the shape key that the game built (season_shape.h). The end line also goes to
      * the game's log, one line per competition and season. */
     if (c) {
-        char key[160];
+        char key[256];
         season_shape_key(obj, file, c->kind, season, key, sizeof key);
         fprintf(f, "format\t%d\t%s\t%s\t%s\t%d\t%s\n", season, phase, slot, file, (int16_t)rd16(g_mem, obj + 0x40),
                 key);

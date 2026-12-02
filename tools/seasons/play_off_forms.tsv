@@ -1,0 +1,33 @@
+file	first	last	form	source
+aus_nsl	2001	2001	1v2.2f,3v6.2a,4v5.2a,W2vW3.1h,L1vW4.1a,W1vW5.1a	https://en.wikipedia.org/wiki/2001–02_National_Soccer_League (elimination finals and major semi-final tables of legs)
+aus_nsl	2002	2002	series6+final	rules row aus-jap-kor-106 (the class's own form)
+aus_nsl	2003	2003	1v2.2a,3v6.2f,4v5.2f,W2vW3.1h,L1vW4.1a,W1vW5.1a	https://en.wikipedia.org/wiki/2003–04_National_Soccer_League (Perth 1st, Parramatta 2nd: leg 1 at Parramatta, leg 2 at Perth)
+aus_nsl	2005	2005	1v2.2f,3v4.2a,L1vW2.1a,W1vW3.1a	https://en.wikipedia.org/wiki/2005–06_A-League (leg 1 at Adelaide, 1st, and at Newcastle, 4th)
+aus_nsl	2006	2006	1v2.2a,3v4.2a,L1vW2.1a,W1vW3.1a	https://en.wikipedia.org/wiki/2006–07_A-League
+aus_nsl	2007	2007	1v2.2a,3v4.2f,L1vW2.1a,W1vW3.1a	https://en.wikipedia.org/wiki/2007–08_A-League (leg 1 at Newcastle, 2nd, and at Sydney, 3rd)
+aus_nsl	2008	2008	1v2.2a,3v4.2a,L1vW2.1a,W1vW3.1a	https://en.wikipedia.org/wiki/2008–09_A-League
+aus_nsl	2009	2011	1v2.2a,3v6.1a,4v5.1a,W2vW3.1h,L1vW4.1a,W1vW5.1a	https://en.wikipedia.org/wiki/2009–10_A-League ; https://en.wikipedia.org/wiki/2010–11_A-League ; https://en.wikipedia.org/wiki/2011–12_A-League (leg 1 at the 2nd each year)
+aus_nsl	2012	2020	3v6.1a,4v5.1a,1vB12.1a,2vH12.1a,W3vW4.1h	https://en.wikipedia.org/wiki/A-League_Men_finals_series ; 2019/20 all at one Sydney ground (COVID, not played)
+aus_nsl	2021	2021	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1h	https://en.wikipedia.org/wiki/2021–22_A-League_Men
+aus_nsl	2022	2022	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1n	https://en.wikipedia.org/wiki/2023_A-League_Men_Grand_Final (CommBank Stadium, City 1st v Mariners 2nd)
+aus_nsl	2023	2026	3v6.1a,4v5.1a,1vB12.2a,2vH12.2a,W3vW4.1h	https://en.wikipedia.org/wiki/A-League_Men_finals_series
+kor_league	2003	2005	S1vX2.1a,S2vX1.1a,W1vW2.2f	https://en.wikipedia.org/wiki/2004_K_League_Championship (and the 2005 and 2006 pages)
+kor_league	2006	2010	3v6.1a,4v5.1a,W1vW2.1h,2vW3.1a,1vW4.2a	https://en.wikipedia.org/wiki/2007_K_League_Championship (to the 2011 page)
+jap_j1	2014	2014	2v3.1a,1vW1.2a|3v2.1a,1vW1.2a|2v3.1a,4vW1.1h,1vW2.2a|4v3.1a,2vW1.1h,1vW2.2a|4v2.1a,3vW1.1h,1vW2.2a|4v3.1a,5v2.1a,W1vW2.1h,1vW3.2a	https://www.jleague.jp/championship/2015/outline.html
+jap_j1	2015	2015	2v3.1ar,1vW1.2ag|3v4.1ar,2vW1.1hr,1vW2.2ag|3v4.1ar,2v5.1ar,W1vW2.1hr,1vW3.2ag	https://www.jleague.jp/championship/2016/outline.html
+jap_j2	2011	2014	3-6,semi1r,finalNr	rules rows aus-jap-kor-227 to -230
+jap_j2	2015	2016	3-6,semi1r,finalHr	rules rows aus-jap-kor-231 and -232
+jap_j2	2022	2022	3-6,semi1r,finalNr	rules row aus-jap-kor-238
+jap_j2	2023	2024	3-6,semi1r,finalHr	rules rows aus-jap-kor-239 and -240
+jap_j2	2026	2026	3-6,semi1r,finalHr	rules row aus-jap-kor-242
+usa_mls	2001	2001	1+1+6.0330.fixed.top.pts.n	https://en.wikipedia.org/wiki/2002_Major_League_Soccer_season (1 v 8, 4 v 5, 2 v 7, 3 v 6; first to 5 points)
+usa_mls	2002	2005	4+4+0.0021.reseed.n	https://en.wikipedia.org/wiki/2003_Major_League_Soccer_season
+usa_mls	2006	2009	2+2+4.0021.reseed.n	https://en.wikipedia.org/wiki/2007_MLS_Cup_playoffs
+usa_mls	2010	2010	3+3+4.0121.reseed.n	https://en.wikipedia.org/wiki/2011_MLS_Cup_playoffs
+usa_mls	2011	2013	5+5+0.0122.reseed	https://en.wikipedia.org/wiki/2012_MLS_Cup_playoffs
+usa_mls	2014	2017	6+6+0.0122.reseed	https://en.wikipedia.org/wiki/2015_MLS_Cup_playoffs (the semi-finals re-seeded)
+usa_mls	2018	2018	7+7+0.0111.fixed	https://en.wikipedia.org/wiki/2019_MLS_Cup_playoffs (no re-seeding)
+usa_mls	2019	2019	10+8+0.1111.fixed8	https://en.wikipedia.org/wiki/2020_MLS_Cup_playoffs (the play-in winners seeded again)
+usa_mls	2020	2021	7+7+0.0111.fixed	https://en.wikipedia.org/wiki/2021_MLS_Cup_playoffs (West: 1st v 4th, 2nd out to 7th)
+usa_mls	2022	2025	9+9+0.1311.fixed	https://en.wikipedia.org/wiki/2023_MLS_Cup_playoffs ; MLS_Cup_playoffs (no re-seeding in any round)
+usa_mls	2026	2026	8+8+0.0111.fixed	https://en.wikipedia.org/wiki/2027_Major_League_Soccer_season
