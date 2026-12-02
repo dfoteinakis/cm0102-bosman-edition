@@ -158,7 +158,22 @@ int main(int argc, char **argv)
     CHECK(ita && ita->clubs == 4 && ita->gap == 9 && ita->final_at == LADDER_TWO_LEGS &&
           ita->level_semi == LADDER_HIGHER_PLACE && ita->level_final == LADDER_ET_HIGHER &&
           !ita->reseed && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
-    CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
+    CHECK(!season_ladder_find("ita_ser_b", 2003), "ita_ser_b 2003: the tie with Serie A, no ladder");
+    /* P10 (2013/14 to 2016/17): 3rd to 8th within 14 points of the 3rd. P11 (from 2017/18): 3rd to 8th, the gap rule
+     * at 14 points. Both: one-match preliminary ties with extra time, then the higher place; two-leg semi-finals and
+     * final to the higher place; the play-out (P12) above 3 direct places. */
+    const SeasonLadder *p10 = season_ladder_find("ita_ser_b", 2013), *p11 = season_ladder_find("ita_ser_b", 2017);
+    CHECK(p10 && p10 != ita && p10->clubs == 6 && p10->first_place == 3 && p10->gap == 9 && p10->window == 14 &&
+          p10->final_at == LADDER_TWO_LEGS && p10->level_pre == LADDER_ET_HIGHER &&
+          p10->level_semi == LADDER_HIGHER_PLACE && p10->level_final == LADDER_HIGHER_PLACE && !p10->reseed &&
+          p10->playout_direct == 3 && p10->playout_gap == 4, "P10: ita_ser_b 2013");
+    CHECK(season_ladder_find("ita_ser_b", 2016) == p10, "P10: ita_ser_b 2016");
+    CHECK(p11 && p11 != p10 && p11->clubs == 6 && p11->gap == 14 && p11->window == 0 &&
+          p11->level_pre == LADDER_ET_HIGHER && p11->level_final == LADDER_HIGHER_PLACE && !p11->reseed &&
+          p11->playout_direct == 3 && p11->playout_gap == 4, "P11: ita_ser_b 2017");
+    for (int s = 2018; s <= 2027; s++)
+        CHECK(season_ladder_find("ita_ser_b", s) == p11, "P11, P12: ita_ser_b %d (the play-out of 2018/19 is the "
+              "15th v the 16th of 19)", s);
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
     flags_test();
 

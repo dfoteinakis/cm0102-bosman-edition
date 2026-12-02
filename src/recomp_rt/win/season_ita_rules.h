@@ -75,4 +75,29 @@ int ita_c1_gap_rule(int year);
  * count of ties taken out. */
 int ita_c1_playout_gap(ItaPlayout *p, const int *points, int *down, int *safe);
 
+/* The form of Serie A's tie-break round from 2022/23 (item P17 of 0.7.4; rows ita-359 to ita-444). ItaSerA::
+ * create_schedule 0x6409b0 makes stage 0 as one round of +0xee ties with two legs (+0x21 2 at 0x6414e8) 3 days apart
+ * (+0x22 at 0x6414ec), the match flags 0x200 (+0x0d at 0x6414a4: fixed pairs) and the deciding flags 3 (+0x0f at
+ * 0x6414db: extra time and penalties, away goals count), at the clubs' grounds (venue 0, 0x521eb0 at 0x641491).
+ * ItaSerA::create_tiebreak_playoffs 0x641a70 lists each tie as the higher row, then the lower row
+ * (0x641bc4..0x641bf2), and the higher row is at home in the first match.
+ *
+ * Real life: 2022/23 one match at a neutral ground, 90 minutes, then penalties, for 1st or 17th place (row ita-359;
+ * it.wikipedia "Serie A 2022-2023": Spezia v Verona at Reggio Emilia). From 2023/24 the title play-off is one match at
+ * the ground of the club ahead and the relegation play-off two legs with the club ahead at home in the second; 90
+ * minutes, no extra time, then penalties (rows ita-376 on). One round holds one leg count: when the round holds the
+ * title tie, every tie of it is one match (lead decision of 0.7.4 slice 9: both ties in one season need level points
+ * at the top and at the line at once). */
+typedef struct {
+    int legs;                   /* +0x21 */
+    unsigned first;             /* +0x0d: the bits to set after 0x83 (golden goal, extra time, penalties) are cleared */
+    unsigned decide;            /* +0x0f */
+    unsigned venue;             /* +0x13: 0 the clubs' grounds, 4 neutral */
+    int lower_home_first;       /* 1: each tie's two clubs swap, so the club ahead is at home in the second leg */
+} ItaTiebreakForm;
+
+/* The form of a tie-break round of the season of `year` (the rules row's start year) whose ties include the title tie
+ * (title 1) or not. 0 for a season before 2022/23: the class's round stays. */
+int ita_serie_a_tiebreak_form(int year, int title, ItaTiebreakForm *f);
+
 #endif

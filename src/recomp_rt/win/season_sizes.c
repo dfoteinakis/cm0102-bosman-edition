@@ -540,6 +540,7 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
         return;
     }
     if (stage != -1) {
+        season_ita_tiebreak_schedule(self, stage, count_at);     /* 0.7.4 slice 9: Serie A's tie-break (P17) */
         season_calendar_stage(self, season_change_file(self), stage, count_at);
         return;
     }

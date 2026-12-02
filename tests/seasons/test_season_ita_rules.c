@@ -173,6 +173,19 @@ int main(void)
     check(ita_c1_playout_gap(&p, pts, gone, safe), 2, "both dropped");
     check(p.ties, 0, "no tie left");
 
+    /* Serie A's tie-break round (P17): the class's form to 2021/22; 2022/23 one match at a neutral ground; from
+     * 2023/24 the title one match at the club ahead, the relegation tie two legs, the club ahead at home second. */
+    ItaTiebreakForm f;
+    check(ita_serie_a_tiebreak_form(2021, 1, &f), 0, "2021/22: the class's round");
+    check(ita_serie_a_tiebreak_form(2022, 0, &f), 1, "2022/23: a form");
+    check(f.legs * 100 + (int)f.venue * 10 + f.lower_home_first, 140, "2022/23: one match, neutral");
+    check((int)f.first, 1, "2022/23: penalties after 90 minutes");
+    check(ita_serie_a_tiebreak_form(2023, 1, &f), 1, "2023/24 title: a form");
+    check(f.legs * 100 + (int)f.venue * 10 + f.lower_home_first, 100, "2023/24 title: one match at the club ahead");
+    check(ita_serie_a_tiebreak_form(2027, 0, &f), 1, "2027/28 relegation: a form");
+    check(f.legs * 100 + (int)f.venue * 10 + f.lower_home_first, 201, "2027/28 relegation: two legs, ahead second");
+    check((int)f.decide, 5, "relegation: penalties, no extra time, no away goals");
+
     if (!fails) printf("PASS season_ita_rules\n");
     return fails ? 1 : 0;
 }

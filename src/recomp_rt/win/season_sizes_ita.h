@@ -31,4 +31,8 @@ uint32_t season_sizes_ita_playout_block(void);
  * gone[], higher rows in safe[]). Returns the count of ties taken out (season_divisions_ita.c). */
 int season_ita_playout_final(uint32_t obj, ItaPlayout *p, int *gone, int *safe);
 
+/* After ItaSerA::create_schedule (season_sizes_schedule, stage not -1; cpu.eax the round table): Serie A's tie-break
+ * round of 2022/23 on in its real form (0.7.4 slice 9, item P17; season_ita_tiebreak.c). */
+void season_ita_tiebreak_schedule(uint32_t obj, int stage, uint32_t count_at);
+
 #endif
