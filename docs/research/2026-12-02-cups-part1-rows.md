@@ -4,7 +4,7 @@ The rows are in `tools/seasons/cup_formats/den.tsv`, `rus.tsv`, `tur.tsv` and `j
 
 ## The classes
 
-All five classes are Cup classes. The engine keeps each class's entrant count, so the entry of a row sums to it. The counts are the new clubs (+0x1c) of the class's own round table, read in the original 3.9.68:
+All five classes are Cup classes. In the first part of the slice the engine kept each class's entrant count; since the second part the entrant list follows the row (below). The counts are the new clubs (+0x1c) of the class's own round table, read in the original 3.9.68:
 
 | Class | create_round_table | Vtable | Rounds of the class | New clubs per round | Count |
 |---|---|---|---|---|---|
@@ -50,7 +50,7 @@ The real cup starts in the round of 512 or 256 (1/256 or 1/128 final in Russian 
 
 2001/02 (9 rounds, rus-tur-55) keeps the class's 6 rounds: the table has no row before 2002.
 
-C07 (2020/21 on) stays open. The elite group round of 2020/21 and 2021/22 and the RPL path groups and the double-elimination bracket of 2022/23 on need groups in the engine (`cupgroups:N`, the shapes doc says: tell the lead). Until then the class's knockout plays with the tie rule of 2020/21.
+C07 (2020/21 on): the second part of the slice, below. The type row of 2020 above is replaced by the engine rows of 2020, 2021 and 2022.
 
 ## Turkish Cup (`tur_cup`, C09 and C10)
 
@@ -68,7 +68,7 @@ C07 (2020/21 on) stays open. The elite group round of 2020/21 and 2021/22 and th
 | 2024 | rus-tur-267, rus-tur-268 | type row of 0.6.0: the group seasons | 7 | the class's |
 | 2026 | rus-tur-269 | no groups: rounds 1 to 5, round of 16, quarter-finals single; semi-finals two legs; single final | 9 | as 2017 |
 
-C09 (the groups of 5, 6 and 8 of 2005/06 to 2010/11, 2024/25 and 2025/26) stays open: the group code of 0.6.0 plays groups of 4 after the class's rounds, and groups of other sizes need the engine's groups (tell the lead). The engine rows act only in seasons with no group format, so the group code and the engine never build one season.
+C09 (the group seasons of 2005/06 to 2010/11, 2024/25 and 2025/26): the second part of the slice, below. Its rows replace the rows of 2002, 2005, 2011 and 2024 above.
 
 ## Emperor's Cup (`jap_emp_cup`, C11)
 
@@ -98,7 +98,7 @@ The class plays a knockout of 28 clubs in 5 rounds, two legs to the semi-finals.
 | 2010 | aus-jap-kor-172 | 5 (a type row on the class's rounds) | L L E E E |
 | 2011 | aus-jap-kor-173 | 5 | the class's again |
 
-C12 stays open: the groups of every other season, and the entrants (J1 only to 2017, all 60 clubs from 2024), need the engine's groups and a change of the class's entrant list (tell the lead).
+C12: the second part of the slice, below. Its rows replace the two rows above.
 
 ## The format table
 
@@ -116,6 +116,8 @@ Both act only on engine rows; the rows of slice 5 (Belgian Cup, Coppa Italia, KN
 ## The second part of slice 23: phases, League classes and the entrant list (C03, C06, C07, C09, C12, X17)
 
 The engine plays group stages (phases, `docs/research/2026-12-01-format-shapes.md`, "Group stages: the phases"), the League classes ItaCCup and GreCup, and an entrant list that follows the row (lead, 2 December 2026). The rows below are in `ita.tsv`, `gre.tsv`, `rus.tsv`, `tur.tsv` and `jap.tsv`. The facts come from the `format` column of the rules rows and from the season pages of each edition, read on 2 December 2026: Italian Wikipedia (Coppa Italia Serie C, "Coppa Italia Lega Pro 2008-2009" and so on), English Wikipedia (J.League Cup, Greek Football Cup, Russian Cup, Turkish Cup from 2008/09), Turkish Wikipedia (Turkish Cup 2005/06 to 2007/08) and Russian Wikipedia (Russian Cup 2022/23 and 2025/26).
+
+The dates follow the class's dates: an extra round or match day goes into the largest gap between the class's rounds, or, when that does not fit, before the class's first round (`season_cup_engine_when`). So the match days are not the real ones: the Greek groups of 2016/17 play from 28 December to 18 January, the Russian RPL groups of 2025/26 from 29 November to 28 February and after the regions path, not beside it.
 
 A group stage of the game is a round robin: a club meets each club of its group once (`m=1`) or twice (`m=2`). Where the real stage is a league phase in which each club plays only some of the others (the Turkish Cup of 2024/25 and 2025/26, the Greek Cup from 2025/26), the row takes the groups whose round robin comes closest; slice 24 adds the league phase (shapes doc, "What slice 24 adds").
 
@@ -139,7 +141,7 @@ ItaCCup (vtable 0x96c264) plays 16 groups: its own group of 5 (ItaCCup::init_fir
 | 2019 | ita-320 | 31 clubs in 11 groups (9 of 3, 2 of 2), 11 winners and 29: round 1 of 16; one-match final (COVID-19) | G E E E E L E | 31 16 24 0 0 0 0 | g=11 m=1 p=1 |
 | 2021 | ita-354 to ita-456 | the 60 Serie C clubs: round 1 of 56, round 2 adds the 4 in the Coppa Italia; semi-finals and final two legs | E E E E L L | 56 4 0 0 0 0 | - |
 
-The groups of 2 of 2014/15, 2018/19 and 2019/20 played two legs; a group of 2 of the game plays one match (`m=1` for the stage, inference). 2020/21 was not held (ita-337): the 2019 row plays it (a cup the table does not hold is slice 21b's, not this slice's). The real counts of 2007/08 and 2008/09 hold Serie D clubs, a division that the game does not hold: the row of 2007 holds the 90 clubs of Serie C, the row of 2008 its 63 (L5).
+The groups of 2 of 2014/15, 2018/19 and 2019/20 played two legs; a group of 2 of the game plays one match (`m=1` for the stage, inference). 2020/21 was not held (ita-337), and the game does not play it ("ita_c_cup is not held in 2020" in the log of the 2016 start, `season_cup_breaks.c`; a cup the table does not hold in a season is slice 21b's, not this slice's). The real counts of 2007/08 and 2008/09 hold Serie D clubs, a division that the game does not hold: the row of 2007 holds the 90 clubs of Serie C, the row of 2008 its 63 (L5).
 
 ### Greek Cup (`gre_cup`, C06), a League class
 
@@ -226,4 +228,4 @@ The 2024 and 2025 editions play their first round in brackets of 5 to 8 clubs (s
 - The league phases (one table, each club plays some of the others) of the Turkish Cup of 2024/25 and 2025/26 and the Greek Cup from 2025/26 play as groups; the bonus point of a level group match won on penalties (the Russian Cup of 2020/21 and 2021/22) is not played. Slice 24 adds both (shapes doc, "What slice 24 adds").
 - The double-elimination bracket of the Russian Cup from 2022/23 plays as a straight knockout of the same 16 clubs (lead decision).
 - New items for slice 24 (open): X18-s23 the Turkish Cup's league-phase groups of 2024/25 and 2025/26, X19-s23 the Greek Cup's league phase from 2025/26, X20-s23 the Russian Cup's bonus point (2020/21, 2021/22) and double-elimination bracket (2022/23 on). The lead renumbers them at the merge.
-- The Coppa Italia Serie C of 2020/21 was not held (ita-337); the game plays the 2019 row. A cup that the table does not hold in a season is slice 21b's code (`season_cup_breaks.c`); no item of this slice covers it.
+- The season 2001/02 keeps the class form of every cup (the cup table has no row before 2002, Q152). The real J.League Cup of that season (aus-jap-kor-163: 16 J1 clubs in four groups) and the real Russian Cup (rus-tur-55: nine rounds) differ from it, and no division outside the game explains that, so L5 does not cover them: item X21-s23 (open, the lead decides between Q152 and L1).

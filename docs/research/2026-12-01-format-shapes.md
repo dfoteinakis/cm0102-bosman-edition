@@ -275,7 +275,7 @@ Each is a new word of the `groups` spec or of a new column of named words, read 
 
 - A row is compared only when the game holds an object of its edition. Whether the game holds a competition at all is the rules report's check (no_row, not_held, idle, not_in_game). The summary counts the rows that were not compared.
 - With no note, the ladder and playout pieces of a league are the play-off places that the game set up (+0xbf, +0xc0), not a count of the clubs in the stage that it drew. A slice that builds a play-off calls its note when it builds, so its key says what was built.
-- A cup row compares its rounds only in a season that an engine row holds (`rounds:N`, slice 5). Any other cup row is `cup` on both sides and passes on any rounds. No cup row gives `cupgroups:N` yet (see "The cup engine").
+- A cup row compares its rounds only in a season that an engine row holds (`rounds:N`, slice 5). Any other cup row is `cup` on both sides and passes on any rounds. A row with group stages gives `cupgroups:N` too (slice 23). The note is made when the season is set up, so the key does not show that every phase was played: `tests/seasons/cup_phases_run.py` and the log lines of the engine do.
 - If the game keeps more than 4096 notes, or a key is longer than its line, the report writes a `formatlost` line and the check fails.
 
 ## The split tables (L18)
