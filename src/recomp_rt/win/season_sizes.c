@@ -26,6 +26,7 @@
 #include "season_esp_second.h"
 #include "season_sizes_arg.h"
 #include "season_calendar.h"
+#include "season_calendar_move.h"
 #include "season_sizes_arg_second.h"
 
 #include <stdio.h>
@@ -605,6 +606,13 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     /* The Irish calendar move (season_calendar.h, gap row 2): a calendar season moves the class's dates by whole weeks
      * (their records keep their weekday), the short season plans only from the class's dates before its cut. */
     int cal_cut = 0, cal = probe ? 0 : season_calendar_template(self, file, base, days, have, &cal_cut);
+    /* A calendar move of the rules table (0.7.4 slice 6, season_calendar_move.h): the new calendar gives the plan the
+     * class's days moved into its season (1), the long season gives the whole plan (2; -1: no room). It runs for the
+     * probe of the split too, so the split's dates are the long season's. */
+    int mv_days[SEASON_TEMPLATE_MAX], mv_from[SEASON_TEMPLATE_MAX], mv_count = 0;
+    SeasonTemplateDate plan[SEASON_TEMPLATE_MAX];
+    int mv = season_move_template(self, file, base, days, have, rounds, split ? sp.rounds_max : 0, mode, earlier_of(file),
+                                  probe, mv_days, mv_from, &mv_count, plan);
     if (logging() && !probe) {
         fprintf(stderr, "recomp: league sizes: %s template %d: class %d", file, base, have);
         log_days(base, days, NULL, have);
@@ -614,12 +622,20 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
      * the largest section of a split. */
     if (!probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)(zoned ? 2 * ((zone_a < zone_b ? zone_a : zone_b) - 1)
                                                                   : (n - 1) * meetings + (split ? sp.matches_max : 0)));
-    if (total == have && !split && !cal) return;
+    if (total == have && !split && !cal && mv <= 0) return;
     /* A class date on the day of an earlier one (NirPrm 2010/11: 15 January 2011 twice, a date that snaps to its
      * Saturday) is left out of the plan, which never puts two rounds on one day (season_template.c). Not for a
      * mirrored class: its halves are the halves of the class's dates. */
     int uniq[SEASON_TEMPLATE_MAX], from_of[SEASON_TEMPLATE_MAX], count_u = 0;
-    for (int i = 0; i < have; i++) {
+    for (int i = 0; i < (mv == 1 ? mv_count : have); i++) {
+        if (mv == 1) {          /* the days of the new calendar, in the class's order, each with its class record */
+            int seen = 0;
+            for (int j = 0; j < count_u; j++) seen |= uniq[j] == mv_days[i];
+            if (seen) continue;
+            from_of[count_u] = mv_from[i];
+            uniq[count_u++] = mv_days[i];
+            continue;
+        }
         int seen = cal_cut && days[i] >= cal_cut;
         for (int j = 0; j < count_u && mode != SEASON_TEMPLATE_MIRRORED; j++) seen |= uniq[j] == days[i];
         if (seen) continue;
@@ -629,12 +645,14 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     if (count_u < have && logging() && !probe)
         fprintf(stderr, "recomp: league sizes: %s template %d: %d class dates on the day of another left out\n", file,
                 base, have - count_u);
-    SeasonTemplateDate plan[SEASON_TEMPLATE_MAX];
     char why[160];
-    if (total > SEASON_TEMPLATE_MAX || mode == SEASON_TEMPLATE_MIRRORED && split ||
-        season_template_plan_from(base, uniq, count_u, total, mode, earlier_of(file), plan, why,
-                                  sizeof why) != total) {
-        if (total > SEASON_TEMPLATE_MAX || mode == SEASON_TEMPLATE_MIRRORED && split)
+    if (mv == -1 || mv == 2 && mv_count != total || total > SEASON_TEMPLATE_MAX ||
+        mode == SEASON_TEMPLATE_MIRRORED && split ||
+        mv != 2 && season_template_plan_from(base, uniq, count_u, total, mode, earlier_of(file), plan, why,
+                                             sizeof why) != total) {
+        if (mv == -1 || mv == 2)
+            snprintf(why, sizeof why, "the long season of a calendar move has no room");
+        else if (total > SEASON_TEMPLATE_MAX || mode == SEASON_TEMPLATE_MIRRORED && split)
             snprintf(why, sizeof why, "%s", total > SEASON_TEMPLATE_MAX ? "too many rounds" : "a split of a mirrored class");
         if (probe) {
             fprintf(stderr, "recomp: league sizes: %s split: no dates for the sections (%.50s %d): %s\n", file,
@@ -648,7 +666,8 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
                         "%d dates and count stay\n", file, total, n, record_name(self), base, why, have);
         return;
     }
-    for (int k = 0; k < total; k++) plan[k].from = from_of[plan[k].from];
+    if (mv != 2)                /* the long season's plan holds the class's indexes already */
+        for (int k = 0; k < total; k++) plan[k].from = from_of[plan[k].from];
     /* The table's template holds the first `rounds` dates; a probe gives the dates after them. */
     int first = probe ? rounds : 0, count = probe ? total - rounds : rounds;
     uint32_t tmpl = game_malloc((uint32_t)count * DATE_SIZE);

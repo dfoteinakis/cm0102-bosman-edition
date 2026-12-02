@@ -77,7 +77,7 @@ S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship
 S03	19	open	kor_league	2006/07 to 2010/11	K League championship play-off
 S04	19	open	jap_j1	2014/15 to 2015/16	J1 championship stage
 S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season
-S06	6	open	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season
+S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
 S07	14	open	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
 S08	14	open	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League regional groups
 S09	15	open	den_second	2005/06 to 2027/28	2nd Divisions groups
@@ -141,7 +141,7 @@ O11	26	open	new	2003/04 to 2027/28	Liigacup
 O12	25	open	new	2001/02 to 2027/28	Croatian Super Cup
 O13	25	open	new	2001/02 to 2004/05	Danish Super Cup
 O14	25	open	new	2005/06 to 2013/14	Supercoppa di Lega di Seconda Divisione
-O31	6,22	open	ire_prm;ire_first;rus_prm;rus_first;arg_prm;jap_j1;jap_j2;usa_mls	2002/03, 2010/11 to 2011/12, 2014/15, 2016/17, 2020/21, 2025/26 to 2026/27	Calendar moves
+O31	22	open	ire_prm;ire_first;rus_prm;rus_first;arg_prm;jap_j1;jap_j2;usa_mls	2002/03, 2014/15, 2016/17, 2020/21, 2025/26 to 2026/27	Calendar moves (the Russian move of 2010/11 and 2011/12 is S06)
 P74	16	open	swe_second	2015/16, 2017/18 to 2027/28	Division 1 relegation play-off
 O32	21	open	new state championships	2016/17 to 2017/18, 2025/26 to 2026/27	Acriano, Piauiense and Tocantinense championships
 X01	13	open	bel_third	2024/25 to 2026/27	Belgian Division 1 ACFF/FFA promotion and relegation play-offs (found by the format-row check; the up and down texts give them, the playoffs column does not)
