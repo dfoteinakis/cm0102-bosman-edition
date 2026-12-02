@@ -21,10 +21,12 @@ program loads that save and plays on past the season change.
          sections (the state bytes of the rows) and the table order: each group's line of its rows' sections in table
          order (6 of C, 6 of D, 8 of E) once when phase 2 is made and once on the first day after the load (8 lines)
     p18old  2016 (October 2016 database), a save of the 0.7.3 build (RECOMP_REF073) during the Segunda's play-off of
-         four (drawn on day 154 of 2017, the semi-finals on days 157 and 161; the save on day 160, between their legs),
-         loaded by this build, which plays the rest of that play-off with the ladder's code of P18: its final is drawn,
-         its winner goes up and 2017/18 sets up the ladder. Before the save no line of the play-off's end or of
-         2017/18 (either build's form)
+         four (drawn on day 154 of 2017; v0.7.3 season_playoffs.c dates the semi-finals' legs 3 and 7 days after the
+         draw, so the save on day 160 falls between them), loaded by this build, which plays the rest of that play-off
+         with the ladder's code of P18: its final is drawn and won, and 2017/18 sets up the ladder. Before the save no
+         line of 2017/18 and no line of a play-off that ended (v0.7.3 writes its round lines only with
+         RECOMP_PLAYOFF_LOG; its fallback lines say "goes up"). That the winner of a ladder goes up is the format-row
+         check's proof (the rules report's club lines)
 The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
 about 40 minutes.
 """
