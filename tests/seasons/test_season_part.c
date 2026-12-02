@@ -55,6 +55,7 @@ const char *season_comps_file(uint32_t obj) { (void)obj; return NULL; }
 const char *season_comps_file_of(uint32_t obj) { (void)obj; return NULL; }
 void season_comps_reset(void) {}
 void season_cup_groups_reset(void) {}
+void season_chain_reset(void) {}
 void season_intl_qual_reset(void) {}
 void season_uefa_league_reset(void) {}
 void season_playoffs_hold(void) {}

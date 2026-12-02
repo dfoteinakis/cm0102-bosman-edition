@@ -1,0 +1,56 @@
+/* The game part of the club cup chains (season_club_chain.h, 0.7.4 slice 27): a Cup object plays the steps of its
+ * chain in its stages. Evidence: docs/research/2026-12-02-afc-conmebol-cups.md section 1. */
+#ifndef RECOMP_SEASON_CLUB_CHAIN_GAME_H
+#define RECOMP_SEASON_CLUB_CHAIN_GAME_H
+
+#include <stdint.h>
+
+#include "season_club_chain.h"
+
+/* The chain of a cup object of this file in its year (+0x40; with changing rules off the start season's row), or
+ * NULL: no season game, no row. start_plus: the row year with changing rules off is the start year plus this. */
+const SeasonChain *season_chain_for(uint32_t cup, const char *file);
+/* The same, when the object holds the chain's stages (season_chain_set_up ran). */
+const SeasonChain *season_chain_playing(uint32_t cup, const char *file);
+/* The row year of an object: +0x40, or the start year with changing rules off. */
+int season_chain_year(uint32_t cup);
+
+/* At a set-up of the season's rounds: the stages of the chain (or none, count then gives the class's count). */
+void season_chain_set_up(uint32_t cup, const SeasonChain *c, int class_stages);
+/* Slot 10 (advance_stage) of a cup that plays its chain: draws the next phase when its day has come. */
+void season_chain_advance(uint32_t cup, const SeasonChain *c);
+/* The last stage once it is drawn (honours), or 0. */
+uint32_t season_chain_last(uint32_t cup, const SeasonChain *c);
+void season_chain_reset(void);          /* season_change_reset */
+
+/* The first match day of the chain of file in year y, days since 1970, or 0 (no chain). */
+long season_chain_first_day(const char *file, int y);
+/* The game's day, days since 1970. */
+long season_chain_today(void);
+
+/* The winners (won 1) or losers (won 0) of the ties of phase ph of a cup's chain, in order of the ties; the count. */
+int season_chain_result(uint32_t cup, const SeasonChain *c, int ph, int won, uint32_t *out, int max);
+/* The club at a place (from 0) of group g of a step; 0 when there is none. */
+uint32_t season_chain_table_club(uint32_t cup, const ChainStep *s, int g, int place);
+
+/* The zone of an Asian club ('W' or 'E') in row year y: the nations of select_qualified_clubs 0x40b950; 0 for a club
+ * of another continent. */
+char season_chain_zone(uint32_t club, int y);
+/* The record address of a nation by the code of a row (ARG, BRA), or 0. */
+uint32_t season_chain_nation(const char *code);
+
+/* ---- Given by the cups (season_club_cups.c) ---- */
+
+/* The clubs of another competition for a source (X, Q, A) or the holder (H), at most max into out; the count. */
+int season_chain_outside(uint32_t cup, char kind, uint32_t *out, int max);
+/* A club for a place that nothing fills: not in skip[0..n); zone 0, 'W' or 'E'. */
+uint32_t season_chain_spare(uint32_t cup, char zone, const uint32_t *skip, int n);
+
+/* Fills the club list out[0..n) of a chain with zones: best[0..bn) first (bn -1: none, and not the clubs of the AFC
+ * Champions League), then the clubs of the zone by reputation. Returns the count. */
+int season_chain_fill_zones(const SeasonChain *c, int y, const uint32_t *best, int bn, uint32_t *out, int n);
+/* Starts the next edition of a cup on its own day; 1 when the pass must not start it yet. */
+void season_chain_start(uint32_t obj, const char *file);
+int season_chain_waits(uint32_t obj, const char *file);
+
+#endif
