@@ -254,7 +254,7 @@ int season_chain_list(const SeasonChain *c) { return season_chain_list_at(c, c->
 void season_chain_form(const SeasonChain *c, char *out, size_t n)
 {
     size_t at = 0;
-    if (n) out[0] = 0;
+    if (n) out[0] = 0;                  /* CHAIN_FORM_MAX holds every row (ctest) */
 #define ADD(...) (at += at < n ? (size_t)snprintf(out + at, n - at, __VA_ARGS__) : 0)
     for (int ph = 0; ph < c->phases; ph++)
         for (int k = 0; k < c->steps[ph]; k++) {
@@ -272,7 +272,13 @@ void season_chain_form(const SeasonChain *c, char *out, size_t n)
             for (int i = 0; i < s->srcs; i++)
                 if (is(s->src[i].kind, "HXQA")) ADD("%c%d", s->src[i].kind, s->src[i].count);
                 else if (is(s->src[i].kind, "gt")) ADD("%c%d", s->src[i].kind, s->src[i].place);
-                else if (s->src[i].kind == 'b') ADD("b%d,%d", s->src[i].place, s->src[i].count);
+                else if (s->src[i].kind == 'n') ADD("%s%d", s->src[i].nation, s->src[i].count);
+                else if (s->src[i].kind == 'f') ADD("f");
+                else if (s->src[i].kind == 'w') {
+                    /* the winners of the phase before need no mark when they are the only source */
+                    if (s->src[i].tie >= 0) ADD("w%d.%d", s->src[i].phase, s->src[i].tie);
+                    else if (s->srcs > 1 || s->src[i].phase != ph - 1) ADD("w%d", s->src[i].phase);
+                } else if (s->src[i].kind == 'b') ADD("b%d,%d", s->src[i].place, s->src[i].count);
         }
 #undef ADD
 }

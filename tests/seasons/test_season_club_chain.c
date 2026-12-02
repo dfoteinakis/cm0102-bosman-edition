@@ -38,6 +38,10 @@ static void rows(void)
         int ok = season_chain_parse(r->form, &c);
         CHECK(ok, "%s %d does not read", r->file, r->from);
         if (!ok) continue;
+        char form[2 * CHAIN_FORM_MAX];
+        c.file = r->file, c.from = r->from;
+        season_chain_form(&c, form, sizeof form);
+        CHECK(strlen(form) < CHAIN_FORM_MAX - 1, "%s %d: a form of %d letters", r->file, r->from, (int)strlen(form));
         long done = 0;
         for (int ph = 0; ph < c.phases; ph++) {
             long phase_end = 0;
@@ -85,19 +89,19 @@ static void forms(void)
         {"asia_club_champ", 2016, 47, NULL}, {"asia_club_champ", 2017, 46, NULL}, {"asia_club_champ", 2018, 51, NULL},
         {"asia_club_champ", 2013, 47, NULL}, {"asia_club_champ", 2015, 45, NULL}, {"asia_club_champ", 2012, 35, NULL},
         {"asia_club_champ", 2011, 37, NULL},
-        {"asia_club_champ", 2024, 27, "KW1x1e|K1/1x1e|L3x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
+        {"asia_club_champ", 2024, 27, "KW1x1e|K1/1x1ew0f|L3x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
         {"asia_club_champ", 2026, 36, "K2/2x1e|L4x4m1|K4/4x2ett8|K4x1ecx|K2x1ec|K1x1ec"},
-        {"new_acl_two", 2024, 32, "KW2x1e|G4/4x4m2A2|K4/4x2esg1g2|K2/2x2e|K1/1x2e|K1x1ecx"},
+        {"new_acl_two", 2024, 32, "KW2x1e|G4/4x4m2w0A2|K4/4x2esg1g2|K2/2x2e|K1/1x2e|K1x1ecx"},
         {"new_sudamericana", 2002, 21, NULL}, {"new_sudamericana", 2003, 35, NULL}, {"new_sudamericana", 2004, 35, NULL},
         {"new_sudamericana", 2005, 33, NULL}, {"new_sudamericana", 2006, 33, NULL}, {"new_sudamericana", 2007, 34, NULL},
         {"new_sudamericana", 2008, 33, NULL}, {"new_sudamericana", 2009, 30, NULL}, {"new_sudamericana", 2010, 38, NULL},
         {"new_sudamericana", 2012, 46, NULL}, {"new_sudamericana", 2017, 44, NULL}, {"new_sudamericana", 2021, 44, NULL},
-        {"new_sudamericana", 2023, 44, "K16x1N|G8x4m2Q4|K8x2dg2X8|K8x2sg1|K4x2|K2x2|K1x1ec"},
-        {"new_liber_qual", 2005, 12, "K6x2an"}, {"new_liber_qual", 2017, 19, "K3x2an|K8x2an|K4x2a"},
+        {"new_sudamericana", 2023, 44, "K16x1NBOL4CHI4COL4ECU4PAR4PER4URU4VEN4|G8x4m2w0ARG6BRA6Q4|K8x2dg2X8|K8x2sg1w2|K4x2|K2x2|K1x1ec"},
+        {"new_liber_qual", 2005, 12, "K6x2anf"}, {"new_liber_qual", 2017, 19, "K3x2anBOL1ECU1PAR1PER1URU1VEN1|K8x2anw0f|K4x2a"},
     };
     for (size_t i = 0; i < sizeof want / sizeof want[0]; i++) {
         const SeasonChain *c = season_chain(want[i].file, want[i].y);
-        char form[200] = "";
+        char form[CHAIN_FORM_MAX] = "";
         CHECK(c, "%s %d: no chain", want[i].file, want[i].y);
         if (!c) continue;
         season_chain_form(c, form, sizeof form);
@@ -153,6 +157,9 @@ static void pairs(void)
         CHECK(!season_chain_pairs('n', 0, 1, 4, nation, zone, group, 1, rnd, NULL, out), "n: strict");
         CHECK(season_chain_pairs('n', 0, 1, 4, nation, zone, group, 0, rnd, NULL, out), "n: relaxed");
     }
+    /* Rule d: the first of 16 against the last, at home in the second leg. */
+    CHECK(season_chain_pairs('d', 0, 2, 16, nation, zone, group, 1, rnd, NULL, out) && out[0] == 15 && out[1] == 0 &&
+              out[14] == 8 && out[15] == 7, "d: 1 v 16");
     /* Places 1 to 8 of each table, West first: 1 v 8 in the zone, the higher place at home in the second leg. */
     for (int i = 0; i < 16; i++) zone[i] = i < 8 ? 'W' : 'E';
     CHECK(season_chain_pairs('t', 1, 2, 16, nation, zone, group, 1, rnd, NULL, out) && out[0] == 7 && out[1] == 0 &&

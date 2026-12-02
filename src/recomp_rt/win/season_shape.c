@@ -11,7 +11,7 @@
 
 #define NOTES_MAX 4096
 #define WORD_MAX 24
-#define PIECE_MAX 176              /* "form:" and the form of a club cup chain */
+#define PIECE_MAX 840              /* "form:" and the form of a club cup chain */
 #define PIECES_MAX 16
 
 typedef struct {
@@ -83,6 +83,13 @@ void season_shape_cup(uint32_t comp, int season, int rounds, int groups)
 {
     note(comp, season, "rounds", rounds, 0);
     if (groups > 0) note(comp, season, "cupgroups", groups, 0);
+}
+
+const char *season_shape_form_of(uint32_t comp, int season)
+{
+    for (int i = 0; i < note_count; i++)
+        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form")) return notes[i].piece + 5;
+    return "";
 }
 
 void season_shape_form(uint32_t comp, int season, const char *form)

@@ -28,6 +28,7 @@
 #define CHAIN_SRC 18
 #define CHAIN_DAYS 10
 #define CHAIN_STAGES 40
+#define CHAIN_FORM_MAX 400
 #define CHAIN_ROWS 128                  /* at least season_chain_row_count (ctest season_club_chain) */
 #define CHAIN_CLUBS 96                  /* the clubs of one step, and of a club list */
 

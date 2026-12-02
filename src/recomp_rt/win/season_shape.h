@@ -51,6 +51,7 @@ void season_shape_cup(uint32_t comp, int season, int rounds, int groups);   /* g
 /* 0.7.4 slice 27: the whole form of a club cup chain (season_club_chain_form), as the piece form:TEXT, which the
  * check compares as it is. */
 void season_shape_form(uint32_t comp, int season, const char *form);
+const char *season_shape_form_of(uint32_t comp, int season);    /* the noted form, or "" */
 
 /* The notes that were not kept (more than the cap) and the keys that were cut short: season_report.c writes a
  * "formatlost" line while it is not 0, and the format-row check fails on it. */

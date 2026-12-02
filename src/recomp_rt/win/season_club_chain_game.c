@@ -189,7 +189,7 @@ void season_chain_set_up(uint32_t cup, const SeasonChain *c, int class_stages)
         wr32(g_mem, cup + CUP_STAGE_COUNT, (uint32_t)c->stages);
         wr32(g_mem, cup + CUP_STAGE_NOW, 0xffffffffu);
         g_mem[cup + CUP_BASE_DONE] = 1;
-        char form[160];
+        char form[CHAIN_FORM_MAX];
         season_chain_form(c, form, sizeof form);
         fprintf(stderr, "recomp: club chain: %s %d: %d phases, %d stages, %s\n", c->file, object_year(cup), c->phases,
                 c->stages, form);

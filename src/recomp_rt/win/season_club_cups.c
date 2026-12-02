@@ -830,9 +830,9 @@ static void chain_note(const ClubCup *k, uint32_t obj, const char *form)
         uint32_t lib = objects && id >= 0 ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
         if (lib) season_shape_form(lib, y == 2002 ? 2002 : y - 1, form);
     } else if (edition(k, year, &e) && e.row) {
-        char both[170], first[80] = "";
-        const SeasonChain *c = k == &cups[0] && y == 2017 ? season_chain(k->def->file, 2016) : NULL;
-        if (c && e.row->season == 2016) season_chain_form(c, first, sizeof first);
+        char both[2 * CHAIN_FORM_MAX];
+        const char *first = k == &cups[0] && y == 2017 && e.row->season == 2016 ? season_shape_form_of(obj, 2016) : "";
+        if (strchr(first, ';')) first = "";                     /* a second set-up of 2017 */
         snprintf(both, sizeof both, "%s%s%s", first, *first ? ";" : "", form);
         season_shape_form(obj, e.row->season, both);
     }
@@ -840,7 +840,7 @@ static void chain_note(const ClubCup *k, uint32_t obj, const char *form)
 
 static void chain_shape(const ClubCup *k, uint32_t obj, const SeasonChain *c)
 {
-    char form[160];
+    char form[CHAIN_FORM_MAX];
     if (!c) return;
     season_chain_form(c, form, sizeof form);
     chain_note(k, obj, form);
@@ -902,16 +902,6 @@ void season_chain_start(uint32_t obj, const char *file)
     int next = chain_next_year(obj, file);
     if (!next || season_chain_today() < season_chain_first_day(file, next) - CHAIN_START_BEFORE) return;
     int was = (int16_t)rd16(g_mem, obj + YEAR_AT);
-    if (!season_changing_rules() && season_chain_today() > season_chain_first_day(file, next)) {
-        /* The form of 2021/22 with changing rules off: an edition ends after the next one's first day, so every
-         * second one is played. */
-        uint32_t a[2] = {1, 1};
-        if (!(call_this(rd32(g_mem, rd32(g_mem, obj) + 0x10), obj, 2, a) & 0xff) || rt_unwinding) return;
-        if (season_chain_first_day(file, next + 1) - CHAIN_START_BEFORE > season_chain_today()) {
-            wr16(g_mem, obj + YEAR_AT, (uint16_t)(next));
-            return;
-        }
-    }
     if (season_change_late_start(obj))
         fprintf(stderr, "recomp: club chain: %s starts its edition of %d after %d\n", file, (int16_t)rd16(g_mem, obj + YEAR_AT),
                 was);

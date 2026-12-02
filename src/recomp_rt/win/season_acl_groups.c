@@ -254,7 +254,7 @@ RT_WRAP(0040ae90, acl_round_table)
     if (rt_unwinding) return;
     if (readable(count_ptr)) wr16(g_mem, count_ptr, 1);
     if (set_up) {
-        char form[160];
+        char form[CHAIN_FORM_MAX];
         season_chain_set_up(obj, c, 4);
         if (rt_unwinding) return;
         season_chain_form(c, form, sizeof form);
@@ -292,7 +292,10 @@ RT_WRAP(00401b90, acl_honours)
 {
     const SeasonChain *c = playing(cpu.ecx);
     uint32_t ko = c ? season_chain_last(cpu.ecx, c) : 0;
-    if (!ko && chain(cpu.ecx) && (int32_t)rd32(g_mem, cpu.ecx + 0x2cu) != 4) {
+    uint32_t stages = rd32(g_mem, cpu.ecx + 0xcu), fourth = 0;
+    if ((int32_t)rd32(g_mem, cpu.ecx + 0x2cu) == 4 && readable(stages)) fourth = rd32(g_mem, stages + 12u);
+    /* The class's last knockout has 4 clubs (0x40c3d0). */
+    if (!ko && chain(cpu.ecx) && (!readable(fourth) || (int16_t)rd16(g_mem, fourth + TEAMS) != 4)) {
         rt_ret_cdecl(0);                                    /* a chain that stopped: no winner */
         return;
     }
