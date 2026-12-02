@@ -102,7 +102,7 @@ C12 stays open: the groups of every other season, and the entrants (J1 only to 2
 
 ## The format table
 
-The Danish Cup rows have the tier `n/a` in the rules table, so `make_format_table.py` gave them the shape `comp`, which no engine row can match. A row whose comp_file has rows in the cup table now takes the cup shape. That changes only the 27 Danish Cup rows (the table before and after differs only in the rows of these four cups). The Greek Cup rows have the tier `0` and no rows in the cup table, so they stay `comp` until a slice adds Greek rows.
+The Danish Cup rows have the tier `n/a` in the rules table, so `make_format_table.py` gave them the shape `comp`, which no engine row can match. A row whose comp_file has rows in the cup table now takes the cup shape. Of the format table's rows, this rule changes only the 27 Danish Cup rows; the new cup table rows change the rows of the Russian, Turkish and Japanese cups, and no row of any other competition changes. The Greek Cup rows have the tier `0` and no rows in the cup table, so they stay `comp` until a slice adds Greek rows.
 
 ## Two changes of the engine's dates (`season_cup_engine_when`, `season_cups.c`)
 

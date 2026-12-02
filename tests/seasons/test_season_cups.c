@@ -93,7 +93,8 @@ static void engine_checks(void)
     span11[9] = 7;
     CHECK(season_cup_engine_when(tw, 8, 11, span11, w), "Belgian Cup of 11 rounds");
     CHECK(season_cup_engine_when(tw, 8, 6, NULL, w) && w[0].match == tw[2].match, "6 rounds on the class's 8");
-    /* Rounds that cannot fit: the class's rounds a week apart and no gap before the last three. */
+    /* Rounds that cannot fit: the class's rounds a week apart, no gap before the last three, and the class's first draw
+     * only a week before its first match, so a round before the first would come before its draw (0.7.4 slice 23). */
     SeasonCupWhen tight[3] = {{0, 7, 7}, {8, 14, 14}, {15, 21, 21}};
     CHECK(!season_cup_engine_when(tight, 3, 5, NULL, w), "5 rounds fitted into 3 rounds a week apart");
     /* A second leg on the day of the next round's first match does not fit. */
