@@ -57,6 +57,7 @@
 #include "season_ofc_first.h"
 #include "season_bel_playoffs.h"
 #include "season_europe_po.h"
+#include "season_uk_po.h"
 #include "season_ladder.h"
 #include "season_kor_stages.h"
 #include "season_por_third.h"
@@ -1029,6 +1030,11 @@ RT_WRAP(00686940, playoff_result)
     /* 0.7.4 slice 3: the brackets of a European play-off (season_europe_po.c). */
     if (season_europe_po_result(cpu.ecx, (int8_t)g_mem[cpu.esp + 0xc], rd32(g_mem, cpu.esp + 4),
                                 (int8_t)g_mem[cpu.esp + 8])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
+    /* 0.7.4 slice 18: the European play-offs of Wales and Northern Ireland and the Irish play-out (season_uk_po.c). */
+    if (season_uk_po_result(cpu.ecx, rd32(g_mem, cpu.esp + 4), (int8_t)g_mem[cpu.esp + 8], g_mem[cpu.esp + 0xc])) {
         rt_ret_stdcall(0, 6);
         return;
     }
@@ -2281,6 +2287,10 @@ RT_WRAP(00635cf0, ire_first_advance)
         if (!rt_unwinding) rt_ret_cdecl(0);
         return;
     }
+    if (season_uk_po_tie_advance(cpu.ecx)) {     /* 0.7.4 slice 18: the ties of 2 to 4 clubs (season_uk_po.c) */
+        if (!rt_unwinding) rt_ret_cdecl(0);
+        return;
+    }
     o_00635cf0();
 }
 
@@ -2301,6 +2311,17 @@ RT_WRAP(00636020, ire_first_result)
     if (over_marked(cpu.ecx) && playoffs_on() && g_mem[cpu.esp + 0xc] != 0xff) {
         cross_result(cpu.ecx);
         if (!rt_unwinding) rt_jump(F_ENG_RESULT);
+        return;
+    }
+    int uk = season_uk_po_tie_result(cpu.ecx, rd32(g_mem, cpu.esp + 4), (int8_t)g_mem[cpu.esp + 8],
+                                     g_mem[cpu.esp + 0xc]);      /* 0.7.4 slice 18 */
+    if (rt_unwinding) return;
+    if (uk == 1) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
+    if (uk == 2) {
+        rt_jump(F_ENG_RESULT);
         return;
     }
     o_00636020();
@@ -2371,6 +2392,7 @@ static int entry_unfinished(int e, int year, const char **file)
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
         if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_europe_po_holds(buf[i]) ||
+            season_uk_po_holds(buf[i]) ||
             season_por_third_live(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
@@ -2439,6 +2461,13 @@ int season_playoffs_hold(void)
             const char *f5 = "";
             int q = season_europe_po_unfinished(e, year, &f5);
             if (q == 2) p = 2, file = f5;
+            else if (q && !p) p = 1;
+        }
+        /* 0.7.4 slice 18: the play-offs of Wales and the two Irelands (season_uk_po.c). */
+        if (p != 2) {
+            const char *f7 = "";
+            int q = season_uk_po_unfinished(e, year, &f7);
+            if (q == 2) p = 2, file = f7;
             else if (q && !p) p = 1;
         }
         /* 0.7.4 slice 12: the second stage of Portugal's third tier. */

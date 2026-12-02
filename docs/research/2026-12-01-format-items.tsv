@@ -27,8 +27,8 @@ P25	12	accepted: outside the game: Terceira Divisão, Açores series (the Açore
 P26	3,13	done	hol_prm	2005/06 to 2018/19, 2020/21 to 2026/27	Eredivisie European play-offs
 P27	14	open	gre_prm	2007/08 to 2016/17	Super League European play-offs
 P28	15	open	den_prm	2016/17 to 2027/28	Superliga European play-off
-P29	18	open	wel_first	2010/11 to 2018/19, 2020/21 to 2027/28	Cymru Premier European play-off
-P30	18	open	nir_prm	2015/16 to 2026/27	Premiership European play-off
+P29	18	done	wel_first	2010/11 to 2018/19, 2020/21 to 2027/28	Cymru Premier European play-off
+P30	18	done	nir_prm	2015/16 to 2026/27	Premiership European play-off
 P31	16	open	fin_prm	2018/19 to 2019/20	Veikkausliiga European play-off
 P32	13	open	bel_first	2020/21 to 2025/26	Pro League European test match
 P33	20	done	arg_prm	2014/15	Primera continental play-offs
@@ -53,13 +53,13 @@ P51	14	open	gre_second;gre_prm	2021/22 to 2025/26	Football League / Super League
 P52	14	open	gre_second	2002/03 to 2003/04, 2009/10	Beta Ethniki relegation play-off
 P53	19	done	jap_j2	2011/12 to 2016/17, 2023/24 to 2024/25, 2026/27	J2 promotion play-off
 P54	19	accepted: outside the game: K League 2	kor_league	2012/13 to 2018/19, 2020/21 to 2025/26	K League 1 relegation play-off
-P55	18	open	nir_first	2016/17 to 2018/19	Championship promotion play-off
-P56	18	open	nir_first	2015/16 to 2020/21, 2024/25, 2026/27 to 2027/28	Championship relegation play-off
-P57	18	open	ire_first	2002/03, 2006/07, 2008/09 to 2009/10, 2011/12 to 2015/16, 2017/18 to 2018/19	First Division promotion play-off
-P58	18	open	ire_first	2007/08 to 2009/10	First Division ties with the A Championship
-P59	18	open	ire_prm	2009/10	Premier Division relegation play-off
-P60	18	open	ire_first	2026/27 to 2027/28	First Division v National League
-P61	18	open	wel_first	2026/27 to 2027/28	Cymru Premier relegation play-off
+P55	18	done	nir_first	2016/17 to 2018/19	Championship promotion play-off
+P56	18	accepted: outside the game: Premier Intermediate League (Championship 2 in 2015/16, NCL Premier from 2026/27)	nir_first	2015/16 to 2020/21, 2024/25, 2026/27 to 2027/28	Championship relegation play-off
+P57	18	done	ire_first	2002/03, 2006/07, 2008/09 to 2009/10, 2011/12 to 2015/16, 2017/18 to 2018/19	First Division promotion play-off
+P58	18	accepted: outside the game: A Championship	ire_first	2007/08 to 2009/10	First Division ties with the A Championship
+P59	18	done	ire_prm	2008/09 to 2009/10	Premier Division relegation play-off
+P60	18	accepted: outside the game: National League	ire_first	2026/27 to 2027/28	First Division v National League
+P61	18	accepted: outside the game: Cymru North and Cymru South	wel_first	2026/27 to 2027/28	Cymru Premier relegation play-off
 P62	13	open	bel_second	2007/08 to 2008/09	Second Division final round from table places
 P63	13	open	bel_second;bel_first	2020/21 to 2021/22	Challenger Pro League v top flight
 P64	13	open	bel_second;bel_first	2023/24 to 2026/27	Challenger Pro League promotion play-off
@@ -156,7 +156,7 @@ X09	17	open	tur_second_b	2001/02	TFF 2. Lig groups of 2001/02 (found by the form
 X10	13	open	hol_first;hol_prm;bel_second	2019/20	Seasons of 2019/20 cut short by the pandemic (found by the format-row check: the game plays the season to its end)
 X11	8	done	sco_prm	2019/20	Scottish Premiership of 2019/20 cut short before the split (found by the format-row check: the game plays the split)
 X12	2,13	open	bel_third	2020/21	First Amateur Division promotion play-off of the top four (found by the format-row check: the game plays no promotion play-off)
-X13	18	open	nir_first	2021/22 to 2023/24	Championship relegation play-off against the Premier Intermediate League (found by the format-row check; likely L5, outside the game)
+X13	18	accepted: outside the game: Premier Intermediate League	nir_first	2021/22 to 2023/24	Championship relegation play-off against the Premier Intermediate League (found by the format-row check; likely L5, outside the game)
 X14	13	open	bel_second	2022/23	Challenger Pro League with no relegation play-off (found by the format-row check: the game gives the 11th a play-off place)
 X15	8	done	fra_first;fra_second;fra_third	2019/20	Ligue 1, Ligue 2 and National of 2019/20 stopped in March 2020 with the play-offs cancelled (rows fra-164 to fra-166; found by the slice 8 review: the game plays the season to its end and its play-offs)
 X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation play-offs: the First Division play-off places of 2005/06 to 2008/09 that the game does not play, and the play-off place that the game gives in 2015/16 (found by the format-row check)
