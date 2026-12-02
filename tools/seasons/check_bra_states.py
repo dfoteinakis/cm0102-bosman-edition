@@ -8,7 +8,7 @@ Usage:
     check_bra_states.py [uf ...]        check these states (default: every state that has a file)
     check_bra_states.py --self-test     the checks of this script
     check_bra_states.py --counts        rows done and open a state
-    check_bra_states.py --new uf        write the two files of a state with its 27 rows open
+    check_bra_states.py --new uf        write the two files of a state with its 26 rows open
 Exit 0: no fault.
 """
 import csv
@@ -21,16 +21,12 @@ REPO = os.path.join(HERE, "..", "..")
 FOLDER = os.path.join(REPO, "docs", "research", "bra-states")
 RULES = os.path.join(REPO, "docs", "research", "rules-0.6.0", "bra.tsv")
 
+LAST_YEAR = 2027          # the last real season of the slice (2026/27)
 # state: its competition in the rules table (comp_file, the first word of comp)
 STATES = {
     "sp": ("bra_reg_sp", "Paulista"), "rj": ("bra_reg_rio", "Carioca"), "mg": ("bra_reg_minas_gerais", "Mineiro"),
     "rs": ("bra_reg_gaucho", "Gaúcho"), "pr": ("bra_reg_parana", "Paranaense"), "ba": ("bra_reg_bahia", "Baiano"),
     "pe": ("bra_reg_pern", "Pernambucano"), "ce": ("bra_reg_northeast", "Cearense"),
-    "sc": ("bra_reg_santa", "Catarinense"), "go": ("bra_reg_goias", "Goiano"), "pa": ("bra_reg_north", "Paraense"),
-    "mt": ("bra_reg_central", "Mato-Grossense"), "rn": ("new", "Potiguar"), "pb": ("new", "Paraibano"),
-    "al": ("new", "Alagoano"), "se": ("new", "Sergipano"), "ma": ("new", "Maranhense"), "am": ("new", "Amazonense"),
-    "pi": ("new", "Piauiense"), "ac": ("new", "Acriano"), "df": ("new", "Brasiliense"), "es": ("new", "Capixaba"),
-    "ms": ("new", "Sul-Mato-Grossense"), "to": ("new", "Tocantinense"),
 }
 ROW_COLUMNS = ["row", "year", "clubs", "status", "reason", "champion", "down", "matches", "src", "note"]
 STAGE_COLUMNS = ["year", "stage", "kind", "from", "groups", "in", "out", "carry", "bonus", "legs", "pair", "home",
@@ -42,7 +38,7 @@ HOME = ("better", "second", "first", "lot", "neutral")
 LEVEL = ("better", "pens", "et-pens", "et-better", "away-pens", "away-better", "usual")
 CLUBS_MAX, GROUPS_MAX, STAGES_MAX, TIES_MAX = 24, 6, 10, 8
 ID = re.compile(r"[A-Z][A-Z0-9]{0,3}\Z")
-REF = re.compile(r"([A-Z][A-Z0-9]{0,3}|\*)\.(?:(w|l)(\d+)|([a-f])(\d+)|(\d+)|r(\d)\.(\d+)|(next)|(last)(\d+)?)\Z")
+REF = re.compile(r"([A-Z][A-Z0-9]{0,3}|\*|@)\.(?:(w|l)(\d+)|([a-f])(\d+)|(\d+)|r(\d)\.(\d+)|(next)|(last)(\d+)?)\Z")
 RANGE = re.compile(r"(.*?)(\d+)-(\d+)\Z")
 
 
@@ -77,6 +73,10 @@ def check_ref(ref, stages, clubs):
     if not m:
         raise Fault(f"reference {ref!r}")
     name = m.group(1)
+    if name == "@":
+        if not m.group(6) or not 1 <= int(m.group(6)) <= clubs:
+            raise Fault(f"{ref}: '@' takes the number of a club of the field")
+        return
     if name == "*":
         if m.group(6):
             if not 1 <= int(m.group(6)) <= clubs:
@@ -203,12 +203,13 @@ def check_row(r, stages_in):
         faults.append("too many stages")
     if not r["clubs"].isdigit() or not 4 <= int(r["clubs"]) <= CLUBS_MAX:
         return faults + [f"clubs {r['clubs']!r}"]
-    clubs, stages, low, high = int(r["clubs"]), {}, 0, 0
+    clubs, stages, low, high, field = int(r["clubs"]), {}, 0, 0, []
     usual = 0
     for k, s in enumerate(stages_in):
         try:
-            if k == 0 and (s["kind"] != "table" or s["from"] != "all"):
-                raise Fault("the first stage is a table of all clubs")
+            if k == 0 and s["kind"] != "table":
+                raise Fault("the first stage is a table")
+            field += [x for x in expand(s["from"]) if x.startswith("@")] if s["from"] != "all" else []
             a, b = stage_fields(s, stages, clubs)
             low, high = low + a, high + b
             stages[s["stage"]] = s
@@ -216,6 +217,8 @@ def check_row(r, stages_in):
         except Fault as e:
             faults.append(f"stage {s['stage']}: {e}")
             return faults
+    if stages_in[0]["from"] != "all" and sorted(field) != sorted(f"@.{i + 1}" for i in range(clubs)):
+        faults.append("each club of the field enters once ('@.1' to '@.<clubs>')")
     if usual != (r["status"] == "level"):
         faults.append("status level and a tie of level 'usual' go together")
     if r["status"] == "level" and "level rule not proved" not in r["note"]:
@@ -250,7 +253,7 @@ def rules_rows(uf):
     file, word = STATES[uf]
     with open(RULES, encoding="utf-8", newline="") as f:
         return [r for r in csv.DictReader(f, delimiter="\t") if r["comp_file"] == file and
-                r["comp"] == f"{word} state championship"]
+                r["comp"] == f"{word} state championship" and int(r["real_season"]) <= LAST_YEAR]
 
 
 def check_state(uf):
@@ -309,13 +312,18 @@ def self_test():
     assert run({}, dict(a, groups="6+5"), s, f)
     g = dict(a, groups="6+6", out="1", **{"in": "0"})
     assert run({"matches": "42"}, g, dict(s, **{"from": "A.a1,A.b2,A.b1,A.a2"}), f) == []
-    assert run({"matches": "42", "down": "A.a6,A.b6"}, g, dict(s, **{"from": "A.r1.1,A.r2.1,A.r1.2,A.r1.3"}), f) == []
+    assert run({"matches": "42", "down": "A.a6,A.b6"}, g, dict(s, **{"from": "A.r1.1,A.r2.1,A.r1.2,A.r2.2"}), f) == []
     assert run({"matches": "42"}, g, dict(s, **{"from": "A.c1,A.b2,A.b1,A.a2"}), f)
     b = dict(a, stage="B")
     fin = dict(f, **{"from": "A.1,B.1", "when": "A.1!=B.1", "rank": "*"})
     assert run({"matches": "132", "champion": "F.w1", "down": "*.11-12"}, a, b, fin) == []
     assert run({"matches": "135", "down": "*.last2"}, a, b, fin)
     assert expand("A.a1-3, *.next") == ["A.a1", "A.a2", "A.a3", "*.next"]
+    assert run({"matches": "42"}, g, dict(s, **{"from": "A.r1.1,A.r1.3,A.r1.2,A.r2.2"}), f)
+    p, q = dict(a, groups="4", **{"from": "@.9-12"}), dict(a, stage="B", groups="10", **{"from": "@.1-8,A.1-2"})
+    e = dict(s, **{"from": "B.1,B.4,B.2,B.3", "rank": "B"})
+    assert run({"matches": "57", "down": "A.3-4"}, p, q, e, dict(f, rank="B")) == []
+    assert run({"matches": "57", "down": "A.3-4"}, p, dict(q, **{"from": "@.1-9,A.2"}), e, f)
     print("self-test ok")
 
 

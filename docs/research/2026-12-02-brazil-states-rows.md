@@ -1,8 +1,8 @@
 # The rows of the Brazilian state championships (0.7.4 slice 21c, item S17)
 
-24 states, 27 real seasons each (2002 to 2028), 648 rows. Each state has two files in `docs/research/bra-states/`:
+São Paulo (`sp`), Rio de Janeiro (`rj`), Minas Gerais (`mg`), Rio Grande do Sul (`rs`), Paraná (`pr`), Bahia (`ba`), Pernambuco (`pe`) and Ceará (`ce`): 26 real seasons each (2002 to 2027), 208 rows. The other 16 states, and 2028, play the form of 0.7.3. Each state has two files in `docs/research/bra-states/`:
 
-- `<uf>-rows.tsv`: one line a season, the 27 lines in order. All start open.
+- `<uf>-rows.tsv`: one line a season, the 26 lines in order. All start open.
 - `<uf>-stages.tsv`: the stages of each row that is not open, in the order in which they are played.
 
 Tab separated, UTF-8, `-` for an empty field, no quotes. Check: `python3 tools/seasons/check_bra_states.py <uf>` (exit 0, no fault). Only the two files of your states change. `make_bra_formats.py` reads them and makes the table of the game.
@@ -43,7 +43,7 @@ Tab separated, UTF-8, `-` for an empty field, no quotes. Check: `python3 tools/s
 | `when` | `-`, or a condition: `A.1!=B.1` (played only when the two are different clubs), `A.1==B.1` | the same |
 | `ev` | the words or figures of the page that prove the stage, at most 15 words | the same |
 
-A first stage is always a table of `all`. A stage with groups has one table order a group. Clubs that are not in a later stage keep their place.
+A first stage is always a table, in most rows of `all`. When clubs enter later, the first stage names its clubs as `@.5-12`, the later stage names the others as `@.1-4`, and each club of the field enters once. The note says by what rule the exempt clubs are exempt (`@.1` is the first of them). A stage with groups has one table order a group. Clubs that are not in a later stage keep their place.
 
 ## References
 
@@ -57,6 +57,7 @@ A first stage is always a table of `all`. A stage with groups has one table orde
 | `*.2` | 2nd by all matches of the season so far |
 | `*.last1` | the last by all matches of the season so far |
 | `*.next` | the best by all matches so far that the list does not hold yet |
+| `@.3` | the 3rd club of the field in entry order, the exempt clubs first |
 | `A.1-4` | A.1, A.2, A.3, A.4 (also `A.a1-2`, `S.w1-4`) |
 
 ## Rules for a row
@@ -68,7 +69,7 @@ A first stage is always a table of `all`. A stage with groups has one table orde
 - A row that needs a block outside this format (three legs, a group with unequal numbers of matches, a club that plays in two groups) stays open with the reason. Do not bend the format.
 - A play-off for a place in another competition (a cup, Série D) is a stage only when it decides nothing else and the format holds it. Otherwise leave it out and say so in the note.
 - A season that was cut short (2020, 2021) is the form that was decided before it. Say so in the note.
-- Rows of 2027 and 2028 with no source stay open.
+- Rows of 2027 with no source stay open.
 
 The fallback of an open row is the form of 0.7.3: the club count of the row, the meetings of the class and the later stages of the class.
 
