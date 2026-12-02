@@ -16,8 +16,9 @@
  *   - on the day the table is complete (advance_stage): the table brackets, one Cup_Stage each; then each later bracket
  *     once the brackets before it are complete;
  *   - at the final places (record_final_positions 0x68aa30, before the European places): the winner of each bracket
- *     with a prize takes the final place of the bracket's best placed entrant and that club the winner's, so
- *     Uefa_Seeding gives the winner that club's place. The table keeps its order;
+ *     with a prize takes the final place of the bracket's best placed entrant and that club the winner's, or the clubs of
+ *     the form's prizes take the places in their order, so Uefa_Seeding gives them those places. The table keeps its
+ *     order;
  *   - the season change of the league's entry waits for the brackets (season_playoffs_hold). */
 #ifndef RECOMP_SEASON_EUROPE_PO_H
 #define RECOMP_SEASON_EUROPE_PO_H
@@ -65,7 +66,7 @@ typedef struct {
     /* A season whose next seeding has no access list (UEFA seasons to 2008/09: the original's place counts by rank,
      * assign_champions_league_places 0x904210 and assign_uefa_cup_places 0x904580) and whose brackets play for places
      * of the real counts: the nation's real association rank in that seeding (from 1), with a fixed first place. The
-     * seeding then ranks the nation there (season_europe_po_seeding_rank), so its counts are the real ones. 0: the
+     * seeding then ranks the nation there (real_ranks of season_europe_po.c), so its counts are the real ones. 0: the
      * game's own rank. */
     int real_rank;
     /* The clubs that the brackets send to Europe, the best prize first: they take the final places from `first` on in
@@ -73,6 +74,9 @@ typedef struct {
      * placed entrant. */
     int prizes;
     SeasonEuropeFrom prize[SEASON_EUROPE_PO_MAX_PRIZES];
+    int ticket_prize;           /* above 0: the prize that stands behind the next one when the cup's place goes to a club
+                                 * outside the prizes (so one league place less comes to them) */
+    int intertoto;              /* above 0: the nation's real Intertoto places in that seeding (entry +0xe, 0x904ff0) */
 } SeasonEuropeForm;
 
 #define SEASON_EUROPE_PO_MAX_RANK 55    /* the ranks of the longest access list (2024/25 on) */
@@ -106,6 +110,10 @@ int season_europe_po_pick(const SeasonEuropeForm *f, int first, int cup_row, int
  * two legs give the better placed club the second leg at home (4th, 1st, 3rd, 2nd), one match gives it the match at
  * home (1st, 4th, 2nd, 3rd). */
 void season_europe_po_order(int clubs, int legs, int order[SEASON_EUROPE_PO_MAX_CLUBS]);
+/* The prizes in the order that counts (outside: the cup's place is with a club outside them). Returns their count. */
+int season_europe_po_prize_order(const SeasonEuropeForm *f, int outside, int out[SEASON_EUROPE_PO_MAX_PRIZES]);
+/* The season (start year) whose form the seeding of a year follows, or -1. */
+int season_europe_po_seeding_season(int year, int start, int changing);
 /* The new place of each club by its old place (places[1..n], n the table's clubs): the m clubs with the old places
  * order[0..m) take the places from `first` on, the others with places from `first` on follow in their own order. */
 void season_europe_po_prize_places(int first, int n, const int *order, int m, int *places);

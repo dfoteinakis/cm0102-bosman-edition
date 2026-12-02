@@ -213,7 +213,17 @@ static void check_prizes(void)
     CHECK(ned(2007, &f) && f.prizes == 5);
     CHECK(f.prize[1].what == SEASON_EUROPE_FINALIST && f.prize[1].n == 0 && f.prize[2].n == 2 && f.prize[3].n == 3);
     CHECK(f.prize[4].what == SEASON_EUROPE_FINALIST && f.prize[4].n == 3);
-    CHECK(ned(2008, &f) && f.prizes == 0);
+    /* One Intertoto place, as in real life; the cup's ticket at a club outside the prizes sends the third loser of 2 to 5
+     * behind the Intertoto tie's winner (2005/06 and 2006/07). */
+    int by[SEASON_EUROPE_PO_MAX_PRIZES];
+    CHECK(f.intertoto == 1 && season_europe_po_prize_order(&f, 1, by) == 5 && by[3] == 3 && by[4] == 4);
+    CHECK(ned(2006, &f) && f.intertoto == 1 && season_europe_po_prize_order(&f, 0, by) == 6 && by[4] == 4 && by[5] == 5);
+    CHECK(season_europe_po_prize_order(&f, 1, by) == 6 && by[3] == 3 && by[4] == 5 && by[5] == 4);
+    CHECK(ned(2008, &f) && f.prizes == 0 && f.intertoto == 0);
+    /* The season of a form at the seeding of a year: the season that ended with changing rules on, the start season
+     * after the start with them off. */
+    CHECK(season_europe_po_seeding_season(2006, 2001, 1) == 2005 && season_europe_po_seeding_season(2006, 2003, 0) == 2003);
+    CHECK(season_europe_po_seeding_season(2005, 2005, 0) == -1);
     f.prizes = SEASON_EUROPE_PO_MAX_PRIZES + 1;
     CHECK(!season_europe_po_valid(&f));
     /* Clubs by place 1 to 10; the order 4, 2, 3, 7, 5, 9 takes 2 to 7; 6, 8 and 10 follow. */

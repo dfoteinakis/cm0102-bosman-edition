@@ -571,14 +571,34 @@ static uint32_t prize_club(uint32_t obj, const SeasonEuropeForm *f, const Season
 
 /* The places of a form with prizes: the prize clubs take the final places from the form's first on, in the order of the
  * form, and the other clubs of the table follow in the order that they had (season_europe_po_prize_places). */
+/* 1 when the cup's UEFA Cup place goes to a club outside the prizes before the last: the cup winner, or the runner-up
+ * when the winner is in the Champions League (the champion, or the first prize), as 0x904889..0x904914. A runner-up there
+ * too leaves the place to the league. */
+static int ticket_outside(uint32_t obj, const SeasonEuropeForm *f, const uint32_t *club)
+{
+    uint32_t w = 0, ru = 0, champion = row_club(obj, 0), nation = readable(champion) ? rd32(g_mem, champion + CLUB_NATION) : 0;
+    if (!readable(nation) || season_uefa_cup_final_clubs(nation, &w, &ru) <= 0 || rt_unwinding) return 0;
+    uint32_t t = w == champion || w == club[0] ? ru : w;
+    if (!readable(t) || t == champion || t == club[0]) return 0;
+    for (int k = 1; k <= f->ticket_prize; k++)
+        if (club[k] == t) return 0;
+    return 1;
+}
+
 static void prize_places(uint32_t obj, const SeasonEuropeForm *f, int season)
 {
     int n = row_count(obj), order[SEASON_EUROPE_PO_MAX_PRIZES], places[SEASON_EUROPE_PO_MAX_ROWS + 1], m = 0;
+    int by[SEASON_EUROPE_PO_MAX_PRIZES];
+    uint32_t clubs[SEASON_EUROPE_PO_MAX_PRIZES];
     if (n < f->first || n > SEASON_EUROPE_PO_MAX_ROWS) return;
     for (int i = 0; i < n; i++)
         if (!readable(row_club(obj, i))) return;
+    for (int k = 0; k < f->prizes; k++) clubs[k] = prize_club(obj, f, &f->prize[k]);
+    int outside = f->ticket_prize > 0 && ticket_outside(obj, f, clubs);
+    if (rt_unwinding) return;
+    season_europe_po_prize_order(f, outside, by);
     for (int k = 0; k < f->prizes; k++) {
-        uint32_t club = prize_club(obj, f, &f->prize[k]);
+        uint32_t club = clubs[by[k]];
         int row = readable(club) ? row_of(obj, club) : -1;
         if (row < 0) continue;
         order[m++] = row + 1;
@@ -591,7 +611,7 @@ static void prize_places(uint32_t obj, const SeasonEuropeForm *f, int season)
             g_mem[row_club(obj, i) + CLUB_LAST_PLACE] = (uint8_t)places[i + 1];
     fprintf(stderr, "recomp: europe po: %s %d: the clubs of places", season_change_file(obj), season);
     for (int k = 0; k < m; k++) fprintf(stderr, " %d", order[k]);
-    fprintf(stderr, " take the places for Europe from %d on\n", f->first);
+    fprintf(stderr, " take the places for Europe from %d on%s\n", f->first, outside ? " (the cup's place is outside)" : "");
 }
 
 void season_europe_po_final_places(uint32_t obj)
@@ -698,6 +718,13 @@ static uint32_t nation_of_file(const char *file)
     return 0;
 }
 
+/* The season and the form that a seeding with the original's counts follows, or -1 (no real rank). */
+static int seeding_form(int k, int year, SeasonEuropeForm *f)
+{
+    int season = season_europe_po_seeding_season(year, season_start_year(), season_changing_rules());
+    return season >= 0 && forms[k].fn(season, f) && season_europe_po_valid(f) && f->real_rank ? season : -1;
+}
+
 /* After roll_coefficients 0x903b50 (the entries sorted by total, 0x945333 with 0x905cb0, the rank of each nation in its
  * national team +0x1df, 0x903c90..0x903cb3): a nation whose form of the season that ended has a real rank moves to that
  * rank, the nations between one place, before set_place_counts 0x903cc0 and the three place functions read the rank as
@@ -705,14 +732,13 @@ static uint32_t nation_of_file(const char *file)
  * stays in the seeding (uefa_seeding.tmp) until the next roll sorts the entries again. */
 static void real_ranks(uint32_t self)
 {
-    int year = (int16_t)rd16(g_mem, GAME_DATE + 2), count = (int8_t)g_mem[self + SEED_COUNT];
+    int year = (int16_t)rd16(g_mem, GAME_DATE + 2), count = readable(self) ? (int8_t)g_mem[self + SEED_COUNT] : 0;
     const SeasonUefa *r = season_uefa_row(year);
-    if (!on() || !readable(self) || count < 2 || (r && season_uefa_access_places(r->season, 'c', 1))) return;
+    if (!on() || count < 2 || (r && season_uefa_access_places(r->season, 'c', 1))) return;
     for (int k = 0; k < form_count && !rt_unwinding; k++) {
         SeasonEuropeForm f;
-        if (!forms[k].fn(year - 1, &f) || !season_europe_po_valid(&f) || !f.real_rank) continue;
-        uint32_t nation = nation_of_file(forms[k].file);
-        int from = -1, to = f.real_rank - 1;
+        int from = -1, season = seeding_form(k, year, &f), to = season < 0 ? -1 : f.real_rank - 1;
+        uint32_t nation = to >= 0 ? nation_of_file(forms[k].file) : 0;
         for (int i = 0; readable(nation) && i < count; i++)
             if (rd32(g_mem, self + SEED_ENTRY * (uint32_t)i + 4u) == nation) from = i;
         if (from < 0 || to >= count) continue;
@@ -725,7 +751,7 @@ static void real_ranks(uint32_t self)
             }
         }
         fprintf(stderr, "recomp: europe po: %s %d: the seeding of %d ranks the nation %d (the coefficients gave %d)\n",
-                forms[k].file, year - 1, year, to + 1, from + 1);
+                forms[k].file, season, year, to + 1, from + 1);
     }
 }
 
@@ -735,6 +761,28 @@ RT_WRAP(00903b50, europe_po_roll)
     uint32_t self = cpu.ecx;
     o_00903b50();
     if (!rt_unwinding) real_ranks(self);
+}
+
+/* set_place_counts 0x903cc0 (thiscall, ret): a form's real Intertoto places in entry +0xe, which
+ * assign_intertoto_places reads (0x904f24, 0x904ff0). */
+#define SEED_INTERTOTO 0xeu
+void o_00903cc0(void);
+RT_WRAP(00903cc0, europe_po_place_counts)
+{
+    uint32_t self = cpu.ecx;
+    o_00903cc0();
+    if (rt_unwinding || !on() || !readable(self)) return;
+    int year = (int16_t)rd16(g_mem, GAME_DATE + 2), count = (int8_t)g_mem[self + SEED_COUNT];
+    const SeasonUefa *r = season_uefa_row(year);
+    if (r && season_uefa_access_places(r->season, 'c', 1)) return;
+    for (int k = 0; k < form_count; k++) {
+        SeasonEuropeForm f;
+        if (seeding_form(k, year, &f) < 0 || !f.intertoto) continue;
+        uint32_t nation = nation_of_file(forms[k].file);
+        for (int i = 0; readable(nation) && i < count; i++)
+            if (rd32(g_mem, self + SEED_ENTRY * (uint32_t)i + 4u) == nation)
+                g_mem[self + SEED_ENTRY * (uint32_t)i + SEED_INTERTOTO] = (uint8_t)f.intertoto;
+    }
 }
 
 /* ---- The season change ---- */

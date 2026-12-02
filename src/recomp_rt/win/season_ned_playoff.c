@@ -336,8 +336,9 @@ static void side_set(uint32_t tie, int k, const Side *v)
 /* A round waits for the ties of the round before (item 307). Cup::draw_round 0x51c410 and Cup::set_up_round 0x51c800
  * wait a day for a side whose list slot holds no club yet (0x51c47c..0x51c4b1 and 0x51c8a5..0x51c8de, then 0x51c4e9 and
  * 0x51c9ab move the draw dates on). A side that waits for the winner of a tie has slot -1, which those tests skip
- * (0x51c47f, 0x51c8a8), so with fixed pairs the round was drawn and set up without the club. Here such a round waits as
- * theirs: the draw and match dates of it and of the rounds after it go a day on, each day until the tie is over. The
+ * (0x51c47f, 0x51c8a8), so with fixed pairs the round was drawn and set up without the club. Here such a round waits
+ * too. The original moves only the draw date and the later draws that it overtakes; here the match dates go on with the
+ * draws, so that every round keeps its days between draw, legs and the next draw. The
  * round dates (round_table) and the bound of a moved leg (fixture_season_end.c) keep each leg before the next draw, so
  * this is the case that they cannot cover: a leg with no free day before the draw. */
 static void date_on(uint32_t at, int year)

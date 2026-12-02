@@ -101,6 +101,19 @@ void season_europe_po_order(int clubs, int legs, int order[SEASON_EUROPE_PO_MAX_
     for (int i = 0; i < clubs && i < SEASON_EUROPE_PO_MAX_CLUBS; i++) order[i] = o[i];
 }
 
+int season_europe_po_prize_order(const SeasonEuropeForm *f, int outside, int out[SEASON_EUROPE_PO_MAX_PRIZES])
+{
+    int t = f->ticket_prize;
+    for (int k = 0; k < f->prizes; k++) out[k] = k;
+    if (outside && t > 0 && t + 1 < f->prizes) out[t] = t + 1, out[t + 1] = t;
+    return f->prizes;
+}
+
+int season_europe_po_seeding_season(int year, int start, int changing)
+{
+    return changing ? year - 1 : year > start ? start : -1;
+}
+
 void season_europe_po_prize_places(int first, int n, const int *order, int m, int *places)
 {
     int next = first;

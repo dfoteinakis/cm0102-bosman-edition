@@ -35,7 +35,8 @@
  *   both cup finalists were among the first five and the cup's ticket came to the play-offs, and the winner of 6 to 9
  *   had one ticket in any case (nl.wikipedia.org "Play-offs Nederlands voetbal 2006" and 2007). So the winner of 6 to 9
  *   ranks above the third loser of 2 to 5: with the ticket at a club outside, that loser has none (the order of the
- *   losers then is the table's, an inference). In 2007/08 the final's loser, the winner of the semi-final losers' tie
+ *   losers then is the table's, an inference) and the Intertoto place stays with the tie's winner (ticket_prize). The
+ *   Netherlands had one Intertoto place (Twente 2006, Utrecht 2007, NAC 2008); the original gives two (0x903ed0). In 2007/08 the final's loser, the winner of the semi-final losers' tie
  *   and the winner of the last tie took the UEFA Cup places and the last tie's loser the Intertoto place.
  * - 2007/08: the cup winner plays the Champions League bracket when it finishes 2nd to 5th (the research names the skip
  *   for places 6 to 10 only). */
@@ -61,7 +62,7 @@ static int ned_europe_form(int season, SeasonEuropeForm *f)
     if (season < 2005 || season == 2019) return 0;
     *f = (SeasonEuropeForm){0};
     int legs = season <= 2018 || season == 2021 || season == 2022 ? 2 : 1;
-    if (season <= 2007) f->real_rank = season == 2007 ? 8 : 7;
+    if (season <= 2007) f->real_rank = season == 2007 ? 8 : 7, f->intertoto = 1;
     if (season <= 2006) {
         f->brackets = 4;
         f->first = 2;
@@ -75,6 +76,7 @@ static int ned_europe_form(int season, SeasonEuropeForm *f)
         prize(f, SEASON_EUROPE_WINNER, 1);
         prize(f, SEASON_EUROPE_LOSERS, SEASON_EUROPE_LOSER(0, 2));  /* with the ticket of a cup finalist of 1 to 5 */
         prize(f, SEASON_EUROPE_WINNER, 3);                          /* Intertoto Cup */
+        f->ticket_prize = 4;
         return 1;
     }
     f->skip_cup_winner = 1;
