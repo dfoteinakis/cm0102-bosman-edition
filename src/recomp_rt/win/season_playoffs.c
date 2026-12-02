@@ -1259,7 +1259,8 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * Italy (0.7.4 slice 9b, item P08): Serie B 2003/04 has the tie of its 6th with Serie A's 15th (rows ita-36 and
  * ita-37, po_up 1 and po_down 1), and a play-out in the same season. ItaSerB is a class with its own stage code, so the
  * ladder of season_ladder.c (a row with upper_tie) owns Serie B's side: its places, its stages (the tie, then the
- * play-out) and its results, through season_playoffs_upper_tie and season_playoffs_upper_tie_won below. This code
+ * play-out) and its results, through season_playoffs_upper_tie and season_playoffs_upper_tie_won below (the pair's
+ * flag TIE_BY_LADDER in TIE_PAIRS: cross_marked and tie_rules leave Serie B to the ladder). This code
  * gives Serie A its play-off place (tie_rules, upper side), waits for Serie A's table and its tie-break (upper_done)
  * and gives the club. Only with the league sizes on: Serie A grows from 18 to 20 that season (6 up, 4 down), which only
  * the size step plays (season_sizes.c). */
@@ -1287,7 +1288,8 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * The venues (TIE_VENUES): the Bundesliga's club hosts the first leg of its tie (2019/20: Werder Bremen v 1. FC
  * Heidenheim, 2 July 2020; 2022/23: VfB Stuttgart v Hamburger SV, 1 June 2023); in the other three the lower division's
  * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The order of the
- * Ligue 2 v National tie is an inference from the Ligue 1 v Ligue 2 tie (no match of it was checked). */
+ * Ligue 2 v National tie is an inference from the Ligue 1 v Ligue 2 tie (no match of it was checked).
+ * Serie B and Serie A (TIE_BY_LADDER): see the Italy paragraph above. */
 #define TIE_LINKED 1                    /* the upper division's +0x20 must name the lower one */
 #define TIE_LADDER 2                    /* the lower division can play a ladder of three before the tie */
 #define TIE_VENUES 4                    /* the real venues: the lower division's club hosts the first leg */
@@ -1369,7 +1371,8 @@ static int tie_two_groups(uint32_t lower, const char *file, int season)
 /* The form of the tie that the rows of season give lower and the division above it: 1 for one tie of the lower
  * division's play-off club, LADDER_LOWER for the ladder of three before the tie (a TIE_LADDER pair whose lower row has
  * 3 play-off places from the place after its direct places), 0 for none. Only with changing rules on: with them off
- * the chain moves pairs (season_sizes.c) and the game keeps the class's places (decision L2). */
+ * the chain moves pairs (season_sizes.c) and the game keeps the class's places (decision L2). A TIE_BY_LADDER pair
+ * only with the league sizes on as well (Serie A grows from 18 to 20 in its season). */
 static int tie_form(uint32_t lower, int season, uint32_t *upper)
 {
     if (!season_changing_rules()) return 0;
