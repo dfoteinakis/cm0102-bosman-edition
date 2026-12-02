@@ -19,8 +19,8 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  with no count: the check then compares only that the division has such places. A play-off that only
                  the up or down text names gives the word with no count (not in a split season, TEXT_PLAYOFF). A text
                  that the encoder cannot read (po_status gap) gives "unread": no play-off piece of the row is compared
-    cup row      (tier cup or super cup, or a row whose comp_file has rows in the cup table: the Danish and Greek
-                 cups have no cup tier, 0.7.4 slice 23) cup; in a season that an engine row of the cup table holds
+    cup row      (tier cup or super cup, or a row whose comp_file has rows in the cup table: the Danish Cup rows
+                 have the tier n/a, 0.7.4 slice 23) cup; in a season that an engine row of the cup table holds
                  (0.7.4 slice 5, tools/seasons/cup_formats/) cup rounds:N, N the row's rounds
     other row    comp
     not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)

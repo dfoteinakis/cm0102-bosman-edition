@@ -102,4 +102,19 @@ C12 stays open: the groups of every other season, and the entrants (J1 only to 2
 
 ## The format table
 
-The Danish Cup rows have the tier `n/a` and the Greek Cup rows the tier `0` in the rules table, so `make_format_table.py` gave them the shape `comp`, which no engine row can match. A row whose comp_file has rows in the cup table now takes the cup shape. No other row of the format table changes (the table before and after differs only in the rows of these four cups).
+The Danish Cup rows have the tier `n/a` in the rules table, so `make_format_table.py` gave them the shape `comp`, which no engine row can match. A row whose comp_file has rows in the cup table now takes the cup shape. That changes only the 27 Danish Cup rows (the table before and after differs only in the rows of these four cups). The Greek Cup rows have the tier `0` and no rows in the cup table, so they stay `comp` until a slice adds Greek rows.
+
+## Two changes of the engine's dates (`season_cup_engine_when`, `season_cups.c`)
+
+JapEmpCup::create_round_table 0x661ff0 plays its 7 rounds from 29 November to 2 January: rounds a week apart, then the quarter-finals 3 days after round 4, the semi-finals 4 days later (day 0x1b of December, 0x6623bc) and the final 6 days later (day 2 of January of the next year, 0x66245c..0x66245f). Slice 5's check wanted a week between any two rounds, so no Emperor's Cup row was applied ("not applied: 7 rounds do not fit the class's dates" in every edition of the first run, `run-logs/0.7.4-s23/formats1`).
+
+- Two engine rounds that copy two class rounds in a row now keep the class's own gap. Any other pair still needs a week, and a second leg or a draw still may not reach the next round.
+- An extra round with no gap of two weeks or more to go into (the Emperor's Cup of 8 rounds) now goes a week before the class's first round and is drawn on the class's first draw day (1 November), so no draw comes before the class's own first draw. Before, such a row was not applied.
+
+Both act only on engine rows; the rows of slice 5 (Belgian Cup, Coppa Italia, KNVB Cup) were all applied before, and a row that was applied before takes the same dates now. These are changes of slice 5's shape: the lead decides.
+
+## What stays open
+
+- C03 (Coppa Italia Serie C) and C06 (Greek Cup): ItaCCup and GreCup are League classes (groups, then a Cup_Stage knockout, as ItaCup and HolCup). The engine's League path knows only ItaCup and HolCup (`league_cups` in `season_cup_engine.c`, with their own wraps of the first group, the group stage, the fate news, the staff records, the club progress, the constructor and the schedule). Wiring two more League classes is a change of the engine: the lead decides. Their knockout seasons (Greek Cup 2002/03 to 2013/14 and 2019/20 to 2024/25, Serie C cup 2021/22 on) can then take engine rows; their group seasons need groups in the engine.
+- C07, C09 and C12: group stages (above).
+- X15: the Turkish Cup of 2002/03 (48 clubs) and 2011/12 (57 clubs) holds only clubs of divisions that the game holds, so L5 does not apply. The class keeps 64 clubs: the 2002 row has the real 6 rounds with 64 clubs, and 2011/12 plays the class's 7 rounds (the real rounds, with 36, 10 and 18 new clubs for the real 22, 17 and 18). The real counts need the Cup class's list to follow the row (a change of the entrant list, the shapes doc: tell the lead).

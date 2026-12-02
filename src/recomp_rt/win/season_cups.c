@@ -158,18 +158,29 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
             int best = -1, gap = 0, keep = n < KEEP_LAST ? n : KEEP_LAST;
             for (int r = 0; r + 1 <= n - keep; r++)
                 if (match[r + 1] - match[r] > gap) gap = match[r + 1] - match[r], best = r;
-            if (best < 0) return 0;
-            int weeks = gap / (2 * WEEK);       /* the middle of the gap, in whole weeks after the earlier round */
-            if (weeks < 1) return 0;
+            int weeks = best < 0 ? 0 : gap / (2 * WEEK);    /* the middle of the gap, in whole weeks after it */
+            if (weeks < 1) {
+                /* No gap takes one (0.7.4 slice 23: the Emperor's Cup plays its class rounds a week apart or less,
+                 * from 29 November, JapEmpCup::create_round_table 0x661ff0): the extra round goes a week before the
+                 * first round, drawn on the class's first draw day, so no draw comes before the class's own first. */
+                for (int r = n; r > 0; r--) match[r] = match[r - 1], from[r] = from[r - 1];
+                match[0] = match[1] - WEEK;
+                from[0] = -2;
+                n++;
+                continue;
+            }
             for (int r = n; r > best + 1; r--) match[r] = match[r - 1], from[r] = from[r - 1];
             match[best + 1] = match[best] + weeks * WEEK;
             from[best + 1] = -1;                /* an extra round: no class date of its own */
             n++;
         }
         for (int r = 0; r < rounds; r++) {
-            src[r] = from[r];
+            src[r] = from[r] >= 0 ? from[r] : -1;
             if (from[r] >= 0) {
                 out[r] = tmpl[from[r]];
+            } else if (from[r] == -2) {
+                out[r].match = match[r];            /* a round before the class's first: its first draw day */
+                out[r].draw = tmpl[0].draw;
             } else {
                 /* The class's first round gives the days from the draw to the match. */
                 out[r].match = match[r];
@@ -182,9 +193,10 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
         if (r > 0 && out[r].draw <= out[r - 1].last) out[r].draw = out[r - 1].last + 1;
         if (out[r].draw > out[r].match) return 0;
         /* Two rounds that keep two rounds of the class in a row keep the class's own gap: JapEmpCup::create_round_table
-         * 0x661ff0 sets its semi-finals on day 0x1b of December (push 0x1b, 0xb at 0x6623bc) and its final on day 2 of
-         * January of the next year (push 2, 0 at 0x662461), six days later, which a week's gap refused, so no engine
-         * row of the Emperor's Cup was applied (0.7.4 slice 23). Any other pair needs a week. */
+         * 0x661ff0 sets its quarter-finals on 23 December, its semi-finals on day 0x1b of December (push 0x1b, 0xb at
+         * 0x6623bc) and its final on day 2 of January of the next year (push 1, 5, 1, ebx, 2 at 0x66245c..0x66245f),
+         * four and six days apart, which a week's gap refused, so no engine row of the Emperor's Cup was applied (0.7.4
+         * slice 23). Any other pair needs a week. */
         int least = r > 0 && src[r] >= 0 && src[r - 1] >= 0 && src[r] == src[r - 1] + 1 ? 1 : WEEK;
         if (r > 0 && (out[r].match - out[r - 1].match < least || out[r - 1].last >= out[r].match)) return 0;
     }

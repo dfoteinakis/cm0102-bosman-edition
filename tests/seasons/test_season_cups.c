@@ -106,8 +106,18 @@ static void engine_checks(void)
     CHECK(season_cup_engine_when(emp, 4, 4, NULL, w) && w[3].match == 106, "the class's six-day gap refused");
     CHECK(season_cup_engine_when(emp, 4, 3, NULL, w) && w[2].match == 106, "three rounds on the class's four");
     CHECK(season_cup_engine_when(emp, 4, 6, NULL, w) && w[5].match == 106, "extra rounds before the six-day gap");
-    SeasonCupWhen close2[2] = {{0, 30, 30}, {31, 33, 33}};
-    CHECK(!season_cup_engine_when(close2, 2, 3, NULL, w), "an extra round fitted less than a week from another");
+    /* The Emperor's Cup: 7 class rounds a week apart or less (29 November to 2 January, drawn from 1 November), so
+     * an extra round goes a week before the first, drawn on the class's first draw day; the next draw follows it. */
+    SeasonCupWhen jec[7] = {{0, 28, 28}, {29, 35, 35}, {36, 42, 42}, {43, 49, 49}, {50, 52, 52}, {53, 56, 56},
+                            {57, 62, 62}};
+    CHECK(season_cup_engine_when(jec, 7, 8, NULL, w) && w[0].match == 21 && w[0].draw == 0 && w[1].match == 28 &&
+              w[1].draw == 22 && w[7].match == 62, "Emperor's Cup of 8 rounds: %d %d %d", w[0].match, w[0].draw,
+          w[1].draw);
+    CHECK(season_cup_engine_when(jec, 7, 9, NULL, w) && w[0].match == 14 && w[1].match == 21 && w[2].match == 28,
+          "Emperor's Cup of 9 rounds");
+    /* A round before the first needs the class's first draw a week or more before the first match. */
+    SeasonCupWhen late[2] = {{25, 30, 30}, {31, 40, 40}};
+    CHECK(!season_cup_engine_when(late, 2, 3, NULL, w), "a round before the first fitted before its draw");
 }
 
 int main(void)
