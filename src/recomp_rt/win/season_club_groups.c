@@ -32,8 +32,8 @@ static const SeasonClubGroupRow rows[] = {
     {"asia_club_champ", 2005, 6, 25, 0, 0, 0, {0}, 2, 1, HOLDER, 0, 8, "222", {8, 3, 1}, 14, {16, 8, 1},
      "25 clubs from 8 March 2006: 6 groups of 4 and the holder"},
     {"asia_club_champ", 2006, 7, 29, 0, 0, 0, {0}, 2, 1, HOLDER, 0, 8, "222", {7, 3, 1}, 14, {16, 8, 1},
-     "from 7 March 2007: 7 groups of 4 and the holder (29 clubs; the row counts 27, the groups of 4 of its text and "
-     "https://en.wikipedia.org/wiki/2007_AFC_Champions_League give 28 and the holder)"},
+     "from 7 March 2007: 7 groups of 4 and the holder (29 clubs; the row counts 27, 7 groups of 4 and the holder are "
+     "not sourced)"},
     {"asia_club_champ", 2007, 7, 29, 0, 0, 0, {0}, 2, 1, HOLDER, 0, 8, "222", {12, 3, 1}, 14, {16, 8, 1},
      "29 clubs from 12 March 2008: 7 groups of 4 and the holder"},
     {"asia_club_champ", 2008, 8, 32, 0, 0, 0, {0}, 2, 2, NONE, 0, 16, "1221", {10, 3, 1}, 14, {16, 8, 1},
