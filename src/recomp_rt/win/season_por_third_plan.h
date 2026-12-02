@@ -7,14 +7,16 @@
 /* The forms of the second stage, by the season of the rules row (its start year). */
 typedef enum {
     POR_NONE = 0,
-    POR_PLAYOUT3,       /* 2001/02 to 2003/04: the 16th of each zone in a play-out group of three, two go down */
+    POR_PLAYOUT3,       /* 2001/02 to 2003/04: the 16th of each zone in a play-out group of three */
     POR_KO4,            /* a play-off of four: two-leg semi-finals, the winners go up, a final of one match */
     POR_GROUP3,         /* 2009/10 to 2011/12: the zone winners in a group of three, the first two go up */
     POR_GROUPS_KO4,     /* 2007/08, 2008/09: a promotion group in each zone, then the play-off of four */
     POR_GROUPS_TIE,     /* 2013/14 to 2015/16: two promotion groups, their winners go up, the runners-up play off */
     POR_GROUPS_CROSS,   /* 2016/17: two promotion groups, the runners-up play the Segunda Liga's 17th and 18th */
     POR_LIGA3_TWO,      /* 2021/22, 2022/23: two promotion series of 4, the runners-up play off, then the 16th above */
-    POR_LIGA3_ONE       /* from 2023/24: one promotion series of 8, the 3rd plays the 16th of Liga Portugal 2 */
+    POR_LIGA3_ONE,      /* from 2023/24: one promotion series of 8, the 3rd plays the 16th of Liga Portugal 2 */
+    POR_KO8,            /* 2017/18 to 2019/20: a knockout of 8, two-leg quarter-finals and semi-finals, a final */
+    POR_GROUPS2         /* 2020/21: two promotion groups of 4, their winners go up */
 } PorForm;
 
 typedef struct {
@@ -31,6 +33,10 @@ extern const int season_por_third_row_count;
 /* The form of a season whose row has these texts (NULL counts as empty), or POR_NONE. A row whose text no longer holds
  * the part plays no second stage, so the format-row check shows a changed row. */
 PorForm season_por_third_form(int season, const char *playoffs_text, const char *split_text);
+
+/* The clubs that go down from the play-out group of 2001/02 to 2003/04: 2 when the text says the other two go down
+ * (2001/02), 1 when it says the last club goes down (2002/03, 2003/04). */
+int season_por_third_playout_down(const char *playoffs_text);
 
 /* 1 when the form's first phase has relegation stages (the play-out group, the relegation series). */
 int season_por_third_has_rel(PorForm form);

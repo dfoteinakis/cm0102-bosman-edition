@@ -11,9 +11,9 @@ const PorFormRow season_por_third_rows[] = {
     {2009, 2011, POR_GROUP3, 'p', "zone winners to a play-off"},                             /* por-75, -84, -93 */
     {2013, 2015, POR_GROUPS_TIE, 's', "promotion and relegation groups"},                    /* por-111, -120, -129 */
     {2016, 2016, POR_GROUPS_CROSS, 's', "promotion and relegation groups"},                  /* por-138 */
-    {2017, 2017, POR_KO4, 'p', "5 series winners and the 3 best runners-up"},                /* por-147 */
-    {2018, 2019, POR_KO4, 'p', "top 2 of each series to two-legged play-offs"},              /* por-156, -165 */
-    {2020, 2020, POR_KO4, 'p', "series winners to 2 promotion series of 4"},                 /* por-174 */
+    {2017, 2017, POR_KO8, 'p', "5 series winners and the 3 best runners-up"},                /* por-147 */
+    {2018, 2019, POR_KO8, 'p', "top 2 of each series to two-legged play-offs"},              /* por-156, -165 */
+    {2020, 2020, POR_GROUPS2, 'p', "series winners to 2 promotion series of 4"},             /* por-174 */
     {2021, 2022, POR_LIGA3_TWO, 'p', "promotion-series runners-up play each other"},         /* por-184, -193 */
     {2023, 0, POR_LIGA3_ONE, 'p', "3rd of promotion series v 16th of Liga Portugal 2"},      /* por-202 on */
 };
@@ -42,16 +42,24 @@ static const int sizes[][5] = {
     [POR_GROUPS_CROSS] = {2, 3, 2, 0, 1},      /* two promotion groups and the play-out group; two cross ties */
     [POR_LIGA3_TWO] = {3, 4, 1, 1, 2},         /* two promotion and two relegation series; runners-up; the tie */
     [POR_LIGA3_ONE] = {2, 3, 1, 0, 2},         /* one promotion and two relegation series; the tie */
+    [POR_KO8] = {3, 4, 2, 1, 0},               /* four quarter-finals; two semi-finals; the final */
+    [POR_GROUPS2] = {1, 2, 0, 0, 0},           /* two promotion groups */
 };
+#define FORM_LAST POR_GROUPS2
+
+int season_por_third_playout_down(const char *playoffs_text)
+{
+    return playoffs_text && strstr(playoffs_text, "the last club goes down") ? 1 : 2;
+}
 
 int season_por_third_has_rel(PorForm form)
 {
-    return (int)form > 0 && form <= POR_LIGA3_ONE && sizes[form][4] > 0;
+    return (int)form > 0 && form <= FORM_LAST && sizes[form][4] > 0;
 }
 
 int season_por_third_phases(PorForm form, int base, int rel, int first[4], int last[4])
 {
-    if ((int)form <= 0 || form > POR_LIGA3_ONE) return 0;
+    if ((int)form <= 0 || form > FORM_LAST) return 0;
     int n = sizes[form][0], at = base;
     for (int k = 0; k < n; k++) {
         int size = sizes[form][k + 1] - (k == 0 && !rel ? sizes[form][4] : 0);

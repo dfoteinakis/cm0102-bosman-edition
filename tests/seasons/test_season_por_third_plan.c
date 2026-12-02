@@ -26,7 +26,8 @@ static PorForm want_form(int season)
     if (season <= 2011) return POR_GROUP3;              /* S13 */
     if (season <= 2015) return POR_GROUPS_TIE;          /* S12 */
     if (season == 2016) return POR_GROUPS_CROSS;        /* S12, P22 */
-    if (season <= 2020) return POR_KO4;                 /* S13 */
+    if (season <= 2019) return POR_KO8;                 /* S13 */
+    if (season == 2020) return POR_GROUPS2;             /* S13 */
     if (season <= 2022) return POR_LIGA3_TWO;           /* S12, P23 */
     return POR_LIGA3_ONE;                               /* S12, P23 */
 }
@@ -116,6 +117,16 @@ int main(int argc, char **argv)
     same("play-out alone", season_por_third_phases(POR_PLAYOUT3, 2, 0, first, last), 0);
     same("play-out count", season_por_third_count(POR_PLAYOUT3, 2, 1), 4);
     same("none", season_por_third_phases(POR_NONE, 2, 1, first, last), 0);
+    same("ko8 phases", season_por_third_phases(POR_KO8, 2, 1, first, last), 3);
+    same("ko8 quarter-finals", first[0] * 10 + last[0], 25);
+    same("ko8 final", first[2] * 10 + last[2], 88);
+    same("groups2 count", season_por_third_count(POR_GROUPS2, 2, 1), 5);
+
+    /* The play-out's relegated clubs by the rows' texts (por-3, por-12). */
+    same("2001 play-out down", season_por_third_playout_down("16th of each zone to a three-club play-off (liguilha) at "
+                                                             "neutral venues; the winner stays, the other two go down"), 2);
+    same("2002 play-out down", season_por_third_playout_down("16th of each zone to a three-club play-off (poule) at "
+                                                             "neutral venues; the last club goes down"), 1);
 
     /* The rank by points a match: 40 in 38 (1.05) beats 39 in 38; 36 in 34 (1.06) beats both; a level pair keeps
      * its order. */
