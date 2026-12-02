@@ -461,7 +461,8 @@ static void build(uint32_t obj)
         if (n < 2) held = 0;
     }
     int po = l->playout_direct > 0, high = count - l->playout_direct - 2, low = high + 1;
-    if (po && (high <= first + l->clubs - 1 || low >= count)) po = 0;
+    /* Not over the ladder's rows: playoff_rows can pass a reserve side and reach a lower row. */
+    if (po && (high <= first + l->clubs - 1 || high <= rows[n - 1] || low >= count)) po = 0;
     if (po && l->playout_gap >= 0 && row_points(obj, high) - row_points(obj, low) > l->playout_gap) {
         fprintf(stderr, "recomp: ladder: %s %u: place %d leads place %d by %d points (over %d), no play-out, place %d "
                         "goes down\n", file, year, high + 1, low + 1, row_points(obj, high) - row_points(obj, low),
@@ -574,6 +575,26 @@ RT_WRAP(00646e70, ladder_ita_ser_b_result)
 
 /* ---- Results ---- */
 
+/* 1 when the stage of id `stage` (its slot) is the play-out: the last stage, of one round, both of whose clubs (list
+ * slots 0 and 1) hold the two places above the direct relegation places. A ladder can reach those places only when
+ * build gave no play-out (its rows test). */
+static int playout_stage(uint32_t obj, int stage)
+{
+    const SeasonLadder *l = ladder_now(obj);
+    uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
+    if (!l || l->playout_direct <= 0 || stage != (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW) || stage < 0 || stage > 1 ||
+        !readable(arr))
+        return 0;
+    uint32_t cup = rd32(g_mem, arr + 4u * (uint32_t)stage), list = readable(cup) ? rd32(g_mem, cup + CUP_LIST) : 0;
+    if (!readable(list) || (int16_t)rd16(g_mem, cup + CUP_ROUND_COUNT) != 1) return 0;
+    int count = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
+    for (uint32_t i = 0; i < 2; i++) {
+        int p = place_of(obj, rd32(g_mem, list + 6u * i));
+        if (p < count - l->playout_direct - 1 || p > count - l->playout_direct) return 0;
+    }
+    return 1;
+}
+
 /* EngFirst +0x44 0x576c50 (club, code, stage, &status, fixture, arg) ret 0x18, also the handler of the ladder of a plain
  * league and of ItaSerB: a stage result (stage not 0xff) of a club of the play-out's two places is a play-out result.
  * Code 1 is the winner of the last round, 0 the loser of the final and 2 a loser before it (0x576d23..0x576d52). The
@@ -586,8 +607,9 @@ RT_WRAP(00576c50, ladder_result)
     if (stage != 0xff && season_ladder_marked(obj)) {
         const SeasonLadder *l = ladder_now(obj);
         int place = place_of(obj, club), count = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
+        /* The play-out is the last stage built (build: the ladder first, then the play-out). */
         if (l && l->playout_direct > 0 && place && place >= count - l->playout_direct - 1 &&
-            place <= count - l->playout_direct) {
+            place <= count - l->playout_direct && playout_stage(obj, stage)) {
             if (code == 0 || code == 2) set_status(obj, place - 1, STATUS_DOWN);
             if (code == 0 || code == 1 || code == 2)
                 fprintf(stderr, "recomp: ladder: %s %d: play-out %s: %.40s (place %d)\n", season_change_file(obj),
