@@ -21,6 +21,8 @@ int season_europe_po_valid(const SeasonEuropeForm *f)
     int tables = season_europe_po_tables(f);
     if (tables < 1) return 0;
     if (f->prizes < 0 || f->prizes > SEASON_EUROPE_PO_MAX_PRIZES || (f->prizes && !f->first)) return 0;
+    if (f->ticket_prize < 0 || (f->ticket_prize && f->ticket_prize + 1 >= f->prizes) || f->intertoto < 0 || f->intertoto > 2)
+        return 0;
     for (int k = 0; k < f->prizes; k++) {
         const SeasonEuropeFrom *s = &f->prize[k];
         int b = s->what == SEASON_EUROPE_LOSERS ? s->n / 8 : s->n;

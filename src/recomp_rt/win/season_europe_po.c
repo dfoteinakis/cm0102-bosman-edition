@@ -569,8 +569,6 @@ static uint32_t prize_club(uint32_t obj, const SeasonEuropeForm *f, const Season
     return 0;
 }
 
-/* The places of a form with prizes: the prize clubs take the final places from the form's first on, in the order of the
- * form, and the other clubs of the table follow in the order that they had (season_europe_po_prize_places). */
 /* 1 when the cup's UEFA Cup place goes to a club outside the prizes before the last: the cup winner, or the runner-up
  * when the winner is in the Champions League (the champion, or the first prize), as 0x904889..0x904914. A runner-up there
  * too leaves the place to the league. */
@@ -585,6 +583,8 @@ static int ticket_outside(uint32_t obj, const SeasonEuropeForm *f, const uint32_
     return 1;
 }
 
+/* The places of a form with prizes: the prize clubs take the final places from the form's first on, in the order of the
+ * form, and the other clubs of the table follow in the order that they had (season_europe_po_prize_places). */
 static void prize_places(uint32_t obj, const SeasonEuropeForm *f, int season)
 {
     int n = row_count(obj), order[SEASON_EUROPE_PO_MAX_PRIZES], places[SEASON_EUROPE_PO_MAX_ROWS + 1], m = 0;
@@ -764,7 +764,8 @@ RT_WRAP(00903b50, europe_po_roll)
 }
 
 /* set_place_counts 0x903cc0 (thiscall, ret): a form's real Intertoto places in entry +0xe, which
- * assign_intertoto_places reads (0x904f24, 0x904ff0). */
+ * assign_intertoto_places reads (0x904f24, 0x904ff0). That function gives places until 60 clubs have one (0x905003), so
+ * the place that the nation does not get goes to a nation further on in its cycle and the cup keeps its 60 clubs. */
 #define SEED_INTERTOTO 0xeu
 void o_00903cc0(void);
 RT_WRAP(00903cc0, europe_po_place_counts)

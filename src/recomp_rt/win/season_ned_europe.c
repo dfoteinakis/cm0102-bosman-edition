@@ -34,7 +34,7 @@
  * - The order of the prizes (prize). In 2005/06 and 2006/07 the four clubs of 2 to 5 were sure of the UEFA Cup because
  *   both cup finalists were among the first five and the cup's ticket came to the play-offs, and the winner of 6 to 9
  *   had one ticket in any case (nl.wikipedia.org "Play-offs Nederlands voetbal 2006" and 2007). So the winner of 6 to 9
- *   ranks above the third loser of 2 to 5: with the ticket at a club outside, that loser has none (the order of the
+ *   ranks above the third loser of 2 to 5: with the ticket at a club outside, that loser has no UEFA Cup place (the order of the
  *   losers then is the table's, an inference) and the Intertoto place stays with the tie's winner (ticket_prize). The
  *   Netherlands had one Intertoto place (Twente 2006, Utrecht 2007, NAC 2008); the original gives two (0x903ed0). In 2007/08 the final's loser, the winner of the semi-final losers' tie
  *   and the winner of the last tie took the UEFA Cup places and the last tie's loser the Intertoto place.

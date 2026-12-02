@@ -224,6 +224,10 @@ static void check_prizes(void)
      * after the start with them off. */
     CHECK(season_europe_po_seeding_season(2006, 2001, 1) == 2005 && season_europe_po_seeding_season(2006, 2003, 0) == 2003);
     CHECK(season_europe_po_seeding_season(2005, 2005, 0) == -1);
+    CHECK(ned(2005, &f) && season_europe_po_valid(&f));
+    f.ticket_prize = f.prizes - 1;
+    CHECK(!season_europe_po_valid(&f));
+    f.ticket_prize = 0;
     f.prizes = SEASON_EUROPE_PO_MAX_PRIZES + 1;
     CHECK(!season_europe_po_valid(&f));
     /* Clubs by place 1 to 10; the order 4, 2, 3, 7, 5, 9 takes 2 to 7; 6, 8 and 10 follow. */
