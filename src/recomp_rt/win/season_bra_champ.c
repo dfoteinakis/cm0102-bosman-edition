@@ -41,6 +41,7 @@
 #include "season.h"
 #include "season_bra_champ.h"
 #include "season_bra_form.h"
+#include "season_bra_pick.h"
 #include "season_bra_stage.h"
 #include "season_bra_states.h"
 #include "season_change.h"
@@ -207,14 +208,11 @@ static int number_of(const BraForm *f, const uint32_t *club, uint32_t c)
 
 /* ---- The clubs ---- */
 
-typedef struct {
-    uint32_t club;
-    int rank, reputation, index;
-} ClubPick;
-
-/* The clubs of a state's last edition, kept from the exchange to the new edition of the same day (the table is freed
- * between them): those that stay, and those that went down. */
-static struct { int year, stay_n, down_n; uint32_t stay[BRA_CLUBS_MAX], down[8]; } last_field[8];
+/* The clubs of a state's last edition: those that stay, and those that went down. Club pointers outside the save are safe
+ * here: one call of the season change fills the list in the exchange and reads it in create_table (0x42a640 calls 0x42b130
+ * at 0x42a669, then the state objects of the entry start, made after Série A at 0x832b1f..0x832fa5), so no save or load
+ * comes between. The year tells the edition, and season_bra_champ_reset clears the list at a new game and a load. */
+static struct { int year, form, stay_n, down_n; uint32_t stay[BRA_CLUBS_MAX], down[BRA_CLUBS_MAX]; } last_field[8];
 
 static int in_list(const uint32_t *list, int n, uint32_t c)
 {
@@ -225,16 +223,8 @@ static int in_list(const uint32_t *list, int n, uint32_t c)
 
 static int by_reputation(const void *a, const void *b)
 {
-    const ClubPick *x = a, *y = b;
+    const BraPickClub *x = a, *y = b;
     return x->reputation != y->reputation ? y->reputation - x->reputation : x->index - y->index;
-}
-
-static int by_rank(const void *a, const void *b)
-{
-    const ClubPick *x = a, *y = b;
-    if (x->rank != y->rank) return x->rank - y->rank;
-    if (x->reputation != y->reputation) return y->reputation - x->reputation;
-    return x->index - y->index;
 }
 
 static uint32_t lower_record(uint32_t rec)
@@ -247,77 +237,77 @@ static uint32_t lower_record(uint32_t rec)
     return season_comps_record(low);
 }
 
-/* The clubs of a state with the championship record or its lower record, in pick order: the clubs that came up at the
- * exchange (in the record, not in the last field), the other clubs of the record, the lower record, and last the clubs
- * that just went down, so that they do not return at once. Each by reputation. */
-static ClubPick picks[512];
+/* The clubs of a state with the championship record or its lower record (season_bra_pick.h). */
+static BraPickClub picks[512];
 
-static int rank_clubs(uint32_t obj, int state)
+static int state_picks(uint32_t obj, int state)
 {
     uint32_t base = rd32(g_mem, CLUBS), rec = rd32(g_mem, obj + OBJ_RECORD), low = lower_record(rec);
     int32_t count = (int32_t)rd32(g_mem, CLUB_COUNT) - 2 * (int32_t)rd32(g_mem, NATIONAL_TEAMS);
-    int k = 0, known = last_field[state].year == edition(obj) - 1 && last_field[state].stay_n;
+    int k = 0;
     for (int32_t i = 0; readable(base) && i < count && k < 512; i++) {
         uint32_t c = base + (uint32_t)i * CLUB_SIZE, r = rd32(g_mem, c + CLUB_STATE_RECORD);
         if (!readable(r) || (r != rec && r != low)) continue;
-        int rank = r == rec ? 1 : 2;
-        if (known && r == rec && !in_list(last_field[state].stay, last_field[state].stay_n, c)) rank = 0;
-        if (known && in_list(last_field[state].down, last_field[state].down_n, c)) rank = 3;
-        picks[k++] = (ClubPick){c, rank, (int16_t)rd16(g_mem, c + CLUB_REPUTATION), (int)i};
+        picks[k++] = (BraPickClub){c, (int16_t)rd16(g_mem, c + CLUB_REPUTATION), (int)i, r == rec,
+                                   in_list(last_field[state].stay, last_field[state].stay_n, c),
+                                   in_list(last_field[state].down, last_field[state].down_n, c)};
     }
-    qsort(picks, (size_t)k, sizeof picks[0], by_rank);
     return k;
+}
+
+static int field_known(uint32_t obj, int state)
+{
+    return last_field[state].year == edition(obj) - 1 && last_field[state].stay_n > 0;
 }
 
 /* The n clubs of the state's field, the highest reputation first, or fewer. */
 static int state_clubs(uint32_t obj, int state, uint32_t *out, int n)
 {
     if (!strcmp(STATE[state].uf, "ce")) {       /* a region object: the clubs of Ceará (season_bra_states.c) */
-        uint32_t all[64], back[8];
-        int k = season_bra_states_clubs(obj, all, 64), m = 0, j = 0;
-        int known = last_field[state].year == edition(obj) - 1;
+        uint32_t all[64], back[BRA_CLUBS_MAX];
+        int k = season_bra_states_clubs(obj, all, 64), m = 0, j = 0, known = field_known(obj, state);
         for (int i = 0; i < k; i++) {
-            if (known && j < 8 && in_list(last_field[state].down, last_field[state].down_n, all[i])) back[j++] = all[i];
+            if (known && j < BRA_CLUBS_MAX && in_list(last_field[state].down, last_field[state].down_n, all[i]))
+                back[j++] = all[i];
             else if (m < n) out[m++] = all[i];
         }
         for (int i = 0; i < j && m < n; i++) out[m++] = back[i];
         return m;
     }
-    int k = rank_clubs(obj, state);
+    int k = state_picks(obj, state);
+    season_bra_pick_order(picks, k, field_known(obj, state));
     if (k > n) k = n;
     qsort(picks, (size_t)k, sizeof picks[0], by_reputation);
     for (int i = 0; i < k; i++) out[i] = picks[i].club;
     return k;
 }
 
-/* The championship record (club +0x60) holds the clubs of the field, the lower record the others: the exchange 0x42b130
- * counts on it (its clubs up come from the lower record, 0x42b3f0..0x42b41c). Not for the Cearense, whose record is that
- * of a region. */
-static void record_holds(uint32_t obj, int state, const uint32_t *field, int n)
+/* The championship record (club +0x60) holds the n clubs that play the edition, the lower record the others: the exchange
+ * 0x42b130 (its clubs up come from the lower record, 0x42b3f0..0x42b41c) and the class's create_table (the clubs with the
+ * record in club order up to its count, 0x43cce4..0x43cd0f) count on it. Not for the Cearense, whose record is that of a
+ * region. */
+static void record_holds(uint32_t obj, int state, int n)
 {
     uint32_t rec = rd32(g_mem, obj + OBJ_RECORD), low = lower_record(rec);
     if (!strcmp(STATE[state].uf, "ce") || !readable(low)) return;
-    int k = rank_clubs(obj, state);
-    for (int i = 0; i < k; i++)
-        wr32(g_mem, picks[i].club + CLUB_STATE_RECORD, in_list(field, n, picks[i].club) ? rec : low);
+    int k = state_picks(obj, state);
+    season_bra_pick_record(picks, k, field_known(obj, state), n);
+    for (int i = 0; i < k; i++) wr32(g_mem, picks[i].club + CLUB_STATE_RECORD, picks[i].record ? rec : low);
 }
 
-/* The class's create_table wants its own count of clubs with the record (0x43cc52; true only with exactly the count): an
- * edition of the class's form after one of fewer clubs gets the best of the lower record. */
-static void record_at_least(uint32_t obj, int state)
+/* An edition of the class's form. create_table is true only with exactly the class's count, so a record with fewer clubs
+ * is filled (a box at 0x43cdf3 otherwise). After an edition of a form a larger record is cut to the count too: the class
+ * takes its clubs in club order. A record that no form wrote keeps its clubs (the form of 0.7.3). */
+static void class_record(uint32_t obj, int state)
 {
     static const struct { const char *uf; int count; } CLASS[] = {{"sp", 16}, {"rj", 12}, {"mg", 12}, {"rs", 17},
                                                                   {"pr", 12}, {"ba", 10}, {"pe", 10}};
-    uint32_t rec = rd32(g_mem, obj + OBJ_RECORD);
     for (int c = 0; c < 7; c++) {
         if (strcmp(CLASS[c].uf, STATE[state].uf)) continue;
-        int k = rank_clubs(obj, state), have = 0;
-        for (int i = 0; i < k; i++) have += rd32(g_mem, picks[i].club + CLUB_STATE_RECORD) == rec;
-        for (int i = 0; i < k && have < CLASS[c].count; i++)
-            if (rd32(g_mem, picks[i].club + CLUB_STATE_RECORD) != rec) {
-                wr32(g_mem, picks[i].club + CLUB_STATE_RECORD, rec);
-                have++;
-            }
+        int k = state_picks(obj, state), have = 0;
+        for (int i = 0; i < k; i++) have += picks[i].record;
+        if (have < CLASS[c].count || (have > CLASS[c].count && field_known(obj, state) && last_field[state].form))
+            record_holds(obj, state, CLASS[c].count);
     }
 }
 
@@ -458,7 +448,7 @@ static void class_form(uint32_t obj)
     const char *uf = STATE[state_index(obj)].uf;
     int halves = !strcmp(uf, "mg") || !strcmp(uf, "rj") || !strcmp(uf, "pr");
     wr16(g_mem, obj + OBJ_MATCHES, 0xffffu);
-    record_at_least(obj, state_index(obj));
+    class_record(obj, state_index(obj));
     if (!halves && rd32(g_mem, obj + OBJ_COUNT) != 1 && season_bra_room(obj, 1)) wr32(g_mem, obj + OBJ_COUNT, 1);
 }
 
@@ -533,7 +523,7 @@ int season_bra_champ_create(uint32_t obj)
     if (!f) return 0;
     uint32_t club[BRA_CLUBS_MAX];
     if (state_clubs(obj, state_index(obj), club, f->clubs) < f->clubs) return 0;
-    record_holds(obj, state_index(obj), club, f->clubs);
+    record_holds(obj, state_index(obj), f->clubs);
     deal(f, club);
     uint32_t a[1] = {(uint32_t)f->clubs * ROW_SIZE};
     uint32_t table = call_cdecl(F_MALLOC, 1, a);
@@ -1134,12 +1124,31 @@ RT_WRAP(004350d0, bra_progress_halves) { or_base(o_004350d0, F_BASE_PROGRESS); }
 
 /* ---- The exchange of the season change ---- */
 
+/* The rows of the edition that ends, the clubs down from row `last` on. */
+static void keep_field(uint32_t obj, int n, int last, int form)
+{
+    int st = state_index(obj);
+    memset(&last_field[st], 0, sizeof last_field[st]);
+    last_field[st].year = edition(obj);
+    last_field[st].form = form;
+    for (int i = 0; i < n && i < BRA_CLUBS_MAX; i++) {
+        uint32_t c = rd32(g_mem, row_at(obj, i));
+        if (i < last) last_field[st].stay[last_field[st].stay_n++] = c;
+        else last_field[st].down[last_field[st].down_n++] = c;
+    }
+}
+
 /* own gets the clubs of the rows before (the marks stay with the rows, so the pointers go back after the exchange). */
 static int downs_last(uint32_t obj, uint32_t *own)
 {
     uint32_t club[BRA_CLUBS_MAX];
     const BraForm *f = state_index(obj) >= 0 ? form_now(obj, club) : NULL;
-    if (!f) return 0;
+    if (!f) {       /* an edition of the class's form: its last +0xc1 rows go down (0x42b454..0x42b463) */
+        int n = (int16_t)rd16(g_mem, obj + OBJ_CLUBS), down = (int8_t)g_mem[obj + 0xc1u];
+        if (n > 0 && n <= BRA_CLUBS_MAX && down >= 0 && down <= n && readable(rd32(g_mem, obj + OBJ_TABLE)))
+            keep_field(obj, n, n - down, 0);
+        return 0;
+    }
     BraSeason s;
     int slot, n = f->clubs, last = n, count = 0;
     if (replay(obj, f, club, &s, &slot) != f->stages) return 0;
@@ -1156,14 +1165,7 @@ static int downs_last(uint32_t obj, uint32_t *own)
             }
     }
     g_mem[obj + 0xc1u] = (uint8_t)count;
-    int st = state_index(obj);
-    memset(&last_field[st], 0, sizeof last_field[st]);
-    last_field[st].year = edition(obj);
-    for (int i = 0; i < n; i++) {
-        uint32_t c = rd32(g_mem, row_at(obj, i));
-        if (i < last) last_field[st].stay[last_field[st].stay_n++] = c;
-        else if (last_field[st].down_n < 8) last_field[st].down[last_field[st].down_n++] = c;
-    }
+    keep_field(obj, n, last, 1);
     return n;
 }
 

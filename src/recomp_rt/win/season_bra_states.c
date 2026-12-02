@@ -25,7 +25,7 @@
  * rounds of the class's meetings (rounds / (count - 1), or / count for an odd count), each a copy of a template
  * round, spread evenly from the template's first to its last day (Q604). The later stages stay the class's.
  *
- * This slice writes no club +0x60 (Q605), so the readers of the original's 12 state objects and records keep
+ * This file writes no club +0x60 (Q605; season_bra_champ.c does for seven single states, 0.7.4 slice 21c), so the readers of the original's 12 state objects and records keep
  * working: BraChampCup::select_entrants 0x426d80, BraCup::select_entrants 0x427f00, the exchange 0x42b130 and the
  * fills 0x42b760 (each table to its +0x3e, 0x42b8fe) and 0x42bba0 (Q606). */
 #include "win.h"
