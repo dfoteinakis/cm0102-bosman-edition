@@ -28,6 +28,8 @@
  * - The save keeps +0x3c, +0xa7, the rows and their position arrays (League::save_to_temp_file 0x6891c0), and the
  *   fixtures. +0xa3 is not saved (ScoPrm's load sets it at 0x7f0bf1..0x7f0c08): season_split_loaded sets it.
  *
+ * A league with fewer clubs than its row (X20, season_split_share): the K League only.
+ *
  * - The best and worst places of each row (update_positions_and_status 0x684cd0) follow the sections after the split:
  *   rt_split_bounds below (gap row 24 of 0.7.2).
  *
@@ -46,6 +48,7 @@
 #include "season_league.h"
 #include "season_sizes.h"
 #include "season_split.h"
+#include "season_subgroups.h"
 #include "season_template.h"
 #include "season_calendar_move.h"
 
@@ -139,13 +142,23 @@ int season_split_of(uint32_t obj, const char *file, int n, int meetings, SeasonS
     if (!season_sizes_on() || !file || !strcmp(file, "sco_prm") || meetings < 1 || n < 2) return 0;
     int season = season_sizes_row_season(obj, file);
     const SeasonLeagueRule *r = season < 0 ? NULL : season_league_row(file, season);
-    if (!r || r->split_after <= 0 || r->split_after != meetings * (n - 1)) return 0;
+    if (!r || r->split_after <= 0) return 0;
+    /* X20 (0.7.4 slice 19b): a K League with fewer clubs than its row, in a start whose database holds no other Korean
+     * club (11 clubs in a 2001 start, 14 in a 2005 start), splits in the row's proportions after the same meetings of all its clubs. */
+    int rows = 0, share[SEASON_LEAGUE_PARTS] = {0}, want[SEASON_LEAGUE_PARTS] = {0}, parts = 0;
+    for (; parts < SEASON_LEAGUE_PARTS && r->split_size[parts] > 0; parts++) {
+        want[parts] = r->split_size[parts];
+        rows += want[parts];
+    }
+    int shared = n < rows && !strcmp(file, "kor_league") && r->split_after == meetings * (rows - 1) &&
+                 season_split_share(n, want, parts, rows, share);
+    if (!shared && r->split_after != meetings * (n - 1)) return 0;
     /* 0.7.4 slice 6: the split of a transition row (calendar "transition") is the long season's of a calendar move
      * (season_calendar_move.h); in any other state the edition plays the class's one table. */
     if (!season_move_split_allowed(obj, file, r->calendar)) return 0;
     int sum = 0, most = 0;
     for (int k = 0; k < SEASON_LEAGUE_PARTS && r->split_size[k] > 0; k++) {
-        int size = r->split_size[k], m = r->split_meetings[k];
+        int size = shared ? share[k] : r->split_size[k], m = r->split_meetings[k];
         /* Gap 34: meetings 0, places that play no more (one club or more: the 12th of a Super League 2 group of
          * 2023/24, which goes down at once, or the 15th and 16th of the Pro League); 5, the Belgian relegation
          * play-off. Any other section needs its meetings (0 is unknown). */
@@ -162,7 +175,7 @@ int season_split_of(uint32_t obj, const char *file, int n, int meetings, SeasonS
     }
     if (sp->parts < 2 || sum != n) return 0;
     sp->meetings = meetings;
-    sp->after = r->split_after;
+    sp->after = meetings * (n - 1);
     sp->marker = meetings + most;
     /* The row's points: 1 all halved, 3 the sections of split_halved (slice 11), else kept. */
     for (int k = 0; k < sp->parts; k++)
@@ -283,12 +296,19 @@ static uint32_t order_fn(void)
  * split goes to the comparators' global [0xb67a00], as the other path does at 0x682884. */
 void rt_split_sort_order(uint32_t obj)
 {
+    if (season_subgroups_sort_order(obj)) {             /* 0.7.4 S14: the order of a subgroups season */
+        wr32(g_mem, ORDER_GLOBAL, rd32(g_mem, obj + COMP_ORDER));
+        return;
+    }
     if (!season_sizes_on() || !readable(obj) || !order_addr || rd32(g_mem, obj + COMP_ORDER) != order_addr) return;
     wr32(g_mem, ORDER_GLOBAL, order_addr);
 }
 
 uint32_t rt_league_played_target(uint32_t obj, uint32_t original)
 {
+    /* A group of a subgroups season (0.7.4 S14, season_subgroups.c): its clubs play different counts. */
+    uint32_t sub = season_subgroups_played_target(obj, original);
+    if (sub != original) return sub;
     /* The state of the league, not its order (+0xa3): a load whose order was not set yet still completes. */
     if (!season_sizes_on() || !readable(obj)) return original;
     /* A period stage of an odd count (slice 10, season_sizes_periods.c). */
@@ -739,6 +759,7 @@ RT_WRAP(006847c0, league_update_for_date)
     season_split_update(self);
     if (rt_unwinding) return;
     season_arg_update(self);                    /* 0.7.2 gap row 48: the Apertura's knockout */
+    if (!rt_unwinding) season_subgroups_update(self);   /* 0.7.4 S14: phase 2 of a subgroups season */
     if (!rt_unwinding) season_bel_po_update(self);  /* issue 150: the groups of Play-off II */
     if (!rt_unwinding) cpu = saved;
 }

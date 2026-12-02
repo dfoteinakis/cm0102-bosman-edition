@@ -29,29 +29,106 @@ static const MlsSchedule SCHEDULES[] = {
 };
 
 /* The play-offs (season, east, west, wild, legs to 8, 4, 2, 1 clubs, final_neutral). legs 0: no such round.
- * - 2002: the two conference winners and 6 others by points; first round and conference finals were series of
- *   matches (first to 5 points), here two legs.
+ * - 2002: the best 8 by points in one bracket, the conference winners first and second seed (Los Angeles and New
+ *   England, 2nd with 38 points; San Jose 3rd with 45): 1 v 8, 4 v 5, 2 v 7, 3 v 6, first round and semi-finals series,
+ *   the first to 5 points (win 3, draw 1, at most three games). A level game has a sudden-death period and is then a
+ *   draw (New England 2-2 Columbus, 5 points to 2); a series level after three games goes on in sudden death (Dallas
+ *   and Colorado, 4 to 4, Colorado). Source: "2002 Major League Soccer season", its play-off section, read 2 December
+ *   2026. The game: a level game of a stage of one round, with golden goal extra time and no penalties, marks both
+ *   clubs (process_fixture 0x51a6e0..0x51a7fe, +0x20 0 at 0x51a716), so each has a point. The third game of clubs level
+ *   on points goes on to penalties. Not exact: the sudden death has the engine's 30 minutes, and a club that comes back
+ *   from 1 point to 4 (a draw, a loss and a win) wins the third game inside 90 minutes, so its sudden death cannot
+ *   follow: a fourth game (golden goal, penalties) decides.
  * - 2003 to 2006: 4 a conference, two-leg conference semi-finals, one-match conference finals.
  * - 2007 to 2010: 2 a conference and 4 wild cards by points, the same rounds.
  * - 2011: 3 a conference and 4 wild cards, one-match wild card round.
+ * - The bracket is fixed from 2019 ("no rounds would be re-seeded unlike previous years", "2019 MLS Cup playoffs"; the
+ *   pairs of the 2021 West, Colorado v Portland, and of the 2023 West, Seattle v Dallas; 2020: the winners of the play-in
+ *   round were seeded again, the lowest v the 1st, then fixed). To 2018 the semi-finals are re-seeded ("2015 MLS Cup
+ *   playoffs": "the top seed played the lowest remaining seed").
+ * - 2027 (the sprint season): 8 a conference, single matches (mlssoccer.com "2027 MLS Sprint Season", 19 March and 29
+ *   October 2026, and its schedule). Fixed as the seasons before (inference).
  * - 2012 to 2014: 5 a conference, one-match knockout round (4 v 5), two-leg semi-finals and finals.
  * - 2015 to 2018: 6 a conference, one-match knockout round (3 v 6, 4 v 5), two legs after.
  * - 2019, 2021, 2022: 7 a conference, all one match, a bye for the first.
  * - 2020: 10 East (two play-in matches) and 8 West, all one match.
- * - 2023 to 2026: 9 a conference, the wild card match (8 v 9), round one (best of three, here two legs), then one
- *   match.
+ * - 2023 to 2026: 9 a conference, the wild card match (8 v 9), round one (best of three: the better seed hosts games
+ *   1 and 3, a drawn game goes straight to penalties; 2023 to 2025 MLS Cup Playoffs pages; MLS_SERIES since 0.7.4
+ *   slice 19, item P72), then one match.
  * The MLS Cup was at a neutral ground chosen before the season to 2011, at the better club's ground from 2012. */
 static const MlsPlayoff PLAYOFFS[] = {
-    {2002, 1, 1, 6, {0, 0, 2, 2}, 1}, {2003, 4, 4, 0, {0, 0, 2, 1}, 1}, {2004, 4, 4, 0, {0, 0, 2, 1}, 1},
-    {2005, 4, 4, 0, {0, 0, 2, 1}, 1}, {2006, 4, 4, 0, {0, 0, 2, 1}, 1}, {2007, 2, 2, 4, {0, 0, 2, 1}, 1},
-    {2008, 2, 2, 4, {0, 0, 2, 1}, 1}, {2009, 2, 2, 4, {0, 0, 2, 1}, 1}, {2010, 2, 2, 4, {0, 0, 2, 1}, 1},
-    {2011, 3, 3, 4, {0, 1, 2, 1}, 1}, {2012, 5, 5, 0, {0, 1, 2, 2}, 0}, {2013, 5, 5, 0, {0, 1, 2, 2}, 0},
-    {2014, 5, 5, 0, {0, 1, 2, 2}, 0}, {2015, 6, 6, 0, {0, 1, 2, 2}, 0}, {2016, 6, 6, 0, {0, 1, 2, 2}, 0},
-    {2017, 6, 6, 0, {0, 1, 2, 2}, 0}, {2018, 6, 6, 0, {0, 1, 2, 2}, 0}, {2019, 7, 7, 0, {0, 1, 1, 1}, 0},
-    {2020, 10, 8, 0, {1, 1, 1, 1}, 0}, {2021, 7, 7, 0, {0, 1, 1, 1}, 0}, {2022, 7, 7, 0, {0, 1, 1, 1}, 0},
-    {2023, 9, 9, 0, {1, 2, 1, 1}, 0}, {2024, 9, 9, 0, {1, 2, 1, 1}, 0}, {2025, 9, 9, 0, {1, 2, 1, 1}, 0},
-    {2026, 9, 9, 0, {1, 2, 1, 1}, 0},
+    {2002, 1, 1, 6, {0, MLS_SERIES, MLS_SERIES, 0}, 1, MLS_FIXED, 1, 1},
+    {2003, 4, 4, 0, {0, 0, 2, 1}, 1, 0, 0, 0}, {2004, 4, 4, 0, {0, 0, 2, 1}, 1, 0, 0, 0},
+    {2005, 4, 4, 0, {0, 0, 2, 1}, 1, 0, 0, 0}, {2006, 4, 4, 0, {0, 0, 2, 1}, 1, 0, 0, 0},
+    {2007, 2, 2, 4, {0, 0, 2, 1}, 1, 0, 0, 0}, {2008, 2, 2, 4, {0, 0, 2, 1}, 1, 0, 0, 0},
+    {2009, 2, 2, 4, {0, 0, 2, 1}, 1, 0, 0, 0}, {2010, 2, 2, 4, {0, 0, 2, 1}, 1, 0, 0, 0},
+    {2011, 3, 3, 4, {0, 1, 2, 1}, 1, 0, 0, 0}, {2012, 5, 5, 0, {0, 1, 2, 2}, 0, 0, 0, 0},
+    {2013, 5, 5, 0, {0, 1, 2, 2}, 0, 0, 0, 0}, {2014, 5, 5, 0, {0, 1, 2, 2}, 0, 0, 0, 0},
+    {2015, 6, 6, 0, {0, 1, 2, 2}, 0, 0, 0, 0}, {2016, 6, 6, 0, {0, 1, 2, 2}, 0, 0, 0, 0},
+    {2017, 6, 6, 0, {0, 1, 2, 2}, 0, 0, 0, 0}, {2018, 6, 6, 0, {0, 1, 2, 2}, 0, 0, 0, 0},
+    {2019, 7, 7, 0, {0, 1, 1, 1}, 0, MLS_FIXED, 0, 0}, {2020, 10, 8, 0, {1, 1, 1, 1}, 0, MLS_FIXED_FROM_8, 0, 0},
+    {2021, 7, 7, 0, {0, 1, 1, 1}, 0, MLS_FIXED, 0, 0}, {2022, 7, 7, 0, {0, 1, 1, 1}, 0, MLS_FIXED, 0, 0},
+    {2023, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0, MLS_FIXED, 0, 0},
+    {2024, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0, MLS_FIXED, 0, 0},
+    {2025, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0, MLS_FIXED, 0, 0},
+    {2026, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0, MLS_FIXED, 0, 0},
+    {2027, 8, 8, 0, {0, 1, 1, 1}, 0, MLS_FIXED, 0, 0},
 };
+
+/* 2002 as 0.7.3 played it, for a save of it: season_mls_stage_count 5 (two tables, two rounds, the final). */
+static const MlsPlayoff SAVED_2002 = {2002, 1, 1, 6, {0, 0, 2, 2}, 1, 0, 0, 0};
+#define SAVED_2002_STAGES 5
+
+const MlsPlayoff *season_mls_playoff_saved(int season, int stages)
+{
+    return season == SAVED_2002.season && stages == SAVED_2002_STAGES ? &SAVED_2002 : season_mls_playoff(season);
+}
+
+int season_mls_series_games(const MlsPlayoff *p) { return p && p->points ? MLS_POINTS_GAMES : MLS_SERIES_GAMES; }
+
+int season_mls_reseeds(const MlsPlayoff *p, int t)
+{
+    return !p || p->fixed == MLS_RESEED || (p->fixed == MLS_FIXED_FROM_8 && t == 8);
+}
+
+static void points_of(const int *result, int games, int pts[2])
+{
+    pts[0] = pts[1] = 0;
+    for (int g = 0; g < games; g++) {
+        pts[0] += result[g] == MLS_GAME_A ? 3 : result[g] == MLS_GAME_DRAW;
+        pts[1] += result[g] == MLS_GAME_B ? 3 : result[g] == MLS_GAME_DRAW;
+    }
+}
+
+int season_mls_points_winner(const int *result, int games)
+{
+    int pts[2];
+    for (int g = 2; g <= games && g <= MLS_SERIES_GAMES; g++) {
+        points_of(result, g, pts);
+        if (pts[0] >= 5) return 0;
+        if (pts[1] >= 5) return 1;
+    }
+    if (games >= MLS_POINTS_GAMES) {
+        int r = result[MLS_POINTS_GAMES - 1];
+        return r == MLS_GAME_A ? 0 : r == MLS_GAME_B ? 1 : -1;
+    }
+    return -1;
+}
+
+int season_mls_points_decides(const int *result, int game)
+{
+    int pts[2];
+    points_of(result, game, pts);
+    return game >= MLS_POINTS_GAMES - 1 || (game == MLS_SERIES_GAMES - 1 && pts[0] == pts[1]);
+}
+
+void season_mls_form(const MlsPlayoff *p, char *out, int size)
+{
+    snprintf(out, (size_t)size, "%d+%d+%d.%d%d%d%d.%s%s%s%s", p->east, p->west, p->wild, p->legs[0], p->legs[1],
+             p->legs[2], p->legs[3],
+             p->fixed == MLS_FIXED ? "fixed" : p->fixed == MLS_FIXED_FROM_8 ? "fixed8" : "reseed",
+             p->single ? ".top" : "", p->points ? ".pts" : "", p->final_neutral ? ".n" : "");
+}
 
 const MlsSchedule *season_mls_schedule(int season)
 {
@@ -65,7 +142,7 @@ const MlsSchedule *season_mls_schedule(int season)
 const MlsPlayoff *season_mls_playoff(int season)
 {
     if (season < MLS_FIRST_SEASON) return NULL;
-    if (season > MLS_LAST_KNOWN) season = MLS_LAST_KNOWN;
+    if (season > MLS_LAST_KNOWN && season != 2027) season = MLS_LAST_KNOWN;
     for (size_t k = 0; k < sizeof PLAYOFFS / sizeof PLAYOFFS[0]; k++)
         if (PLAYOFFS[k].season == season) return &PLAYOFFS[k];
     return NULL;
@@ -121,6 +198,15 @@ int season_mls_playoff_rounds(const MlsPlayoff *p, int ne, int nw, int bracket[2
     int e = p->east < ne ? p->east : ne, w = p->west < nw ? p->west : nw;
     int wild = p->wild, rest = ne + nw - e - w;
     if (wild > rest) wild = rest;
+    if (p->single) {            /* one bracket in bracket[0]; its last two clubs play the final */
+        int r1 = 0;
+        bracket[0] = e + w + wild;
+        bracket[1] = 0;
+        if (bracket[0] > 8) targets[r1++] = 8;
+        if (bracket[0] > 4) targets[r1++] = 4;
+        if (bracket[0] > 2) targets[r1++] = 2;
+        return r1;
+    }
     bracket[0] = e;
     bracket[1] = w;
     /* A wild club joins the bracket with fewer clubs (they fill to the same size), as the conference of each wild
@@ -131,6 +217,26 @@ int season_mls_playoff_rounds(const MlsPlayoff *p, int ne, int nw, int bracket[2
     for (int k = 0; k < 4; k++)
         if (T[k] < most) targets[r++] = T[k];
     return r;
+}
+
+int season_mls_round_legs(const MlsPlayoff *p, int t)
+{
+    int legs = p ? p->legs[t == 8 ? 0 : t == 4 ? 1 : t == 2 ? 2 : 3] : 1;
+    return legs < 1 ? 1 : legs;
+}
+
+int season_mls_stage_count(const MlsPlayoff *p, int ne, int nw)
+{
+    int bracket[2], targets[4], rounds = season_mls_playoff_rounds(p, ne, nw, bracket, targets), count = 3 + rounds;
+    for (int r = 0; r < rounds; r++)
+        if (season_mls_round_legs(p, targets[r]) == MLS_SERIES) count += season_mls_series_games(p) - 1;
+    return count;
+}
+
+int season_mls_series_winner(int wins_a, int wins_b)
+{
+    int need = MLS_SERIES_GAMES / 2 + 1;
+    return wins_a >= need ? 0 : wins_b >= need ? 1 : -1;
 }
 
 int season_mls_round_pairs(int c, int t, int *pairs)

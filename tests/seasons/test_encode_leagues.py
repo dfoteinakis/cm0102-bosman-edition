@@ -73,6 +73,11 @@ for y in range(2005, 2009):
 check(po("usa_mls", 2001)[2] == "title" and po("usa_mls", 2001)[:2] == ("-", "-"), "MLS play-offs move no club")
 check(po("ita_ser_a", 2001) == ("-", "-", "tiebreak"), "Serie A tie-break")
 check(po("aus_nsl", 2005) == ("-", "-", "title"), "A-League finals series")
+# 0.7.4 slice 12b, row por-174: "series winners to 2 promotion series of 4; 2nd to 5th to Liga 3 qualification
+# series" is two promotion groups of 4 (group:4 in the format table), and the Liga 3 qualification series is no
+# promotion play-off (its clubs qualify for a new division of the same tier). Before: po_up 2-5 (ladder:4).
+check(po("por_second_b", 2020) == ("-", "-", "group:4"), "Campeonato de Portugal 2020/21: two promotion groups of 4")
+check(by[("por_second_b", 2020)]["po_status"] == "ok", "Campeonato de Portugal 2020/21 read in full")
 
 # --- splits
 check(by[("sco_prm", 2001)]["split"] == "after 33: 6+6, points kept", "Scottish split")   # the points: docs/research/2026-11-15-split-points.md

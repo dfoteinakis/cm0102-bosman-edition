@@ -953,9 +953,9 @@ fra-156	2018	fra_second	2	20	3-5	18	-	ok	-	split	2	0	-	0	0	-	38
 fra-157	2018	fra_third	3	18	3	-	-	ok	-	split	2	0	-	0	0	-	34
 fra-158	2018	fra_cfa	4	64	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 fra-159	2018	fra_lower	5	168	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-fra-164	2019	fra_first	1	20	-	18	-	ok	-	split	2	0	-	0	0	-	38
-fra-165	2019	fra_second	2	20	3-5	18	-	ok	-	split	2	0	-	0	0	-	38
-fra-166	2019	fra_third	3	18	3	-	-	ok	-	split	2	0	-	0	0	-	34
+fra-164	2019	fra_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
+fra-165	2019	fra_second	2	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
+fra-166	2019	fra_third	3	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 fra-167	2019	fra_cfa	4	64	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 fra-168	2019	fra_lower	5	168	-	-	-	ok	groups	split	2	0	-	0	0	-	-
 fra-173	2020	fra_first	1	20	-	18	-	ok	-	split	2	0	-	0	0	-	38
@@ -1904,10 +1904,10 @@ por-155	2018	por_second	2	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 por-156	2018	por_second_b	3	72	1-2	-	-	partial: the places of each group or zone	-	split	2	0	-	0	0	-	142
 por-163	2019	por_prm	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 por-164	2019	por_second	2	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
-por-165	2019	por_second_b	3	72	1-2	-	-	partial: the places of each group or zone	-	split	2	0	-	0	0	-	142
+por-165	2019	por_second_b	3	72	-	-	-	ok	-	split	2	0	-	0	0	-	142
 por-172	2020	por_prm	1	18	-	16	-	ok	-	split	2	0	-	0	0	-	34
 por-173	2020	por_second	2	18	3	-	-	ok	-	split	2	0	-	0	0	-	34
-por-174	2020	por_second_b	3	96	2-5	-	-	ok	-	split	2	0	-	0	0	-	190
+por-174	2020	por_second_b	3	96	-	-	group:4	ok	-	split	2	0	-	0	0	-	190
 por-181	2021	por_prm	1	18	-	16	-	ok	-	split	2	0	-	0	0	-	34
 por-182	2021	por_second	2	18	3	16	-	partial: the 3rd club that is not a reserve team	-	split	2	0	-	0	0	-	34
 por-184	2021	por_second_b	3	24	-	-	-	gap: the winners of zones or series: places of a second stage that the game does not play	-	split	2	0	-	0	0	-	46
@@ -2136,10 +2136,10 @@ sco-138	2018	sco_prm	1	12	-	11	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1
 sco-139	2018	sco_first	2	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
 sco-140	2018	sco_second	3	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
 sco-141	2018	sco_third	4	10	2-4	10	-	ok	-	split	4	0	-	0	0	-	36
-sco-146	2019	sco_prm	1	12	-	11	-	ok	-	split	3	0	-	0	0	-	33
-sco-147	2019	sco_first	2	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
-sco-148	2019	sco_second	3	10	2-4	9	-	ok	-	split	4	0	-	0	0	-	36
-sco-149	2019	sco_third	4	10	2-4	10	-	ok	-	split	4	0	-	0	0	-	36
+sco-146	2019	sco_prm	1	12	-	-	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
+sco-147	2019	sco_first	2	10	-	-	-	ok	-	split	4	0	-	0	0	-	36
+sco-148	2019	sco_second	3	10	-	-	-	ok	-	split	4	0	-	0	0	-	36
+sco-149	2019	sco_third	4	10	-	-	-	ok	-	split	4	0	-	0	0	-	36
 sco-154	2020	sco_prm	1	12	-	11	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
 sco-155	2020	sco_first	2	10	2-4	9	-	ok	-	split	3	0	-	0	0	-	27
 sco-156	2020	sco_second	3	10	2-4	9	-	ok	gap	split	2	0	-	0	0	-	18
@@ -2246,13 +2246,13 @@ spa-187	2024	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to
 spa-188	2024	spa_second_b	3	40	2-5	-	title	partial: the places of each group or zone	-	split	2	0	-	0	0	-	-
 spa-194	2025	spa_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 spa-195	2025	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to the next club	-	split	2	0	-	0	0	-	42
-spa-196	2025	spa_second_b	3	40	2-5	-	title	partial: the places of each group or zone	-	split	2	0	-	0	0	-	-
+spa-196	2025	spa_second_b	3	40	2-5	-	-	partial: the places of each group or zone	-	split	2	0	-	0	0	-	-
 spa-202	2026	spa_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 spa-203	2026	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to the next club	-	split	2	0	-	0	0	-	42
-spa-204	2026	spa_second_b	3	40	2-5	-	title	partial: the places of each group or zone	-	split	2	0	-	0	0	-	-
+spa-204	2026	spa_second_b	3	40	2-5	-	-	partial: the places of each group or zone	-	split	2	0	-	0	0	-	-
 spa-210	2027	spa_first	1	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 spa-211	2027	spa_second	2	22	3-6	-	-	partial: reserve teams leave their place to the next club	-	split	2	0	-	0	0	-	42
-spa-212	2027	spa_second_b	3	40	2-5	-	title	partial: the places of each group or zone	-	split	2	0	-	0	0	-	-
+spa-212	2027	spa_second_b	3	40	2-5	-	-	partial: the places of each group or zone	-	split	2	0	-	0	0	-	-
 uefa-2	2001	european_cup	1	72	-	-	-	ok	-	split	-	-	-	-	-	-	-
 uefa-3	2001	european_cup	1	-1	-	-	-	ok	-	split	-	-	-	-	-	-	-
 uefa-4	2001	european_cup	1	-1	-	-	-	ok	-	split	-	-	-	-	-	-	-

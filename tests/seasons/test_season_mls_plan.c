@@ -32,8 +32,54 @@ static void test_table(void)
     CHECK(p && p->east == 4 && p->west == 4 && p->legs[2] == 2 && p->legs[3] == 1 && p->final_neutral,
           "2003: 4 a conference, two-leg semi-finals, one-match conference final, neutral final");
     p = season_mls_playoff(2023);
-    CHECK(p && p->east == 9 && p->west == 9 && p->legs[0] == 1 && p->legs[1] == 2 && !p->final_neutral,
-          "2023: 9 a conference, wild card match, round one as two legs, final at the better club");
+    CHECK(p && p->east == 9 && p->west == 9 && p->legs[0] == 1 && p->legs[1] == MLS_SERIES && !p->final_neutral,
+          "2023: 9 a conference, wild card match, round one a best-of-three series, final at the better club");
+    /* 0.7.4 slice 19 (P72): the series. 2023, 15 and 14 clubs: rounds to 8 (wild card), 4 (series), 2, 1, so 2 tables,
+     * 1 + 3 + 1 + 1 rounds and the final. */
+    CHECK(season_mls_round_legs(p, 4) == MLS_SERIES && season_mls_round_legs(p, 8) == 1, "2023: round one a series");
+    CHECK(season_mls_stage_count(p, 15, 14) == 2 + 6 + 1, "2023: 9 stages at most");
+    CHECK(season_mls_series_winner(2, 0) == 0 && season_mls_series_winner(1, 2) == 1 &&
+              season_mls_series_winner(1, 1) == -1 && season_mls_series_winner(1, 0) == -1,
+          "a series goes to the first to win two");
+    p = season_mls_playoff(2002);
+    /* 0.7.4 slice 19b: one bracket of 8, points series of three games and a fourth for 4 points to 4. */
+    CHECK(p && p->single && p->points && season_mls_round_legs(p, 4) == MLS_SERIES &&
+              season_mls_round_legs(p, 2) == MLS_SERIES, "2002: one bracket, first round and semi-finals series");
+    CHECK(season_mls_stage_count(p, 5, 5) == 2 + 4 + 4 + 1, "2002: 11 stages at most");
+    {
+        int b[2], t[4], pairs[16];
+        CHECK(season_mls_playoff_rounds(p, 5, 5, b, t) == 2 && b[0] == 8 && b[1] == 0 && t[0] == 4 && t[1] == 2,
+              "2002: 8 clubs to 4 to the 2 of the final");
+        /* Los Angeles 1 v Kansas City 8, New England 2 v Chicago 7, San Jose 3 v Columbus 6, Dallas 4 v Colorado 5. */
+        CHECK(season_mls_round_pairs(8, 4, pairs) == 4 && pairs[0] == 0 && pairs[1] == 7 && pairs[6] == 3 && pairs[7] == 4,
+              "2002: 1 v 8, ..., 4 v 5");
+        CHECK(!season_mls_reseeds(p, 4) && !season_mls_reseeds(p, 2), "2002: no re-seeding");
+        /* Real series: LA 6-3 (win, loss, win), NE 5-2 Columbus (draw, win, draw), Columbus 6-0, Dallas 4-4 Colorado. */
+        int la[4] = {MLS_GAME_A, MLS_GAME_B, MLS_GAME_A, 0}, ne[4] = {MLS_GAME_DRAW, MLS_GAME_A, MLS_GAME_DRAW, 0};
+        int cc[4] = {MLS_GAME_B, MLS_GAME_B, 0, 0}, dc[4] = {MLS_GAME_A, MLS_GAME_B, 0, 0};
+        CHECK(season_mls_points_winner(la, 2) == -1 && season_mls_points_winner(la, 3) == 0, "LA win in three games");
+        CHECK(season_mls_points_winner(ne, 2) == -1 && season_mls_points_winner(ne, 3) == 0, "5 points with two draws");
+        CHECK(!season_mls_points_decides(ne, 2), "4 points to 1: a level third game is a draw");
+        CHECK(season_mls_points_winner(cc, 2) == 1, "two wins end a series");
+        CHECK(season_mls_points_decides(dc, 2), "3 points each: a level third game goes to sudden death");
+        dc[2] = MLS_GAME_B;
+        CHECK(season_mls_points_winner(dc, 3) == 1, "Colorado go on");
+        int back[4] = {MLS_GAME_DRAW, MLS_GAME_A, MLS_GAME_B, MLS_GAME_B};
+        CHECK(season_mls_points_winner(back, 3) == -1 && season_mls_points_decides(back, 3) &&
+                  season_mls_points_winner(back, 4) == 1, "4 points to 4: a fourth game");
+        char form[64];
+        season_mls_form(p, form, sizeof form);
+        CHECK(!strcmp(form, "1+1+6.0330.fixed.top.pts.n"), "2002: the form");
+        /* A save of 0.7.3: two brackets of two legs. */
+        CHECK(season_mls_playoff_saved(2002, 5)->legs[3] == 2 && !season_mls_playoff_saved(2002, 5)->single &&
+                  season_mls_playoff_saved(2002, 11) == p && season_mls_playoff_saved(2002, 7) == p, "2002: an old save");
+    }
+    CHECK(season_mls_reseeds(season_mls_playoff(2018), 2) && !season_mls_reseeds(season_mls_playoff(2019), 4) &&
+              season_mls_reseeds(season_mls_playoff(2020), 8) && !season_mls_reseeds(season_mls_playoff(2020), 4) &&
+              !season_mls_reseeds(season_mls_playoff(2023), 4) && !season_mls_reseeds(season_mls_playoff(2025), 2),
+          "re-seeding to 2018, and after the play-in round of 2020");
+    CHECK(season_mls_playoff(2027)->east == 8 && season_mls_round_legs(season_mls_playoff(2027), 4) == 1 &&
+              season_mls_playoff(2028)->east == 9, "2027: 8 a conference, single matches");
     p = season_mls_playoff(2019);
     CHECK(p && p->east == 7 && p->legs[1] == 1, "2019: 7 a conference, one-match rounds");
     p = season_mls_playoff(2020);
