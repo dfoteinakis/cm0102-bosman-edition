@@ -1993,7 +1993,7 @@ rus-tur-169	2007	tur_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-170	2008	tur_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-171	2009	tur_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-172	2010	tur_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
-rus-tur-173	2011	tur_first	1	18	-	-	-	ok	after 34: 4+4+10, points halved	split	2	0	-	0	0	?	34
+rus-tur-173	2011	tur_first	1	18	-	-	-	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34
 rus-tur-174	2012	tur_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-175	2013	tur_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 rus-tur-176	2014	tur_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34

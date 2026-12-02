@@ -197,6 +197,11 @@ SPLIT_MEET_BY_HAND = {
                                         "the 6th to 10th play 8 more matches"),
     ("gre_second", 2025, 2025): ("2+2", "en.wikipedia.org 2025-26 Super League Greece 2: in each group the top 4 play "
                                         "6 more matches, the 5th to 10th 10 more"),
+    # Item S10 (0.7.4 slice 17): the play-off groups of the Süper Lig 2011/12.
+    ("tur_first", 2011, 2011): ("2+2+0", "en.wikipedia.org 2011-12 Süper Lig, European play-offs: the 1st to 4th and "
+                                         "the 5th to 8th play 6 more matches each (a double round robin); every club "
+                                         "of the 9th to 18th ends on its 34 matches (the Spor Toto Cup of 8 of them "
+                                         "had no effect on places)"),
 }
 
 # Splits that the split text does not give in numbers: {(comp_file, first season, last season): (split, evidence)}.
@@ -215,6 +220,11 @@ SPLIT_BY_HAND = {
 
 # The points of each section where they differ: {(comp_file, first, last): (points of each section, evidence)}.
 SPLIT_POINTS_BY_HAND = {
+    # Item S10 (0.7.4 slice 17).
+    ("tur_first", 2011, 2011): ("halved+halved+kept",
+                                "en.wikipedia.org 2011-12 Süper Lig, European play-offs: the two groups start on half "
+                                "their points, rounded up (Galatasaray 77 to 39, Besiktas 55 to 28, Bursaspor 49 to "
+                                "25); the 9th to 18th play no more and keep their 34-match points"),
     # Gap row 39 (slice 11).
     ("gre_prm", 2024, 2026): ("kept+halved+kept",
                               "en.wikipedia.org 2024-25 and 2025-26 Super League Greece: the top 4 and the 9th to 14th "
