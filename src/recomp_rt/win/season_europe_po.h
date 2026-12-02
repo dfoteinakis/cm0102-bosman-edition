@@ -135,6 +135,7 @@ void season_europe_po_rules(uint32_t obj);
 int season_europe_po_advance(uint32_t obj);
 /* Before Cup::draw_round 0x51c410 (season_playoffs_draw_round): the sides of a bracket's final. 1 when the cup is one. */
 int season_europe_po_draw_round(uint32_t cup, int round);
+int season_europe_po_round_waits(uint32_t cup, int round);      /* 1 when the draw of the final waits for a semi-final */
 /* After assign_uefa_cup_places 0x904580 (season_uefa_seeding.c), with its records and their count: a fair play place. */
 void season_europe_po_fair_play(uint32_t self, uint32_t records, int count);
 /* The wrap of 0x686940 (season_playoffs.c): 1 when the result is one of a bracket (no news of promotion or relegation). */

@@ -27,6 +27,9 @@ const char *season_spa_po_text(const SpaPoForm *f, char *out, size_t size);
 /* 1 when club a (league place pa) is the first side of a tie with club b: one match the better place (the designated
  * home club), two legs the lower place (at home in the first leg; the same place: a). */
 int season_spa_po_first(int legs, int pa, int pb);
+/* n clubs (2 to 8, even) in pairs (out: indexes, the better place first): the better places v the worse, and then the
+ * fewest pairs of one group. */
+void season_spa_po_pair(int n, const int *place, const int *group, int *out);
 /* The match flags of a one-match tie of LEVEL_ET_HIGHER: extra time 0x2 and then the better place (0x800 the home side,
  * 0x1000 the away side); the same place: extra time and penalties 0x3. */
 unsigned season_spa_po_one_flags(int home_place, int away_place);

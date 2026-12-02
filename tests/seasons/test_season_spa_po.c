@@ -52,6 +52,16 @@ int main(int argc, char **argv)
     /* The second leg: 0x2 | 0x4 (extra time, no away goals), with penalties for the same place only. */
     CHECK(season_spa_po_second_flags(0x206u, 2, 3) == 0x206u && season_spa_po_second_flags(0x206u, 2, 2) == 0x207u,
           "second leg flags");
+    /* 2019/20, rounds 2 and 3 as played: Castellón (1st, group 3), Atlético Baleares (1st, 1), Barcelona B (2nd, 3),
+     * Cultural Leonesa (2nd, 2), Sabadell (3rd, 3), Badajoz (3rd, 4), Cornellà (4th, 3), Peña Deportiva (4th, 1). */
+    const int place[8] = {1, 1, 2, 2, 3, 3, 4, 4}, group[8] = {3, 1, 3, 2, 3, 4, 3, 1};
+    const int want2[8] = {0, 7, 1, 6, 2, 5, 3, 4}, want3[4] = {0, 3, 1, 2};
+    const int place3[4] = {1, 2, 3, 4}, group3[4] = {3, 3, 3, 3};
+    int got[8] = {0};
+    season_spa_po_pair(8, place, group, got);
+    for (int i = 0; i < 8; i++) CHECK(got[i] == want2[i], "round 2, side %d: club %d", i, got[i]);
+    season_spa_po_pair(4, place3, group3, got);
+    for (int i = 0; i < 4; i++) CHECK(got[i] == want3[i], "round 3, side %d: club %d", i, got[i]);
     if (failures) fprintf(stderr, "season_spa_po: %d failures\n", failures);
     else printf("season_spa_po: all checks passed\n");
     return failures != 0;

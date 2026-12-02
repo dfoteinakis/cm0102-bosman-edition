@@ -54,6 +54,35 @@ const char *season_spa_po_text(const SpaPoForm *f, char *out, size_t size)
 
 int season_spa_po_first(int legs, int pa, int pb) { return legs == 1 ? pa <= pb : pa >= pb; }
 
+typedef struct { int n, best_cost, best_same; const int *place, *group; int *out; int cur[8]; } PairSearch;
+
+static void pair_step(PairSearch *p, unsigned used, int k, int cost, int same)
+{
+    if (k == p->n) {
+        if (p->best_cost < 0 || cost < p->best_cost || (cost == p->best_cost && same < p->best_same)) {
+            p->best_cost = cost, p->best_same = same;
+            memcpy(p->out, p->cur, sizeof(int) * (size_t)p->n);
+        }
+        return;
+    }
+    int a = 0;
+    while (used & 1u << a) a++;
+    for (int b = a + 1; b < p->n; b++) {
+        if (used & 1u << b) continue;
+        int first = season_spa_po_first(1, p->place[a], p->place[b]);
+        p->cur[k] = first ? a : b, p->cur[k + 1] = first ? b : a;
+        pair_step(p, used | 1u << a | 1u << b, k + 2, cost + p->place[a] * p->place[b],
+                  same + (p->group[a] == p->group[b]));
+    }
+}
+
+void season_spa_po_pair(int n, const int *place, const int *group, int *out)
+{
+    /* The best v the worst, the next v the next: the pairs with the least sum of the products of their places. */
+    PairSearch p = {n, -1, 0, place, group, out, {0}};
+    if (n > 0 && n <= 8 && n % 2 == 0) pair_step(&p, 0, 0, 0, 0);
+}
+
 unsigned season_spa_po_one_flags(int home_place, int away_place)
 {
     if (home_place == away_place) return 0x3u;

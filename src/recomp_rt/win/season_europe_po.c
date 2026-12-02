@@ -45,6 +45,7 @@
 #include "season_change.h"
 #include "season_europe_po.h"
 #include "season_names.h"
+#include "season_ned_playoff_plan.h"
 #include "season_playoffs.h"
 #include "season_shape.h"
 #include "season_sizes.h"
@@ -496,20 +497,53 @@ int season_europe_po_result(uint32_t obj, int stage, uint32_t club, int code)
  * of season_europe_po_final_first, as the draw has no part in it (real life: the better placed club has the second leg, or
  * the one match, at home). A tie keeps at +0 and +2 the list slots of its sides, at +0xa and +0xc the ties and at +0xe and
  * +0x10 the rounds that they come from (swapped together as 0x51e93a..0x51e9a6 does). */
-int season_europe_po_draw_round(uint32_t cup, int round)
+static int final_of(uint32_t cup, int round, uint32_t *league, SeasonEuropeForm *f, int *season)
 {
     uint32_t rec = readable(cup) ? rd32(g_mem, cup + COMP_RECORD) : 0, objects = rd32(g_mem, 0x00adadfcu);
-    if (round != 1 || !on() || !readable(rec) || !readable(objects) || rd32(g_mem, cup) != CUP_STAGE_VTABLE) return 0;
+    if (round != 1 || !on() || !readable(rec) || !readable(objects) || rd32(g_mem, cup) != CUP_STAGE_VTABLE) return -1;
     int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, 0x00adadf8u);
     uint32_t obj = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
-    SeasonEuropeForm f;
-    int season;
-    if (!readable(obj) || !live(obj, &f, &season)) return 0;
-    int b = bracket_of(obj, cup, f.brackets);
-    if (b < 0) return 0;
-    uint32_t ties = rd32(g_mem, cup + CUP_TIES), list = rd32(g_mem, cup + CUP_LIST);
+    *league = obj;
+    return readable(obj) && live(obj, f, season) ? bracket_of(obj, cup, f->brackets) : -1;
+}
+
+static uint32_t final_tie(uint32_t cup)
+{
+    uint32_t ties = rd32(g_mem, cup + CUP_TIES);
     uint32_t tie = readable(ties) && (int16_t)rd16(g_mem, cup + CUP_ROUNDS) == 2 ? rd32(g_mem, ties + 4u) : 0;
-    if (!readable(tie) || !readable(list) || g_mem[tie + TIE_BUILT]) return 1;
+    return readable(tie) && !g_mem[tie + TIE_BUILT] ? tie : 0;
+}
+
+/* The wrap of 0x51c410 (season_new_cups.c), as season_ned_playoff_round_waits (item 307): the draw of a final with an open
+ * semi-final (a side of slot -1, which Cup::draw_round builds without its club, 0x51c47f and 0x51c49b) and its match go a
+ * day on. 1 when it waits. */
+int season_europe_po_round_waits(uint32_t cup, int round)
+{
+    SeasonEuropeForm f;
+    uint32_t obj;
+    int season, b = final_of(cup, round, &obj, &f, &season);
+    uint32_t tie = b >= 0 ? final_tie(cup) : 0, table = b >= 0 ? rd32(g_mem, cup + 0xa3u) : 0;
+    if (!tie || !readable(table) || ((int16_t)rd16(g_mem, tie) >= 0 && (int16_t)rd16(g_mem, tie + 2) >= 0)) return 0;
+    int year = (int16_t)rd16(g_mem, cup + COMP_YEAR);
+    for (uint32_t at = table + ROUND_SIZE; at <= table + ROUND_SIZE + 3u; at += 3u) {       /* the draw, the match */
+        int day = (int16_t)rd16(g_mem, at), off = (int8_t)g_mem[at + 2];
+        ned_po_day_on(year, &day, &off);
+        wr16(g_mem, at, (uint16_t)day);
+        g_mem[at + 2] = (uint8_t)off;
+    }
+    fprintf(stderr, "recomp: europe po: %s %d: bracket %d: a semi-final is open on day %d: the draw of the final is a day "
+                    "on\n", season_change_file(obj), season, b, (int16_t)rd16(g_mem, GAME_DATE));
+    return 1;
+}
+
+int season_europe_po_draw_round(uint32_t cup, int round)
+{
+    SeasonEuropeForm f;
+    uint32_t obj;
+    int season, b = final_of(cup, round, &obj, &f, &season);
+    if (b < 0) return 0;
+    uint32_t list = rd32(g_mem, cup + CUP_LIST), tie = final_tie(cup);
+    if (!tie || !readable(list)) return 1;
     int row[2];
     for (uint32_t k = 0; k < 2; k++) {
         int slot = (int16_t)rd16(g_mem, tie + 2u * k);

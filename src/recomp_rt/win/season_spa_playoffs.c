@@ -49,7 +49,7 @@
  * - P21 (the form with two groups of season_divisions.c, +0x2c 1 there): the stage count becomes 1 + the play-off's
  *   stages (season_spa_po_stage_count); when the two group tables are complete League::update_for_date 0x6847c0 calls
  *   advance_stage (0x6849d1..0x6849e0), and its wrap builds the four semi-finals in slot 1, the two finals in slot 2
- *   (clubs later, as above, each final's lower place at home first) and the title final in slot 3. The places: 1 up,
+ *   (clubs later, as above, each final's lower place at home first, or the better place first in one match) and the title final in slot 3. The places: 1 up,
  *   4 play-off places (season_spa_po_group_places). A tie level after extra time goes to the higher place: two legs
  *   season_spa_po_tie_result (from the wrap of 0x51f2f0 in season_uefa.c), one match the fixture's flags
  *   (season_spa_po_fixture); the same place: penalties (the wrap of 0x521d60, season_spa_po_fixture).
@@ -311,18 +311,36 @@ static int places(uint32_t group, uint32_t *out, int want)
     return k;
 }
 
-/* The table place (1 the top) of a club in its group, 99 when not found. */
-static int place_of(uint32_t obj, const SpaPoForm *f, uint32_t club)
+/* The table place (1 the top) of a club in its group, 99 when not found; *group (or NULL) the group from 0, -1. */
+static int place_in(uint32_t obj, const SpaPoForm *f, uint32_t club, int *group)
 {
+    if (group) *group = -1;
     uint32_t g[SPA_GROUPS];
     int n = groups(obj, f, g);
     for (int i = 0; i < n; i++) {
         uint32_t t = rd32(g_mem, g[i] + OBJ_TABLE);
         int rows = (int16_t)rd16(g_mem, g[i] + OBJ_CLUBS);
         for (int r = 0; readable(t) && r < rows && r < 64; r++)
-            if (rd32(g_mem, t + (uint32_t)r * ROW_SIZE) == club) return r + 1;
+            if (rd32(g_mem, t + (uint32_t)r * ROW_SIZE) == club) {
+                if (group) *group = i;
+                return r + 1;
+            }
     }
     return 99;
+}
+
+static int place_of(uint32_t obj, const SpaPoForm *f, uint32_t club) { return place_in(obj, f, club, NULL); }
+
+static void order_tie(uint32_t obj, const SpaPoForm *f, uint32_t a, uint32_t b, uint32_t *out);
+
+/* n clubs (4 or 8) in ties of the better place v the worse, no two of one group where it can be helped (P20, rounds 2
+ * and 3: es.wikipedia "Anexo:Promoción de ascenso a Segunda División de España" 2010, 2016, 2019 and 2020). */
+static void pair_by_place(uint32_t obj, const SpaPoForm *f, const uint32_t *club, int n, uint32_t *out)
+{
+    int place[8], group[8], order[8];
+    for (int i = 0; i < n; i++) place[i] = place_in(obj, f, club[i], &group[i]);
+    season_spa_po_pair(n, place, group, order);
+    for (int i = 0; i < n; i += 2) order_tie(obj, f, club[order[i]], club[order[i + 1]], out + i);
 }
 
 /* Notes the form for the format-row check. */
@@ -1005,7 +1023,7 @@ static void p21_nearest(uint32_t obj, const SpaPoForm *f)
 }
 
 /* Slot 1: the semi-finals, 5th of group 2 v 2nd of group 1, 4th of 1 v 3rd of 2, 5th of 1 v 2nd of 2, 4th of 2 v 3rd of
- * 1 (cross-group, the lower place at home first); slot 2: the two finals, clubs later (step); slot 3: the title final
+ * 1 (cross-group, the lower place at home first, one match: the better place); slot 2: the two finals, clubs later (step); slot 3: the title final
  * of the group winners, when the season has one. */
 static int build_p21(uint32_t obj, const SpaPoForm *f)
 {
@@ -1082,7 +1100,8 @@ static int ours(uint32_t obj, const SpaPoForm *f, int *first, int *count)
     *count = season_spa_po_stages(f);
     for (int i = *first; i < *first + *count; i++)
         if (!is_cup(slot(obj, i))) return 0;
-    return 1;
+    /* A save of an earlier build in 2019/20 holds the title final of 2 clubs where this one has round 3 of 4. */
+    return f->form != FORM_P20 || (int16_t)rd16(g_mem, slot(obj, *first + *count - 1) + OBJ_CLUBS) == 4;
 }
 
 static void step(uint32_t obj)
@@ -1147,13 +1166,11 @@ static void step(uint32_t obj)
             if (w[k]) promote(obj, &f, w[k]);
         for (int k = 2; k < 8; k++)
             if (l[k]) out(obj, &f, l[k]);
-        /* Round 2: each loser of the group winners' ties v a winner of round 1, the other four winners in pairs; the
+        /* Round 2: the losers of the group winners' ties and the winners of round 1, the better place v the worse; the
          * title final of the two winners. */
         uint32_t r2[8], t[2] = {w[1], w[0]};
-        order_tie(obj, &f, w[2], l[0], r2);
-        order_tie(obj, &f, w[3], l[1], r2 + 2);
-        order_tie(obj, &f, w[4], w[5], r2 + 4);
-        order_tie(obj, &f, w[6], w[7], r2 + 6);
+        uint32_t in[8] = {w[2], l[0], w[3], l[1], w[4], w[5], w[6], w[7]};
+        pair_by_place(obj, &f, in, 8, r2);
         fill(obj, s[1], r2, 8, f.legs == 1, "round 2");
         if (f.title && !rt_unwinding) fill(obj, s[2], t, 2, 0, "the title final");
     }
@@ -1162,13 +1179,12 @@ static void step(uint32_t obj)
         for (int k = 0; k < 4; k++)
             if (l[k]) out(obj, &f, l[k]);
         uint32_t r3[4];
-        order_tie(obj, &f, w[0], w[1], r3);
-        order_tie(obj, &f, w[2], w[3], r3 + 2);
+        pair_by_place(obj, &f, w, 4, r3);
         fill(obj, s[count - 1], r3, 4, f.legs == 1, "round 3");
     }
     if (complete(s[count - 1]))
         for (int k = 0; k < 2 && !rt_unwinding; k++) {
-            tie_result(s[count - 1],k, 1, &w[k], &l[k]);
+            tie_result(s[count - 1], k, 1, &w[k], &l[k]);
             if (w[k]) promote(obj, &f, w[k]);
             if (l[k]) out(obj, &f, l[k]);
         }
