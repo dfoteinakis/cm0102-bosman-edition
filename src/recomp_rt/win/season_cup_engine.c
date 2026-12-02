@@ -43,7 +43,7 @@
  *   object's own group has no club, and League::create_fixtures makes no fixture for it, season_uefa_league.c). A
  *   table with no club is complete at once (check_complete compares the played count of each row, 0x689b47..
  *   0x689b58), as the class's own group is complete before its other groups in the original.
- *   The clubs: the class's list (+0xee, +0xf2 places), less its weakest when the row has fewer, and more clubs of
+ *   The clubs: the field of the season ("The field" below, L33), or for a cup with no field the class's list (+0xee, +0xf2 places), less its weakest when the row has fewer, and more clubs of
  *   the nation when it has more, the highest division first, second teams left out. A short squad plays: the
  *   original's own rule is VIRTUAL_STAFF::fill_fixture_squads 0x90d2f0, which tops both clubs of a fixture up with
  *   virtual players (top_up_club_squad 0x90dae0, called at 0x90d3bd and 0x90d3f4) BEFORE it counts 15 players
@@ -69,6 +69,7 @@
 #include "season_rules.h"
 #include "season_shape.h"
 #include "season_cup_engine.h"
+#include "season_cup_fields.h"
 #include "season_clubs.h"
 
 #include <stdio.h>
@@ -256,8 +257,8 @@ static void sort_clubs(uint32_t *c, int n, int strongest_first)
         }
 }
 
-/* The clubs of the class's list (+0xee, +0xf2 places), then clubs of the nation up to `want`. */
-static int gather(uint32_t self, uint32_t *out, int want)
+/* The clubs of the class's list (+0xee, +0xf2 places). */
+static int gather(uint32_t self, uint32_t *out)
 {
     uint32_t list = rd32(g_mem, self + CUP_LIST);
     int count = (int32_t)rd32(g_mem, self + CUP_LIST_COUNT), n = 0;
@@ -267,16 +268,13 @@ static int gather(uint32_t self, uint32_t *out, int want)
         for (int k = 0; k < n && !dup; k++) dup = out[k] == club;
         if (readable(club) && !dup) out[n++] = club;
     }
-    return season_cup_engine_more(out, n, want);
+    return n;
 }
 
-/* The clubs to add for want of clubs stay at or below the strongest division of the list: the Scottish Challenge Cup
- * holds no Premiership club, so it gets none (0.7.4 slice 24). A list with a top division club takes any. */
-int season_cup_engine_more(uint32_t *out, int n, int want)
+/* The nation of the football of most clubs of the list: the first club may be a foreign one. */
+static uint32_t most_nation(const uint32_t *out, int n)
 {
-    if (n >= want || n == 0) return n;
-    /* The nation of most clubs of the list: the first club may be a foreign one. */
-    int most = NO_LEVEL, votes = 0;
+    int votes = 0;
     uint32_t nation = 0;
     for (int i = 0; i < n; i++) {
         int same = 0;
@@ -284,6 +282,72 @@ int season_cup_engine_more(uint32_t *out, int n, int want)
         for (int j = 0; j < n; j++) same += football_nation(out[j]) == f;
         if (same > votes) votes = same, nation = f;
     }
+    return nation;
+}
+
+/* A club that can enter as a club of the nation. A club with no nation of its own gets no virtual player (0x90db33). */
+static int can_enter(uint32_t club, uint32_t nation)
+{
+    return football_nation(club) == nation && !second_team(club) && !never_topped_up(club) && nation_id(club) >= 0;
+}
+
+/* ---- The field (L33) ----
+ *
+ * A cup of the field table (season_cup_fields.h) takes no list of the class: first every club of the divisions that
+ * really enter, then the clubs that the page of the edition names and the game holds, then, for the places still
+ * missing, the other clubs of the nation, the divisions nearest to the real entry level first (near), else the
+ * strongest. out[] holds the list of the class (its nation) and gets at most `want` clubs, the strongest first: the
+ * divisions that enter in their order (the levels of a database can be wrong: the Russian divisions of 2022), then the
+ * others by strength. Returns the clubs, 0 for a cup
+ * with no row (the caller fills as before). */
+#define FIELD_POOL 2048
+
+int season_cup_engine_field(uint32_t cup, uint32_t *out, int n, int want)
+{
+    const char *file = season_change_file(cup);
+    const SeasonCupField *f = season_cup_field(file, cup_season(cup));
+    const SeasonCupFieldNames *names = season_cup_field_named(file, cup_season(cup));
+    uint32_t nation = f ? most_nation(out, n) : 0, table = rd32(g_mem, CLUBS);
+    if (!readable(nation) || !readable(table)) return 0;
+    static SeasonCupFieldPick pool[FIELD_POOL];
+    int total = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS), m = 0, got[3] = {0};
+    for (int k = 0; k < total && k < 200000 && m < FIELD_POOL; k++) {
+        uint32_t c = table + CLUB_SIZE * (uint32_t)k;
+        if (!can_enter(c, nation)) continue;
+        uint32_t d = rd32(g_mem, c + CLUB_DIVISION);
+        const char *div = readable(d) ? season_change_data_name(d) : NULL;
+        SeasonCupFieldPick p = {c, season_cup_field_division(f->full, div), season_cup_field_division(f->near, div),
+                                season_cup_field_names_club(names, win_str(c + CLUB_NAME)), level_of(c),
+                                (int16_t)rd16(g_mem, c + CLUB_REPUTATION), 0, 0};
+        pool[m++] = p;
+    }
+    m = season_cup_field_pick(pool, m, want < MAX_CLUBS ? want : MAX_CLUBS);
+    for (int i = 0; i < m; i++) out[i] = pool[i].club, got[pool[i].group]++;
+    char what[120];
+    snprintf(what, sizeof what, "the field: %d clubs of %d, %d of the divisions that enter, %d named, %d filled", m, want,
+             got[0], got[1], got[2]);
+    season_cup_engine_log(cup, what);
+    return m;
+}
+
+int season_cup_engine_has_field(uint32_t cup) { return season_cup_field(season_change_file(cup), cup_season(cup)) != NULL; }
+
+/* The list the strongest first turned round: the weakest first, as the engine's lists stand. */
+void season_cup_engine_turn(uint32_t *clubs, int n)
+{
+    for (int i = 0; i < n / 2; i++) {
+        uint32_t t = clubs[i];
+        clubs[i] = clubs[n - 1 - i], clubs[n - 1 - i] = t;
+    }
+}
+
+/* The clubs to add for want of clubs stay at or below the strongest division of the list: the Scottish Challenge Cup
+ * holds no Premiership club, so it gets none (0.7.4 slice 24). A list with a top division club takes any. */
+int season_cup_engine_more(uint32_t *out, int n, int want)
+{
+    if (n >= want || n == 0) return n;
+    int most = NO_LEVEL;
+    uint32_t nation = most_nation(out, n);
     if (!readable(nation)) return n;
     for (int i = 0; i < n; i++)
         if (football_nation(out[i]) == nation && level_of(out[i]) > most) most = level_of(out[i]);
@@ -293,12 +357,10 @@ int season_cup_engine_more(uint32_t *out, int n, int want)
         uint32_t best = 0;
         for (int k = 0; k < clubs && k < 200000; k++) {
             uint32_t c = table + CLUB_SIZE * (uint32_t)k;
-            if (football_nation(c) != nation || level_of(c) > most) continue;
+            if (!can_enter(c, nation) || level_of(c) > most) continue;
             int in = 0;
             for (int j = 0; j < n && !in; j++) in = out[j] == c;
-            /* A club with no nation of its own gets no virtual player (0x90db33). */
-            if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c) && !never_topped_up(c) && nation_id(c) >= 0)
-                best = c;
+            if (!in && (!best || strength_cmp(c, best) > 0)) best = c;
         }
         if (!best) break;
         out[n++] = best;
@@ -412,12 +474,22 @@ static int last_place(uint32_t club)
     return p < 1 || rd32(g_mem, club + CLUB_LAST_DIVISION) != rd32(g_mem, club + CLUB_DIVISION) ? 127 : p;
 }
 
+/* 1 for a club that the page names and whose real club is not in the list under another name. */
+static int named_free(const SeasonCupFieldNames *names, uint32_t club, const uint32_t *list, int n)
+{
+    int x = season_cup_field_names_club(names, win_str(club + CLUB_NAME));
+    for (int i = 0; i < n && x; i++)
+        if (season_cup_field_names_club(names, win_str(list[i] + CLUB_NAME)) == x) return 0;
+    return x != 0;
+}
+
 /* The clubs of an entrant rule (season_cup_engine_who) for a nation, the strongest word first; 0 when a word finds too
- * few clubs. The ranks are the levels (record +0x69) of the divisions that hold clubs of the nation. */
-static int who_clubs(uint32_t some_club, const char *who, uint32_t *out)
+ * few clubs. The last word N@L+ takes the clubs that the page of the edition names first (L33). The ranks are the levels (record +0x69) of the divisions that hold clubs of the nation. */
+static int who_clubs(uint32_t cup, uint32_t some_club, const char *who, uint32_t *out)
 {
     int want[SEASON_CUP_WHO_MAX], at[SEASON_CUP_WHO_MAX], plus[SEASON_CUP_WHO_MAX];
     int words = season_cup_engine_who(who, want, at, plus), n = 0, nation = nation_id(some_club);
+    const SeasonCupFieldNames *names = season_cup_field_named(season_change_file(cup), cup_season(cup));
     uint32_t table = rd32(g_mem, CLUBS);
     int clubs = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS);
     if (nation < 0 || !readable(table)) return 0;
@@ -441,6 +513,13 @@ static int who_clubs(uint32_t some_club, const char *who, uint32_t *out)
                 for (int j = 0; j < n && !in; j++) in = out[j] == c;
                 if (in || second_team(c) || never_topped_up(c)) continue;
                 int pc = last_place(c), pb = best ? last_place(best) : 127;
+                if (plus[w] && best) {
+                    int nc = named_free(names, c, out, n), nb = named_free(names, best, out, n);
+                    if (nc != nb) {
+                        if (nc) best = c;
+                        continue;
+                    }
+                }
                 if (!best || (!plus[w] && pc != pb ? pc < pb : strength_cmp(c, best) > 0)) best = c;
             }
             if (!best) return plus[w] ? n : 0;          /* a last word of fewer clubs: a smaller first round */
@@ -467,26 +546,25 @@ static int follow_row(uint32_t cup, const SeasonCupRow *row, int16_t *layout)
         if (readable(club) && !dup) clubs[n++] = club;
     }
     uint32_t rule[MAX_CLUBS];
-    int named = n && row->who ? who_clubs(clubs[0], row->who, rule) : 0;
+    int named = n && row->who ? who_clubs(cup, clubs[0], row->who, rule) : 0;
     if (n && row->who && !named)
         log_line(cup, "the entrant rule finds too few clubs, the strongest clubs enter");
     if (named) {
         n = named;
         memcpy(clubs, rule, (size_t)n * sizeof clubs[0]);
     }
-    if (!named && n == want && n == count) {
+    int field = named ? 0 : season_cup_engine_field(cup, clubs, n, want);
+    if (field) n = field;
+    if (!named && !field && n == want && n == count) {
         for (int r = 0; r < SEASON_CUP_ENGINE_MAX; r++) layout[r] = row->entry[r];
         return n;                                       /* the class's list is the row's: as slice 5 */
     }
-    if (!named) n = season_cup_engine_more(clubs, n, want);
+    if (!named && !field) n = season_cup_engine_more(clubs, n, want);
     if (rt_unwinding) return 0;
     int total = season_cup_engine_fit(row->entry, row->rounds, n, layout);
     if (!total) return 0;
-    if (named) {                                        /* the rule's order, the strongest first: turned round */
-        for (int i = 0; i < total / 2; i++) {
-            uint32_t t = clubs[i];
-            clubs[i] = clubs[total - 1 - i], clubs[total - 1 - i] = t;
-        }
+    if (named || field) {                               /* the strongest first: turned round */
+        season_cup_engine_turn(clubs, total);
     } else {
         sort_clubs(clubs, n, 1);
         sort_clubs(clubs, total, 0);
@@ -560,8 +638,8 @@ void season_cup_engine_order(uint32_t cup)
 {
     if (!readable(cup) || rd32(g_mem, cup) == CUP_STAGE_VTABLE) return;
     const SeasonCupRow *row = engine_row_of(cup);
-    /* A row with groups (season_cup_phases.c) or an entrant rule (follow_row) wrote its list in order. */
-    if (!row || season_cup_engine_groups_row(row) || row->who || (int16_t)rd16(g_mem, cup + CUP_ROUND_COUNT) != row->rounds) return;
+    /* A row with groups (season_cup_phases.c), an entrant rule or a field (follow_row) wrote its list in order. */
+    if (!row || season_cup_engine_groups_row(row) || row->who || season_cup_engine_has_field(cup) || (int16_t)rd16(g_mem, cup + CUP_ROUND_COUNT) != row->rounds) return;
     uint32_t list = rd32(g_mem, cup + CUP_TEAM_LIST), t = rd32(g_mem, cup + CUP_ROUNDS);
     int n = (int16_t)rd16(g_mem, cup + CUP_TEAMS), places = 0;
     for (int r = 0; readable(t) && r < row->rounds; r++) places += (int16_t)rd16(g_mem, t + (uint32_t)r * ROUND_SIZE + 0x1c);
@@ -742,7 +820,8 @@ static int build_ko(uint32_t self, const LeagueCup *k)
     int rounds = row->rounds, want = season_cup_engine_clubs(row->entry, rounds), year = (int16_t)rd16(g_mem, self + COMP_YEAR);
     char what[200];
     uint32_t clubs[MAX_CLUBS];
-    int n = gather(self, clubs, want);
+    int n = gather(self, clubs), field = season_cup_engine_field(self, clubs, n, want);
+    n = field ? field : season_cup_engine_more(clubs, n, want);
     if (rt_unwinding) return 0;
     int16_t layout[SEASON_CUP_ENGINE_MAX];
     int total = season_cup_engine_fit(row->entry, rounds, n, layout);
@@ -751,9 +830,10 @@ static int build_ko(uint32_t self, const LeagueCup *k)
         log_line(self, what);
         return 0;
     }
-    sort_clubs(clubs, n, 1);
+    if (!field) sort_clubs(clubs, n, 1);
     n = total;                                          /* the strongest `total` clubs */
-    sort_clubs(clubs, n, 0);                            /* the weakest first: they play the first round */
+    if (field) season_cup_engine_turn(clubs, n);        /* the weakest first: they play the first round */
+    else sort_clubs(clubs, n, 0);
     /* The class's knockout table (create_schedule of the knockout stage; its wrap in season_kind_cups.c leaves an
      * engine season's table as the class makes it). */
     uint32_t cnt = game_malloc(8);

@@ -39,6 +39,11 @@ void season_cup_engine_sort(uint32_t *clubs, int n, int strongest_first);
 /* clubs[0..n-1] (no duplicate is added), then the strongest clubs of the nation of clubs[0] that are no
  * second team, the highest division first, up to want (a short squad plays, season_cup_engine.c). Returns the count. */
 int season_cup_engine_more(uint32_t *clubs, int n, int want);
+/* The real field of a cup of the field table (L33, season_cup_engine.c "The field"): clubs[0..n-1] is the class's list,
+ * and gets at most `want` clubs, the strongest first. Returns the clubs, or 0 for a cup with no field. */
+int season_cup_engine_field(uint32_t cup, uint32_t *clubs, int n, int want);
+int season_cup_engine_has_field(uint32_t cup);
+void season_cup_engine_turn(uint32_t *clubs, int n);
 void season_cup_engine_log(uint32_t cup, const char *what);
 /* The day of a round record (+0 the draw, +3 the first match) as a serial day, and the other way. */
 int season_cup_engine_when_of(uint32_t rec, uint32_t day_at, int year);

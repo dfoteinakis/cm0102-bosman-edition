@@ -265,6 +265,12 @@ if(NOT WIN32)
         src/recomp_rt/win/season_cups_table.c)
     target_include_directories(season_cups_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cups COMMAND season_cups_test)
+    # 0.7.4, L33: the real fields of the engine's cups.
+    add_executable(season_cup_fields_test tests/seasons/test_season_cup_fields.c src/recomp_rt/win/season_cup_fields.c
+        src/recomp_rt/win/season_cup_fields_table.c)
+    target_include_directories(season_cup_fields_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_cup_fields COMMAND season_cup_fields_test)
+    add_test(NAME season_cup_fields_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_cup_fields.py" --check)
     add_test(NAME season_cups_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_cups_table.py" --check)
     add_test(NAME season_academy_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_academy_table.py" --check)
     # 0.7.4 slice 23: the ties of each round of an engine row are those of the season's page (tools/seasons/cup_ties.tsv).
