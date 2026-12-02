@@ -29,6 +29,7 @@
 #include "season_change.h"
 #include "season_rules.h"
 #include "season_subs_rule.h"
+#include "season_tie_rules.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -115,9 +116,13 @@ static int lookup(const char *file, int season, int *used, int *bench)
 static void apply(uint32_t comp)
 {
     if (!active() || !readable(comp)) return;
+    /* 0.7.4 slice 7: a knockout stage (Cup_Stage, class file "cup_stage") plays the counts of its competition, the
+     * object of its record (season_ties_competition). The stage copies the competition's +0x49 and +0x4a only when
+     * it is made (Cup_Stage::Cup_Stage 0x522ea5..0x522ebf), so without this a new season's counts missed it. */
     const char *file = season_change_file(comp);
-    if (!strcmp(file, "?")) return;
-    int season = season_of(comp), used, bench;
+    uint32_t owner = season_tie_rules_off() ? (strcmp(file, "?") ? comp : 0) : season_ties_competition(comp, &file);
+    if (!owner) return;
+    int season = season_of(owner), used, bench;
     int mask = lookup(file, season, &used, &bench);
     if ((mask & SEASON_SUBS_USED) && rd8(g_mem, comp + COMP_USED) != (uint32_t)used) {
         if (logging())

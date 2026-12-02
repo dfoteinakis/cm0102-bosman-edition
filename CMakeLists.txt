@@ -266,6 +266,12 @@ if(NOT WIN32)
     target_include_directories(season_cups_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cups COMMAND season_cups_test)
     add_test(NAME season_cups_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_cups_table.py" --check)
+    # Tie rules, bench and substitutes by season (0.7.4 slice 7): the lookups and the C table matches tie_rules.tsv.
+    add_executable(season_ties_test tests/seasons/test_season_ties.c src/recomp_rt/win/season_tie_rules.c
+        src/recomp_rt/win/season_tie_table.c)
+    target_include_directories(season_ties_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_ties COMMAND season_ties_test)
+    add_test(NAME season_ties_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_tie_rules.py" --check)
     # The rules table reader (0.6.0 slice 12): make the table from the parts, then read it.
     add_executable(season_rules_test tests/seasons/test_season_rules.c src/recomp_rt/win/season_rules.c
         src/recomp_rt/host/posix.c)
@@ -512,7 +518,8 @@ if(NOT WIN32)
     set_tests_properties(season_arg_zones_check PROPERTIES SKIP_RETURN_CODE 77)
     # The substitute rule lookup (0.6.0 slice 17).
     add_executable(season_subs_test tests/seasons/test_season_subs.c src/recomp_rt/win/season_subs_rule.c
-        src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+        src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c
+        src/recomp_rt/win/season_tie_rules.c src/recomp_rt/win/season_tie_table.c)
     target_include_directories(season_subs_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_subs COMMAND season_subs_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_subs PROPERTIES FIXTURES_REQUIRED rules_table)
