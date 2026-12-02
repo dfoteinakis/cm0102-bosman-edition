@@ -274,7 +274,7 @@ static const struct { const char *code, *club, *texts; } names[] = {
     {"KUW", "Kuwait SC", "=kuwaitsc/=alkuwaitsc/=alkuwait/=kuwait"},
     {"LIB", "Ansar", "=alansarlib/=alansar/=alansarfc/=ansar"},
     {"LIB", "Nejmeh", "nejmeh"},
-    {"MAS", "Johor", "johordarul/=johorfc/johorfootballclub/=johorfa"},
+    {"MAS", "Johor", "johordarul/=johorfc/johorfootballclub/=johorfa/=darultakzim"},
     {"MAS", "Kedah", "=kedah/=kedahfa/kedahdarulaman"},
     {"MAS", "Perak", "=perak/=perakfa/=perakfc/peraktbg"},
     {"MAS", "Selangor", "=selangor/=selangorfc/=selangorfa"},

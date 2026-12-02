@@ -102,7 +102,6 @@ L28: a place whose club is not in the database stays empty, and the log names it
 | September 2012, March 2013 (2012) | 2013/14: 47, 46 | Al-Hidd (BHR) |
 | Autumn 2013 (2013) | 2014/15: 49, 48 | Al-Nahda (OMA) |
 | October 2015 (2015) | 2016/17: 47, 46 | Sukhothai (THA) |
-| April 2016 (2015) | 2015/16: 45, 44. 2016/17: 47, 46 | Johor Darul Ta'zim (MAS). Johor Darul Ta'zim |
 | April 2017 (2016) | 2016/17: 47, 46 | Hanoi (VIE) |
 
 The stages with empty places: a tie with one has no match and the other club is through. A group has a club fewer. A league stage with fewer clubs than its grid plays a round robin in at most 8 days (`season_chain_circle`); the stage ends when every club has played `most` matches (League::check_complete 0x689ad0 compares row +0x11 with +0xa7). A step with no tie, and a group of one club, is a table of one club with no match. Read in the code: a null club in the list +0xa7 saves as -1 and loads as null (0x521468..0x521476, 0x520a70..0x520a8f); rank_teams 0x5223a0 takes null clubs (the copy 0x4c09ae, the test 0x5225b2). Not proved: no game run.
