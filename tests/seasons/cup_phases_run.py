@@ -7,11 +7,11 @@ Usage:
         [--save-days n] [--play-days n] [--reuse]
 
 The first program starts a game of --year (2016 or 2025, its own database) with Italy, Greece, Russia, Turkey and Japan
-and changing rules on, and saves --save-days game days after the start (default 120: in the group stages of the Coppa
-Italia Serie C and the Greek Cup). A second program loads that save and plays --play-days (default 300) into the next
-editions. The checks:
+and changing rules on, and saves --save-days game days after the start (default 120: in November, with phases built
+before it, the Coppa Italia Serie C knockout, and after it, the Greek Cup's groups and knockout and the Russian Cup's
+knockout). A second program loads that save and plays --play-days (default 300) into the next editions. The checks:
     first   the first run ends with the save and no message box, and the engine set up the editions of the start
-            year that a row with groups holds, with the row's phases;
+            year that a row with groups holds, with the row's phases, and built the phases before the save;
     load    the second run ends with code 0 and no message box;
     after   after the load the engine builds a later phase of an edition that was in its groups at the save (a
             knockout after the groups): the load gave the object back its stages, list and layout;
@@ -33,13 +33,14 @@ import cup_engine_run as cer  # noqa: E402
 
 NATIONS = ["Italy", "Greece", "Russia", "Turkey", "Japan"]
 FILES = ("ita_c_cup", "gre_cup", "rus_cup", "tur_cup", "jap_j_cup")
-# The set-up line of an edition with groups (phases, knockout rounds, groups) and, after the load, a knockout phase
-# of an edition that was in its groups at the save. The set-up line of a League class (ItaCCup, GreCup) follows the
-# line of its first phase.
+# The set-up line of an edition with groups (phases, knockout rounds, groups) and the phases built before the save.
+# The set-up line of a League class (ItaCCup, GreCup) follows the line of its first phase.
 SETUP = {
     2016: [("ita_c_cup 2016/17", r"2 phases, 6 knockout rounds and 11 groups"),
+           ("ita_c_cup 2016/17", r"phase 2: a knockout of 6 rounds, 38 clubs"),
            ("gre_cup 2016/17", r"3 phases, 5 knockout rounds and 8 groups"),
-           ("jap_j_cup 2016/17", r"2 phases, 4 knockout rounds and 2 groups, 18 clubs")],
+           ("jap_j_cup 2016/17", r"2 phases, 4 knockout rounds and 2 groups, 18 clubs"),
+           ("jap_j_cup 2016/17", r"phase 2: a knockout of 4 rounds, 10 clubs")],
     2017: [("ita_c_cup 2017/18", r"2 phases, 6 knockout rounds and 10 groups"),
            ("gre_cup 2017/18", r"3 phases, 5 knockout rounds and 8 groups"),
            ("jap_j_cup 2017/18", r"2 phases, 4 knockout rounds and 4 groups")],
@@ -49,13 +50,15 @@ SETUP = {
     2026: [("gre_cup 2026/27", r"3 phases, 6 knockout rounds and 4 groups"),
            ("rus_cup 2026/27", r"3 phases, 10 knockout rounds and 4 groups")],
 }
-# The J.League Cup of the 2016 start is the 2017 edition (a row that starts with groups, drawn at once); its groups
-# play in 2017, after the save, and its knockout (6 qualifiers and 4 byes) is built after the load.
+# After the load: the Greek Cup's groups (December) and knockout (February) of the edition at the save, the J.League
+# Cup's next edition (a row that starts with groups: its groups and knockout from spring), the Russian Cup's knockout
+# after its winter groups and the Turkish Cup's knockout after its groups.
 AFTER = {
-    2016: [("ita_c_cup 2016/17", r"phase 2: a knockout of 6 rounds, 38 clubs"),
+    2016: [("gre_cup 2016/17", r"phase 2: 32 clubs drawn in 8 groups"),
            ("gre_cup 2016/17", r"phase 3: a knockout of 4 rounds, 16 clubs"),
-           ("jap_j_cup 2016/17", r"phase 2: a knockout of 4 rounds, 10 clubs")],
+           ("jap_j_cup 2017/18", r"phase 2: a knockout of 4 rounds, 12 clubs")],
     2025: [("gre_cup 2025/26", r"phase 3: a knockout of 4 rounds, 12 clubs"),
+           ("rus_cup 2025/26", r"phase 3: a knockout of 4 rounds, 16 clubs"),
            ("tur_cup 2025/26", r"phase 3: a knockout of 3 rounds, 8 clubs")],
 }
 BAD = ("not applied", "was not built", "do not fit")
