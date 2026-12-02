@@ -56,6 +56,7 @@ CASES = {
                 count=[(r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 10 and 10", 4),
                        (r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8", 4),
                        (r"subgroups: spa_second_b 2020: table order by section 0{6}1{6}2{8}\n", 8)],
+                every=[(r"subgroups: spa_second_b 2020: table order by section \S*", r".* 0{6}1{6}2{8}$")],
                 after=[r"spa playoffs: 2020: the play-off of the promotion groups \(S14\), 16 clubs",
                        r"spa playoffs: 2020: round 2 of the play-off of the promotion groups drawn"],
                 up=4),
@@ -111,7 +112,11 @@ def case(name, c, program, game, work):
     for pattern, want in c.get("count", []):
         got = len(re.findall(pattern, first + log))
         if got != want:
-            fails.append(f"{name}: {got} lines '{pattern}', want {want} (one a group)")
+            fails.append(f"{name}: {got} lines '{pattern}', want {want}")
+    for pattern, must in c.get("every", []):        # each such line, also one written again after a refill
+        for line in re.findall(pattern, first + log):
+            if not re.match(must, line):
+                fails.append(f"{name}: '{line}' does not keep each section together")
     if c["up"] is not None and up != c["up"]:
         fails.append(f"{name}: {up} clubs went up through the play-off, not {c['up']}")
     return fails
