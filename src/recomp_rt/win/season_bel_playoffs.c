@@ -40,6 +40,7 @@
 #include "season_split.h"
 #include "season_template.h"
 #include "season_uefa.h"
+#include "season_gre_po.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -548,6 +549,7 @@ RT_WRAP(0068aa30, league_final_places)
 {
     uint32_t self = cpu.ecx;
     o_0068aa30();
+    if (!rt_unwinding) season_gre_po_final_places(self);       /* 0.7.4 slice 14 (season_gre_po.c) */
     if (!rt_unwinding) season_europe_po_final_places(self);    /* 0.7.4 slice 3 (season_europe_po.c) */
     if (!rt_unwinding) season_arg_po_final_places(self);        /* 0.7.4 slice 20: the Argentine Primera's play-offs */
     if (!rt_unwinding) season_uk_po_final_places(self);         /* 0.7.4 slice 18: Wales and Northern Ireland */

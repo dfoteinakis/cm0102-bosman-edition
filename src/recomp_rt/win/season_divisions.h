@@ -50,6 +50,11 @@ int season_divisions_por_tier(int season);
 #include "season_change.h"
 extern const SeasonRuleKind season_kind_divisions;
 
+struct SeasonCompDef;
+/* 1 for the def of the second Greek group while its object waits for GrePrm's start_new_season of this pass (gre_make
+ * gave none; gre_swap makes it with the clubs of both groups, 0.7.4 slice 14). */
+int season_divisions_gre_waits(const struct SeasonCompDef *d);
+
 /* 1 when the new divisions play (season games, RECOMP_NEW_DIVISIONS not off). */
 int season_divisions_on(void);
 

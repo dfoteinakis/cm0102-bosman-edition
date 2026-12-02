@@ -41,8 +41,8 @@ int main(void)
     same("gre 2013 divisor", season_po_group_divisor("gre_second", 2013), 0);
     same("gre 2008 divisor", season_po_group_divisor("gre_second", 2008), 0);
     same("other file", season_po_group_divisor("tur_second", 2010), 0);
-    /* 2009/10: OFI 62, Ethnikos 54, Panserraikos 55, Pierikos 50 give 3, 1, 1, 0 (the season page's starts). */
-    int pts[4] = {62, 54, 55, 50}, start[4];
+    /* 2009/10: OFI 62, Ethnikos 53, Panserraikos 52, Pierikos 50 give 3, 1, 1, 0 (the season page's points and starts). */
+    int pts[4] = {62, 53, 52, 50}, start[4];
     season_po_group_start(pts, 4, 4, start);
     same("2009/10 OFI", start[0], 3);
     same("2009/10 Ethnikos", start[1], 1);
