@@ -20,10 +20,10 @@ P18	11	open	spa_second	2010/11 to 2027/28	Segunda División
 P19	11	open	spa_second_b	2004/05 to 2007/08	Segunda División B promotion play-off
 P20	11	open	spa_second_b	2008/09 to 2019/20	Segunda División B promotion play-off
 P21	11	open	spa_second_b	2021/22 to 2027/28	Primera RFEF / Primera Federación play-off
-P22	12	open	por_second;por_second_b	2016/17	Segunda Liga and Campeonato de Portugal
-P23	12	open	por_second;por_second_b	2021/22 to 2027/28	Liga Portugal 2 and Liga 3
-P24	12	open	por_second_b	2001/02 to 2003/04	Segunda Divisão B relegation
-P25	12	open	por_second_b	2004/05	Segunda Divisão B Açores tie
+P22	12	done	por_second;por_second_b	2016/17	Segunda Liga and Campeonato de Portugal
+P23	12	done	por_second;por_second_b	2021/22 to 2027/28	Liga Portugal 2 and Liga 3
+P24	12	done	por_second_b	2001/02 to 2003/04	Segunda Divisão B relegation
+P25	12	accepted: outside the game: Terceira Divisão, Açores series (the Açores champion of the tier below)	por_second_b	2004/05	Segunda Divisão B Açores tie
 P26	3,13	open	hol_prm	2005/06 to 2018/19, 2020/21 to 2026/27	Eredivisie European play-offs
 P27	14	open	gre_prm	2007/08 to 2016/17	Super League European play-offs
 P28	15	open	den_prm	2016/17 to 2027/28	Superliga European play-off
@@ -83,8 +83,8 @@ S08	14	open	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League re
 S09	15	open	den_second	2005/06 to 2027/28	2nd Divisions groups
 S10	17	open	tur_first	2011/12	Süper Lig play-off groups
 S11	17	open	tur_second_b	2002/03 to 2026/27	TFF 2. Lig groups and play-offs
-S12	12	open	por_second_b	2007/08 to 2008/09, 2013/14 to 2016/17, 2021/22 to 2027/28	Third tier second stages
-S13	12	open	por_second_b	2005/06 to 2006/07, 2009/10 to 2011/12, 2017/18 to 2020/21	Third tier play-offs
+S12	12	done	por_second_b	2007/08 to 2008/09, 2013/14 to 2016/17, 2021/22 to 2027/28	Third tier second stages
+S13	12	done	por_second_b	2005/06 to 2006/07, 2009/10 to 2011/12, 2017/18 to 2020/21	Third tier play-offs
 S14	11	open	spa_second_b	2020/21	Segunda División B subgroups
 S15	21	open	bra_nat_second	2002/03 to 2004/05	Série B group stages
 S16	21	open	bra_nat_third	2001/02 to 2027/28	Série C stages

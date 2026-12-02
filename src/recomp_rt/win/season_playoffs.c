@@ -58,6 +58,7 @@
 #include "season_bel_playoffs.h"
 #include "season_ladder.h"
 #include "season_kor_stages.h"
+#include "season_por_third.h"
 #include "season_po_plan.h"
 #include "season_po_shapes.h"
 #include "season_shape.h"
@@ -368,6 +369,8 @@ static int barred(uint32_t obj, uint32_t club)
     uint32_t div = rd32(g_mem, pair + CLUB_DIVISION);
     return readable(div) && div == rd32(g_mem, above + COMP_RECORD);
 }
+
+int season_playoffs_barred(uint32_t obj, uint32_t club) { return barred(obj, club); }
 
 /* The rows of the play-off: the `want` rows from the first play-off place on that no reserve side holds. Gives the
  * count found (fewer only at the foot of a short table). */
@@ -1017,6 +1020,11 @@ RT_WRAP(00686940, playoff_result)
         rt_ret_stdcall(0, 6);
         return;
     }
+    /* 0.7.4 slice 12: the second stage of Portugal's third tier (its settle reads the stages). */
+    if (season_por_third_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
     /* 0.7.4 slice 4: the stages of the K League of 2004 to 2006 (its championship gives the title). */
     if (season_kor_stages_result(cpu.ecx, g_mem[cpu.esp + 0xc], (int8_t)g_mem[cpu.esp + 8], rd32(g_mem, cpu.esp + 4))) {
         if (!rt_unwinding) rt_ret_stdcall(0, 6);
@@ -1101,6 +1109,7 @@ static int cross_rules(uint32_t obj);
 void season_playoffs_rules(uint32_t obj)
 {
     season_kor_stages_rules(obj);               /* 0.7.4 slice 4: the K League's stages of 2004 to 2006 */
+    season_por_third_upper_rules(obj);          /* 0.7.4 slice 12: the Segunda Liga's tie with the tier below */
     if (season_bel_po_rules(obj)) return;       /* issue 150: the Belgian First Division's own stages */
     if (season_ladder_rules(obj)) return;       /* 0.7.4 slice 2: a ladder or play-out of season_ladder_table.c */
     if (!playoffs_on() || cross_rules(obj) || !plain_league(obj)) return;
@@ -2265,7 +2274,7 @@ static int entry_unfinished(int e, int year, const char **file)
     uint32_t buf[COMPS_MAX];
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
-        if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) ||
+        if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_por_third_live(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
         seen = 1;
@@ -2328,6 +2337,13 @@ int season_playoffs_hold(void)
             if (q == 2) p = 2, file = f4;
             else if (q && !p) p = 1;
         }
+        /* 0.7.4 slice 12: the second stage of Portugal's third tier. */
+        if (p != 2) {
+            const char *f5 = "";
+            int q = season_por_third_unfinished(e, year, &f5);
+            if (q == 2) p = 2, file = f5;
+            else if (q && !p) p = 1;
+        }
         /* The net only for an entry with a plain league that is not complete on its update day itself. */
         const char *f2 = "";
         int u = today == upd || held_net[e] ? entry_unfinished(e, year, &f2) : 0;
@@ -2360,6 +2376,20 @@ int season_playoffs_hold(void)
     }
     return any;
 }
+
+int season_playoffs_update_day(uint32_t obj)
+{
+    uint32_t buf[COMPS_MAX];
+    for (int e = 0; e < ENTRY_COUNT && !rt_unwinding; e++) {
+        int n = season_change_entry_comps(e, buf, COMPS_MAX);
+        for (int i = 0; i < n; i++)
+            if (buf[i] == obj)
+                return held[e] ? held_day[e] : (int16_t)rd16(g_mem, ENTRIES + (uint32_t)e * ENTRY_SIZE + ENTRY_UPDATE_DAY);
+    }
+    return -1;
+}
+
+int season_playoffs_wait_days(void) { return WAIT_DAYS; }
 
 void season_playoffs_release(int any)
 {
