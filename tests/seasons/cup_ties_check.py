@@ -18,7 +18,8 @@ spec = importlib.util.spec_from_file_location("make_cups_table", os.path.join(RO
 table = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(table)
 
-CUPS = ("bel_fa_cup", "den_cup", "gre_cup", "hol_cup", "ita_cup", "jap_emp_cup", "rus_cup", "tur_cup")
+CUPS = ("bel_fa_cup", "den_cup", "gre_cup", "hol_cup", "ita_cup", "jap_emp_cup", "rus_cup", "tur_cup",
+        "nir_cup", "sco_fa_cup", "spa_cup", "wel_lge_cup")
 LAST = 2026             # the last season with a page
 UNCHECKED = {
     ("gre_cup", 2022): "the page's rounds do not add up (withdrawn clubs): open",

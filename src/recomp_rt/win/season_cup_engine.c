@@ -103,6 +103,7 @@
 #define CLUB_LAST_POSITION 0x5fu    /* s8, its last league place (League::record_final_positions 0x68aa30) */
 #define RECORD_NAME 0x4u
 #define RECORD_LEVEL 0x69u
+#define RECORD_NATION 0x5du
 #define NO_LEVEL (-1000)
 #define MAX_CLUBS 512
 
@@ -125,6 +126,14 @@ static const LeagueCup league_cups[] = {
      * ItaCup's (0x63def9..0x63df1d, 0x5e999b..0x5e99bf). */
     {"ita_c_cup", 0x0096c264u, 0xf, 0x10, 0x127},
     {"gre_cup", 0x0096b4b4u, 0xa, 0xb, 0xec},
+    /* 0.7.4 slice 24. WelLgeCup (vtable 0x971034 at 0x925ed5): its own group of 3 (malloc 0xb1 at 0x926709), the
+     * groups 0 to 4 (create_group_stage 0x926b00 at 0x926a55), the knockout in slot 5 (advance_stage 0x926aec,
+     * 0x926f42), +0x2c 6. KorLeagueCup (vtable 0x96ce84 at 0x66c17e): its own group of 5 (malloc 0x127 at 0x66c779),
+     * one more group (0x66cb60 at 0x66c11d), the knockout in slot 1 (0x66cb4f, 0x66ce61), +0x2c 2 (0x66bf82). Both
+     * keep their entrants at +0xee, +0xf2 (0x927346, 0x66d1f6: load_extra_data reads the count; save_extra_data is
+     * GreCup's 0x5e9fb0), and both make the Cup_Stage with ItaCup's arguments (0x926f0a, 0x66ce29). */
+    {"wel_lge_cup", 0x00971034u, 5, 6, 0xb1},
+    {"kor_league_cup", 0x0096ce84u, 1, 2, 0x127},
 };
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
@@ -208,6 +217,16 @@ static int second_team(uint32_t club)
            (readable(d) && !strncmp(win_str(d + RECORD_NAME), "Reserve", 7));
 }
 
+/* The nation whose football a club belongs to: the nation of its division (the division record's nation, +0x5d), or its
+ * own with no division. Cardiff City and the other Welsh clubs of the English leagues are no entrants of the Welsh League
+ * Cup; a club of another nation in the divisions (FC Andorra in Spain, Monaco in France) is one of the cup (0.7.4 slice
+ * 24). */
+static uint32_t football_nation(uint32_t club)
+{
+    uint32_t d = rd32(g_mem, club + CLUB_DIVISION), n = readable(d) ? rd32(g_mem, d + RECORD_NATION) : 0;
+    return readable(n) ? n : rd32(g_mem, club + CLUB_NATION);
+}
+
 /* Below 0 when club a is weaker than b: the lower division level (record +0x69; no division lowest), then the lower
  * reputation (+0x80). */
 static int strength_cmp(uint32_t a, uint32_t b)
@@ -244,20 +263,35 @@ static int gather(uint32_t self, uint32_t *out, int want)
     return season_cup_engine_more(out, n, want);
 }
 
+/* The clubs to add for want of clubs stay at or below the strongest division of the list: the Scottish Challenge Cup
+ * holds no Premiership club, so it gets none (0.7.4 slice 24). A list with a top division club takes any. */
 int season_cup_engine_more(uint32_t *out, int n, int want)
 {
     if (n >= want || n == 0) return n;
-    int nation = nation_id(out[0]);
+    /* The nation of most clubs of the list: the first club may be a foreign one. */
+    int most = NO_LEVEL, votes = 0;
+    uint32_t nation = 0;
+    for (int i = 0; i < n; i++) {
+        int same = 0;
+        uint32_t f = football_nation(out[i]);
+        for (int j = 0; j < n; j++) same += football_nation(out[j]) == f;
+        if (same > votes) votes = same, nation = f;
+    }
+    if (!readable(nation)) return n;
+    for (int i = 0; i < n; i++)
+        if (football_nation(out[i]) == nation && level_of(out[i]) > most) most = level_of(out[i]);
     uint32_t table = rd32(g_mem, CLUBS);
     int clubs = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS);
     while (n < want && n < MAX_CLUBS && readable(table)) {
         uint32_t best = 0;
         for (int k = 0; k < clubs && k < 200000; k++) {
             uint32_t c = table + CLUB_SIZE * (uint32_t)k;
-            if (nation_id(c) != nation) continue;
+            if (football_nation(c) != nation || level_of(c) > most) continue;
             int in = 0;
             for (int j = 0; j < n && !in; j++) in = out[j] == c;
-            if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c) && !never_topped_up(c)) best = c;
+            /* A club with no nation of its own gets no virtual player (0x90db33). */
+            if (!in && (!best || strength_cmp(c, best) > 0) && !second_team(c) && !never_topped_up(c) && nation_id(c) >= 0)
+                best = c;
         }
         if (!best) break;
         out[n++] = best;
@@ -310,7 +344,8 @@ static uint32_t build_table(uint32_t tmpl, int c, const SeasonCupRow *row, const
         g_mem[at + 0x22] = x.days;
         span[r] = x.legs == 2 ? x.days : 0;
     }
-    if (!season_cup_engine_when(tw, c, rounds, span, w)) {
+    if (row->dates ? season_cup_row_dates(row, year, &tw[c - 1], w, span) != rounds
+                   : !season_cup_engine_when(tw, c, rounds, span, w)) {
         game_free(t);
         return 0;
     }
@@ -327,6 +362,7 @@ static uint32_t build_table(uint32_t tmpl, int c, const SeasonCupRow *row, const
         wr16(g_mem, at + 0x1e, (uint16_t)first);
         set_when(at, 0, w[r].draw, year);
         set_when(at, 3, w[r].match, year);
+        if (row->dates && g_mem[at + 0x21] == 2 && span[r]) g_mem[at + 0x22] = (uint8_t)span[r];
         first += fresh;
     }
     return t;
@@ -535,6 +571,101 @@ void season_cup_engine_order(uint32_t cup)
         }
 }
 
+/* ---- The draw of a round within two regions or between two halves (0.7.4 slice 24) ----
+ *
+ * Cup::randomize_round_teams 0x51e220 has shuffled the sides of the round (a tie: +0 and +2 the places of the list, +0xe
+ * and +0x10 the rounds and +0xa and +0xc the ties that they come from, 0x51e366..0x51e415; the source tie: +0x12 the
+ * round, +6 the tie and +8 its side, 1 for the first side, 0x51e784..0x51e7d1, 0 for the second, 0x51e6a8..0x51e6ed).
+ * The same sides go back into the ties in another order: the clubs of the northern half first, each half in the order of
+ * the shuffle, so a tie holds two clubs of one half (one tie of both when the halves are odd). In the round of two
+ * halves of strength, tie t gets a club of the weaker half of the list at home and one of the stronger. */
+typedef struct {
+    int16_t place, round, tie;
+    uint32_t club;
+} Side;
+
+static void write_sides(uint32_t cup, uint32_t ties, int round, const Side *e, int n)
+{
+    uint32_t all = rd32(g_mem, cup + 0xadu);
+    for (int i = 0; i < n; i++) {
+        int t = i / 2, s = i % 2;
+        uint32_t tie = ties + 0x35u * (uint32_t)t;
+        wr16(g_mem, tie + 2u * (uint32_t)s, (uint16_t)e[i].place);
+        wr16(g_mem, tie + 0xeu + 2u * (uint32_t)s, (uint16_t)e[i].round);
+        wr16(g_mem, tie + 0xau + 2u * (uint32_t)s, (uint16_t)e[i].tie);
+        if (e[i].round < 0) continue;
+        uint32_t from = rd32(g_mem, all + 4u * (uint32_t)e[i].round) + 0x35u * (uint32_t)e[i].tie;
+        wr16(g_mem, from + 0x12u, (uint16_t)round);
+        wr16(g_mem, from + 6u, (uint16_t)t);
+        wr16(g_mem, from + 8u, s ? 0 : 1);
+    }
+}
+
+void season_cup_engine_drawn(uint32_t cup, int round)
+{
+    if (!engine_on() || !readable(cup) || round < 0) return;
+    /* The parent of a Cup_Stage: the object of its record. */
+    uint32_t parent = cup, rec = rd32(g_mem, cup + COMP_RECORD), objs = rd32(g_mem, 0xadadfcu);
+    int stage = rd32(g_mem, cup) == CUP_STAGE_VTABLE, id = readable(rec) ? (int32_t)rd32(g_mem, rec) : -1;
+    if (stage) {
+        if (id < 0 || id >= (int32_t)rd32(g_mem, 0xadadf8u) || !readable(objs)) return;
+        parent = rd32(g_mem, objs + 4u * (uint32_t)id);
+        if (!readable(parent)) return;
+    }
+    const SeasonCupRow *row = engine_row_of(parent);
+    int plain = row && !season_cup_engine_groups_row(row);
+    int regional = (plain && round < row->regions) || (stage && season_cup_groups_regional(parent, cup, round));
+    int paired = !regional && stage && round == 0 && row && !plain && season_cup_phases_paired(parent, (int8_t)g_mem[cup + 0x44]);
+    int away = stage && season_cup_groups_guests_away(parent, cup);
+    if (!regional && !paired && !away) return;
+    uint32_t recs = rd32(g_mem, cup + CUP_ROUNDS), all = rd32(g_mem, cup + 0xadu), list = rd32(g_mem, cup + CUP_TEAM_LIST);
+    if (!readable(recs) || !readable(all) || !readable(list) || round >= (int16_t)rd16(g_mem, cup + CUP_ROUND_COUNT)) return;
+    uint32_t ties = rd32(g_mem, all + 4u * (uint32_t)round);
+    int n = 2 * (int16_t)rd16(g_mem, recs + ROUND_SIZE * (uint32_t)round + 0x1au), count = (int16_t)rd16(g_mem, cup + CUP_TEAMS);
+    static Side e[MAX_CLUBS];
+    if (!readable(ties) || n < (away ? 2 : 4) || n > MAX_CLUBS) return;
+    uint32_t clubs[MAX_CLUBS];
+    for (int i = 0; i < n; i++) {
+        uint32_t tie = ties + 0x35u * (uint32_t)(i / 2);
+        int s = i % 2;
+        e[i].place = (int16_t)rd16(g_mem, tie + 2u * (uint32_t)s);
+        e[i].round = (int16_t)rd16(g_mem, tie + 0xeu + 2u * (uint32_t)s);
+        e[i].tie = (int16_t)rd16(g_mem, tie + 0xau + 2u * (uint32_t)s);
+        e[i].club = e[i].place >= 0 && e[i].place < count ? rd32(g_mem, list + 6u * (uint32_t)e[i].place) : 0;
+        if (!readable(e[i].club)) {
+            log_line(parent, "a round with a winner to come: an open draw");
+            return;
+        }
+        clubs[i] = e[i].club;
+    }
+    Side out[MAX_CLUBS];
+    if (regional) {
+        season_cup_north_first(clubs, n, n / 2);
+        for (int i = 0; i < n; i++)
+            for (int k = 0; k < n; k++)
+                if (e[k].club == clubs[i]) out[i] = e[k];
+    } else if (away) {                                  /* a second team at home to a first team changes sides */
+        for (int i = 0; i < n; i += 2) {
+            int swap = season_clubs_reserve_name(win_str(e[i].club + CLUB_NAME)) &&
+                       !season_clubs_reserve_name(win_str(e[i + 1].club + CLUB_NAME));
+            out[i] = e[i + swap], out[i + 1] = e[i + 1 - swap];
+        }
+    } else {
+        int half = n / 2, weak = 0, strong = 0;
+        for (int i = 0; i < n; i++) {
+            int below = 0;
+            for (int k = 0; k < n; k++) below += e[k].place < e[i].place;
+            if (below < half) out[2 * weak++] = e[i];
+            else out[2 * strong++ + 1] = e[i];
+        }
+        if (weak != half) return;
+    }
+    write_sides(cup, ties, round, out, n);
+    char what[80];
+    snprintf(what, sizeof what, "round %d drawn %s", round + 1, regional ? "within the regions" : away ? "with the guests away" : "between two halves");
+    log_line(parent, what);
+}
+
 /* ---- The League classes: the Coppa Italia, the KNVB Cup, the Coppa Italia Serie C and the Greek Cup ---- */
 
 static const LeagueCup *league_cup(uint32_t obj)
@@ -548,8 +679,12 @@ static const LeagueCup *league_cup(uint32_t obj)
 
 const SeasonLeagueCup *season_cup_engine_league(uint32_t obj) { return league_cup(obj); }
 
-/* The object plays the engine's knockout this season (+0x2c is 1 only then). */
-static int ko_layout(uint32_t obj) { return league_cup(obj) && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1; }
+/* The object plays the engine's knockout this season (+0x2c is 1 only then, or in a season of one title table, which is
+ * a season of phases). */
+static int ko_layout(uint32_t obj)
+{
+    return league_cup(obj) && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1 && !season_cup_phases_owns(obj);
+}
 
 /* The object plays a season of the engine: its knockout (slice 5) or its phases (slice 23). */
 static int engine_layout(uint32_t obj) { return ko_layout(obj) || (league_cup(obj) && season_cup_phases_owns(obj)); }
@@ -660,6 +795,8 @@ static int first_group(void)
     uint32_t self = cpu.ecx;
     const LeagueCup *k = league_cup(self);
     if (!k || !readable(rd32(g_mem, self + COMP_STAGES))) return 0;
+    /* An object that waits for ever (season_kind_cup_breaks.c) plays no season. */
+    if ((int16_t)rd16(g_mem, self + COMP_YEAR) >= SEASON_CUPS_NEVER) return 0;
     groups_again(self, k);
     Cpu saved = cpu;
     int built = build_ko(self, k);
@@ -700,6 +837,22 @@ RT_WRAP(005e9260, engine_gre_first_group)
     o_005e9260();
 }
 
+/* 0.7.4 slice 24: the own group of WelLgeCup 0x926700 (called at 0x925fd5 and 0x92696d) and KorLeagueCup 0x66c770 (at
+ * 0x66c045 and in start_new_season 0x66c900), thiscall, 1 or 0. */
+void o_00926700(void);
+RT_WRAP(00926700, engine_wel_first_group)
+{
+    if (first_group() || rt_unwinding) return;
+    o_00926700();
+}
+
+void o_0066c770(void);
+RT_WRAP(0066c770, engine_kor_first_group)
+{
+    if (first_group() || rt_unwinding) return;
+    o_0066c770();
+}
+
 /* create_group_stage (thiscall, stage; 1 or 0): no group of the class in an engine season. */
 static int no_class_group(void)
 {
@@ -732,6 +885,18 @@ RT_WRAP(005e9650, engine_gre_group_stage)
     if (!no_class_group()) o_005e9650();
 }
 
+void o_00926b00(void);
+RT_WRAP(00926b00, engine_wel_group_stage)
+{
+    if (!no_class_group()) o_00926b00();
+}
+
+void o_0066cb60(void);
+RT_WRAP(0066cb60, engine_kor_group_stage)
+{
+    if (!no_class_group()) o_0066cb60();
+}
+
 /* advance_stage (vtable +0x28, thiscall () ret 0; ItaCCup 0x63d950, GreCup 0x5e95c0): in a season of phases the next
  * phase (season_cup_phases.c); League::update_for_date calls it while +0x30 < +0x2c - 1 once every stage up to +0x30
  * is complete. */
@@ -753,6 +918,26 @@ RT_WRAP(005e95c0, engine_gre_advance)
         return;
     }
     o_005e95c0();
+}
+
+void o_00926a70(void);
+RT_WRAP(00926a70, engine_wel_advance)
+{
+    if (season_cup_phases_advance(cpu.ecx)) {
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    o_00926a70();
+}
+
+void o_0066cad0(void);
+RT_WRAP(0066cad0, engine_kor_advance)
+{
+    if (season_cup_phases_advance(cpu.ecx)) {
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    o_0066cad0();
 }
 
 /* Comp::build_match_date_list 0x48d500 (the Schedule tab, scout duty) asks create_schedule (vtable +0x3c) for each
@@ -839,6 +1024,25 @@ RT_WRAP(005e8bf0, engine_gre_schedule)
     if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
 }
 
+/* WelLgeCup 0x9261e0 (a stage of 5 or more the knockout, 0x9261f1) and KorLeagueCup 0x66c240 (1 or more, 0x66c251). */
+void o_009261e0(void);
+RT_WRAP(009261e0, engine_wel_schedule)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
+    if (schedule_wrap(self, league_cup(self)) || rt_unwinding) return;
+    o_009261e0();
+    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
+}
+
+void o_0066c240(void);
+RT_WRAP(0066c240, engine_kor_schedule)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1), first = rt_arg(2), out = rt_arg(3);
+    if (schedule_wrap(self, league_cup(self)) || rt_unwinding) return;
+    o_0066c240();
+    if (!rt_unwinding) season_cup_engine_schedule(self, stage, count, first, out);
+}
+
 /* The class's functions with a stage argument tell a group (below the knockout slot) from the knockout: the fate news
  * (ItaCup 0x63f130, HolCup 0x5f3c50, ItaCCup 0x63d4c0, GreCup 0x5e9140; stage at [esp+0xc], 0x63f134, 0x63d4c4,
  * 0x5e9144), the staff records (0x63ff00, 0x5f4d40, 0x63e270, 0x5e9ca0; 0x63ff05, 0x63e275, 0x5e9ca5) and the club
@@ -904,6 +1108,20 @@ RT_WRAP(005e9140, engine_gre_fate_news)
     o_005e9140();
 }
 
+void o_009265e0(void);                 /* WelLgeCup: the stage at [esp+0xc], 0x9265e0 */
+RT_WRAP(009265e0, engine_wel_fate_news)
+{
+    stage_as_knockout(2);
+    o_009265e0();
+}
+
+void o_0066c650(void);                 /* KorLeagueCup: 0x66c650 */
+RT_WRAP(0066c650, engine_kor_fate_news)
+{
+    stage_as_knockout(2);
+    o_0066c650();
+}
+
 static void staff_records(void (*original)(void))
 {
     uint32_t old = 0, at = alias_slot(stage_as_knockout(2), &old);
@@ -922,6 +1140,12 @@ RT_WRAP(0063e270, engine_ita_c_staff_records) { staff_records(o_0063e270); }
 
 void o_005e9ca0(void);
 RT_WRAP(005e9ca0, engine_gre_staff_records) { staff_records(o_005e9ca0); }
+
+void o_009271e0(void);                 /* [esp+0xc] at 0x9271e0; the next round's code from slot 5, 0x9272a8 */
+RT_WRAP(009271e0, engine_wel_staff_records) { staff_records(o_009271e0); }
+
+void o_0066d090(void);                 /* [esp+0xc] at 0x66d090; slot 1, 0x66d15b */
+RT_WRAP(0066d090, engine_kor_staff_records) { staff_records(o_0066d090); }
 
 void o_00640480(void);
 RT_WRAP(00640480, engine_ita_club_progress)
@@ -949,6 +1173,20 @@ RT_WRAP(005ea2d0, engine_gre_club_progress)
 {
     stage_as_knockout(1);
     o_005ea2d0();
+}
+
+void o_00927760(void);                 /* [esp+0xc] after one push, 0x92776e */
+RT_WRAP(00927760, engine_wel_club_progress)
+{
+    stage_as_knockout(1);
+    o_00927760();
+}
+
+void o_0066d650(void);                 /* 0x66d65e */
+RT_WRAP(0066d650, engine_kor_club_progress)
+{
+    stage_as_knockout(1);
+    o_0066d650();
 }
 
 /* record_season_honours (vtable +0x30; ItaCCup 0x63d770, GreCup 0x5e93e0: a jump to slot +0x30 of the stage in the
@@ -980,6 +1218,17 @@ static void honours(void (*original)(void))
 void o_0063d770(void);
 RT_WRAP(0063d770, engine_ita_c_honours) { honours(o_0063d770); }
 
+void o_00926890(void);                 /* slot 5, 0x926893 */
+RT_WRAP(00926890, engine_wel_honours) { honours(o_00926890); }
+
+/* KorLeagueCup's is the shared 0x595160 (a jump to slot +0x30 of stage 1; its wrap is in season_cup_groups.c). */
+int season_cup_engine_kor_honours(void (*original)(void))
+{
+    const LeagueCup *k = league_cup(cpu.ecx);
+    if (!k) return 0;
+    honours(original);
+    return 1;
+}
 /* The Greek Cup's honours 0x5e93e0, in the wrap of season_bra_third.c (other classes use the function too). */
 void season_cup_engine_gre_honours(void (*original)(void)) { honours(original); }
 
