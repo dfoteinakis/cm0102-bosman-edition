@@ -18,6 +18,16 @@ static const NewKey new_keys[] = {
     {"new_rus_lge_cup", "Russia", "league cup"},
     {"new_conf_cup", "England", "Conference League Cup"},
     {"new_all_ireland", "Northern Ireland and Republic of Ireland", "All-Ireland cup"},
+    /* 0.7.4 slice 25 */
+    {"new_ger_super", "Germany", "Supercup"},
+    {"new_bra_super", "Brazil", "Supercopa do Brasil"},
+    {"new_swe_super", "Sweden", "cup"},
+    {"new_cro_super", "Croatia", "super cup"},
+    {"new_den_super", "Denmark", "cup"},
+    {"new_ita_c2_super", "Italy", "Supercoppa di Lega di Seconda Divisione"},
+    {"new_arg_super", "Argentina", "Supercopa Argentina"},
+    {"new_arg_trofeo", "Argentina", "Trofeo de Campeones"},
+    {"new_arg_intl", "Argentina", "Supercopa Internacional"},
 };
 
 static int matches(const SeasonRule *r, const char *file)
@@ -165,6 +175,57 @@ static const SeasonNewCup new_cups[] = {
                                       {2, ET_PENS, 14, 1, 1, 7}}, {0, 0}, NEW_CUP_PAIRED},
     {"new_all_ireland", 2013, 0, 8, {{1, ET_PENS, 17, 4, 1, 0}, {2, ET_PENS, 5, 3, 1, 7}, {2, ET_PENS, 1, 2, 1, 7}},
      {0, 0}, NEW_CUP_PAIRED},
+    /* 0.7.4 slice 25: the super cups (docs/research/2026-12-02-super-cups.md). */
+    {"new_ger_super", 2008, 0, 2, {{1, CUP_PENALTIES, 23, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_CUP_RU},
+    {"new_ger_super", 2009, 0, 2, {{1, CUP_PENALTIES, 20, 6, 0, 0}}},
+    {"new_ger_super", 2010, 0, 2, {{1, CUP_PENALTIES, 8, 7, 0, 0}}},
+    {"new_ger_super", 2011, 0, 2, {{1, CUP_PENALTIES, 23, 6, 0, 0}}},
+    {"new_ger_super", 2012, 0, 2, {{1, CUP_PENALTIES, 12, 7, 0, 0}}},
+    {"new_ger_super", 2013, 0, 2, {{1, CUP_PENALTIES, 27, 6, 0, 0}}},
+    {"new_ger_super", 2014, 0, 2, {{1, CUP_PENALTIES, 13, 7, 0, 0}}},
+    {"new_ger_super", 2015, 0, 2, {{1, CUP_PENALTIES, 1, 7, 0, 0}}},
+    {"new_ger_super", 2016, 0, 2, {{1, CUP_PENALTIES, 14, 7, 0, 0}}},
+    {"new_ger_super", 2017, 0, 2, {{1, CUP_PENALTIES, 5, 7, 0, 0}}},
+    {"new_ger_super", 2018, 0, 2, {{1, CUP_PENALTIES, 12, 7, 0, 0}}},
+    {"new_ger_super", 2019, 0, 2, {{1, CUP_PENALTIES, 3, 7, 0, 0}}},
+    {"new_ger_super", 2020, 0, 2, {{1, CUP_PENALTIES, 30, 8, 0, 0}}},
+    {"new_ger_super", 2021, 0, 2, {{1, CUP_PENALTIES, 17, 7, 0, 0}}},
+    {"new_ger_super", 2022, 0, 2, {{1, CUP_PENALTIES, 30, 6, 0, 0}}},
+    {"new_ger_super", 2023, 0, 2, {{1, CUP_PENALTIES, 12, 7, 0, 0}}},
+    {"new_ger_super", 2024, 0, 2, {{1, CUP_PENALTIES, 17, 7, 0, 0}}},
+    {"new_ger_super", 2025, 0, 2, {{1, CUP_PENALTIES, 16, 7, 0, 0}}},
+    {"new_ger_super", 2026, 0, 2, {{1, CUP_PENALTIES, 22, 7, 0, 0}}},
+    {"new_bra_super", 2020, 1, 2, {{1, CUP_PENALTIES, 2, 1, 0, 0}}},
+    {"new_bra_super", 2027, 1, 2, {{1, CUP_PENALTIES, 24, 0, 0, 0}}},
+    {"new_swe_super", 2007, 1, 2, {{1, ET_PENS, 7, 2, 0, 0}}},
+    {"new_swe_super", 2013, 1, 2, {{1, ET_PENS, 9, 10, 0, 0}}},
+    {"new_swe_super", 2015, 1, 2, {{1, ET_PENS, 8, 10, 0, 0}}},
+    {"new_cro_super", 2001, 0, 2, {{1, ET_PENS, 14, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2002, 0, 2, {{1, ET_PENS, 20, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2004, 0, 2, {{1, ET_PENS, 17, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2005, 0, 2, {{1, ET_PENS, 16, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2006, 0, 2, {{1, ET_PENS, 19, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2007, 0, 2, {{1, ET_PENS, 14, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2010, 0, 2, {{1, ET_PENS, 17, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2011, 0, 2, {{1, ET_PENS, 14, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2013, 0, 2, {{1, ET_PENS, 6, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2014, 0, 2, {{1, ET_PENS, 11, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2015, 0, 2, {{1, ET_PENS, 14, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2019, 0, 2, {{1, ET_PENS, 13, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2020, 0, -1, {{0}}},
+    {"new_cro_super", 2021, 0, 2, {{1, ET_PENS, 14, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2022, 0, 2, {{1, ET_PENS, 9, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2023, 0, 2, {{1, ET_PENS, 15, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_cro_super", 2024, 0, 2, {{1, ET_PENS, 14, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_NOT_PLAYED},
+    {"new_den_super", 2001, 0, 2, {{1, ET_PENS, 7, 9, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_CUP_RU},
+    {"new_den_super", 2002, 0, 2, {{1, ET_PENS, 23, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_CUP_RU},
+    {"new_den_super", 2004, 0, 2, {{1, ET_PENS, 20, 6, 0, 0}}, {0, 0}, NEW_CUP_DOUBLE_CUP_RU},
+    {"new_ita_c2_super", 2005, 0, 3, {{1, ET_PENS, 3, 5, 1, 0}, {1, ET_PENS, 27, 4, 1, 0}}},
+    {"new_ita_c2_super", 2011, 0, 2, {{2, ET_PENS, 20, 4, 1, 7}}},
+    {"new_arg_super", 2011, 0, 2, {{1, CUP_PENALTIES, 15, 1, 1, 0}}},
+    {"new_arg_super", 2024, 0, 2, {{1, ET_PENS, 12, 3, 1, 0}}},
+    {"new_arg_trofeo", 2018, 0, 2, {{1, CUP_PENALTIES, 1, 2, 1, 0}}},
+    {"new_arg_intl", 2021, 0, 2, {{1, ET_PENS, 29, 2, 1, 0}}},
 };
 #define NEW_CUP_COUNT ((int)(sizeof new_cups / sizeof new_cups[0]))
 
@@ -205,6 +266,20 @@ int season_new_cup_held(const char *file, int edition)
     if (r->format_text && !strncmp(r->format_text, "cancelled", 9)) return 0;
     const SeasonNewCup *f = season_new_cup(file, edition);
     return f && f->clubs >= 0;
+}
+
+int season_super_two_pick(uint32_t a, uint32_t a_ru, uint32_t b, uint32_t b_ru, unsigned extra, uint32_t out[2])
+{
+    if (!a) return 0;
+    if (b == a) {
+        if (extra & NEW_CUP_DOUBLE_NOT_PLAYED) return 0;
+        b = (extra & NEW_CUP_DOUBLE_CUP_RU) && b_ru && b_ru != a ? b_ru : a_ru;
+    } else if (!b) {
+        b = a_ru;
+    }
+    if (!b || b == a) return 0;
+    out[0] = a, out[1] = b;
+    return 2;
 }
 
 int season_new_cup_late(int day, int entry_day, int edition, int year, int held)
@@ -319,6 +394,10 @@ static const SeasonCupGroups group_formats[] = {
     {"new_all_ireland", 2009, 3, 0, 2, 1, 0, 4, {{29, 7, 0}, {19, 8, 0}, {3, 9, 0}, {9, 10, 0}, {27, 1, 1}, {13, 2, 1}},
      {{1, ET_PENS, 15, 4, 1, 0}, {2, ET_PENS, 3, 3, 1, 14}}, 0, {28, 6, 0}},
     {"new_all_ireland", 2010, 0},
+    /* 0.7.4 slice 25: the Supercoppa di Lega di Seconda Divisione of 2005/06 to 2010/11, a triangular of the three
+     * group winners, each pair once; ko_clubs 1: the group's first wins the cup. */
+    {"new_ita_c2_super", 2005, 1, 0, 1, 1, 0, 1, {{20, 4, 1}, {27, 4, 1}, {3, 5, 1}}, {{0}}, 0, {15, 4, 1}},
+    {"new_ita_c2_super", 2011, 0},
     /* Test only (RECOMP_CUP_GROUPS_TEST=1, season_cup_groups.c): the League Cup with 16 groups of 5 and 6 and a last
      * 32, so a run with England alone plays the path of the Scottish League Cup (the same Cup base slots). */
     {"test_eng_cc_cup", 2001, 16, 0, 1, 2, 0, 32, {{13, 7, 0}, {27, 7, 0}, {10, 8, 0}, {24, 8, 0}, {8, 9, 0}},
