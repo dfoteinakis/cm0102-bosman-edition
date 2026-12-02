@@ -1,5 +1,5 @@
 file	season	rounds	types	entry	groups	dates	sentence
-sco_chal_cup	2025	6	G E E E E E	30 32 0 0 0 0	g=1 m=1 p=22 league=6	12/8 26/8 5/9 23/9 10/10 11/11 9/12 6/1 27/1 24/2 5/4	The Scottish Challenge Cup now has a league phase of 30 clubs with six matches each. The first 22 join the Championship clubs in the last 32.
+sco_chal_cup	2025	6	G E E E E E	30 32 0 0 0 0	g=1 m=1 p=22 league=6 north=12	12/8 26/8 5/9 23/9 10/10 11/11 9/12 6/1 27/1 24/2 5/4	The Scottish Challenge Cup now has a league phase of 30 clubs with six matches each. The first 22 join the Championship clubs in the last 32.
 sco_fa_cup	2007	8	R R R R R R E E	34 15 16 16 0 0 0 0	-	-	The Scottish Cup now has 81 clubs in eight rounds. The Premier League clubs enter in the fourth round. Replays stop after the quarter-finals.
 sco_fa_cup	2008	8	R R R R R R E E	36 14 16 16 0 0 0 0	-	-	The Scottish Cup has 82 clubs this season.
 sco_fa_cup	2009	8	R R R R R R E E	34 15 16 16 0 0 0 0	-	-	The Scottish Cup has 81 clubs this season.

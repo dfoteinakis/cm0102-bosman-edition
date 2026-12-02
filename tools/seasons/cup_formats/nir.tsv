@@ -1,4 +1,8 @@
 file	season	rounds	types	entry	groups	sentence
+nir_cup	2004	10	E E E E E R R R R E	54 -1 0 29 0 23 0 0 0 0	-	The Irish Cup now has ten rounds and 106 clubs. The senior clubs enter in the fifth round, the last 32.
+nir_cup	2005	11	E E E E E E R R R E E	16 44 -22 0 26 1 22 0 0 0 0	-	The Irish Cup now has eleven rounds.
+nir_cup	2006	11	E E E E E E R R R E E	12 50 0 0 29 0 23 0 0 0 0	-	The Irish Cup now has 114 clubs.
+nir_cup	2007	10	E E E E E R R R R E	42 11 0 32 0 22 0 0 0 0	-	The Irish Cup now has ten rounds and 107 clubs.
 nir_cup	2008	8	E E E R R R R E	52 20 17 12 0 0 0 0	-	The Irish Cup now has eight rounds. The Premiership clubs enter in the fourth round, the last 32.
 nir_cup	2009	9	E E E E R R R R E	34 31 0 28 12 0 0 0 0	-	The Irish Cup now has nine rounds. The Championship clubs enter in the fourth round, the Premiership clubs in the fifth.
 nir_cup	2010	9	E E E E R R R R E	66 7 0 30 12 0 0 0 0	-	The Irish Cup now has 115 clubs.

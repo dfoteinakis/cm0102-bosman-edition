@@ -275,6 +275,21 @@ int season_cup_group_days(int clubs, int meetings)
     return (clubs % 2 ? clubs : clubs - 1) * meetings;
 }
 
+int season_cup_guest_matches(int guests, int8_t *home, int8_t *away, int *days)
+{
+    if (guests == 1) {
+        static const int8_t day[6][2] = {{0, 3}, {1, 2}, {1, 3}, {2, 0}, {2, 3}, {0, 1}};
+        for (int i = 0; i < 6; i++) home[i] = day[i][0], away[i] = day[i][1];
+        *days = 3;
+        return 6;
+    }
+    if (guests != 2) return 0;
+    for (int d = 0; d < 4; d++)
+        for (int i = 0; i < 4; i++) home[4 * d + i] = (int8_t)i, away[4 * d + i] = (int8_t)(4 + (i + d) % 4);
+    *days = 4;
+    return 16;
+}
+
 int season_cup_league_can(int clubs, int matches)
 {
     return matches == SEASON_CUP_LEAGUE_MATCHES && clubs >= 12 && clubs <= SEASON_CUP_LEAGUE_CLUBS && clubs % 2 == 0;
@@ -332,11 +347,31 @@ int season_cup_engine_groups_row(const SeasonCupRow *row)
     return season_cup_engine_row(row) && row->types && strchr(row->types, 'G') != NULL;
 }
 
+int season_cup_spec_sizes(const SeasonCupGroupSpec *g, int clubs, int *sizes)
+{
+    if (g->league) {
+        if (g->groups != 1 || g->meetings != 1 || g->next || !season_cup_league_can(clubs, g->league)) return 0;
+        if (g->north && (!season_cup_league_can(g->north, g->league) || !season_cup_league_can(clubs - g->north, g->league) ||
+                         g->north % 6 || (clubs - g->north) % 6))
+            return 0;
+        sizes[0] = clubs;
+        return 1;
+    }
+    if (g->title) {
+        if (g->groups != 1 || g->meetings != 1 || g->next || g->up || clubs < 2 || clubs > SEASON_CUP_GROUP_DAYS) return 0;
+        sizes[0] = clubs;
+        return 1;
+    }
+    if (!g->up) return season_cup_group_sizes(clubs, g->groups, sizes);
+    return g->up < g->groups && g->lp > 0 && g->uc < clubs && season_cup_group_sizes(g->uc, g->up, sizes) &&
+           season_cup_group_sizes(clubs - g->uc, g->groups - g->up, sizes + g->up);
+}
+
 int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out)
 {
     if (!season_cup_engine_row(row) || !row->types) return 0;
     int words = row->rounds;
-    if (words < 2 || words > SEASON_CUP_ENGINE_MAX || (int)strlen(row->types) != words) return 0;
+    if (words < (row->groups[0].title ? 1 : 2) || words > SEASON_CUP_ENGINE_MAX || (int)strlen(row->types) != words) return 0;
     int n = 0, w = 0, ko = 0, spec = 0, carry = 0, passed = 0, after_groups = 0;
     while (w < words) {
         if (n >= SEASON_CUP_PHASE_MAX) return 0;
@@ -344,24 +379,27 @@ int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out)
         memset(p, 0, sizeof *p);
         p->word = (int8_t)w;
         if (row->types[w] == 'G') {
-            if (spec >= SEASON_CUP_GROUP_MAX || w == words - 1 || row->types[w + 1] == 'G') return 0;
+            if (spec >= SEASON_CUP_GROUP_MAX || (w < words - 1 && row->types[w + 1] == 'G')) return 0;
             const SeasonCupGroupSpec *g = &row->groups[spec];
+            if ((w == words - 1) != (g->title != 0) || ((g->low || g->pair) && w > 0)) return 0;
             int clubs = (g->pass ? 0 : carry) + row->entry[w], sizes[SEASON_CUP_GROUPS_MAX];
             if (g->groups < 1 || g->groups > SEASON_CUP_GROUPS_MAX || g->meetings < 1 || g->meetings > 2 || g->per < 1 || g->next < 0 ||
                 g->next > g->groups || row->entry[w] < 0)
                 return 0;
-            if (g->league) {                            /* 0.7.4 slice 24: a league phase */
-                if (g->groups != 1 || g->meetings != 1 || g->next || !season_cup_league_can(clubs, g->league)) return 0;
-                sizes[0] = clubs;
-            } else if (!season_cup_group_sizes(clubs, g->groups, sizes))
-                return 0;
+            if (!season_cup_spec_sizes(g, clubs, sizes)) return 0;
             int least = sizes[g->groups - 1], days = g->league ? g->league : season_cup_group_days(sizes[0], g->meetings);
-            if (g->per + (g->next > 0) > least || days > SEASON_CUP_GROUP_DAYS) return 0;
+            if (g->up) {
+                int lower = season_cup_group_days(sizes[g->up], g->meetings);
+                if (g->per > sizes[g->up - 1] || g->lp + (g->next > 0) > least || g->next > g->groups - g->up) return 0;
+                if (lower > days) days = lower;
+            } else if (g->per + (g->next > 0) > least)
+                return 0;
+            if (days > (g->title ? SEASON_CUP_GROUP_DAYS : 10)) return 0;
             p->kind = 'G';
             p->rounds = 1;
             p->spec = (int8_t)spec++;
             p->clubs = (int16_t)clubs;
-            p->out = (int16_t)(g->groups * g->per + g->next);
+            p->out = (int16_t)(g->up ? g->up * g->per + (g->groups - g->up) * g->lp + g->next : g->groups * g->per + g->next);
             p->list_new = row->entry[w];
             p->stages = g->groups;
             p->days = (int8_t)days;
@@ -409,7 +447,7 @@ int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out)
         }
         n++;
     }
-    if (out[n - 1].kind != 'K' || carry != 1) return 0;
+    if (carry != 1 || (out[n - 1].kind != 'K' && !row->groups[out[n - 1].spec].title)) return 0;
     int stages = 0;
     for (int i = 0; i < n; i++) stages += out[i].stages;
     if (stages > SEASON_CUP_STAGE_MAX) return 0;    /* the stage array of the engine (season_cup_engine.h) */

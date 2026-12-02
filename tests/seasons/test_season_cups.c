@@ -3,6 +3,7 @@
  * values from create_round_table of EngFaCup 0x56f320, EngCcCup 0x56c570, SpaCup 0x84d220): a type must leave a
  * round that already is that type as it is, so a row never changes what the base game does by mistake. */
 #include "season_cups.h"
+#include "cup_class_dates.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -252,6 +253,29 @@ static void phase_checks(void)
     r = make_row("EEEEEE", ko, &stray, 1);
     CHECK(!season_cup_phases(&r, ph), "a group spec with no G passed");
     int16_t big[] = {14, 4, 0};
+    /* 0.7.4 slice 24: a title table, the upper and lower groups, two sections. */
+    const SeasonCupRow *q = season_cups_row("kor_league_cup", 2006);
+    CHECK(q && season_cup_phases(q, ph) == 1 && ph[0].kind == 'G' && ph[0].days == 13 && ph[0].clubs == 14 &&
+          season_cup_engine_ko_rounds(q) == 0 && season_cup_engine_entrants(q) == 14, "K League Cup 2006: one table of 14");
+    q = season_cups_row("kor_league_cup", 2004);
+    CHECK(q && season_cup_phases(q, ph) == 1 && ph[0].days == 13 && ph[0].clubs == 13, "K League Cup 2004: one table of 13");
+    q = season_cups_row("fin_cup", 2019);
+    CHECK(q && season_cup_phases(q, ph) == 2 && ph[0].out == 12 && ph[1].list_new == 4 && ph[1].clubs == 16 &&
+          season_cup_engine_entrants(q) == 26, "Finnish Cup 2019: 12 of the groups and 4 more to the last 16");
+    q = season_cups_row("fin_cup", 2021);
+    CHECK(q && season_cup_phases(q, ph) == 2 && ph[0].out == 11 && ph[0].days == 3 && ph[1].list_new == 2 && ph[1].clubs == 10,
+          "Finnish Cup 2021: ten clubs in the play-off round");
+    int sz[SEASON_CUP_GROUPS_MAX];
+    q = season_cups_row("fin_cup", 2019);
+    CHECK(q && season_cup_spec_sizes(&q->groups[0], 22, sz) && sz[0] == 6 && sz[1] == 6 && sz[2] == 5 && sz[3] == 5,
+          "Finnish Cup 2019: groups of 6, 6, 5 and 5");
+    q = season_cups_row("sco_chal_cup", 2025);
+    CHECK(q && q->groups[0].north == 12 && season_cup_spec_sizes(&q->groups[0], 30, sz), "Challenge Cup 2025: 12 and 18");
+    q = season_cups_row("wel_lge_cup", 2021);
+    CHECK(q && q->regions == 4, "Welsh League Cup 2021: four regional rounds");
+    SeasonCupRow bad = *season_cups_row("kor_league_cup", 2006);
+    bad.groups[0].title = 0;
+    CHECK(!season_cup_phases(&bad, ph), "a group stage with no knockout that is no title table passed");
     SeasonCupGroupSpec g6 = {2, 2, 1, 0, 0};
     r = make_row("GEE", big, &g6, 1);
     CHECK(!season_cup_phases(&r, ph), "groups of seven home and away (14 days) passed");
@@ -332,11 +356,51 @@ static void league_checks(void)
     CHECK(r && season_cup_engine_entrants(r) == 40 && season_cup_engine_ko_rounds(r) == 5, "Challenge Cup 2025: 40 clubs, 5 rounds");
     r = season_cups_row("kor_league_cup", 2007);
     CHECK(r && season_cup_engine_entrants(r) == 14 && r->groups[0].early == 1, "K League Cup 2007: 14 clubs, the byes early");
-    CHECK(!season_cups_row("kor_league_cup", 2006), "K League Cup 2006: no row");
+    CHECK(!season_cups_row("kor_league_cup", 2003), "K League Cup 2003: no row");
     r = season_cups_row("pol_lge_cup", 2008);
     CHECK(r && season_cup_engine_entrants(r) == 16, "Ekstraklasa Cup 2008: 16 clubs");
     r = season_cups_row("wel_lge_cup", 2008);
     CHECK(r && !season_cup_engine_row(r), "Welsh League Cup 2008: the class's groups");
+}
+
+/* 0.7.4 slice 24: every engine row plans on the real dates of its class, in each season that it holds (build_table and
+ * plan_on of the game: the spans from the types, the class's rounds as the template). */
+static void class_checks(void)
+{
+    int planned = 0;
+    for (size_t c = 0; c < sizeof class_dates / sizeof class_dates[0]; c++) {
+        const ClassDates *d = &class_dates[c];
+        const SeasonCupRow *row = season_cups_row(d->file, d->year);
+        if (!row || !season_cup_engine_row(row)) continue;
+        SeasonCupWhen tw[12], w[SEASON_CUP_ENGINE_MAX];
+        for (int r = 0; r < d->rounds; r++) {
+            tw[r].draw = season_cup_day_serial(d->year + d->r[r].dy, d->r[r].draw);
+            tw[r].match = season_cup_day_serial(d->year + d->r[r].my, d->r[r].match);
+            tw[r].last = tw[r].match + d->r[r].gap;
+        }
+        int K = season_cup_engine_ko_rounds(row), span[SEASON_CUP_ENGINE_MAX], k = 0, ok;
+        for (int i = 0; i < row->rounds; i++) {
+            if (row->types[i] == 'G') continue;
+            const ClassRound *src = &d->r[season_cup_engine_source(K, d->rounds, k)];
+            SeasonCupRound x = {0, 0, 0, (uint8_t)(src->gap ? 2 : 1), src->gap};
+            season_cups_apply(row->types[i], &x);
+            span[k++] = x.legs == 2 ? x.days : 0;
+        }
+        if (season_cup_engine_groups_row(row)) {
+            int day[SEASON_CUP_ENGINE_MAX][SEASON_CUP_GROUP_DAYS];
+            ok = season_cup_phase_when(tw, d->rounds, row, d->year, span, w, day);
+        } else if (row->dates) {
+            ok = season_cup_row_dates(row, d->year, &tw[d->rounds - 1], w, span) == row->rounds;
+        } else {
+            ok = season_cup_engine_when(tw, d->rounds, row->rounds, span, w);
+        }
+        CHECK(ok, "%s: the row of %d does not fit the class's dates of %d", d->file, row->season, d->year);
+        for (int r = 1; ok && r < K; r++)
+            CHECK(w[r].match > w[r - 1].last && w[r].draw <= w[r].match, "%s %d round %d: match %d after %d", d->file, d->year,
+                  r + 1, w[r].match, w[r - 1].last);
+        planned += ok;
+    }
+    CHECK(planned > 300, "%d seasons planned", planned);
 }
 
 int main(void)
@@ -391,7 +455,7 @@ int main(void)
         if (season_cup_engine_row(x)) {
             SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
             if (season_cup_engine_groups_row(x))
-                CHECK(season_cup_phases(x, ph) > 1, "engine row %s %d with groups is not a cup of phases", x->file,
+                CHECK(season_cup_phases(x, ph) > (x->groups[0].title ? 0 : 1), "engine row %s %d with groups is not a cup of phases", x->file,
                       x->season);
             else
                 CHECK(season_cup_engine_check(x->entry, x->rounds) && season_cup_phases(x, ph) == 1,
@@ -401,6 +465,7 @@ int main(void)
     engine_checks();
     phase_checks();
     league_checks();
+    class_checks();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

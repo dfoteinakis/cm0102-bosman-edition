@@ -52,7 +52,9 @@ int season_cup_phases_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow
 int season_cup_phases_league_start(uint32_t self, const SeasonLeagueCup *k);
 /* The kind of stage slot s of an object that plays phases: 'K' a knockout, 'G' a group, 0 none. */
 int season_cup_phases_stage_kind(uint32_t obj, int s);
-/* The last stage of the final knockout, or 0. */
+/* 1 when the first round of knockout stage s is drawn between the weaker and the stronger half of its list (pair). */
+int season_cup_phases_paired(uint32_t obj, int s);
+/* The last stage (the final knockout, or a title table), or 0. */
 uint32_t season_cup_phases_final(uint32_t obj);
 /* After a load: the stage array of a League class that plays phases gets CUP_ENGINE_STAGE_SLOTS slots. */
 void season_cup_phases_after_load(uint32_t self);
