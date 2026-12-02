@@ -496,6 +496,8 @@ BY_HAND = {
         ("1", "-", "-", "partial: the places of each group (the 5th plays for a place in its own tier)"),
     "Runners-up play the Superettan 13th and 14th over two legs.": ("2", "-", "-",
                                                                     "partial: the runner-up of each group"),
+    "Runners-up play the Superettan 13th and 14th; the 13th of the two groups play each other in a relegation play-off.":
+        ("2", "13", "-", "partial: the places of each group"),
     "Runners-up play the Superettan 13th and 14th; 11th of each group plays a relegation play-off.":
         ("2", "11", "-", "partial: the places of each group"),
     "Runners-up play the Superettan 13th and 14th; 13th of each group plays a relegation play-off against "

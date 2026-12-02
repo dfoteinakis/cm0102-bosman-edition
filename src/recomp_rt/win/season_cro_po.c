@@ -1,9 +1,19 @@
-/* The Croatian promotion play-offs of two groups, 2001/02 to 2005/06 (0.7.4 slice 14, issue 187, item P47). The real
+/* The Croatian promotion play-offs of two groups, 2001/02 to 2004/05 (0.7.4 slice 14, issue 187, item P47). The real
  * form and the sources: docs/research/2026-12-02-greece-croatia.md.
  *
  * Real life. 2001/02: the winner of the Druga HNL North plays the Prva HNL's 11th and the winner of the South its 12th,
- * two legs each, the first at the Druga HNL club. 2002/03 to 2005/06: the winners of the North and the South (the 1st of
+ * two legs each, the first at the Druga HNL club. 2002/03 to 2004/05: the winners of the North and the South (the 1st of
  * each play-off group) play two legs, the winner goes up, and the loser plays the Prva HNL's 11th over two legs.
+ * 2005/06: Belisce, the North's winner, had no licence. Both ties were cancelled, Sibenik (South) went up and Medimurje
+ * (the 11th) stayed (en.wikipedia "2005-06 Croatian Second Football League", Promotion play-off; "2005-06 Croatian First
+ * Football League", Relegation play-off; RSSSF kroa06). The game plays that (form 3): no stage, and before the chain
+ * the North's winner loses its status. It keeps the
+ * title: code 5 writes only the title record (0x868c50 at 0x686957).
+ *
+ * Clubs level on points in the South and in the Prva HNL have their tie-break. Its result swaps the rows and their places
+ * +4 (0x7ebd05, 0x7ebd56..0x7ebd62). The sort of season_po_order keeps the swap: the stage's maker sets the first
+ * tie-break code +0xc5 to 6 (0x516339), and with that code the comparison of two clubs level on points is their place +4
+ * (0x6832cc, 0x6833c6..0x6833d1; the sort 0x6827d0 goes there at 0x682835..0x68283c when +0xad is 0).
  *
  * The game. The North is CroA2a (vtable 0x969178) and the South CroA2b (0x96922c), the Prva HNL CroA1. CroA2a's
  * advance_stage 0x516060 makes only the tie-break stage of clubs level on points, which CroA2a::update_for_date 0x516360
@@ -50,6 +60,7 @@
 #define COMP_YEAR 0x40u
 #define COMP_CLOSED 0x4cu
 #define COMP_TABLE 0xb1u
+#define UP 0xbeu
 #define UP_PLAYOFF 0xbfu
 #define DOWN_PLAYOFF 0xc0u
 #define DOWN 0xc1u
@@ -87,10 +98,14 @@ static int form_in(int season)
     return season_cro_po_form(season, r->playoffs_text);
 }
 
+/* A form with ties. */
+static int ties(int f) { return f == 1 || f == 2; }
+
 static int form_of(uint32_t obj)
 {
     if (!on() || !readable(obj) || rd32(g_mem, obj) != VT_NORTH) return 0;
-    return form_in(season_sizes_row_season(obj, "cro_a2a"));
+    int f = form_in(season_sizes_row_season(obj, "cro_a2a"));
+    return ties(f) ? f : 0;
 }
 
 static int live(uint32_t obj)
@@ -123,6 +138,12 @@ void season_cro_po_rules(uint32_t obj)
     if (!a1 && !north && strcmp(file, "cro_a2b")) return;
     int season = season_sizes_row_season(obj, file), f = form_in(season);
     if (!f) return;
+    if (!ties(f)) {
+        const SeasonRule *r = season_rules_row_of(file, season);
+        if (a1 && r && r->down >= 0) g_mem[obj + DOWN] = (uint8_t)r->down;
+        if (!north && !a1) g_mem[obj + UP] = 1;      /* the South's winner, by its status 5 as before */
+        return;
+    }
     if (a1) {
         /* The row's direct places (the loser of a tie goes down beside them) and the places of the ties. */
         const SeasonRule *r = season_rules_row_of(file, season);
@@ -285,6 +306,18 @@ int season_cro_po_advance(uint32_t obj)
                 now, left_days(obj));
     if (r < 0 && (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) == now) settle(obj, f);
     return 1;
+}
+
+void season_cro_po_chain(void)
+{
+    uint32_t north = league(KEY_NORTH);
+    if (!on() || !north || ties(form_in(season_sizes_row_season(north, "cro_a2a"))) ||
+        !form_in(season_sizes_row_season(north, "cro_a2a")))
+        return;
+    uint32_t winner = place(north, 0);
+    if (rt_unwinding || !winner) return;
+    set_status(north, winner, ST_NONE);
+    fprintf(stderr, "recomp: cro po: %d: no play-offs, %.40s (North) stays\n", year_of(north), name(winner));
 }
 
 int season_cro_po_result(uint32_t obj, int stage)

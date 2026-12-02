@@ -46,7 +46,9 @@ Sources: en.wikipedia.org 2001–02 to 2005–06 Croatian First Football League 
 | 2002/03 | North v South winner (Marsonia on away goals), loser v 11th (Inker v Pomorac 3–1) | South; Prva HNL club |
 | 2003/04 | The same (Pula on penalties; Međimurje v Cibalia 4–2) | North; Druga HNL club |
 | 2004/05 | The same (Cibalia 5–1; Međimurje v Novalja 3–1) | North; Prva HNL club |
-| 2005/06 | The same ties, cancelled when Belišće had no licence | No source. The game keeps 2004/05 |
+| 2005/06 | No tie: Belišće had no licence, both ties were cancelled, the South winner (Šibenik) went up and the Prva HNL's 11th stayed | None |
+
+Away goals: `tie_rules.tsv`, cro_a2a from 2002/03 (the tie of 2003). Greece: gre_second from 2020/21 (the tie of 2021).
 
 The form text: `N1vS1.2f` is a tie of two legs with the first at the first named club, `a` at the second; `L` the loser of the tie before, `A11` the Prva HNL's 11th. A level aggregate goes to away goals, extra time and penalties (2003: away goals; 2004: penalties after 2–0 and 2–0; no source names the order of the rules).
 
