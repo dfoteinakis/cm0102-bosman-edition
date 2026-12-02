@@ -524,6 +524,9 @@ if(NOT WIN32)
     # the databases of test-fixtures and skips (code 77) where they are missing.
     add_test(NAME season_club_ids COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/club_ids_check.py")
     set_tests_properties(season_club_ids PROPERTIES SKIP_RETURN_CODE 77)
+    # 0.7.4 slice j1: the Brazilian lists of each start and the clubs that its database lacks (skips as above).
+    add_test(NAME season_bra_lists COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/bra_lists_check.py")
+    set_tests_properties(season_bra_lists PROPERTIES SKIP_RETURN_CODE 77)
     add_test(NAME season_club_records_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_club_records.py" --check)
     # The UEFA formats by season (0.6.0 slice 22): the committed table matches the uefa rows of continental.tsv, and its lookups.
     add_test(NAME season_uefa_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_uefa_table.py" --check)

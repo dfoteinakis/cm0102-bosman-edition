@@ -31,25 +31,40 @@ Evidence of the fields that the format texts do not give:
 - Away goals. 2002 has none (CENE 3-4 and 2-1 Brasiliense went to penalties). 2003 marks "gf". 2004: Parnahyba 1-1 and 0-0 Sampaio Corrêa with no penalties. 2005: Serra 4-3 and 1-2 Atlético Sorocaba. 2010 marks "gf". From 2018 there are none (the page of 2018 says so). A level tie then goes to penalties with no extra time.
 - The second leg. The better campaign is at home in it (the 2nd named club of the templates and of the ties of 2002). The game counts the points of every match of the season: the tables and the legs.
 
-Not from a source: the order of the groups (the game orders the clubs by state from north to south), the ties of 2003 to 2005 between groups next to each other where the draw of the real season crossed regions, the lists of 2005 and 2007.
+Not from a source: the order of the groups (the game orders the clubs by state from north to south), the ties of 2003 to 2005 between groups next to each other where the draw of the real season crossed regions.
 
 ## The clubs
 
-Each start holds the Série A, B and C lists of the row that its edition plays (`season_clubs_list_season`). Edition 2008 plays row 2007, the real 2008. The research has no Série C list of the real 2005 and 2007. So a start in 2005 holds the list of 2006 and a start in 2007 the list of 2008, as before. The Série C holds the listed clubs that the database has and no other club (L28). Each database was read for each name that the list gives, for the name that every other list gives to the same club, and for the main word of the name:
+Each start holds the Série A, B and C lists of the row that its edition plays (`season_clubs_list_season`). Edition 2008 plays row 2007, the real 2008. The lists of the real 2005 (rows 2004/05, with the Série A and B) and of the Série C of the real 2007 (rows 2006/07) come from the saved pages (slice j1). The 2005 club of group 12 is Grêmio Inhumense of Inhumas. The Série C holds the listed clubs that the database has and no other club (L28). Each database was read for each name that the list gives, for the name that every other list gives to the same club, and for the main word of the name:
 
 | Start | Database | Real | Game | Clubs that the database does not hold |
 |---|---|---|---|---|
-| 2001, 2002 | 3.9.68; Summer 2002 | 61 | 54 | CFZ de Brasília, Grêmio Esportivo Anápolis, Palmeiras Nordeste, Santa Inês, São Gabriel (EC), Tocantins-MA, Ulbra |
-| 2003 | October 2003 | 93 | 79 | Amazônia, Canoas, CFZ de Brasília, Chapadão, Chapadinha, Cuiabá, Grêmio Jaciara, Rio Branco de Andradas, CE Rio Branco, RS Futebol, Santa Inês, Sertãozinho, Taveirópolis, Viana |
+| 2001, 2002 | 3.9.68; Summer 2002 | 61 | 56 | CFZ de Brasília, Palmeiras Nordeste, Santa Inês, Tocantins-MA, Ulbra |
+| 2003 | October 2003 | 93 | 80 | Amazônia, Canoas, CFZ de Brasília, Chapadão, Chapadinha, Cuiabá, Grêmio Jaciara, CE Rio Branco, RS Futebol, Santa Inês, Sertãozinho, Taveirópolis, Viana |
 | 2004 | Summer 2004 | 60 | 47 | Atlético de Ibirama, CFZ de Brasília, Chapadão, Cianorte, Coruripe, Cuiabá, Grêmio Coariense, Itacuruba, Lages, Limoeiro, Parnahyba, Trem, Ulbra |
-| 2005 | September 2005 | 63 | 46 | ADAP, Amapá, Ananindeua, Araguaína, Chapadão, Coruripe, Coxim, Grêmio Barueri, Icasa, Ipitanga, Luziânia, Pirambu, Senador Guiomard, Ulbra, Ulbra Ji-Paraná, Vitória-ES, SE Ypiranga |
-| 2006 | Summer 2006 | 63 | 51 | ADAP, Chapadão, Corinthians Paranaense, Coxim, Ipitanga, Luziânia, Operário FC Ltda (two clubs have the plain name), Pirambu, Senador Guiomard, Ulbra Ji-Paraná, Vitória-ES, SE Ypiranga |
-| 2007 | November 2007 | 63 | 52 | Cristal, Holanda, Horizonte, Legião, Linense, Linhares FC, Luverdense, Petrolina, Salgueiro, Santa Cruz-RS, Toledo |
+| 2005 | September 2005 | 63 | 46 | Abaeté, ADAP, Atlético de Ibirama, Cianorte, Coruripe, Gaúcho, Glória, Grêmio Coariense, Icasa, Ipitanga, Luverdense, Mineiros, Nacional-PB, Paranoá, Parnahyba, Serrano-PE, Vila Aurora |
+| 2006 | Summer 2006 | 63 | 55 | Chapadão, Coxim, Ipitanga, Luziânia, Pirambu, Senador Guiomard, Ulbra Ji-Paraná, Vitória-ES |
+| 2007 | November 2007 | 64 | 62 | Esportivo Guará, Linhares FC (it has Linhares EC, record 6607) |
 | 2008 | September 2008 | 63 | 62 | Linhares FC (it has Linhares EC) |
 | 2018 | October 2018 | 20 | 19 | Atlético Acreano |
-| 2023 | October 2023 | 20 | 19 | América-RN (no club of that name with its state) |
-| 2009 to 2017, 2019 to 2022, 2024 to 2026 | the season's | 20 (2013: 21) | all | none |
+| 2009 to 2017, 2019 to 2026 | the season's | 20 (2013: 21) | all | none |
+
+The ctest season_bra_lists finds each club of the Série A, B and C of each start in its database with the steps of the game and holds this table. The Série A and B lack no club.
+
+Clubs that stand in a database under another name or that other clubs' records hid (slice j1):
+
+- América of Natal, October 2023: record 663 "América FC", short name "América (RN)".
+- Grêmio Inhumense, 3.9.68 to Summer 2006: record 4588 "Grêmio Esportivo Inhumense". It became Grêmio Esportivo Anápolis in November 2005 (pt.wikipedia "Grêmio Esportivo Anápolis"), the name that the list of 2002 had.
+- Rio Branco de Andradas, 3.9.68 to November 2007: record 9569 "Clube Rio Branco", Andradas (MG), the only club of the town. The page of the club gives no name "Clube Rio Branco": the match is by the town, the state and the two words.
+- São Gabriel, 3.9.68 to October 2003: record 10176 "Sociedade Esportiva São Gabriel", São Gabriel (RS). The club of the Série C of 2002 is São Gabriel FC, made in 2000 of the SER São Gabriel and another club (pt.wikipedia "São Gabriel Futebol Clube"). Esporte Clube São Gabriel dates from 2013.
+- Operário of Várzea Grande, Summer 2006: record 2616 "Operário Futebol Club", short name "Operário (VG)". The plain form found Operário of Campo Grande (8306), which did not play.
+- Corinthians Paranaense, Summer 2006: record 7015 "J. Malucelli", the name of the real season. Ypiranga-PE: record 5140. ADAP: record 3095 "ADAP Galo Maringá", short name "ADAP", the club of the merger at the end of 2006.
+- Vitória-PE 2005: record 12553 "Associação Desportiva Vitória", the name of the club to 2007. São José-AP 2005: record 10178.
+- Série A and B: Grêmio Barueri as Grêmio Prudente (2010), Guaratinguetá as Americana (2011), Criciúma EC (October 2026).
+- Santa Cruz of Recife: in the starts of 2018 and 2026 the plain form found FC Santa Cruz (RS). The row of 2026 had the record of Santa Cruz (RN), 6124.
+- Five name exceptions of slice 21b had the real name as the key, and the game compares the name of the list's record: Vitória da Conquista and Engenheiro Beltrão (2008), Betim (2013), Globo (2019), Altos (2023) did not play. Itabuna (2008) had no exception.
+- Serrano of Serra Talhada (2005) is absent: record 10359 is Serrano of Petrópolis (RJ). Nacional of Patos (2005) is absent: record 7715 is Nacional of São Paulo. Sport Club Santa Cruz of the Série C of 2008 is the club of RN.
 
 The list of the real Série B 2009 named CRB in place of Ipatinga. CRB played the Série C of 2009 (both pages), so the row is now Ipatinga.
 
-The counts are those of the name match outside the game. No game ran (L30).
+The counts are those of the name match outside the game (ctest season_bra_lists). No game ran (L30).

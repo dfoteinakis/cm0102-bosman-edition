@@ -342,7 +342,8 @@ int season_clubs_list_season(const char *division, int season)
     if (!strncmp(division, "Argentine Second Division", 52)) return season_sizes_edition("arg_second", season);
     /* 0.7.4 slice 21b: the same for Brazil, whose edition 2008 plays row 2007 (the real 2008). With the list of row 2008
      * the Serie C of a 2008 start held the 20 clubs of 2009 for the form of 63 clubs. The lists of the three divisions go
-     * together, and only when the research has the Serie C list of the edition's row (it has none of 2004 and 2006). */
+     * together, and only when the research has the Serie C list of the edition's row (it has all of them, from 0.7.4
+     * slice j1 the lists of the real 2005 and 2007 too). */
     if (!strncmp(division, "Brazilian National First Division", 52) ||
         !strncmp(division, "Brazilian National Second Division", 52) || !strncmp(division, BRA_THIRD_RECORD, 52)) {
         int row = season_sizes_edition("bra_nat_third", season);
@@ -461,7 +462,9 @@ static void plain_words(const char *in, char *out, size_t room, int drop_words)
  * 3.9.68. The lists hold 3.9.68 ids, and 3.9.60 and 3.9.65 hold the club under ids 1479 and 1522, and only one of
  * the two names has initials, so the initials step does not find it there. The count fill of the Irish divisions
  * then hid each of these clubs (its log now names the clubs it fills for). */
-static const struct { const char *list, *data; } NAME_EXCEPTIONS[] = {
+/* brief: the short name that the record must have too, where other clubs can have the long name. A row with one is
+ * searched before the plain form. */
+static const struct { const char *list, *data, *brief; } NAME_EXCEPTIONS[] = {
     {"Bray Wanderers", "Bray Wanderers A.F.C."},
     /* The lists from 2017/18 (ids 11003 and 5902); 3.9.60, 3.9.65 and 3.9.68 say "Saint". */
     {"St. Patrick's Athletic", "Saint Patrick's Athletic"},
@@ -485,20 +488,49 @@ static const struct { const char *list, *data; } NAME_EXCEPTIONS[] = {
     {"Galway", "Galway United"},
     {"Galway FC", "Galway United"},
     /* 0.7.4 slice 21b: Série C clubs of a list that a database of the next season writes another way (read in the
-     * databases of September 2008, September 2012, October 2018, October 2019 and October 2023). */
-    {"Esporte Clube Primeiro Passo Vit\xf3ria da Conquista", "ECPP Vit\xf3ria da Conquista"},
-    {"Associa\xe7\xe3o Esportiva Recreativa Engenheiro Beltr\xe3o", "AER Engenheiro Beltr\xe3o"},
-    {"Betim Esporte Clube", "Betim EC"},
+     * databases of September 2008, Autumn 2013, October 2018, October 2019 and October 2023). The key is the name of the
+     * record in the list (db_club). */
+    {"Vit\xf3ria da Conquista", "ECPP Vit\xf3ria da Conquista"},
+    {"Engenheiro Beltr\xe3o", "AER Engenheiro Beltr\xe3o"},
+    {"Ipatinga Futebol Clube", "Betim EC"},
     {"Joinville Esporte Clube", "Joinville EC (SC)"},
-    {"Globo Futebol Clube", "Globo Futebol Clube RN"},
-    {"Associa\xe7\xe3o Atl\xe9tica de Altos", "AA Altos"},
+    {"Globo Futebol Clube (Cear\xe1-Mirim)", "Globo Futebol Clube RN"},
+    {"Associacao Atl\xe9tica de Altos (PI)", "AA Altos"},
+    /* 0.7.4 slice j1: Brazilian clubs that the database of the start writes another way than the database of the list's
+     * season. América of Natal (October 2023, id 663). Santa Cruz of
+     * Recife (October 2018, id 10127). Operário of Várzea Grande, the club of the Série C of 2006 (record
+     * 2616, Summer 2006; record 8306 "Operário Futebol Clube" is the club of Campo Grande). Itabuna (September 2008, id
+     * 5467). Grêmio Barueri as Grêmio Prudente (September 2010, id 5397) and Guaratinguetá as Americana (September 2011,
+     * id 1861), each one club with one record. Criciúma (October 2026, id 2802). In Summer 2006: Malutrom as J. Malucelli
+     * (7015), Ypiranga of Santa Cruz do Capibaribe (5140), and ADAP as ADAP Galo Maringá, the merged club of the end of
+     * 2006 (3095; pt.wikipedia.org "Galo Maringá Futebol Clube"). */
+    {"Am\xe9rica Futebol Clube (RN)", "Am\xe9rica FC", "Am\xe9rica (RN)"},
+    {"Oper\xe1rio Futebol Clube (V\xe1rzea Grande)", "Oper\xe1rio Futebol Club", "Oper\xe1rio (VG)"},
+    {"Santa Cruz Futebol Clube", "Santa Cruz Futebol Clube (PE)", "Santa Cruz"},
+    {"Itabuna", "Itabuna Esporte Clube"},
+    {"Gr\xeamio Recreativo Barueri", "Gr\xeamio Prudente Futebol"},
+    {"Guaratinguet\xe1 Futebol", "Americana Futebol"},
+    {"Crici\xfama Esporte Clube", "Crici\xfama EC"},
+    {"Clube Malutrom", "J. Malucelli"},
+    {"Sociedade Esportiva Ypiranga Futebol Clube", "Ypiranga Futebol Clube", "Ypiranga"},
+    {"Associa\xe7\xe3o Desportiva Atl\xe9tica do Paran\xe1", "ADAP Galo Maring\xe1"},
 };
 
-static const char *name_exception(const char *list)
+/* The club that an exception row gives to a list name, when one club of the nation has the row's names, else -1. brief:
+ * the rows with a short name (a search before the plain form) or those without (a search after it). */
+static int by_exception(const Club *club, int count, uint32_t nation, const char *list, int brief)
 {
-    for (size_t i = 0; i < sizeof NAME_EXCEPTIONS / sizeof NAME_EXCEPTIONS[0]; i++)
-        if (!strncmp(list, NAME_EXCEPTIONS[i].list, 52)) return NAME_EXCEPTIONS[i].data;
-    return NULL;
+    for (size_t x = 0; x < sizeof NAME_EXCEPTIONS / sizeof NAME_EXCEPTIONS[0]; x++) {
+        const char *data = NAME_EXCEPTIONS[x].data, *short_name = NAME_EXCEPTIONS[x].brief;
+        int hits = 0, hit = -1;
+        if ((short_name != NULL) != brief || strncmp(list, NAME_EXCEPTIONS[x].list, 52)) continue;
+        for (int i = 0; i < count; i++)
+            if (!club[i].national && club[i].nation == nation && same_name(club[i].at + CLUB_NAME, data) &&
+                (!short_name || same_name(club[i].at + CLUB_SHORT, short_name)))
+                hits++, hit = i;
+        if (hits == 1) return hit;
+    }
+    return -1;
 }
 
 /* 1 when the two lists of words (space between) have a word in common. */
@@ -819,6 +851,12 @@ static void move_clubs(int season)
             if (!club[i].national && club[i].nation == div[t].nation && same_name(club[i].at + CLUB_NAME, rows[r].club))
                 k = i;
         if (k < 0) {
+            /* 0.7.4 slice j1: an exception row with a short name, before the plain form: "Santa Cruz Futebol Clube" of the
+             * 2018 list is "Santa Cruz Futebol Clube (PE)", and the plain form finds "Futebol Clube Santa Cruz" (RS). */
+            k = by_exception(club, count, div[t].nation, rows[r].club, 1);
+            if (k >= 0) by_plain++;
+        }
+        if (k < 0) {
             /* The plain form, when exactly one club of the nation has it. When several have it, the one whose
              * full words (with fc, clube, ...) begin the research name or begin with it: "Operário Futebol
              * Clube" for "Operário Futebol Clube Ltda", not "Operário (SC)" (both "operario"). */
@@ -884,19 +922,18 @@ static void move_clubs(int season)
         }
         if (k < 0) {
             /* Open item 123b: the exception rows (NAME_EXCEPTIONS), when one club of the nation has the other name. */
-            const char *other = name_exception(rows[r].club);
-            int hits = 0, hit = -1;
-            for (int i = 0; i < count && other; i++)
-                if (!club[i].national && club[i].nation == div[t].nation && same_name(club[i].at + CLUB_NAME, other))
-                    hits++, hit = i;
-            if (hits == 1) {
-                k = hit, by_plain++;
+            k = by_exception(club, count, div[t].nation, rows[r].club, 0);
+            if (k >= 0) {
+                by_plain++;
                 if (log) fprintf(stderr, "recomp: club moves: by exception: %d/%02d\t%s\t%s\t%s (%d)\n", season,
-                                 (season + 1) % 100, rows[r].division, rows[r].club, other, club[k].id);
+                                 (season + 1) % 100, rows[r].division, rows[r].club, win_str(club[k].at + CLUB_NAME),
+                                 club[k].id);
             }
         }
         /* 0.7.4 slice 21b: a list of the season before (Brazil, season_clubs_list_season) holds the names of another
-         * database. The other lists hold the same real club by the name of this one: the nearest season first. */
+         * database. The other lists hold the same real club by the name of this one: the nearest season first. The record
+         * has the id of that list too (slice j1): "Nacional Atlético Clube" of Patos (2711, 2006) is not the club of São
+         * Paulo of that name (7715, 2005). */
         for (int away = 0; k < 0 && rows[r].season != season && away < SEASON_RULE_LAST - SEASON_RULE_FIRST; away++)
             for (int j = 0; j < nrows && k < 0; j++) {
                 if (abs(rows[j].season - season) != away || strcmp(rows[j].real, rows[r].real) ||
@@ -904,6 +941,7 @@ static void move_clubs(int season)
                     continue;
                 for (int i = 0; i < count && k < 0; i++)
                     if (!club[i].national && club[i].nation == div[t].nation &&
+                        (rows[j].club_id < 0 || club[i].id == rows[j].club_id) &&
                         same_name(club[i].at + CLUB_NAME, rows[j].club))
                         k = i, by_plain++;
             }
