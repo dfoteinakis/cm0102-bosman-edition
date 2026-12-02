@@ -130,6 +130,16 @@ The game side, for a nation slice:
 
 `season_kor_stages.c` is the worked example of the last three rows (S02): the stage count +0x2c, the stage tables, the championship in the last slot, the result codes, the honours and the AFC places. Every builder puts its stage in the stage array before +0x30 counts it, so the save holds it.
 
+## The Serie C play-offs (slice 10, Italy only)
+
+A shape that only Italy plays stays in Italy's files (L7): `season_ita_c_plan.c` (the forms and the ties, ctest `season_ita_c_plan`) and `season_ita_c_playoff.c` (the game). It calls no other shape and changes none. Items P13 to P16:
+
+- 2013/14 (P13): each Serie C1 group plays its 2nd to 9th, one-match quarter-finals and two-leg semi-finals and final, extra time and penalties. Its note is `ladder:8`.
+- 2014/15 and 2015/16 (P14): the 2nd and 3rd of the three groups and the two best 4th in one bracket of 8. The national play-off of 28 clubs from 2016/17 (P15): a group phase in each group, a national phase and a final four. Group A hosts one stage of all rounds and its clubs come from the three tables. Each group notes `ladder:N` with its places in it (3, or 9 for the 2nd to the 10th).
+- 2018/19 (P16): the play-out winners of groups A and C play one tie of two legs in group C, and its loser goes down.
+
+The places come from a call after set_up_rules (`season_ita_c_rules`), and the stages from the class's builder wrap (`season_divisions_ita.c`). In these seasons each group also builds its own play-out. The wraps are of the classes' result handler 0x654180 and of ItaSerC2a::advance_stage 0x653e00. `season_playoffs.c` has two hooks: the draw of a round, and the wait of the season change.
+
 ## The calendar move (slice 6)
 
 L10: a league that moves its calendar plays one long season of the real length, then its new calendar, from the season change of the real year. The game derives the calendar from the start year, the rules table and the edition that the save holds. The save format does not change. The code is `src/recomp_rt/win/season_calendar_move.h` (pure: the table, the states and the dates) and `season_calendar_move_game.c` (the game).

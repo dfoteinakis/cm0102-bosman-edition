@@ -22,6 +22,7 @@
 #include "season_divisions_ita.h"
 #include "season_cup_sizes_west.h"
 #include "season_ita_second.h"
+#include "season_ita_c_playoff.h"
 #include "season_sizes.h"
 #include "season_sizes_ita.h"
 
@@ -661,6 +662,11 @@ int season_ita_playout_final(uint32_t self, ItaPlayout *p, int *gone, int *safe)
 static void playout_build(void (*original)(void), int group_c)
 {
     uint32_t self = cpu.ecx;
+    /* 0.7.4 slice 10: a season of the Serie C play-offs builds its own stages (season_ita_c_playoff.c). */
+    if (season_ita_c_build(self)) {
+        if (!rt_unwinding) rt_ret_stdcall(0, 0);
+        return;
+    }
     int n = (int16_t)rd16(g_mem, self + 0x3e);
     if (!season_sizes_on() || (group_c && !season_ita_serie_c(self)) || n < 6 || n > MAX_CLUBS) {
         original();
@@ -1387,6 +1393,7 @@ RT_WRAP(00653b90, c2a_set_up_rules)
     uint32_t a = cpu.eax;
     c2_link(o);
     if (!rt_unwinding && season_ita_serie_c(o)) season_sizes_ita_playout_places(o);   /* group C, open item 253 */
+    if (!rt_unwinding) season_ita_c_rules(o);      /* 0.7.4 slice 10: the Serie C play-off */
     cpu.eax = a;
 }
 RT_WRAP(00658050, c2b_set_up_rules) { uint32_t o = cpu.ecx; o_00658050(); if (!rt_unwinding) { uint32_t a = cpu.eax; c2_link(o); cpu.eax = a; } }
