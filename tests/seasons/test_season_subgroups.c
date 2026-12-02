@@ -5,10 +5,11 @@
  * twice on a match day, every club 2 x (size - 1) matches. Phase 2: in each section each club meets each club of the
  * other subgroup twice (home once each) and no club of its own subgroup. The Segunda B 2020/21 row: groups of 20
  * (10 + 10): 18 match days, then sections of 6, 6 and 8 in 8 match days (6, 6 and 8 matches a club); a group of 21
- * (11 + 10, the real groups II and III) and a section of 7 (4 + 3) work with rests. The days of the two phases fit the
- * 38 dates of a group of 20. */
+ * (11 + 10, the real groups II and III): 22 match days, then sections of 6, 7 (4 + 3) and 8 (the 4th to 7th of 11 in the
+ * second section). The days of the two phases fit the 38 dates of a group. */
 #include "season_subgroups.h"
 #include "season_rules.h"
+#include "season_spa_groups.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -65,7 +66,7 @@ static void phase2(int n, const SeasonSubgroups *row, int want_rounds, const cha
     season_subgroups_sizes(n, size);
     for (int i = 0; i < n; i++) {
         sub[i] = i < size[0] ? 0 : 1;
-        sec[i] = season_subgroups_section(row, sub[i] ? i - size[0] : i);
+        sec[i] = season_subgroups_section(row, sub[i] ? i - size[0] : i, size[sub[i]]);
     }
     SubgroupsPlan p;
     int rounds = season_subgroups_plan2(n, sub, sec, 2, &p);
@@ -95,15 +96,19 @@ int main(int argc, char **argv)
     CHECK(!season_subgroups_find("spa_second_b", 2019) && !season_subgroups_find("spa_second_b", 2021) &&
           !season_subgroups_find("spa_second", 2020) && !season_subgroups_find(NULL, 2020), "other rows");
     if (!s) return 1;
-    static const int sec[11] = {0, 0, 0, 1, 1, 1, 2, 2, 2, 2, 2};
-    for (int i = 0; i < 11; i++)
-        CHECK(season_subgroups_section(s, i) == sec[i], "place %d: section %d", i + 1, season_subgroups_section(s, i));
+    static const int sec[2][11] = {{0, 0, 0, 1, 1, 1, 2, 2, 2, 2}, {0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2}};
+    for (int n = 8; n <= 11; n++)
+        for (int i = 0; i < n; i++)
+            CHECK(season_subgroups_section(s, i, n) == sec[n == 11][i], "place %d of %d: section %d", i + 1, n,
+                  season_subgroups_section(s, i, n));
 
     phase1(20, "phase 1, 20 clubs");
     phase1(21, "phase 1, 21 clubs");
     phase1(16, "phase 1, 16 clubs");
     phase2(20, s, 8, "phase 2, 20 clubs");
-    phase2(21, s, 10, "phase 2, 21 clubs");
+    phase2(21, s, 8, "phase 2, 21 clubs");
+    phase2(19, s, 8, "phase 2, 19 clubs");
+    phase2(16, s, 6, "phase 2, 16 clubs");
 
     /* A section with clubs of one subgroup only has no plan; bad inputs give none. */
     int sub[6] = {0, 0, 0, 1, 1, 1}, one[6] = {0, 0, 1, 1, 1, 1};
@@ -117,6 +122,20 @@ int main(int argc, char **argv)
     CHECK(d1[0] == 0 && d1[17] < d2[0] && d2[0] == 30 && d2[7] == 37, "the phases: %d..%d, %d..%d", d1[0], d1[17],
           d2[0], d2[7]);
     CHECK(!season_subgroups_days(25, 18, 8, d1, d2), "too few dates");
+    int e1[22], e2[8];
+    CHECK(season_subgroups_days(38, 22, 8, e1, e2) && e1[21] < e2[0] && e2[7] == 37, "22 and 8 days of 38");
+
+    /* The five groups: 20, 21, 21, 20, 20 clubs, subgroups of 10 but 2A and 3A of 11, each name of one club only. */
+    int per[SPA_GROUPS][2] = {{0}};
+    for (int i = 0; i < SPA_GROUPS_REAL; i++) {
+        const SpaRealClub *c = &season_spa_groups_real[i];
+        CHECK(c->group >= 0 && c->group < SPA_GROUPS && (c->sub == 0 || c->sub == 1) && c->names && *c->names, "club %d", i);
+        per[c->group][c->sub]++;
+        for (int j = 0; j < i; j++) CHECK(strcmp(c->names, season_spa_groups_real[j].names), "%s twice", c->names);
+    }
+    for (int g = 0; g < SPA_GROUPS; g++)
+        CHECK(per[g][0] == (g == 1 || g == 2 ? 11 : 10) && per[g][1] == 10, "group %d: %d and %d", g + 1, per[g][0],
+              per[g][1]);
 
     if (failures) {
         fprintf(stderr, "season_subgroups_test: %d failures\n", failures);

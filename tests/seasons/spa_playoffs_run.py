@@ -16,10 +16,11 @@ program loads that save and plays on past the season change.
     p21  2025 (December 2025 database), save 311 game days after the start (May 2026). Before the save: the line of
          the cross-group play-off. After the load: the finals drawn, two clubs go up
     s14  2020 (the subgroups season, S14), save in the second phase (--s14-days game days after the start). Before the
-         save: phase 1 of each group (subgroups of 10) and phase 2 made (sections of 6, 6 and 8). After the load: the
-         play-off of the promotion groups and its round 2 drawn, four clubs go up. A save in phase 2 must keep the
-         sections (the state bytes of the rows) and the table order: each group's line of its rows' sections in table
-         order (6 of C, 6 of D, 8 of E) once when phase 2 is made and once on the first day after the load (8 lines)
+         save: the 102 clubs in the five real groups, phase 1 of each (subgroups of 10 and 10, or 11 and 10 in groups 2
+         and 3) and phase 2 made (sections of 6, 6 and 8, or 6, 7 and 8). After the load: the play-off of the promotion
+         groups and its round 2 drawn, four clubs go up. A save in phase 2 must keep the sections (the state bytes of the
+         rows) and the table order: each group's line of its rows' sections in table order once when phase 2 is made and
+         once on the first day after the load (10 lines)
     p18old  2016 (October 2016 database), a save of the 0.7.3 build (RECOMP_REF073) during the Segunda's play-off of
          four (drawn on day 154 of 2017; v0.7.3 season_playoffs.c dates the semi-finals' legs 3 and 7 days after the
          draw, so the save on day 160 falls between them), loaded by this build, which plays the rest of that play-off
@@ -55,12 +56,15 @@ CASES = {
                    after=[r"spa playoffs: 2021: the finals drawn", r"spa playoffs: 2021: .* wins the title final, the honours"],
                    up=2),
     "s14": dict(year=2020, save=0, play=120,
-                first=[r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 10 and 10",
-                       r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8"],
-                count=[(r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 10 and 10", 4),
-                       (r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8", 4),
-                       (r"subgroups: spa_second_b 2020: table order by section 0{6}1{6}2{8}\n", 8)],
-                every=[(r"subgroups: spa_second_b 2020: table order by section \S*", r".* 0{6}1{6}2{8}$")],
+                first=[r"spa groups: 102 clubs dealt, groups of 20, 21, 21, 20 and 20, 102 in the group of the real",
+                       r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+7\+8"],
+                count=[(r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 10 and 10", 3),
+                       (r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 11 and 10", 2),
+                       (r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8", 3),
+                       (r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+7\+8", 2),
+                       (r"subgroups: spa_second_b 2020: table order by section 0{6}1{6}2{8}\n", 6),
+                       (r"subgroups: spa_second_b 2020: table order by section 0{6}1{7}2{8}\n", 4)],
+                every=[(r"subgroups: spa_second_b 2020: table order by section \S*", r".* 0{6}1{6,7}2{8}$")],
                 after=[r"spa playoffs: 2020: the play-off of the promotion groups \(S14\), 16 clubs",
                        r"spa playoffs: 2020: round 2 of the play-off of the promotion groups drawn"],
                 up=4),

@@ -30,6 +30,7 @@ typedef struct {
     int meetings2;              /* phase 2: the meetings of two clubs of a section from different subgroups */
     int sections;               /* the sections of phase 2 (2 to SUBGROUPS_SECTIONS_MAX) */
     int cut[SUBGROUPS_SECTIONS_MAX - 1];    /* section k holds the subgroup places cut[k-1] + 1 to cut[k] (1-based) */
+    int base;                   /* a subgroup of more clubs has that many more in its second section (0: never) */
 } SeasonSubgroups;
 
 extern const SeasonSubgroups season_subgroups_rows[];
@@ -40,8 +41,8 @@ extern const int season_subgroups_row_count;
  * none. Host code: reads only the tables. */
 const SeasonSubgroups *season_subgroups_find(const char *file, int season);
 
-/* The section (0-based) of subgroup place `place` (0-based). */
-int season_subgroups_section(const SeasonSubgroups *s, int place);
+/* The section (0-based) of subgroup place `place` (0-based) in a subgroup of `size` clubs. */
+int season_subgroups_section(const SeasonSubgroups *s, int place, int size);
 
 /* The sizes of the 2 subgroups of n clubs: the first takes the odd club. */
 void season_subgroups_sizes(int n, int size[2]);

@@ -298,6 +298,7 @@ if(NOT WIN32)
     set_tests_properties(season_ladder PROPERTIES FIXTURES_REQUIRED rules_table)
     # The subgroups shape's rows and match plans (0.7.4 slice 11, S14).
     add_executable(season_subgroups_test tests/seasons/test_season_subgroups.c src/recomp_rt/win/season_subgroups_plan.c
+                   src/recomp_rt/win/season_spa_groups_table.c
         src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
     target_include_directories(season_subgroups_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_subgroups COMMAND season_subgroups_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")

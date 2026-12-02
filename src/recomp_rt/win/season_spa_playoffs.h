@@ -45,4 +45,7 @@ void season_spa_po_rules(uint32_t obj, int slot);
 /* 1 when a stage object is a League_Stage (type +0x43 2), the only kind of the original's group slots. */
 int season_spa_po_is_group(uint32_t stage);
 
+/* 1 in a season of the subgroups and the five groups (S14, 2020/21): the rules row and the test switches. */
+int season_spa_po_s14(int season);
+
 #endif

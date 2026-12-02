@@ -13,7 +13,8 @@
  *
  * Phase 1. The wrap of 0x6835c0 gives a group of a subgroups season the list of phase 1: each subgroup a round robin
  * on r1 of the round table's days, spread over the days before the last r2 (season_subgroups_days), byes on the
- * others. The subgroups come from the clubs' places in the original's compare of the group deals 0x53fd40 (the city's
+ * others. The subgroups: a club of the real season takes its real subgroup while there is room
+ * (season_spa_groups_sub), the others by their places in the original's compare of the group deals 0x53fd40 (the city's
  * latitude, inference; the real subgroups were regional), then the club id: the same clubs always make the same
  * subgroups, also after a load.
  *
@@ -43,6 +44,7 @@
 #include "season_playoffs.h"
 #include "season_po_shapes.h"
 #include "season_sizes.h"
+#include "season_spa_groups.h"
 #include "season_subgroups.h"
 
 #include <stdio.h>
@@ -208,7 +210,16 @@ static int fill(uint32_t obj, Group *g)
     if (rt_unwinding) return 0;
     int size[2];
     season_subgroups_sizes(n, size);
-    for (int k = 0; k < n; k++) g->sub[order[k]] = k < size[0] ? 0 : 1;
+    for (int k = 0; k < n; k++) {
+        int s = season_spa_groups_sub(g->club[order[k]]);
+        g->sub[order[k]] = s >= 0 && size[s] > 0 ? s : -1;
+        if (g->sub[order[k]] >= 0) size[s]--;
+    }
+    for (int k = 0; k < n; k++) {
+        if (g->sub[order[k]] >= 0) continue;
+        g->sub[order[k]] = size[0] > 0 ? 0 : 1;
+        size[g->sub[order[k]]]--;
+    }
     int marked = 0, one = 0;
     for (int i = 0; i < n; i++) {
         int m = mark_at(obj, row_at(obj, i));
@@ -278,7 +289,7 @@ static int rounds2(const SeasonSubgroups *s, int n)
     for (int k = 0; k < s->sections; k++) {
         int c[2] = {0, 0};
         for (int g = 0; g < 2; g++)
-            for (int p = 0; p < size[g]; p++) c[g] += season_subgroups_section(s, p) == k;
+            for (int p = 0; p < size[g]; p++) c[g] += season_subgroups_section(s, p, size[g]) == k;
         int r = (c[0] > c[1] ? c[0] : c[1]) * s->meetings2;
         if (r > most) most = r;
     }
@@ -493,12 +504,13 @@ static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
     uint32_t club[SUBGROUPS_CLUBS_MAX];
     int n = season_po_order(obj, club, SUBGROUPS_CLUBS_MAX);
     if (rt_unwinding) return;
-    int place[2] = {0, 0}, sec[SUBGROUPS_CLUBS_MAX];
+    int place[2] = {0, 0}, sec[SUBGROUPS_CLUBS_MAX], size[2];
+    season_subgroups_sizes(g->n, size);
     for (int i = 0; i < g->n; i++) sec[i] = -1;
     for (int k = 0; k < n; k++) {
         int i = index_of(g, club[k]);
         if (i < 0) break;
-        sec[i] = season_subgroups_section(s, place[g->sub[i]]++);
+        sec[i] = season_subgroups_section(s, place[g->sub[i]]++, size[g->sub[i]]);
     }
     for (int i = 0; i < g->n; i++)
         if (sec[i] < 0) {

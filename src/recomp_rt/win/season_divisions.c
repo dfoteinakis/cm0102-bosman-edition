@@ -13,6 +13,7 @@
 #include "season_por_third.h"
 #include "season_rules.h"
 #include "season_sizes.h"
+#include "season_spa_groups.h"
 #include "season_spa_playoffs.h"
 #include "season_subgroups.h"
 
@@ -26,6 +27,7 @@
 #define CLUB_SIZE 0x245u
 #define CLUB_NATION 0x53u           /* nation pointer */
 #define CLUB_DIVISION 0x57u         /* club_comp pointer */
+#define CLUB_REPUTATION 0x80u       /* s16 */
 #define CLUB_GROUP 0x60u            /* club_comp pointer: the German regional group (GerRegional::create_table 0x5dd8d5) */
 #define COMPS 0x00ae23d0u           /* the club_comp table, 0x6b bytes a record (record id x 0x6b, 0x5dbb93..0x5dbba6) */
 #define COMP_SIZE 0x6bu
@@ -625,8 +627,8 @@ static const GroupTier PORTUGAL = {
     0x009cf434u, 0x009cf620u, 0x009cf620u, 16, 30,
 };
 
-/* The row of the new form in a season, or NULL (Spain 2020/21 keeps the database's 4 groups of 20, Q524; each plays the
- * subgroups of 0.7.4 S14, season_subgroups.c and season_spa_playoffs.c). */
+/* The row of the new form in a season, or NULL (Spain 2020/21 plays the five groups of 0.7.4 S14, season_spa_groups.c,
+ * season_subgroups.c and season_spa_playoffs.c). */
 static const SeasonRule *group_row(const GroupTier *g, int season)
 {
     const SeasonRule *r = row_in(g->file, season, 0);
@@ -724,6 +726,11 @@ static void group_build(void (*original)(void), uint32_t class_bytes)
             }
         }
         season_subgroups_owner_hint(self);      /* 0.7.4 S14: a new game's group stages know their league */
+        if (season_spa_groups_build(self, slot)) {      /* 0.7.4 S14: the five groups */
+            season_subgroups_owner_hint(0);
+            if (!rt_unwinding) rt_ret_stdcall(0, 1);
+            return;
+        }
         original();
         season_subgroups_owner_hint(0);
         if (!rt_unwinding) season_spa_po_rules(self, slot);     /* 0.7.4 S14: no place moves by itself */
@@ -863,7 +870,13 @@ static void group_chain(const GroupTier *g, void (*original)(void))
     int32_t count = obj ? (int32_t)rd32(g_mem, obj + 0x2cu) : 0;
     int count_ok = count == 1 || (g == &SPAIN && count > 1) || (g == &PORTUGAL && season_por_third_live(obj));
     if (!divisions_on() || !obj || !count_ok || !group_new_form(obj)) {
+        /* 0.7.4 S14: the fifth group too, as the original's calls for the others (0x8507c2, 0x85084b..0x850874). */
+        uint32_t five = g == &SPAIN && obj ? season_spa_groups_stage(obj) : 0, second = object_of(g->second_key);
         original();
+        if (!five || !second || rt_unwinding) return;
+        vcall(five, 0xa4);
+        uint32_t f[6] = {second, five, 1, 1, 0xffffffffu, 0xffffffffu};
+        if (!rt_unwinding) call_this(F_PROMOTE, self, 6, f);
         return;
     }
     uint32_t top = object_of(g->top_key), second = object_of(g->second_key);
@@ -919,6 +932,87 @@ static int group_pool_club(const GroupTier *g, uint32_t club, uint32_t flag_at)
     return !sdiv || (int32_t)rd32(g_mem, sdiv) != (int32_t)rd32(g_mem, g->key);
 }
 
+/* The tier's object and 1 when the season after a top league's season change is that of the five groups (S14). */
+static uint32_t s14_next(const GroupTier *g, uint32_t top)
+{
+    uint32_t obj = g == &SPAIN && divisions_on() ? object_of(g->key) : 0;
+    return obj && season_spa_po_s14(next_season_of(top)) ? obj : 0;
+}
+
+/* 0.7.4 S14: the clubs of the Segunda B 2020/21. Real life: 102 clubs, the 80 of 2019/20 less the 4 that went up, the 4
+ * that came down from the Segunda and 22 from the Tercera; the RFEF annulled the relegations of 2019/20 (row spa-148).
+ * So the rows of status 3 stay, but for a reserve side whose club above comes down into the tier; after a season of the
+ * five groups (changing rules off, every season is 2020/21) they leave as in the other seasons. The size: 102 less the
+ * real clubs that the club table lacks by name (L27). The new clubs: the real clubs of 2020/21 that play in no higher
+ * division, the best reputation first, then the pool of the other seasons. 1 when done. */
+static int s14_refill(const GroupTier *g, uint32_t self)
+{
+    uint32_t obj = s14_next(g, self), rec = record_of(g->key), out_rec = record_of(g->out_key);
+    uint32_t table = rd32(g_mem, CLUBS), second = record_of(g->second_key), top = record_of(g->top_key);
+    int count = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, NATION_COUNT);
+    if (!obj || !rec || !out_rec || !readable(table)) return 0;
+    uint32_t pool = game_malloc(4u * POOL_MAX + 4u), flag_at = pool + 4u * POOL_MAX;
+    if (!pool) return 0;
+    int again = season_spa_groups_stage(obj) != 0, npool = 0, nreal = 0, out = 0, stay = 0, in = 0, in_real = 0;
+    uint32_t real[SPA_GROUPS_REAL];
+    for (int i = 0; i < count && !rt_unwinding; i++) {
+        uint32_t club = table + (uint32_t)i * CLUB_SIZE, div = rd32(g_mem, club + CLUB_DIVISION);
+        if (div != rec && div != second && div != top && nreal < SPA_GROUPS_REAL && season_spa_groups_real_of(club) >= 0) {
+            real[nreal++] = club;
+            continue;
+        }
+        if (npool < POOL_MAX && group_pool_club(g, club, flag_at)) wr32(g_mem, pool + 4u * (uint32_t)npool++, club);
+    }
+    uint32_t tables[8];
+    int nt = tier_tables(obj, tables, 8);
+    for (int t = 0; t < nt; t++) {
+        int n = (int16_t)rd16(g_mem, tables[t] + OBJ_CLUBS);
+        for (int i = 0; i < n && !rt_unwinding; i++) {
+            uint32_t row = rd32(g_mem, tables[t] + OBJ_TABLE) + (uint32_t)i * ROW_SIZE, club = rd32(g_mem, row);
+            if (g_mem[row + ROW_STATUS] != 3 || rd32(g_mem, club + CLUB_DIVISION) != rec) continue;
+            if (!again && !season_esp_barred(club, rec, NULL)) {
+                stay++;
+                continue;
+            }
+            uint32_t a[3] = {club, out_rec, 1};
+            call_this(F_RELEGATE, self, 3, a);
+            wr32(g_mem, club + CLUB_GROUP, 0);
+            out++;
+        }
+    }
+    int present = season_spa_groups_present(), need = present - clubs_in(rec);
+    for (int k = 0; k < nreal && in < need && !rt_unwinding; k++) {
+        int best = -1;
+        for (int i = 0; i < nreal; i++)
+            if (real[i] && (best < 0 || (int16_t)rd16(g_mem, real[i] + CLUB_REPUTATION) >
+                                            (int16_t)rd16(g_mem, real[best] + CLUB_REPUTATION)))
+                best = i;
+        uint32_t m[3] = {real[best], rec, 1};
+        real[best] = 0;
+        if (season_esp_barred(m[0], rec, NULL) || rt_unwinding) continue;
+        call_this(F_MOVE, self, 3, m);
+        in++;
+        in_real++;
+    }
+    if (in < need && npool > 0 && !rt_unwinding) {
+        int want = need - in < npool ? need - in : npool;
+        uint32_t a[3] = {pool, (uint32_t)npool, (uint32_t)want};
+        call_cdecl(F_PICK, 3, a);
+        for (int i = 0; i < want && !rt_unwinding; i++) {
+            uint32_t m[3] = {rd32(g_mem, pool + 4u * (uint32_t)i), rec, 1};
+            call_this(F_MOVE, self, 3, m);
+            in++;
+        }
+    }
+    if (rt_unwinding) return 1;
+    game_free(pool);
+    fprintf(stderr, "recomp: new divisions: %s %d: five groups: %d relegated, %d relegations annulled, %d new clubs (%d of "
+                    "the real season), %d of the %d real clubs in the database, %d clubs\n", g->file, next_season_of(self),
+            out, stay, in, in_real, present, SPA_GROUPS_REAL, clubs_in(rec));
+    rt_ret_cdecl(0);
+    return 1;
+}
+
 /* The new clubs of the tier (Spain 0x850300, Portugal 0x7cff70; thiscall, ret): the relegated rows of each table
  * leave to the division of the original (0x8503e4, 0x7d010f) with no group (+0x60 = 0); at the change from more
  * groups the clubs below the row's count leave too, by table position, the groups in turn; then the pool fills the
@@ -928,6 +1022,7 @@ static void group_refill(const GroupTier *g, void (*original)(void))
     uint32_t self = cpu.ecx;
     const SeasonRule *r;
     uint32_t obj = group_next(g, self, &r);
+    if (!obj && s14_refill(g, self)) return;
     if (!obj) {
         season_esp_second_pool(g->nation_key, 0);      /* items 121, 122: no B side into its club's tier */
         original();
@@ -1006,6 +1101,11 @@ static void group_refill(const GroupTier *g, void (*original)(void))
 static void group_merge(const GroupTier *g, void (*original)(void))
 {
     uint32_t self = cpu.ecx, saved[2] = {0, 0};
+    if (g == &SPAIN && divisions_on() && season_spa_groups_load(self)) {       /* 0.7.4 S14: the five groups */
+        if (!rt_unwinding) rt_ret_cdecl(1);
+        return;
+    }
+    cpu.ecx = self;
     int on = group_new_form(self);
     for (int k = 0; on && k < 2; k++)
         if (g->ended[k]) {
@@ -1036,6 +1136,11 @@ static void group_deal(const GroupTier *g, void (*original)(void))
     uint32_t self = cpu.ecx;
     const SeasonRule *r;
     uint32_t obj = group_next(g, self, &r);
+    if (!obj && s14_next(g, self)) {            /* 0.7.4 S14: the five groups */
+        season_spa_groups_deal();
+        if (!rt_unwinding) rt_ret_cdecl(0);
+        return;
+    }
     if (!obj) {
         original();
         return;
@@ -1371,6 +1476,10 @@ int season_divisions_class_size(const char *division, int season)
     if (!strcmp(division, SEASON_DIV_GRE_RECORD)) return gre_held(season) ? gre_count(season) : -1;
     /* Spain and Portugal in the new form, with the flag: the two groups take half of the row each and the
      * other group divisions none. Without the flag the tier has no object and the database stays. */
+    if (nation_flag(SPAIN.nation_key)) {        /* 0.7.4 S14: the five groups */
+        int n = season_spa_groups_class_size(division, season);
+        if (n >= 0) return n;
+    }
     const GroupTier *tiers[2] = {&SPAIN, &PORTUGAL};
     for (int t = 0; t < 2; t++) {
         const GroupTier *g = tiers[t];
@@ -1387,6 +1496,8 @@ int season_divisions_list_on(const char *division, int season)
 {
     if (!division) return 1;
     if (!strcmp(division, "German Regional Division North") && liga3_row(season)) return divisions_on() && ger_flag();
+    if (season == 2020 && !strncmp(division, "Spanish Second Division B", 25))      /* 0.7.4 S14: the five groups */
+        return divisions_on() && nation_flag(SPAIN.nation_key) && season_spa_groups_class_size(division, season) > 0;
     const GroupTier *tiers[2] = {&SPAIN, &PORTUGAL};
     for (int t = 0; t < 2; t++)
         for (int k = 0; k < 2; k++)
@@ -1397,6 +1508,8 @@ int season_divisions_list_on(const char *division, int season)
 
 int season_divisions_new_record(const char *division)
 {
+    if (division && divisions_on() && !strcmp(division, "Spanish Second Division B"))      /* 0.7.4 S14: group 5 */
+        return nation_flag(SPAIN.nation_key) && season_spa_groups_class_size(division, season_start_year()) > 0;
     return division && !strcmp(division, SEASON_DIV_GRE_RECORD);
 }
 

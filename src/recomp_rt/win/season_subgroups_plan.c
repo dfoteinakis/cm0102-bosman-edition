@@ -11,10 +11,10 @@
  * Primera División RFEF, "D") and the rest (the groups of permanence, "E") play the clubs of the other subgroup of
  * their section home and away, with the points and goals of the first phase (es.wikipedia "Segunda División B de
  * España 2020-21": "comenzando cada equipo su fase específica con los puntos y goles obtenidos"; en.wikipedia
- * "2020-21 Segunda División B"). In a subgroup of 11 the 4th to 7th play for the Primera RFEF places; the game's
- * groups hold 20 clubs (subgroups of 10), so the cuts 3 and 6 hold. */
+ * "2020-21 Segunda División B"). In a subgroup of 11 the 4th to 7th play for the Primera RFEF places and the 8th to
+ * 11th in E (es.wikipedia: groups II-D and III-D of 7 clubs, 26 matches each). */
 const SeasonSubgroups season_subgroups_rows[] = {
-    {"spa_second_b", 2020, 2020, "first phase in subgroups", 2, 2, 3, {3, 6}},
+    {"spa_second_b", 2020, 2020, "first phase in subgroups", 2, 2, 3, {3, 6}, 10},
 };
 
 const int season_subgroups_row_count = (int)(sizeof season_subgroups_rows / sizeof season_subgroups_rows[0]);
@@ -33,10 +33,10 @@ const SeasonSubgroups *season_subgroups_find(const char *file, int season)
     return NULL;
 }
 
-int season_subgroups_section(const SeasonSubgroups *s, int place)
+int season_subgroups_section(const SeasonSubgroups *s, int place, int size)
 {
-    int k = 0;
-    while (k < s->sections - 1 && place >= s->cut[k]) k++;
+    int k = 0, more = s->base && size > s->base ? size - s->base : 0;
+    while (k < s->sections - 1 && place >= s->cut[k] + (k ? more : 0)) k++;
     return k;
 }
 
