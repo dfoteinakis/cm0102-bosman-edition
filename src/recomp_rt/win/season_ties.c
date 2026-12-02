@@ -92,7 +92,7 @@ uint32_t season_ties_competition(uint32_t obj, const char **file)
 static const char *golden_word(int g)
 {
     return g == SEASON_TIE_NONE ? "none" : g == SEASON_TIE_SILVER ? "silver goal, played as full extra time" :
-           g == SEASON_TIE_GOLDEN ? "golden" : "kept";
+           g == SEASON_TIE_GOLDEN ? "golden" : g == SEASON_TIE_SET ? "golden, set" : "kept";
 }
 
 void season_ties_round(uint32_t cup, int round)

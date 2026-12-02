@@ -348,7 +348,8 @@ def split_ends(log, file):
 # {(file, first season, last season): the section of each place after match N, 0-based}. The Superliga 2016/17 to
 # 2019/20: the top 6, then the groups of 7th, 10th, 11th, 14th and of 8th, 9th, 12th, 13th (Wikipedia 2016-17 to
 # 2019-20_Danish_Superliga).
-GROUPS = {("den_prm", 2016, 2019): [0] * 6 + [1, 2, 2, 1, 1, 2, 2, 1],
+GROUPS = {("den_prm", 2016, 2017): [0] * 6 + [1, 2, 2, 1, 1, 2, 2, 1],
+          ("den_prm", 2018, 2019): [0] * 6 + [2, 2, 1, 1, 1, 2, 2, 1],
           # Gap 34: the Pro League's Play-off II groups of the 7th, 9th, 12th, 14th and the 8th, 10th, 11th, 13th
           # (2016/17 to 2018/19 with the 15th), then the 15th and 16th (en.wikipedia.org 2009-10 to
           # 2015-16_Belgian_Pro_League, 2016-17 to 2018-19_Belgian_First_Division_A).
@@ -2077,9 +2078,9 @@ def self_test():
         # Gap 35: the Superliga groups after the split (places 7, 10, 11, 14 and 8, 9, 12, 13); the contiguous form
         # of 7 to 10 and 11 to 14 is a fault.
         (end_faults("groups", [(p, 36) for p in range(6)] + [(p, 32) for p in (6, 9, 10, 13, 7, 8, 11, 12)], 26,
-                    [(6, 2), (4, 2), (4, 2)], GROUPS[("den_prm", 2016, 2019)]), False),
+                    [(6, 2), (4, 2), (4, 2)], GROUPS[("den_prm", 2016, 2017)]), False),
         (end_faults("contiguous", [(p, 36) for p in range(6)] + [(p, 32) for p in range(6, 14)], 26,
-                    [(6, 2), (4, 2), (4, 2)], GROUPS[("den_prm", 2016, 2019)]), True),
+                    [(6, 2), (4, 2), (4, 2)], GROUPS[("den_prm", 2016, 2017)]), True),
         # A class date listed twice, the first out of order (8 March, 26 April, 22 March, 26 April): the Wednesday of
         # 11 March is in a gap of 14 days, not in a false one of 49.
         (template_faults("twice", [d(2009, 3, 1), d(2009, 3, 8), d(2009, 4, 26), d(2009, 3, 22), d(2009, 4, 26)],

@@ -93,6 +93,7 @@ const Den2Club season_den2_clubs[] = {
     {2008, 1, "N\346sby Boldklub"},
     {2008, 1, "Svendborg forenede Boldklubber"},
     {2008, 1, "Varde Idr\346tsforening"},
+    {2009, 0, "Albertslund Idr\346tsforening"},
     {2009, 0, "Boldklubben Avarta"},
     {2009, 0, "Boldklubben Skjold"},
     {2009, 0, "Boldklubben af 1893"},
@@ -116,6 +117,7 @@ const Den2Club season_den2_clubs[] = {
     {2009, 1, "Svendborg forenede Boldklubber"},
     {2009, 1, "Tj\370rring Idr\346tsforening"},
     {2009, 1, "Varde Idr\346tsforening"},
+    {2010, 0, "Albertslund Idr\346tsforening"},
     {2010, 0, "Boldklubben Avarta"},
     {2010, 0, "Boldklubben Skjold"},
     {2010, 0, "Boldklubben af 1893"},
@@ -144,6 +146,7 @@ const Den2Club season_den2_clubs[] = {
     {2010, 1, "Thisted FC"},
     {2010, 1, "Tj\370rring Idr\346tsforening"},
     {2010, 1, "Varde Idr\346tsforening"},
+    {2011, 0, "Albertslund Idr\346tsforening"},
     {2011, 0, "BK S\370ller\370d-Vedb\346k"},
     {2011, 0, "Boldklubben Avarta"},
     {2011, 0, "Boldklubben Fremad Amager"},
@@ -412,4 +415,4 @@ const Den2Club season_den2_clubs[] = {
     {2020, 1, "Slagelse B&I"},
     {2020, 1, "Vanl\366se IF"},
 };
-const int season_den2_club_count = 408;
+const int season_den2_club_count = 411;
