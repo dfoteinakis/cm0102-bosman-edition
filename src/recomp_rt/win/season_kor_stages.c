@@ -116,10 +116,12 @@ static const char *club_name(uint32_t club) { return readable(club) ? win_str(cl
 
 void season_kor_stages_rules(uint32_t obj)
 {
-    if (!readable(obj) || rd32(g_mem, obj) != VT_KOR_LEAGUE || !on()) return;
+    if (!readable(obj) || rd32(g_mem, obj) != VT_KOR_LEAGUE) return;
     int season = season_sizes_row_season(obj, "kor_league");
     uint16_t flags = rd16(g_mem, obj + RULE_FLAGS);
-    if (!stage_row(season)) {
+    /* Off (a later load with the test switch, or no season game): a league that a stage season left takes its one
+     * table back too. */
+    if (!on() || !stage_row(season)) {
         if (flags & FLAG_IN_ORDER) {
             /* The season after a stage season: one table again, with its champion row. The stages of last season
              * stay in the heap (as season_playoffs.c drop_stage); the save reads none of them now. */
@@ -195,6 +197,8 @@ static void champion(uint32_t obj, uint32_t club)
 static void no_championship(uint32_t obj, const char *why)
 {
     uint32_t top[TABLE_MAX];
+    /* The format-row check sees the nearest form: no championship of 4. */
+    season_shape_title(obj, season_sizes_row_season(obj, "kor_league"), 0);
     int n = season_po_order(obj, top, TABLE_MAX);
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1));
     if (rt_unwinding || !n) return;

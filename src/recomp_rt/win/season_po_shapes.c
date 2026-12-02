@@ -38,6 +38,8 @@
 #define ROW_SIZE 0x3bu
 #define ROW_POSITION 4u                 /* the place of the row in a stage's table */
 #define ROW_POINTS 0x19u                /* s16: points of the overall table (comparator 0x683466) */
+#define ROW_HOME_POINTS 0x27u           /* s16: points of the home table; League::add_result writes +0x19 = +0x35 + +0x27
+                                         * after each result (0x6864a9..0x6864b1) */
 #define MATCH_STAGE 0x42u               /* s8: the stage of a match, 0xff the league */
 #define CLUB_DIVISION 0x57u
 #define CLUB_LAST_PLACE 0x5fu           /* s8: stored by 0x68aa30 at 0x68aa6d */
@@ -185,11 +187,15 @@ uint32_t season_po_group_make(uint32_t league, int index, const uint32_t *club, 
     season_sizes_game_free(places);
     season_sizes_game_free(list);
     if (rt_unwinding || !readable(stage)) return 0;
+    /* The start points go into the home table's points too: League::add_result makes the overall points the sum of
+     * the home and away points after each result (0x6864a9..0x6864b1), so points in +0x19 alone are lost at the first
+     * match. */
     for (int k = 0; start && k < n; k++) {
         int at = season_po_row_of(stage, club[k]);
-        if (at >= 0 && start[k])
-            wr16(g_mem, row_at(stage, at) + ROW_POINTS,
-                 (uint16_t)((int16_t)rd16(g_mem, row_at(stage, at) + ROW_POINTS) + start[k]));
+        if (at < 0 || !start[k]) continue;
+        uint32_t row = row_at(stage, at);
+        wr16(g_mem, row + ROW_HOME_POINTS, (uint16_t)((int16_t)rd16(g_mem, row + ROW_HOME_POINTS) + start[k]));
+        wr16(g_mem, row + ROW_POINTS, (uint16_t)((int16_t)rd16(g_mem, row + ROW_POINTS) + start[k]));
     }
     uint32_t z[1] = {0};
     call_this(F_SORT_TABLE, stage, 1, z);
@@ -228,11 +234,13 @@ uint32_t season_po_table_make(uint32_t league, int index, int name, int matches)
         return 0;
     }
     for (int i = 0; i < n; i++) wr32(g_mem, list + 4u * (uint32_t)i, rd32(g_mem, row_at(league, i)));
+    g_mem[places] = 1;
     uint32_t sz[1] = {0xee};
     uint32_t stage = call_cdecl(F_NEW, 1, sz);
     if (!rt_unwinding && readable(stage)) {
         /* As JapJ1::create_half_season_stage 0x663d2e..0x663d77: no dates, the parent's points and tie-break codes,
-         * no places (the caller reads the order), flags 8 (no champion status: bit 1 of the rule flags, 0x684dc0). */
+         * one place at the top ({1, 0, 0, 0}, 0x663c3f..0x663c56; its codes reach the parent's handler, where the
+         * caller drops them), flags 8 (no champion status: bit 0x1 of the rule flags, 0x684dc0). */
         uint32_t a[22] = {league, (uint32_t)n, list, 1, rd32(g_mem, league + COMP_RECORD), 0, 0, g_mem[league + 0xc2u],
                           g_mem[league + 0xc3u], g_mem[league + 0xc4u], league + 0xc5u, places,
                           (uint32_t)(int16_t)rd16(g_mem, league + COMP_YEAR), (uint32_t)index, (uint32_t)name, 0, 1, 0,

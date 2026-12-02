@@ -705,6 +705,7 @@ static void build_group(uint32_t obj, int first)
         if (!readable(clubs[i])) found = 0;
     }
     if (found < PLAYOFF_CLUBS || left < 0) {
+        season_shape_group(obj, season_now(obj, file), 0);   /* the format-row check sees the nearest form */
         fprintf(stderr, "recomp: playoffs: %s %u: no entry or no clubs for the play-off group, place %d goes up\n",
                 file, year, rows[0] + 1);
         promote_first(obj, rows[0]);
@@ -721,6 +722,7 @@ static void build_group(uint32_t obj, int first)
         stage = 0;
     }
     if (!stage) {
+        season_shape_group(obj, season_now(obj, file), 0);   /* the format-row check sees the nearest form */
         fprintf(stderr, "recomp: playoffs: %s %u: no play-off group (%d days, %d to the season change), place %d goes "
                         "up\n", file, year, days, left, rows[0] + 1);
         promote_first(obj, rows[0]);
