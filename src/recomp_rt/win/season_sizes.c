@@ -330,7 +330,8 @@ uint32_t rt_league_table_bytes(uint32_t obj, uint32_t original)
     if (!sizes_on() || !readable(obj)) return original;
     size_step_run(obj);
     const char *file = season_change_file(obj);
-    int n = grown_count(obj, file);
+    int n = grown_count(obj, file), joined = n ? season_jap_vision_rows_of(obj, n) : 0;    /* X22: the J3 clubs of 2026 */
+    if (joined > n) n = joined;
     if (n * (int)ROW_SIZE <= (int)original) return original;
     if (logging())
         fprintf(stderr, "recomp: league sizes: %s table of %d rows (%.50s %d, the class makes %u)\n", file, n,

@@ -185,6 +185,9 @@ SPLIT_MEET_BY_HAND = {
     # 0.7.4 slice 15b (S09): the 2nd Division from 2021/22.
     ("den_second", 2021, 2027): ("2+2", "en.wikipedia.org 2021-22 Danish 2nd Division: 22 matches, then 32 in the "
                                           "tables of the promotion group and the relegation group (10 more in sixes)"),
+    # 0.7.4 slice j2 (X26): the 1st Division from 2020/21.
+    ("den_first", 2020, 2027): ("2+2", "en.wikipedia.org 2020-21 to 2026-27 Danish 1st Division: 192 matches for 12 clubs, "
+                                       "132 before the split and 30 in each section of 6: two meetings"),
     ("cro_a1", 2003, 2005): ("2+2", "format cell: 22 rounds then split (32 matches), so 10 more in sections of 6, as "
                                     "the 2002/03 row (championship and relegation groups of 6, 10 more matches)"),
     ("gre_prm", 2019, 2021): ("2+1", "en.wikipedia.org 2019-20, 2020-21 and 2021-22 Super League Greece: top 6 meet "

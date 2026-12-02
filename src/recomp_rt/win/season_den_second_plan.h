@@ -13,7 +13,8 @@
  * - 2018/19, 2019/20: 2 groups of 12, two meetings (22 matches), then the top 6 and the bottom 6 of each in new groups
  *   of 12. The tables of 2018/19 show 33 matches and all the points, so each club meets the 11 others once more (that
  *   the 11 matches are one round robin is an inference). 2019/20 stopped after 17 matches and played 6 more: the planned
- *   form plays (L22), with the planned places (row den-swe-112).
+ *   form plays (L22), with the real end: 1 up, and "the number of relegation spots were reduced to two" (the page; row
+ *   den-swe-112).
  * - The ties have two legs. The group at home first is that of the season's page; 2005/06 has no source and takes the
  *   side of 2006/07. Away goals counted (Hvidovre v FC Fyn 1-1 in 2007, Nordvest v Blokhus 2-2 in 2011).
  * - 2010/11 and 2011/12: the two winners play for one place in the 1st Division.

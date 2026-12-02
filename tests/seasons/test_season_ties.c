@@ -42,6 +42,19 @@ int main(void)
     CHECK(season_tie_golden("tur_cup", 2010) == SEASON_TIE_NONE, "Turkish Cup 2010");
     CHECK(season_tie_golden(NULL, 2010) == SEASON_TIE_KEEP, "NULL file");
     /* Away goals. */
+    /* Audit J, M8: the golden goals of the Gold Cups of 2002 and 2003 and of the Champions Cup of 2003 (held as 2002). */
+    CHECK(season_tie_golden("new_concacaf_gold_cup", 2002) == SEASON_TIE_SET, "Gold Cup 2002");
+    CHECK(season_tie_golden("new_concacaf_gold_cup", 2003) == SEASON_TIE_SET, "Gold Cup 2003");
+    CHECK(season_tie_golden("new_concacaf_gold_cup", 2005) == SEASON_TIE_NONE, "Gold Cup 2005");
+    CHECK(season_tie_golden("con_champ", 2001) == SEASON_TIE_KEEP, "Champions Cup 2002");
+    CHECK(season_tie_golden("con_champ", 2002) == SEASON_TIE_SET, "Champions Cup 2003");
+    CHECK(season_tie_golden("con_champ", 2003) == SEASON_TIE_NONE, "Champions Cup 2004");
+    round_case(SEASON_TIE_SET, SEASON_TIE_KEEP, 1, 0, 0x103, 0, 0, 0x183, 0, 0, 1);      /* the Copa class 0x5e0cfd */
+    round_case(SEASON_TIE_SET, SEASON_TIE_KEEP, 1, 0, 0x101, 0x3, 0, 0x101, 0x3, 0, 0);  /* no extra time */
+    round_case(SEASON_TIE_SET, SEASON_TIE_KEEP, 2, 0, 0x204, 0x7, 0, 0x204, 0x87, 0, 1); /* the chain, two legs */
+    /* Audit J, S5: the 1. Lig play-off ties from 2021/22. */
+    CHECK(season_tie_away("tur_second", 2020) == SEASON_TIE_KEEP, "1. Lig 2020");
+    CHECK(season_tie_away("tur_second", 2021) == SEASON_TIE_AWAY_NO, "1. Lig 2021");
     CHECK(season_tie_away("bel_fa_cup", 2020) == SEASON_TIE_AWAY_YES, "Belgian Cup 2020");
     CHECK(season_tie_away("bel_fa_cup", 2021) == SEASON_TIE_AWAY_NO, "Belgian Cup 2021");
     CHECK(season_tie_away("bel_fa_cup", 2040) == SEASON_TIE_AWAY_NO, "Belgian Cup 2040 (the last row stays)");

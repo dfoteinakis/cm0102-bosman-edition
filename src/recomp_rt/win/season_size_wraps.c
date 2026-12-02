@@ -847,6 +847,7 @@ const SeasonGrown season_grown[] = {
     {"cro_a1", 16, 16, SEASON_TEMPLATE_SEQUENTIAL},
     {"cro_a2a", 16, 18, SEASON_TEMPLATE_SEQUENTIAL},
     {"cro_a2b", 16, 16, SEASON_TEMPLATE_SEQUENTIAL},
+    {"den_first", 16, 16, SEASON_TEMPLATE_SHUFFLED},
     {"den_prm", 12, 14, SEASON_TEMPLATE_SHUFFLED},
     {"den_second", 16, 32, SEASON_TEMPLATE_SHUFFLED},
     {"eng_conf", 22, 24, SEASON_TEMPLATE_SHUFFLED},
@@ -875,7 +876,7 @@ const SeasonGrown season_grown[] = {
     {"tur_second", 20, 20, SEASON_TEMPLATE_SHUFFLED},
     {"wel_first", 18, 18, SEASON_TEMPLATE_SHUFFLED},
 };
-const int season_grown_count = 37;
+const int season_grown_count = 38;
 
 /* Each wrap: the original, then season_sizes_schedule(this, stage, &count). */
 
@@ -976,6 +977,17 @@ RT_WRAP(00516700, schedule_516700)
     uint32_t self = cpu.ecx, count_at = rt_arg(1);
     int stage = (int8_t)(rt_arg(0) & 0xff);
     o_00516700();
+    if (rt_unwinding) return;
+    season_sizes_schedule(self, stage, count_at);
+}
+
+/* DenFirst::create_schedule */
+void o_005519b0(void);
+RT_WRAP(005519b0, schedule_5519b0)
+{
+    uint32_t self = cpu.ecx, count_at = rt_arg(1);
+    int stage = (int8_t)(rt_arg(0) & 0xff);
+    o_005519b0();
     if (rt_unwinding) return;
     season_sizes_schedule(self, stage, count_at);
 }

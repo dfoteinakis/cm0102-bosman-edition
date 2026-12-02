@@ -15,8 +15,9 @@ Columns:
     season      the competition's year as the game holds it: the start year of a split season (2004 for
                 2004/05), the year of the edition of a calendar-year competition (2005 for the Copa Libertadores
                 2005), from 2001 to 2099
-    golden      golden (golden goal in extra time), silver (silver goal), none (full extra time), keep or unknown
-                (the row does not set it). The game only removes the golden goal: silver plays as full extra time,
+    golden      golden (golden goal in extra time, where the class has it), set (the game sets the golden goal in every
+                round that has extra time, for a class that has none), silver (silver goal), none (full extra time), keep or unknown
+                (the row does not set it). silver plays as full extra time,
                 because the match engine has no silver goal (docs/research/2026-12-01-tie-rules.md)
     away_goals  yes, no, keep or unknown (the row does not set it)
     final       the away goals rule of a final of two legs, where it differs: no_away (no away goals rule in the final),
@@ -40,7 +41,7 @@ OUT = os.path.join(ROOT, "src", "recomp_rt", "win", "season_tie_table.c")
 COLUMNS = ["file", "season", "golden", "away_goals", "final", "subs_used", "bench", "source", "note"]
 FINAL = {"as_rounds": "SEASON_TIE_FINAL_AS_ROUNDS", "no_away": "SEASON_TIE_FINAL_NO_AWAY",
          "no_away_et": "SEASON_TIE_FINAL_NO_AWAY_ET", "keep": "SEASON_TIE_KEEP"}
-GOLDEN = {"golden": "SEASON_TIE_GOLDEN", "silver": "SEASON_TIE_SILVER", "none": "SEASON_TIE_NONE",
+GOLDEN = {"golden": "SEASON_TIE_GOLDEN", "set": "SEASON_TIE_SET", "silver": "SEASON_TIE_SILVER", "none": "SEASON_TIE_NONE",
           "keep": "SEASON_TIE_KEEP", "unknown": "SEASON_TIE_KEEP"}
 AWAY = {"yes": "SEASON_TIE_AWAY_YES", "no": "SEASON_TIE_AWAY_NO", "keep": "SEASON_TIE_KEEP",
         "unknown": "SEASON_TIE_KEEP"}
