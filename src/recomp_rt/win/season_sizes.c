@@ -31,6 +31,7 @@
 #include "season_sizes_arg_second.h"
 #include "season_europe_po.h"
 #include "season_uk_po.h"
+#include "season_gre_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -612,6 +613,11 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     /* The Irish calendar move (season_calendar.h, gap row 2): a calendar season moves the class's dates by whole weeks
      * (their records keep their weekday), the short season plans only from the class's dates before its cut. */
     int cal_cut = 0, cal = probe ? 0 : season_calendar_template(self, file, base, days, have, &cal_cut);
+    /* 0.7.4 slice 14: the groups of the Greek second tier end early when their second stage needs time. */
+    if (!probe && !cal) {
+        cal_cut = season_gre_po_cut(self, file, base);
+        cal = cal_cut > 0;
+    }
     /* A calendar move of the rules table (0.7.4 slice 6, season_calendar_move.h): the new calendar gives the plan the
      * class's days moved into its season (1), the long season gives the whole plan (2; -1: no room). It runs for the
      * probe of the split too, so the split's dates are the long season's. */
@@ -2120,6 +2126,8 @@ done:
     nlone_down = 0;
     step_running = 0;
 }
+
+void season_sizes_step_now(uint32_t trigger) { size_step_run(trigger); }
 
 /* ---- News (rule kind "sizes") ---- */
 

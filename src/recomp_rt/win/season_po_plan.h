@@ -13,7 +13,7 @@ int season_po_group_text(const char *playoffs_text);
 
 /* The divisor of the start points of a play-off group of a file and season (the row's start year), or 0 for none.
  * Each club of the group starts with (its league points - the points of the lowest club of the group) / divisor,
- * rounded down. */
+ * rounded to the nearest (a half up). */
 int season_po_group_divisor(const char *file, int season);
 
 /* The start points of the clubs of a group from their league points: start[i] as season_po_group_divisor says. */

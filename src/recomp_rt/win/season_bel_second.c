@@ -619,7 +619,8 @@ RT_WRAP(00423880, bel_third_playoff)
      * one or two went down directly; the Division 1 play-offs list third-tier clubs only: en.wikipedia.org pages
      * 2015-16_Belgian_Second_Division, Challenger_Pro_League and Belgian_Division_1). */
     int s15 = g_mem[slot + ROW_STATUS];
-    int sized = season_sizes_on() && (s15 == ST_NONE || s15 == ST_DOWN || s15 == ST_STAYS);
+    int sized = season_sizes_on() && (s15 == ST_NONE || s15 == ST_DOWN || s15 == ST_STAYS ||
+                                      season_bel_second_holds(second));     /* 0.7.4 slice 13: its own play-offs */
     if (s15 != ST_DOWN_PLAYOFF && s15 != ST_BARRED && !sized) {
         fprintf(stderr, "recomp: bel second: fault: %.51s (row %d) has status %d, not the place of the relegation "
                         "play-off; it plays as in the original\n", name_of(sixteenth), playoff_row + 1, s15);

@@ -144,7 +144,13 @@ SPLIT_FORM_BY_HAND = {
                                 "of their own (season_bel_playoffs.c) and places 7 to 16 play no more in this table"),
     # Pro League 2023/24 to 2025/26: champions', Europe and relegation play-offs of 6, 6 and 4, each a double round
     # robin of 10, 10 and 6 rounds, points halved (sizes-check-north line 214).
-    ("bel_first", 2023, 2025): ("after 30: 6+6+4, points halved", "2+2+2", "10, 10 and 6 rounds: two meetings each"),
+    ("bel_first", 2023, 2025): ("after 30: 6+6+4, points halved+halved+kept", "2+2+2",
+                                "10, 10 and 6 rounds: two meetings each; the relegation play-offs keep the points (0.7.4 "
+                                "slice 13: rsssf.org belg2024 to belg2026, start points 29, 24, 24, 23 in 2023/24)"),
+    # Pro League 2020/21 to 2022/23 (18 clubs): Play-off I of the top 4 and Play-off II of the 5th to 8th, 6 rounds each,
+    # points halved, rounded up; the 9th to 18th play no more (0.7.4 slice 13: rsssf.org belg2021 to belg2023).
+    ("bel_first", 2020, 2022): ("after 34: 4+4+10, points halved+halved+kept", "2+2+0",
+                                "6 rounds in each play-off of four; the 9th to 18th play no more"),
     # Superliga 2016/17 to 2019/20 (14 clubs): a championship round of 6 (a double round robin, 10 rounds) and two
     # qualification groups of 4, the 7th, 10th, 11th, 14th and the 8th, 9th, 12th, 13th, each a double round robin of
     # 6 rounds, points kept, with play-offs after them (gap 35; Wikipedia 2016-17 to 2019-20_Danish_Superliga). The
@@ -293,7 +299,9 @@ BY_HAND = {
     # Belgium: the final rounds of period winners (no places of the table).
     "17th plays the second division final round for one top-flight place": ("-", "17", "-", "ok"),
     "15th and 16th to relegation play-offs (league cut to 16 for 2009/10)": ("-", "15-16", "-", "ok"),
-    "top three of the aggregate table (not promoted) to the Europa League play-offs": ("-", "-", "europe", "ok"),
+    "promotion final of the two period winners, two legs; relegation play-off of the last four; top three of the "
+    "aggregate table (not promoted) to the Europa League play-offs":
+        ("-", "-", "europe", "partial: the period winners and the relegation play-off of the last four"),
     "promotion final second leg played August 2020": ("1-2", "-", "-",
                                                       "partial: the winners of the two stages, not table places"),
     "runner-up v top-flight 17th": ("2", "-", "-", "ok"),

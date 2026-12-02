@@ -187,6 +187,10 @@ int season_sizes_irl_class_meetings(const char *file, int n, int row_meetings);
  * or -1. */
 int season_sizes_row_season(uint32_t obj, const char *file);
 
+/* Runs the size step of the pairs that the chains have noted now (season_divisions.c gre_swap). trigger: a league of
+ * those pairs that has not made its new table. */
+void season_sizes_step_now(uint32_t trigger);
+
 /* The dates of a split league after its split (slice 7, season_split.c): create_schedule of the object for stage -1
  * with the row's meetings, whose wrap plans the season again and gives the dates after the table's rounds in a new
  * block (count to *count, the class's name code to *code). 0 when the plan gives none. */

@@ -68,3 +68,31 @@ ire_first	2008	2009	2v3.1a,1vW1.2a	https://en.wikipedia.org/wiki/2009_League_of_
 ire_first	2011	2015	2v3.2a,1vW1.2f	https://en.wikipedia.org/wiki/2012_League_of_Ireland_First_Division (seed 1 the Premier Division club) (and the pages of 2013 to 2016)
 ire_first	2017	2018	3v4.2a,2vW1.2a,1vW2.2a	https://en.wikipedia.org/wiki/2018_League_of_Ireland_First_Division (seed 1 the Premier Division club) ; https://en.wikipedia.org/wiki/2019_League_of_Ireland_First_Division
 ire_prm	2008	2009	1v2.1a	https://en.wikipedia.org/wiki/2010_League_of_Ireland_Premier_Division ; https://rsssf.org/tablesi/ier09.html
+gre_prm	2007	2007	2-5.group2.div3	https://en.wikipedia.org/wiki/2007–08_Super_League_Greece (lead over the 5th divided by three)
+gre_prm	2008	2016	2-5.group2.div5	https://en.wikipedia.org/wiki/2008–09_Super_League_Greece ; https://en.wikipedia.org/wiki/2009–10_Super_League_Greece ; https://en.wikipedia.org/wiki/2010–11_Super_League_Greece ; https://en.wikipedia.org/wiki/2011–12_Super_League_Greece ; https://en.wikipedia.org/wiki/2012–13_Super_League_Greece ; https://en.wikipedia.org/wiki/2013–14_Super_League_Greece ; https://en.wikipedia.org/wiki/2014–15_Super_League_Greece ; https://en.wikipedia.org/wiki/2015–16_Super_League_Greece ; https://en.wikipedia.org/wiki/2016–17_Super_League_Greece (lead over the 5th divided by five and rounded)
+gre_second	2009	2009	3-6.group2.div4.up1,13-16.group2.div4.down1	https://en.wikipedia.org/wiki/2009–10_Beta_Ethniki
+gre_second	2013	2013	1-4x2.group2.lead3div3+3.up2,3rd.v16.1n	https://en.wikipedia.org/wiki/2013–14_Football_League_(Greece) ; https://en.wikipedia.org/wiki/2013–14_Super_League_Greece (one match at Kleanthis Vikelidis Stadium) ; the start points of the table fit the rule of 2014/15
+gre_second	2014	2014	1-3x2.group2.lead3div3+3.up2,5-10x2.group2.down3	https://en.wikipedia.org/wiki/2014–15_Football_League_(Greece) ; https://el.wikipedia.org/wiki/Β΄_Εθνική_ποδοσφαίρου_ανδρών_2014-15 (the lead over the 3rd divided by 3, 3 more for the first)
+gre_second	2021	2021	1x2.title.2N,loser.v13.2l	https://en.wikipedia.org/wiki/2021–22_Super_League_Greece_2 ; https://en.wikipedia.org/wiki/2021–22_Super_League_Greece (first legs at Veria, North winner and loser of the title tie)
+cro_a2a	2001	2001	N1vA11.2f,S1vA12.2f	https://en.wikipedia.org/wiki/2001–02_Croatian_First_Football_League
+cro_a2a	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2002–03_Croatian_First_Football_League
+cro_a2a	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
+cro_a2a	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
+cro_a2a	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)
+cro_a2b	2001	2001	N1vA11.2f,S1vA12.2f	https://en.wikipedia.org/wiki/2001–02_Croatian_First_Football_League
+cro_a2b	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2002–03_Croatian_First_Football_League
+cro_a2b	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
+cro_a2b	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
+cro_a2b	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)
+bel_second	2005	2006	P3+T17,g4x2	https://www.rsssf.org/tablesb/belg06.html ; https://www.rsssf.org/tablesb/belg07.html
+bel_second	2007	2007	2-5,g4x2	https://www.rsssf.org/tablesb/belg08.html
+bel_second	2008	2008	4v2.2,5v3.2,W1+W2+T15+T16,g4x2	https://www.rsssf.org/tablesb/belg09.html ; https://nl.wikipedia.org/wiki/Tweede_klasse_2008-09_(voetbal_België)
+bel_second	2009	2009	2-4+T15,g4x2	https://www.rsssf.org/tablesb/belg2010.html
+bel_second	2016	2018	P1vP2.2,last4g4x2half	https://en.wikipedia.org/wiki/2016–17_Belgian_First_Division_B (to the 2018–19 page)
+bel_second	2019	2019	P1vP2.2,up2	https://www.rsssf.org/tablesb/belg2020.html
+bel_second	2020	2021	2vT17.2	https://www.rsssf.org/tablesb/belg2021.html ; https://www.rsssf.org/tablesb/belg2022.html
+bel_second	2023	2024	6v3.2,5v4.2,W.2,WvT14.2	https://www.rsssf.org/tablesb/belg2024.html ; https://www.rsssf.org/tablesb/belg2025.html
+bel_second	2025	2025	6v3.2,5v4.2,W.2,WvT16.2	https://www.rsssf.org/tablesb/belg2026.html
+bel_second	2026	2026	5v2.2,4v3.2,W.2	https://www.proleague.be/nieuws/challenger-pro-league-heeft-nieuw-format-zonder-quota-voor-u23
+bel_first	2020	2022	W2v4.2	https://en.wikipedia.org/wiki/2020–21_Belgian_First_Division_A
+bel_first	2023	2025	W2v4.1h	https://en.wikipedia.org/wiki/2023–24_Belgian_Pro_League (to the 2025–26 page)

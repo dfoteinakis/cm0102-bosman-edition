@@ -1522,57 +1522,57 @@ hol-bel-192	2015	bel_third	3	37	-	-	-	partial: the play-off places are not given
 hol-bel-197	2016	hol_prm	1	18	-	16-17	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-198	2016	hol_first	2	20	-	-	-	partial: the period winners, not table places	-	split	2	0	-	0	4	-	38
 hol-bel-203	2016	bel_first	1	16	-	-	-	ok	after 30: 6+10, points halved	split	2	0	-	0	0	2+0	30
-hol-bel-204	2016	bel_second	2	8	-	-	europe	ok	-	split	4	0	-	0	2	-	28
+hol-bel-204	2016	bel_second	2	8	-	-	europe	partial: the period winners and the relegation play-off of the last four	-	split	4	0	-	0	2	-	28
 hol-bel-205	2016	bel_third	3	16	1-4	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-210	2017	hol_prm	1	18	-	16-17	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-211	2017	hol_first	2	20	-	-	-	partial: the period winners, not table places	-	split	2	0	-	0	4	-	38
 hol-bel-216	2017	bel_first	1	16	-	-	-	ok	after 30: 6+10, points halved	split	2	0	-	0	0	2+0	30
-hol-bel-217	2017	bel_second	2	8	-	-	europe	ok	-	split	4	0	-	0	2	-	28
+hol-bel-217	2017	bel_second	2	8	-	-	europe	partial: the period winners and the relegation play-off of the last four	-	split	4	0	-	0	2	-	28
 hol-bel-218	2017	bel_third	3	16	1-4	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-223	2018	hol_prm	1	18	-	16-17	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-224	2018	hol_first	2	20	-	-	-	partial: the period winners, not table places	-	split	2	0	-	0	4	-	38
 hol-bel-229	2018	bel_first	1	16	-	-	-	ok	after 30: 6+10, points halved	split	2	0	-	0	0	2+0	30
-hol-bel-230	2018	bel_second	2	8	-	-	europe	ok	-	split	4	0	-	0	2	-	28
+hol-bel-230	2018	bel_second	2	8	-	-	europe	partial: the period winners and the relegation play-off of the last four	-	split	4	0	-	0	2	-	28
 hol-bel-231	2018	bel_third	3	16	1-4	-	-	ok	-	split	2	0	-	0	0	-	30
-hol-bel-236	2019	hol_prm	1	18	-	16	-	ok	-	split	2	0	-	0	0	-	34
-hol-bel-237	2019	hol_first	2	20	-	-	-	partial: the period winners, not table places	-	split	2	0	-	0	4	-	38
+hol-bel-236	2019	hol_prm	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
+hol-bel-237	2019	hol_first	2	20	-	-	-	ok	-	split	2	0	-	0	4	-	38
 hol-bel-242	2019	bel_first	1	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-243	2019	bel_second	2	8	1-2	-	-	partial: the winners of the two stages, not table places	-	split	4	0	-	0	2	-	28
 hol-bel-244	2019	bel_third	3	16	1-4	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-249	2020	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-250	2020	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
-hol-bel-255	2020	bel_first	1	18	-	-	-	ok	after 34: 4+4+10, points halved	split	2	0	-	0	0	?	34
+hol-bel-255	2020	bel_first	1	18	-	17	europe	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34
 hol-bel-256	2020	bel_second	2	8	2	-	-	ok	-	split	4	0	-	0	0	-	28
 hol-bel-257	2020	bel_third	3	16	-	-	-	ok	-	split	1	0	-	0	0	-	15
 hol-bel-262	2021	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-263	2021	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
-hol-bel-268	2021	bel_first	1	18	-	-	-	ok	after 34: 4+4+10, points halved	split	2	0	-	0	0	?	34
+hol-bel-268	2021	bel_first	1	18	-	17	europe	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34
 hol-bel-269	2021	bel_second	2	8	2	-	-	ok	-	split	4	0	-	0	0	-	28
 hol-bel-270	2021	bel_third	3	15	1-4	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-275	2022	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-276	2022	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
-hol-bel-281	2022	bel_first	1	18	-	-	-	ok	after 34: 4+4, points halved	split	2	0	-	0	0	?	34
+hol-bel-281	2022	bel_first	1	18	-	-	europe	ok	after 34: 4+4+10, points halved+halved+kept	split	2	0	-	0	0	2+2+0	34
 hol-bel-282	2022	bel_second	2	12	-	-	-	ok	after 22: 6+6, points kept	split	2	0	-	0	0	2+2	22
 hol-bel-283	2022	bel_third	3	20	-	-	-	ok	-	split	2	0	-	0	0	-	38
 hol-bel-288	2023	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-289	2023	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
-hol-bel-294	2023	bel_first	1	16	-	-	-	ok	after 30: 6+6+4, points halved	split	2	0	-	0	0	2+2+2	30
+hol-bel-294	2023	bel_first	1	16	-	14	europe	ok	after 30: 6+6+4, points halved+halved+kept	split	2	0	-	0	0	2+2+2	30
 hol-bel-295	2023	bel_second	2	16	3-6	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-296	2023	bel_third	3	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
 hol-bel-301	2024	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-302	2024	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
-hol-bel-307	2024	bel_first	1	16	-	-	-	ok	after 30: 6+6+4, points halved	split	2	0	-	0	0	2+2+2	30
+hol-bel-307	2024	bel_first	1	16	-	14	europe	ok	after 30: 6+6+4, points halved+halved+kept	split	2	0	-	0	0	2+2+2	30
 hol-bel-308	2024	bel_second	2	16	3-6	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-309	2024	bel_third	3	28	-	-	-	ok	-	split	2	0	-	0	0	-	-
 hol-bel-314	2025	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-315	2025	hol_first	2	20	3-8	-	-	partial: the period winners take places of 3rd to 8th	-	split	2	0	-	0	4	-	38
-hol-bel-320	2025	bel_first	1	16	-	-	-	ok	after 30: 6+6+4, points halved	split	2	0	-	0	0	2+2+2	30
-hol-bel-321	2025	bel_second	2	17	-	-	-	partial: the play-off places are not given	-	split	2	0	-	0	0	-	34
+hol-bel-320	2025	bel_first	1	16	-	16	europe	ok	after 30: 6+6+4, points halved+halved+kept	split	2	0	-	0	0	2+2+2	30
+hol-bel-321	2025	bel_second	2	17	3-6	-	-	ok	-	split	2	0	-	0	0	-	34
 hol-bel-322	2025	bel_third	3	28	-	-	-	ok	-	split	2	0	-	0	0	-	-
 hol-bel-327	2026	hol_prm	1	18	-	16	europe	ok	-	split	2	0	-	0	0	-	34
 hol-bel-328	2026	hol_first	2	20	-	-	-	gap: the period winners of a season of periods: the game has no periods	-	split	2	0	-	0	4	-	38
 hol-bel-333	2026	bel_first	1	18	-	-	-	ok	-	split	2	0	-	0	0	-	34
-hol-bel-334	2026	bel_second	2	15	-	-	-	partial: the play-off places are not given	-	split	2	0	-	0	0	-	30
+hol-bel-334	2026	bel_second	2	15	2-5	-	-	ok	-	split	2	0	-	0	0	-	30
 hol-bel-335	2026	bel_third	3	28	-	-	-	ok	-	split	2	0	-	0	0	-	-
 hol-bel-340	2027	hol_prm	1	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-
 hol-bel-341	2027	hol_first	2	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-

@@ -65,6 +65,9 @@
 #include "season_po_shapes.h"
 #include "season_shape.h"
 #include "season_ita_c_playoff.h"
+#include "season_gre_po.h"
+#include "season_gre_po_plan.h"
+#include "season_cro_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1043,6 +1046,11 @@ RT_WRAP(00686940, playoff_result)
         rt_ret_stdcall(0, 6);
         return;
     }
+    /* 0.7.4 slice 14: the Greek play-offs (their settle reads the stages). */
+    if (season_gre_po_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
     /* 0.7.4 slice 4: the stages of the K League of 2004 to 2006 (its championship gives the title). */
     if (season_kor_stages_result(cpu.ecx, g_mem[cpu.esp + 0xc], (int8_t)g_mem[cpu.esp + 8], rd32(g_mem, cpu.esp + 4))) {
         if (!rt_unwinding) rt_ret_stdcall(0, 6);
@@ -1128,6 +1136,7 @@ void season_playoffs_rules(uint32_t obj)
 {
     season_kor_stages_rules(obj);               /* 0.7.4 slice 4: the K League's stages of 2004 to 2006 */
     season_por_third_upper_rules(obj);          /* 0.7.4 slice 12: the Segunda Liga's tie with the tier below */
+    if (season_gre_po_rules(obj)) return;       /* 0.7.4 slice 14: the Greek play-offs and play-outs */
     if (season_bel_po_rules(obj)) return;       /* issue 150: the Belgian First Division's own stages */
     if (season_ladder_rules(obj)) return;       /* 0.7.4 slice 2: a ladder or play-out of season_ladder_table.c */
     if (!playoffs_on() || cross_rules(obj) || !plain_league(obj)) return;
@@ -1334,7 +1343,7 @@ typedef struct {
 
 static const TiePair TIE_PAIRS[] = {
     {"por_second", "por_prm", 0},
-    {"gre_second", "gre_prm", 0},
+    {"gre_second", "gre_prm", TIE_VENUES},
     {"cro_a2a", "cro_a1", 0},
     {"ger_second", "ger_first", TIE_VENUES | TIE_UPPER_FIRST},
     {"ger_regional", "ger_second", TIE_LINKED | TIE_VENUES},
@@ -1385,6 +1394,11 @@ static int tie_upper_first(uint32_t league)
 {
     const TiePair *p = tie_pair_of(season_change_file(league));
     if (!p || !(p->flags & TIE_VENUES) || !cross_marked(league) || (int8_t)g_mem[league + UP_PLAYOFF] != 1) return -1;
+    if (!strcmp(p->lower, "gre_second")) {           /* 0.7.4 slice 14: by season; a season not known: the lower club */
+        int legs, neutral, upper_first;
+        season_gre_po_tie(season_now(league, p->lower), &legs, &neutral, &upper_first);
+        return upper_first;
+    }
     return (p->flags & TIE_UPPER_FIRST) != 0;
 }
 
@@ -1707,6 +1721,8 @@ static int upper_done(uint32_t up)
     return 1;
 }
 
+int season_playoffs_table_done(uint32_t league) { return table_complete(league); }
+
 /* The upper division's play-off club: its row of status 2, else the place above its direct relegation places. -1 for
  * none. */
 static int upper_row(uint32_t up)
@@ -1939,7 +1955,11 @@ static void build_tie(uint32_t obj)
         wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
         return;
     }
-    memcpy(g_mem + table, g_mem + eng, ROUND_SIZE);
+    /* The Greek ties of 2002/03 and 2003/04 were one match at a neutral ground: EngFirst's final (one match, extra time
+     * and penalties on the day, 0x572b78) with its venue 4 (0.7.4 slice 14). */
+    int legs = 2, neutral = 0, upper_first = 0;
+    if (!strcmp(file, "gre_second")) season_gre_po_tie(season_now(obj, file), &legs, &neutral, &upper_first);
+    memcpy(g_mem + table, g_mem + eng + (legs == 2 ? 0 : ROUND_SIZE), ROUND_SIZE);
     wr16(g_mem, table + 0x07, rd16(g_mem, eng + ROUND_SIZE + 0x07));
     wr16(g_mem, table + 0x09, 0);
     wr16(g_mem, table + 0x18, TIE_CLUBS);
@@ -1954,7 +1974,7 @@ static void build_tie(uint32_t obj)
         g_mem[table + 0x0b] &= (uint8_t)~0x09u;
     }
     game_free(eng);
-    set_dates(table, 0, 1, 3, 2, 0, (uint32_t)year);
+    set_dates(table, 0, 1, 3, 2, neutral ? 4 : 0, (uint32_t)year);
     uint32_t list = rt_unwinding ? 0 : game_malloc(4 * TIE_CLUBS);
     if (!list) {
         game_free(table);
@@ -2235,6 +2255,10 @@ RT_WRAP(007ef270, sco_first_advance)
 void o_00516060(void);
 RT_WRAP(00516060, cro_a2a_advance)
 {
+    if (season_cro_po_advance(cpu.ecx)) {            /* 0.7.4 slice 14: the play-offs of two groups (season_cro_po.c) */
+        if (!rt_unwinding) rt_ret_cdecl(0);
+        return;
+    }
     if (cross_marked(cpu.ecx)) {
         season_playoffs_advance(cpu.ecx);
         if (!rt_unwinding) rt_ret_cdecl(0);
@@ -2246,6 +2270,10 @@ RT_WRAP(00516060, cro_a2a_advance)
 void o_007ebc40(void);
 RT_WRAP(007ebc40, cro_a2a_result)
 {
+    if (season_cro_po_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
     if (cross_marked(cpu.ecx) && g_mem[cpu.esp + 0xc] != 0xff) {
         cross_result(cpu.ecx);
         if (!rt_unwinding) rt_jump(F_ENG_RESULT);
@@ -2393,7 +2421,7 @@ static int entry_unfinished(int e, int year, const char **file)
     for (int i = 0; i < n && !rt_unwinding; i++) {
         if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_europe_po_holds(buf[i]) ||
             season_uk_po_holds(buf[i]) ||
-            season_por_third_live(buf[i]) ||
+            season_por_third_live(buf[i]) || season_gre_po_live(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
         seen = 1;
@@ -2475,6 +2503,19 @@ int season_playoffs_hold(void)
             const char *f6 = "";
             int q = season_por_third_unfinished(e, year, &f6);
             if (q == 2) p = 2, file = f6;
+            else if (q && !p) p = 1;
+        }
+        /* 0.7.4 slice 14: the Greek play-offs and the Croatian play-offs of two groups. */
+        if (p != 2) {
+            const char *f7 = "";
+            int q = season_gre_po_unfinished(e, year, &f7);
+            if (q == 2) p = 2, file = f7;
+            else if (q && !p) p = 1;
+        }
+        if (p != 2) {
+            const char *f8 = "";
+            int q = season_cro_po_unfinished(e, year, &f8);
+            if (q == 2) p = 2, file = f8;
             else if (q && !p) p = 1;
         }
         /* The net only for an entry with a plain league that is not complete on its update day itself. */
