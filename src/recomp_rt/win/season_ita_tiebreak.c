@@ -14,7 +14,13 @@
  * call (the return address 0x641cc4 below the caller's stack, which ret 0x10 left there), and the Cup_Stage copies it
  * after this. The format line notes the tie-break (season_shape_tiebreak).
  *
- * The base game and changing rules off: no change (the class's round, as 0.7.3). */
+ * The return address is read below the stack pointer, in memory that the call no longer uses: no guest call may run
+ * between the return of create_schedule and this test (season_sizes_schedule and its callers before it run host code
+ * only), or the hook stops acting with no error.
+ *
+ * The base game and changing rules off: no change (the class's round, as 0.7.3). The hook sits behind the league
+ * sizes (season_sizes_schedule returns at once with RECOMP_LEAGUE_SIZES=off), as the tie-break zones of 2022/23 on
+ * that start this round (season_sizes_ita.c rt_ita_zone) do. */
 #include "win.h"
 #include "season.h"
 #include "season_change.h"
