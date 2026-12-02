@@ -718,8 +718,13 @@ RT_WRAP(00653e90, c2a_playout) { playout_build(o_00653e90, 1); }
  * number of Serie B's relegated rows: the three winners (status 5), then the play-off winners (status 0) by points,
  * then (when Serie B relegates more) the next rows by points (item 126). The other rows of status 0 or 5 take 0xff,
  * the status of a row that does not move (0x689df4). */
+/* The clubs that choose_promoted sends up, for the check after the moves (chain). */
+static uint32_t chosen_up[16];
+static int chosen_n;
+
 static void choose_promoted(uint32_t b, const uint32_t *g, int no_c)
 {
+    chosen_n = 0;
     int nb = (int16_t)rd16(g_mem, b + 0x3e), want = 0;
     for (int k = 0; k < nb && nb <= 60; k++) {
         int st = 0;
@@ -767,6 +772,7 @@ static void choose_promoted(uint32_t b, const uint32_t *g, int no_c)
         if (i < want) {
             if (c[i].rank == 2) set_status(g[c[i].g], c[i].k, 5);
             up[c[i].g]++;
+            if (chosen_n < 16) chosen_up[chosen_n++] = c[i].club;
             fprintf(stderr, "recomp: serie c: up to Serie B: %.51s (group %c, status %d)\n", win_str(c[i].club + 0x04),
                     "ABC"[c[i].g], c[i].st);
         } else if (c[i].rank < 2) set_status(g[c[i].g], c[i].k, 0xff);
@@ -821,6 +827,11 @@ static void chain(uint32_t serie_a)
         call_this(F_PROMOTE_RELEGATE, serie_a, 6, bg);
     }
     if (rt_unwinding) return;
+    /* The check of the moves: each club that choose_promoted sent up is in Serie B now (club +0x57). */
+    for (int i = 0; i < chosen_n; i++)
+        if (rd32(g_mem, chosen_up[i] + 0x57u) != record_of(KEY_B))      /* the club's division */
+            fprintf(stderr, "recomp: serie c: fault: %.51s was sent up but is not in Serie B\n",
+                    win_str(chosen_up[i] + 0x04));
     /* The relegated rows of each group (status 3) go to the Serie D data division, as exchange_serie_d_clubs does
      * for C2 (0x642317..0x6423e6), and as many clubs of the Serie D come up (0x6422a3..0x64230c), into group C
      * (the regroup then puts each club in its group). Q620, Q622. */
