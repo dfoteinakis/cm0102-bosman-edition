@@ -660,7 +660,7 @@ static int s14_place[16], s14_group[16], s14_count;
 
 /* The clubs of a section of a group in place order; with barred 0, only those that no reserve rule bars from the
  * division above (season_esp_barred). */
-static int s14_section_places(uint32_t group, int section, uint32_t *out, int want, int barred_too)
+static int s14_section_places(uint32_t group, int section, uint32_t *out, int want, int barred_too, int talk)
 {
     uint32_t club[64];
     int n = season_po_order(group, club, 64), k = 0;
@@ -668,7 +668,8 @@ static int s14_section_places(uint32_t group, int section, uint32_t *out, int wa
     for (int i = 0; i < n && k < want && !rt_unwinding; i++) {
         if (season_subgroups_section_of(group, club[i]) != section) continue;
         if (!barred_too && above && season_esp_barred(club[i], above, NULL)) {
-            fprintf(stderr, "recomp: spa playoffs: %.40s (promotion group place %d) is a reserve side of a club above, "
+            if (talk)
+                fprintf(stderr, "recomp: spa playoffs: %.40s (promotion group place %d) is a reserve side of a club above, "
                             "the next place plays\n", win_str(club[i] + 4), k + 1);
             continue;
         }
@@ -678,13 +679,13 @@ static int s14_section_places(uint32_t group, int section, uint32_t *out, int wa
 }
 
 /* The play-off's places (s14_club, s14_place, s14_group) from the four groups: 1 when each has 4. */
-static int s14_places(uint32_t obj, const Form *f, uint32_t top[4][4])
+static int s14_places(uint32_t obj, const Form *f, uint32_t top[4][4], int talk)
 {
     uint32_t g[4];
     if (groups(obj, f, g) != 4) return 0;
     s14_count = 0;
     for (int i = 0; i < 4; i++) {
-        if (s14_section_places(g[i], 0, top[i], 4, 0) != 4) return 0;
+        if (s14_section_places(g[i], 0, top[i], 4, 0, talk) != 4) return 0;
         for (int k = 0; k < 4; k++) {
             s14_club[s14_count] = top[i][k];
             s14_place[s14_count] = k + 1;
@@ -721,7 +722,7 @@ static void s14_down(uint32_t obj, const Form *f)
 static int build_s14(uint32_t obj, const Form *f)
 {
     uint32_t top[4][4];
-    if (!s14_places(obj, f, top)) return 0;
+    if (!s14_places(obj, f, top, 1)) return 0;
     int left = season_po_days_to_change(obj);
     if (left >= 0 && left < 9) return 0;
     uint32_t r1[16];
@@ -751,7 +752,7 @@ static void s14_nearest(uint32_t obj, const Form *f)
     uint32_t g[4], c[1];
     int n = groups(obj, f, g);
     for (int i = 0; i < n && !rt_unwinding; i++)
-        if (s14_section_places(g[i], 0, c, 1, 0) == 1) promote(obj, f, c[0]);
+        if (s14_section_places(g[i], 0, c, 1, 0, 1) == 1) promote(obj, f, c[0]);
     s14_down(obj, f);
     season_shape_structure(obj, season_sizes_row_season(obj, FILE_B), "groups");
     wr32(g_mem, obj + OBJ_STAGE_NOW, 2);
@@ -988,7 +989,7 @@ static void step(uint32_t obj)
     }
     if (f.form == FORM_S14) {
         uint32_t top[4][4];
-        if (!s14_places(obj, &f, top)) return;
+        if (!s14_places(obj, &f, top, 0)) return;     /* each day: the log line came at the build */
         s14_down(obj, &f);
         if (complete(s[0])) {
             uint32_t r2[8];

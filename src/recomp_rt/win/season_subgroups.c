@@ -519,6 +519,9 @@ static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
         if (k >= 0 && readable(at) && len >= 1) g_mem[at + (uint32_t)(len - 1)] = (uint8_t)((made ? MARK : NO2) + sec[k]);
     }
     group_of(obj, 1);
+    uint32_t z[1] = {0};
+    call_this(F_SORT_TABLE, obj, 1, z);         /* the order of the sections, now that the state holds them */
+    if (rt_unwinding) return;
     int cnt[SUBGROUPS_SECTIONS_MAX] = {0};
     for (int i = 0; i < g->n; i++) cnt[sec[i]]++;
     fprintf(stderr, "recomp: subgroups: %s %d (%.40s): phase 2 %s on day %d, sections", file, year,

@@ -48,8 +48,9 @@ const SeasonLadder season_ladder_rows[] = {
      * The days between the legs of the final (en.wikipedia "2011 Segunda División play-offs" to "2020 ...", the match
      * listings): 3 in 2010/11 to 2013/14 (15 and 18 June 2011, 13 and 16 June 2012, 19 and 22 June 2013, 19 and 22 June
      * 2014), 4 in 2014/15 (17 and 21 June 2015), 3 in 2015/16 to 2019/20 (15 and 18 June 2016, 21 and 24 June 2017, 13
-     * and 16 June 2018 (laliga.com; the page's lead says 17), 20 and 23 June 2019, 20 and 23 August 2020), then 13 and 20 June 2021 (7), 11 and 19 June 2022 (8, es.wikipedia "Segunda
-     * División de España 2021-22"), 11 and 17 June 2023 (6), 16 and 23 June 2024 (7), 15 and 21 June 2025 (6), 14 and 20
+     * and 16 June 2018 (laliga.com; the page's lead says 17), 20 and 23 June 2019, 20 and 23 August 2020), then 13 and
+     * 20 June 2021 (7), 11 and 19 June 2022 (8, es.wikipedia "Segunda División de España 2021-22"), 11 and 17 June 2023
+     * (6), 16 and 23 June 2024 (7), 15 and 21 June 2025 (6), 14 and 20
      * June 2026 (6; es.wikipedia "Promoción de ascenso a Primera División de España" and the season pages); from 2026/27
      * 6 (inference). The semi-finals keep EngFirst's 4 days (real: 3 or 4). */
     {"spa_second", 2010, 2010, SPA_PO, 4, 3, 2, LADDER_TWO_LEGS, PEN, PEN, PEN, 0, 0, 0, NULL, -1, 0,

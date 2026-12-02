@@ -124,7 +124,7 @@ def main(argv):
     keep = rrc.arg(argv, "--keep", None)
     only = rrc.arg(argv, "--only", "p20,p21one,p21").split(",")
     CASES["p21"]["save"] = int(rrc.arg(argv, "--p21-days", "311"))
-    CASES["s14"]["save"] = int(rrc.arg(argv, "--s14-days", "0"))
+    CASES["s14"]["save"] = int(rrc.arg(argv, "--s14-days", "265"))
     root = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="cm0102-spa-playoffs-")
     fails = []
     for name in only:
