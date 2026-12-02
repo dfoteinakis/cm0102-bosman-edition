@@ -266,6 +266,9 @@ if(NOT WIN32)
     target_include_directories(season_cups_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cups COMMAND season_cups_test)
     add_test(NAME season_cups_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_cups_table.py" --check)
+    # 0.7.4 slice 23: the ties of each round of an engine row are those of the season's page (tools/seasons/cup_ties.tsv).
+    add_test(NAME season_cup_ties COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/cup_ties_check.py")
+    add_test(NAME season_cup_ties_self COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/cup_ties_check.py" --self-test)
     # Tie rules, bench and substitutes by season (0.7.4 slice 7): the lookups and the C table matches tie_rules.tsv.
     add_executable(season_ties_test tests/seasons/test_season_ties.c src/recomp_rt/win/season_tie_rules.c
         src/recomp_rt/win/season_tie_table.c)
@@ -494,7 +497,8 @@ if(NOT WIN32)
     add_test(NAME season_cup_sizes_uk COMMAND season_cup_sizes_uk_test)
     # The rest of the domestic cups (0.6.0 slice 21c): four-club super cups, group stages and new cups.
     add_executable(season_cups_more_test tests/seasons/test_season_cups_more.c
-        src/recomp_rt/win/season_cups_more.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+        src/recomp_rt/win/season_cups_more.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c
+        src/recomp_rt/win/season_cups.c src/recomp_rt/win/season_cups_table.c)
     target_include_directories(season_cups_more_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cups_more COMMAND season_cups_more_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_cups_more PROPERTIES FIXTURES_REQUIRED rules_table)

@@ -19,8 +19,10 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  with no count: the check then compares only that the division has such places. A play-off that only
                  the up or down text names gives the word with no count (not in a split season, TEXT_PLAYOFF). A text
                  that the encoder cannot read (po_status gap) gives "unread": no play-off piece of the row is compared
-    cup row      (tier cup or super cup) cup; in a season that an engine row of the cup table holds (0.7.4 slice 5,
-                 tools/seasons/cup_formats/) cup rounds:N, N the row's rounds
+    cup row      (tier cup or super cup, or a row whose comp_file has rows in the cup table: the Danish Cup rows
+                 have the tier n/a, 0.7.4 slice 23) cup; in a season that an engine row of the cup table holds
+                 (0.7.4 slice 5, tools/seasons/cup_formats/) cup rounds:N, N the row's knockout rounds, and with
+                 group stages (0.7.4 slice 23) cup rounds:N cupgroups:G, G the groups of all of them
     other row    comp
     not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
                  not_played
@@ -52,7 +54,7 @@ import make_bra_formats  # noqa: E402
 import encode_leagues  # noqa: E402
 import make_cups_table  # noqa: E402
 
-CUP_ROWS = make_cups_table.engine_rows()      # {file: [(season, rounds, entry)]} of the cup table
+CUP_ROWS = make_cups_table.engine_rows()      # {file: [(season, rounds, entry, groups)]} of the cup table
 
 ITEMS = os.path.join(ROOT, "docs", "research", "2026-12-01-format-items.tsv")
 ITEM_COLUMNS = ["item", "slice", "status", "comp_files", "seasons", "competition"]
@@ -95,8 +97,9 @@ def read_items(path=ITEMS):
         if len(cells) != len(ITEM_COLUMNS):
             fail(f"items line {n}: {len(cells)} columns")
         it = dict(zip(ITEM_COLUMNS, cells))
-        if not re.match(r"^[A-Z]\d{2}$", it["item"]) or it["item"] in seen:
-            fail(f"items line {n}: the item {it['item']!r} is not a new id like P01")
+        if not re.match(r"^[A-Z]\d{2}(-s\d+)?$", it["item"]) or it["item"] in seen:
+            fail(f"items line {n}: the item {it['item']!r} is not a new id like P01 (or X18-s12: a slice's new item "
+                 f"before the lead renumbers it)")
         seen.add(it["item"])
         if not re.match(r"^\d+(,\d+)*$", it["slice"]):
             fail(f"items line {n}: slice {it['slice']!r} is not numbers joined by commas")
@@ -224,7 +227,7 @@ def shape_of(r, encoded):
     e = encoded.get(r["id"])
     if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
         return league_shape(e, r)
-    if r["tier"] in ("cup", "super_cup"):
+    if r["tier"] in ("cup", "super_cup") or any(f in CUP_ROWS for f in r["comp_file"].split(";")):
         return cup_shape(r)
     m = CHAIN_FORM.search(r.get("notes") or "")
     if m:
@@ -243,15 +246,16 @@ CHAIN_FORM = re.compile(r"Form \(0\.7\.4 slice 2[78]\): (\S+?)\.(?:\s|$)")
 def cup_shape(r, cups=None):
     """A cup row: "cup", with rounds:N in a season that an engine row of the cup table holds (0.7.4 slice 5, the cup
     engine; tools/seasons/make_cups_table.py). The latest row of the cup that is not later than the season holds the
-    season, as the game takes it (season_cups_row); a type row (no entry) leaves the class's rounds, so no piece."""
+    season, as the game takes it (season_cups_row); a type row (no entry) leaves the class's rounds, so no piece. An
+    engine row with group stages adds cupgroups:G (0.7.4 slice 23)."""
     cups = CUP_ROWS if cups is None else cups
     latest = None
     for f in r["comp_file"].split(";"):
-        for season, rounds, entry in cups.get(f, []):
+        for season, rounds, entry, groups in cups.get(f, []):
             if season <= int(r["season"]) and (latest is None or season > latest[0]):
-                latest = (season, rounds, entry)
+                latest = (season, rounds, entry, groups)
     if latest and latest[2]:
-        return f"cup rounds:{latest[1]}"
+        return f"cup rounds:{latest[1]}" + (f" cupgroups:{latest[3]}" if latest[3] else "")
     return "cup"
 
 
