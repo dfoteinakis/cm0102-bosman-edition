@@ -524,7 +524,7 @@ static int later_days(PorForm f, int k)
  * byte and the slot of the original's midweek rounds, as season_sizes.c does). */
 static void zone_dates(uint32_t self, uint32_t count_at, int slot)
 {
-    int sizes[ZONES], series = season_divisions_por_series(season_of(self), sizes);
+    int sizes[ZONES], series = season_divisions_por_built(self, sizes);
     PorForm f = row_form(season_of(self), season_divisions_group_form(self));
     int need = season_por_third_need_days(f), base = year_of(self);
     uint32_t old = cpu.eax;
@@ -739,14 +739,18 @@ static int best_of(uint32_t obj, int each, int extra, uint32_t *out)
     return n;
 }
 
-/* Every club of the eight series in promotion order; returns 1 when there are eight of at least `least` clubs. */
-static int eight_series(uint32_t obj, int least, uint32_t (*c)[TABLE_MAX])
+/* Every club of the eight series in promotion order (count[z] of them, NULL for none wanted); returns 1 when there are
+ * eight of at least `least` clubs. */
+static int eight_series(uint32_t obj, int least, uint32_t (*c)[TABLE_MAX], int *count)
 {
     uint32_t t[ZONES];
     int p[TABLE_MAX], m[TABLE_MAX];
     if (base_tables(obj, t) != 8) return 0;
-    for (int z = 0; z < 8; z++)
-        if (promotion_order(obj, t[z], c[z], p, m) < least) return 0;
+    for (int z = 0; z < 8; z++) {
+        int n = promotion_order(obj, t[z], c[z], p, m);
+        if (n < least) return 0;
+        if (count) count[z] = n;
+    }
     return 1;
 }
 
@@ -755,7 +759,7 @@ static int eight_series(uint32_t obj, int least, uint32_t (*c)[TABLE_MAX])
 static int north_south(uint32_t obj, int each, uint32_t *a, uint32_t *b)
 {
     uint32_t c[8][TABLE_MAX];
-    if (!eight_series(obj, each, c)) return 0;
+    if (!eight_series(obj, each, c, NULL)) return 0;
     for (int z = 0; z < 4; z++)
         for (int p = 0; p < each; p++) a[z * each + p] = c[z][p], b[z * each + p] = c[4 + z][p];
     return 4 * each;
@@ -839,20 +843,22 @@ static int zone_groups(uint32_t obj, PorForm f, int i)
     return 1;
 }
 
-/* 2013/14 to 2016/17: the eight relegation groups of 8 (season_por_third_rel8). */
+/* 2013/14 to 2016/17: the eight relegation groups of 8 (season_por_third_rel8), less the places of a series that lacks
+ * clubs (L28). */
 static int rel_eight(uint32_t obj, PorForm f, int at)
 {
     uint32_t c[8][TABLE_MAX];
-    if (!eight_series(obj, 10, c)) return 0;
+    int count[8];
+    if (!eight_series(obj, season_por_third_least(f), c, count)) return 0;
     for (int g = 0; g < 8; g++) {
         uint32_t list[8];
-        int start[8];
+        int start[8], size = 0;
         for (int j = 0; j < 8; j++) {
             int s, place = season_por_third_rel8(season_of(obj), g, j, &s);
-            list[j] = c[s][place - 1];
+            if (place <= count[s]) list[size++] = c[s][place - 1];
         }
-        carry_points(f, 1, obj, list, 8, start);
-        if (!group(obj, at + g, list, 8, start, 2, SEASON_PO_VENUE_HOME, "relegation group")) return 0;
+        carry_points(f, 1, obj, list, size, start);
+        if (size < 3 || !group(obj, at + g, list, size, start, 2, SEASON_PO_VENUE_HOME, "relegation group")) return 0;
     }
     return 1;
 }
@@ -878,7 +884,7 @@ static int playout_clubs(uint32_t obj, PorForm f, int first, int n, uint32_t *ou
 static int qualification(uint32_t obj, int i)
 {
     uint32_t c[8][TABLE_MAX];
-    if (!eight_series(obj, 5, c)) return 0;
+    if (!eight_series(obj, 5, c, NULL)) return 0;
     for (int g = 0; g < 8; g++) {
         uint32_t four[4];
         for (int j = 0; j < 4; j++) {
@@ -907,16 +913,16 @@ static int liga3_rel(uint32_t obj, PorForm f, int i, uint32_t (*c)[TABLE_MAX], i
         }
         return 1;
     }
-    if (n[0] != 12 || n[1] != 12) return 0;
     for (int g = 0; g < 4; g++) {
         uint32_t four[4];
-        int start[4];
+        int start[4], size = 0;
         for (int j = 0; j < 4; j++) {
             int s, place = season_por_third_liga3_rel(g, j, &s);
-            four[j] = c[s][place - 1];
-            start[j] = season_por_third_liga3_bonus(f, season, place, pts[s][place - 1]);
+            if (place > n[s]) continue;                     /* a series that lacks clubs (L28) */
+            four[size] = c[s][place - 1];
+            start[size++] = season_por_third_liga3_bonus(f, season, place, pts[s][place - 1]);
         }
-        if (!group(obj, i + g, four, 4, start, 2, SEASON_PO_VENUE_HOME, "relegation series")) return 0;
+        if (size < 2 || !group(obj, i + g, four, size, start, 2, SEASON_PO_VENUE_HOME, "relegation series")) return 0;
     }
     return 1;
 }

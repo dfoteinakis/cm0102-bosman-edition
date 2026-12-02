@@ -343,6 +343,27 @@ int main(int argc, char **argv)
     same("no room", season_por_third_zone_dates(2013, days, 38, 365 - 120, SEASON_TEMPLATE_SHUFFLED, plan, why,
                                                 sizeof why), 0);
 
+    /* L28: series that lack clubs. */
+    same("2007/08 least", season_por_third_least(POR_GROUPS_KO4), 10);
+    same("2008/09 least", season_por_third_least(POR_GROUPS_KO4_ONE), 8);
+    same("2013/14 least", season_por_third_least(POR_GROUPS_TIE), 6);
+    int few[4] = {14, 13, 14, 14};
+    same("short: 53 of 55", season_por_third_short(4, few, 53), 53);
+    same("short: the last of the largest gave", few[0] * 1000000 + few[1] * 10000 + few[2] * 100 + few[3], 14131313);
+    int full[3] = {16, 16, 16};
+    same("short: enough", season_por_third_short(3, full, 50), 48);
+    same("short: none left", season_por_third_short(3, full, 0), 0);
+    same("down cap", season_por_third_down_cap(8, 4) * 10 + season_por_third_down_cap(7, 5), 43);
+    int fl[8];
+    same("2008/09 group of 2", season_por_third_rel_places(POR_GROUPS_KO4_ONE, 2, 0, fl), 1);
+    same("2008/09 group of 2: the last", fl[0] * 10 + fl[1], 1);
+    same("2008/09 group of 5", season_por_third_rel_places(POR_GROUPS_KO4_ONE, 5, 0, fl), 3);
+    same("2013/14 group of 6", season_por_third_rel_places(POR_GROUPS_TIE, 6, 0, fl), 2);
+    same("2013/14 group of 6: 4th plays out", fl[2] * 1000 + fl[3] * 100 + fl[4] * 10 + fl[5], 211);
+    same("2013/14 group of 3", season_por_third_rel_places(POR_GROUPS_TIE, 3, 0, fl) * 10 + fl[0], 22);
+    same("2007/08 group of 2", season_por_third_rel_places(POR_GROUPS_KO4, 2, 0, fl) * 100 + fl[0] * 10 + fl[1], 101);
+    same("2007/08 group of 3", season_por_third_rel_places(POR_GROUPS_KO4, 3, 0, fl) * 100 + fl[1] * 10 + fl[2], 131);
+
     if (!failed) printf("season_por_third_plan: PASS\n");
     return failed;
 }

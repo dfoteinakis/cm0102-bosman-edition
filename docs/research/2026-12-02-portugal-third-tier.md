@@ -1,4 +1,4 @@
-# Portugal's third tier after its series (0.7.4 slices 12 and 12b)
+# Portugal's third tier after its series (0.7.4 slices 12 to 12d)
 
 Spec: `docs/specs/2026-12-01-release-0.7.4-spec.md`, slice 12 (issue 173). Items P22 to P25, S12 and S13 of `docs/research/2026-12-01-format-items.tsv`. Code: `src/recomp_rt/win/season_por_third.c` and `season_por_third_plan.c`, ctest `season_por_third_plan`. Slice 12b (2 December 2026) plays every form in full: the real group sizes, the relegation groups, the finals, one meeting and neutral grounds, and 2019/20 under L22.
 
@@ -38,7 +38,7 @@ Lead decisions of slices 12 and 12b (Max, 13 November and 1 December 2026: decid
 
 1. The real series of the rows' clubs text (`season_por_third_series`). create_table 0x7d2400 is wrapped: the tier's clubs, sorted by the compare of the class's own deal (0x53fd40), fill series A (northernmost, the own table) to the last. The builder 0x7d2870 makes slots 0 and 1 for the class; its wrap makes the other slots with the same code. The readers of the class's three tables are covered: the chain 0x7cfbf0, the refill 0x7cff70, the deal 0x7d0210, the reserve sides 0x7d0320 (through the row finder 0x68ab70), the club array 0x7d2b80 and the predicted places 0x7d2cd0.
 2. A club ranks by points a match. Seeds play 1 v 8, 4 v 5, 2 v 7 and 3 v 6 in the knockout of 8 (the real pairs were drawn).
-3. A new game in 2005 to 2008 or 2013 to 2020 takes the season's club list (`make_clubs.py`: every series in the North division). Real clubs that no record of the database matches get a stand-in (the club moves and `series_table`).
+3. A new game from 2002 to 2020 takes the season's club list (`make_clubs.py`: three zones in the three divisions, or every series in the North division). With changing rules on and the extra division, a real club that the database does not hold has no stand-in (L28, "Real clubs alone" below).
 4. The play-outs of 2013/14 to 2016/17: the pairs and home sides of the pages.
 5. Points taken into a group: half, rounded up, in 2007/08 and 2008/09 (the season pages' tables: Ribeirão 44 to 22, Penafiel 50 to 25) and in the relegation groups of 2013/14 to 2015/16 (Fafe 33 to 17); a quarter, rounded up, in 2016/17 ("25% of the first-stage points"); Liga 3's bonus points by place; 0 elsewhere. Checked against every start point of the season pages: 2007/08 54 of 55, 2008/09 45 of 47, 2013/14 62 of 64, 2014/15 63 of 63, 2015/16 64 of 64 (half, rounded up), 2016/17 62 of 64 (a quarter, rounded up). The others differ by one or two points or name a club twice.
 6. Finals of one match at a neutral ground: venue flag 4 of the round (as EngFirst's final), which Stadium::set_fixture_venue 0x85c260 gives the nation's stadium or a free venue of the nation. A final between group winners decides the title only.
@@ -50,4 +50,43 @@ Lead decisions of slices 12 and 12b (Max, 13 November and 1 December 2026: decid
 
 ## The format table
 
-The notes of each form (`season_shape.h`): play-out `playout:3`; play-off of four `ladder:4`; knockout of 8 `ladder:8`; group of the zone winners `group:3`; 2007/08 and 2008/09 the structure `groups` with `ladder:4`; 2013/14 to 2016/17 `groups` with `ladder:2` and `playout:8`; 2020/21 `group:4`; Liga 3 `ladder:1`; and the Segunda Liga `playout:1` (2021/22 on) or `playout:2` (2016/17). Row por-174 (2020/21) gives `group:4`: `tools/seasons/encode_leagues.py` reads "N promotion series of M" as promotion groups of M (po_other `group:M`) and a "qualification series" as no promotion play-off. Row por-165 (2019/20) gives `table` (no play-off, L22).
+The notes of each form (`season_shape.h`): play-out `playout:3`; play-off of four `ladder:4`; knockout of 8 `ladder:8`; group of the zone winners `group:3`; 2007/08 and 2008/09 the structure `groups` with `ladder:4`; 2013/14 to 2016/17 `groups` with `ladder:2` and `playout:8`; 2020/21 `group:4`; Liga 3 `ladder:1`; and the Segunda Liga `playout:1` (2021/22 on) or `playout:2` (2016/17). Row por-57 (2007/08) gives 19 down: 5 in each series and 4 in Série B of 13 clubs (the tables and the infobox of the page). Row por-174 (2020/21) gives `group:4`: `tools/seasons/encode_leagues.py` reads "N promotion series of M" as promotion groups of M (po_other `group:M`) and a "qualification series" as no promotion play-off. Row por-165 (2019/20) gives `table` (no play-off, L22).
+
+## Real clubs alone (slice 12d, L28)
+
+A stand-in came from two places. The club moves of a new game filled the division to the row's count (`move_clubs`: the database's own clubs of the division first, then clubs with no division), and `series_table` filled the tier from the pool. Both now stop at the real clubs in a new game with changing rules on and the extra division: `season_divisions_real_least` sets the division's count to the clubs of its list that the database holds, and `series_table` gives each series the size of its own clubs (`season_divisions_por_built`). The class takes the sizes from `rt_por_group_clubs` (0x7d2412) and `rt_por_stage_clubs` (0x7d2965, 0x7d29ff, 0x7d2ab2). After a load the layout is the object's own club counts, at most the row's (the class's zones of 20 are over a size of every row). Liga 3 counts the clubs of each group (`liga3_clubs`).
+
+The clubs that a list leaves out of the three zones go to the Third Division at the club moves, as `series_table` sends them, so the Portuguese Cup still counts them (0x7ce220: the zones and the tier in pass 1, the Third Division and A Lower Division in pass 2, 164 places at 0x7ce234; a club with no division is passed over at 0x7ce37d).
+
+The second stage with a short series: the promotion groups take the places of the form (top 6 in 2007/08 and 2008/09, top 2 in 2013/14 to 2016/17, the first five in 2020/21), and the relegation groups hold the other clubs. In a relegation group at least one club stays up. The last places of a group go down as in real life, and the play-out place is the one above them. Direct places are at most half of a series. A round robin of an odd count rests one club a round, as Série B of 2007/08 (13) and the zones of 19 and 15.
+
+Least counts: 10 clubs a series in 2007/08 (a promotion group of 6 and two relegation groups of 2), 8 in 2008/09 (one relegation group of 2), 6 in the other forms, 8 in Liga 3. Every season database gives every series at least that many. A start on a database of another season can give fewer (3.9.68 in 2020/21: 0 to 5 a series). There the places up to the least count take clubs of the pool, because the second stage cannot be played without them.
+
+Next seasons: the season change fills the tier to the next row's count, the real clubs of that season in the pool first (best reputation first), then the pool (`real_first`).
+
+Too few clubs in the whole pool: the series get smaller one club at a time, the largest first (`season_por_third_short`), so the class builds the clubs that there are and its box (por_second_b.cpp line 0x264, 0x7d2a2c) does not come.
+
+The check by name: the long and short names of every Portuguese club of the season's club.dat, by each part of the real name without accents, and the same names in other nations and in none. No real club is missing in 2002/03 (Summer 2002, 59), 2012/13 (September 2012, 48), 2014/15 (October 2014, 80), 2016/17 (October 2016, 80), 2017/18 (October 2017, 80) and 2019/20 (October 2019, 72). The others:
+
+| Season | Start database | Real clubs | Game clubs | Not in the database (by series or zone) |
+|---|---|---|---|---|
+| 2003/04 | October 2003 | 59 | 57 | Centro: FC Pampilhosa; Sul: CD Santo António |
+| 2004/05 | Summer 2004 | 59 | 56 | Norte: Fiães SC; Centro: GD Tourizense, FC Pampilhosa |
+| 2005/06 | September 2005 | 58 | 51 | A: União Torcatense; B: Fiães SC, Aliados Lordelo; C: GD Tourizense, FC Pampilhosa, SL Nelas; D: Vitória Setúbal B |
+| 2006/07 | Summer 2006 | 56 | 50 | A: AC Vila Meã; B: Fiães; C: SL Nelas, FC Pampilhosa; D: UD Messinense, Eléctrico |
+| 2007/08 | November 2007 | 55 | 47 | B: Vila Meã, Fiães; C: Eléctrico, Pampilhosa, Nelas, Sátão; D: Carregado, Messinense |
+| 2008/09 | September 2008 | 47 | 40 | B: Aliados Lordelo, Santana; C: FC Pampilhosa, GDR Monsanto, Eléctrico FC; D: AD Carregado, Mineiro Aljustrelense |
+| 2009/10 | September 2009 | 47 | 36 | Norte: Aliados FC Lordelo, Padroense FC, Vieira SC; Centro: FC Pampilhosa, Eléctrico FC, Vitória FC do Pico, GDR Monsanto; Sul: Atlético de Reguengos, Aljustrelense, Igreja Nova, Santana |
+| 2010/11 | September 2010 ODB | 48 | 40 | Norte: AD Oliveirense, CF Andorinha; Centro: Padroense FC, SC Coimbrões, Aliados FC Lordelo, FC Pampilhosa, Eléctrico FC; Sul: Atlético SC Reguengos |
+| 2011/12 | September 2011 ODB | 48 | 47 | Norte: Marítimo B |
+| 2013/14 | Autumn 2013 | 80 | 74 | B: Vitória de Guimarães B; D: Lusitano Vildemoinhos; E: Águias do Moradal, Carapinheirense; H: Almodôvar, Ferreiras |
+| 2015/16 | October 2015 | 80 | 79 | B: Varzim B |
+| 2018/19 | October 2018 | 72 | 67 | A: Chaves B, Mirandês; C: Mação, Santa Iria; D: Vasco da Gama Vidigueira |
+| 2020/21 | November 2020 | 96 | 86 | A: Águia Vimioso, Vidago; B: Brito, Rio Ave B; D: Vila Cortez; E: GRAP; G: Belenenses SAD B, Estrela da Amadora, Oriental Dragon, Sporting CP B |
+| 2021/22 | October 2021 | 24 | 23 | B: União de Santarém |
+
+2020/21: November 2020 holds a record "CF Estrela Amadora" (11465) with no nation, no city, no division and no squad. The club moves take clubs of the nation alone, so it does not play.
+
+Clubs that slice 12c called missing and the database holds under another name: RSC Queluz (2005/06) and Real SC (2008/09, 2010/11) are "Real Sport Club Massamá" (en.wikipedia.org: RSC Queluz redirects to Real S.C., of Queluz). Atlético SC (2011/12), Atl. Reguengos (2014/15) and Atlético de Reguengos (2015/16) are "Atlético Sport Clube" (pt.wikipedia.org: Reguengos de Monsaraz; the record's short name is "Atl. Reguengos"). Oliveirense in Série C of 2016/17 is União Desportiva Oliveirense (the page's link), not a second AD Oliveirense. CD Santo António (2003/04), Mirandês (2018/19) and Estrela da Amadora (2020/21) matched a club of another nation, or of none, in the old check. The lists of 2004/05 (59 clubs) and 2006/07 (56) are from en.wikipedia.org, 2004–05 Segunda Divisão B and 2006–07 Segunda Divisão (read 2 December 2026).
+
+Expected file `changing-2020-...-spain-portugal.tsv`: two lines of por_second_b change (10 clubs in Série A at the start, 18 rounds). They were derived by reading. No game run made them.

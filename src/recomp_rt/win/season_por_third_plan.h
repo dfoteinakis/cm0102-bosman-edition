@@ -132,13 +132,26 @@ int season_por_third_playout_second(int season, int *home, int *away);
 #define POR_SERIES_MAX 8
 int season_por_third_series(const char *clubs_text, int *sizes);
 
-/* The real series of the clubs of a start season (season_por_series_table.c): the long name of the club record. */
+/* The real series of the clubs of a season (season_por_series_table.c): the long name of the club record, or the name of
+ * the list when the season's database has none. */
 typedef struct {
     int season, series;
     const char *name;
 } PorSeriesClub;
 extern const PorSeriesClub season_por_series_clubs[];
 extern const int season_por_series_club_count;
+
+/* The least clubs of a series that its form can be played with: 10 in 2007/08 (the promotion group of 6 and two relegation
+ * groups of 2), 8 in 2008/09 (one relegation group of 2), 6 in the others (2013/14 to 2016/17: 2 in the promotion group, a relegation group of 3 or more;
+ * 2020/21: the first five places). */
+int season_por_third_least(PorForm form);
+
+/* The sizes of the series when the tier has only `have` clubs: the largest series (the last of them) gives one club at a
+ * time. Returns the sum of the new sizes (have, or the sum of the sizes when it has that many). */
+int season_por_third_short(int n, int *sizes, int have);
+
+/* The clubs that go down directly from a series of `size`: the row's `down`, at most half of the series. */
+int season_por_third_down_cap(int size, int down);
 
 /* The clubs of each series that go down directly, from the down text: "14 (3, 3, 3, 5)", "11 (Norte 4, Centro 3, Sul
  * 4)", "12 (3 per series)", "30 (bottom 6 of each series)", "14 (last 4 of each zone and the 2 worst 12th-placed

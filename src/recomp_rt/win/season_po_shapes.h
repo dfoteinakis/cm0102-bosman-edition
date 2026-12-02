@@ -71,20 +71,21 @@ uint32_t season_po_knockout_make(uint32_t league, int index, const uint32_t *clu
 uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
                                     int final_legs, int name, int final_venue);
 
-<<<<<<< HEAD
 /* The same with the away goals rule of its rounds of two legs: away_off 1 turns it off (the caller reads the season's
  * tie rule, season_tie_away of season_tie_rules.h); 0, as the two functions above, leaves it on. */
 uint32_t season_po_knockout_make_rules(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
                                        int final_legs, int name, int final_venue, int away_off);
-=======
+
 /* The same with the level rule of every round (0.7.4 slice 19b): SEASON_PO_LEVEL_PENALTIES as above;
  * SEASON_PO_LEVEL_HOME: a round of one match, the home side goes through after 90 minutes (round +0x0d 0x800, which
  * Cup::create_tie_fixtures 0x51cb90 turns into 0x800 on the fixture when the home side's list byte +4 is below the away
  * side's, 0x51cdb6..0x51cdc1: the seeds here are the list order); SEASON_PO_LEVEL_AWAY_HOST: a round of two legs, away
- * goals, then the side with the second leg at home (season_po_tie_result). */
+ * goals, then the side with the second leg at home (season_po_tie_result); SEASON_PO_LEVEL_AWAY_OFF: a round of two legs
+ * without the away goals rule (season_po_knockout_make_rules). */
 #define SEASON_PO_LEVEL_PENALTIES 0
 #define SEASON_PO_LEVEL_HOME 1
 #define SEASON_PO_LEVEL_AWAY_HOST 2
+#define SEASON_PO_LEVEL_AWAY_OFF 3
 uint32_t season_po_knockout_make_level(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
                                        int final_legs, int name, int final_venue, int level);
 
@@ -94,7 +95,6 @@ uint32_t season_po_knockout_make_level(uint32_t league, int index, const uint32_
  * (0x51f877). The second leg's home side then goes through as 0x800 sends it (+0x3d 8, result 1, 0x51f65d). The mark of
  * such a round is 0x800 in +0x11, which is read only for the extra match after such a tie (0x51ac80). 1 when it did. */
 int season_po_tie_result(uint32_t fixture);
->>>>>>> lead-074-base
 
 /* The winner (result 1) and the finalist (result 2) of a complete knockout stage. */
 int season_po_knockout_winners(uint32_t stage, uint32_t *win, uint32_t *second);

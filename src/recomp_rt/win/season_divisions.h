@@ -50,6 +50,12 @@ int season_divisions_por_tier(int season);
  * Liga 3, changing rules off or no extra division). And the count when an object plays that layout now. */
 int season_divisions_por_series(int season, int *sizes);
 int season_divisions_por_layout(uint32_t obj);
+/* The series that an object builds now: the real sizes less the clubs that the database lacks (L28). Only for the code
+ * that runs in its constructor or start_new_season. */
+int season_divisions_por_built(uint32_t obj, int *sizes);
+/* L28: the least clubs of a division that plays with the real clubs of its list alone at a new game (no stand-in for a
+ * club that the database lacks), or -1 for any other division. */
+int season_divisions_real_least(const char *division, int season);
 /* Around the reserve sides' season change of PorPrm (0x7d0320): 1 before, 0 after. */
 void season_divisions_por_swap(int begin);
 

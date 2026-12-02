@@ -149,11 +149,11 @@ int season_por_third_rel_places(PorForm form, int size, int down_each, int *flag
         down = size >= 4 ? 2 : 1;
         if (size >= 3) flags[1] = 3;
         break;
-    case POR_GROUPS_KO4_ONE: down = 3; break;                /* 4th to 6th of a group of 6: the last three */
+    case POR_GROUPS_KO4_ONE: down = size > 3 ? 3 : size - 1; break;  /* 4th to 6th of a group of 6: the last three */
     case POR_GROUPS_TIE:
     case POR_GROUPS_TIE2:
     case POR_GROUPS_CROSS:
-        down = 2;                                            /* 7th and 8th of 8; the 6th plays a play-out tie */
+        down = size > 2 ? 2 : size - 1;                      /* 7th and 8th of 8; the 6th plays a play-out tie */
         if (size >= 3) flags[size - 3] = 2;
         break;
     case POR_LIGA3_TWO:
@@ -253,6 +253,24 @@ int season_por_third_series(const char *text, int *sizes)
     }
     return sum == total && !whole ? n : 0;
 }
+
+int season_por_third_least(PorForm form) { return form == POR_GROUPS_KO4 ? 10 : form == POR_GROUPS_KO4_ONE ? 8 : 6; }
+
+int season_por_third_short(int n, int *sizes, int have)
+{
+    int sum = 0;
+    for (int i = 0; i < n; i++) sum += sizes[i];
+    while (sum > have && sum > 0) {
+        int most = 0;
+        for (int i = 1; i < n; i++)
+            if (sizes[i] >= sizes[most]) most = i;
+        sizes[most]--;
+        sum--;
+    }
+    return sum;
+}
+
+int season_por_third_down_cap(int size, int down) { return down > size / 2 ? size / 2 : down; }
 
 void season_por_third_series_down(const char *text, int n, int *down)
 {

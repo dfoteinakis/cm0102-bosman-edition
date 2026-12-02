@@ -81,9 +81,16 @@ for _y, _s in ((2005, [14, 14, 14, 16]), (2006, [14] * 4), (2007, [14, 13, 14, 1
                (2015, [10] * 8), (2016, [10] * 8), (2017, [16] * 5), (2018, [18] * 4), (2019, [18] * 4), (2020, [12] * 8),
                (2021, [12] * 2), (2022, [12] * 2), (2023, [10] * 2), (2024, [10] * 2), (2025, [10] * 2)):
     REAL[_y]["sizes"] = _s
+# The sizes at a new game of the season: the real clubs that its season database holds (docs/research/rules-0.6.0/
+# por-clubs.tsv; the missing clubs by name in docs/research/2026-12-02-portugal-third-tier.md, L28). Only the first season
+# of a log may play them.
+SHORT = {2003: [19, 19, 19], 2004: [19, 17, 20], 2005: [13, 12, 11, 15], 2006: [13, 13, 12, 12], 2007: [14, 11, 10, 12],
+         2008: [12, 10, 8, 10], 2009: [12, 12, 12], 2010: [14, 11, 15], 2011: [15, 16, 16],
+         2013: [10, 9, 10, 9, 8, 10, 10, 8], 2015: [10, 9, 10, 10, 10, 10, 10, 9], 2018: [16, 18, 16, 17],
+         2020: [10, 10, 12, 11, 11, 12, 8, 12], 2021: [12, 11]}
 # The clubs that leave the tier at the end of each season (the rows of docs/research/rules-0.6.0/por.tsv, which name their
-# pages: direct places, play-out and second stage; 2020/21: all but the 22 that stay and the 2 that go up). 2007/08: 19 by the
-# page (its tables and infobox; the row says 20). The change of the next season logs the count.
+# pages: direct places, play-out and second stage; 2020/21: all but the 22 that stay and the 2 that go up). The change of the
+# next season logs the count.
 DOWN = {2001: 14, 2002: 12, 2003: 12, 2004: 11, 2005: 14, 2006: 12, 2007: 19, 2008: 12, 2009: 14, 2010: 14, 2011: 14, 2012: 6,
         2013: 20, 2014: 20, 2015: 22, 2016: 22, 2017: 30, 2018: 20, 2019: 0, 2020: 72, 2021: 4, 2022: 8, 2023: 4, 2024: 4,
         2025: 4}
@@ -97,7 +104,7 @@ REAL[2015]["away"] = "off"      # Arões 1-1 and 0-0 Nogueirense went to penalti
 KO4_HOME = {2005: "BA DC", 2006: "BA DC", 2007: "BA CD", 2008: "BA DC"}
 
 
-def want(y):
+def want(y, short=None):
     """The lines that the game must show for the source's facts."""
     r, w = REAL.get(y), []
     if not r:
@@ -113,7 +120,7 @@ def want(y):
         w += [(f"promotion group of {r['promo'][1]} {G}", 4), ("relegation group of", r["rel"][0])]
     if r.get("ns"):
         w += [(f"promotion group {x} of {r['promo'][1]} {G}", 1) for x in ("North", "South")]
-        w += [("relegation group of 8", 8), ("final of the group winners " + G, 1), ("at a neutral ground", 1),
+        w += [("relegation group of " + ("" if short else "8"), 8), ("final of the group winners " + G, 1), ("at a neutral ground", 1),
               ("play-out " + G, 4)]
         w.append(("tie with the Segunda Liga " + G, 2) if "cross" in r else ("runners-up play-off " + G, 1))
         if r.get("rounds") == 2:
@@ -128,7 +135,7 @@ def want(y):
               ("final of the group winners " + G, 1)]
     if r.get("liga3") == 2:
         w += [(f"promotion series {x} of 4 {G}", 1) for x in "12"]
-        w += [("relegation series of 4 " + G, 4), ("final of the series winners " + G, 1),
+        w += [("relegation series of " if short else "relegation series of 4 " + G, 4), ("final of the series winners " + G, 1),
               ("runners-up play-off " + G, 1), ("tie with Liga Portugal 2's 16th " + G, 1)]
     if r.get("liga3") == 1:
         w += [("promotion series of 8 " + G, 1), ("relegation series A of 6 " + G, 1),
@@ -157,7 +164,7 @@ def clubs(text):
     return [x.strip() for x in text.split(",")]
 
 
-def detail(y, mine):
+def detail(y, mine, short=None):
     """The faults of a season against its source beyond the counts of stages."""
     r, out = REAL.get(y, {}), []
     groups = [(m.group(1), clubs(m.group(2)), [int(x) for x in (m.group(3) or "").split()])
@@ -178,8 +185,9 @@ def detail(y, mine):
     for s, l in series.items():
         for i, (c, p) in enumerate(l):
             at.setdefault(c, (s, i + 1, p))     # two records of one name: the better placed
-    if series and "sizes" in r and [len(series[s]) for s in sorted(series)] != r["sizes"]:
-        out.append(f"{y}: series of {[len(series[s]) for s in sorted(series)]}, the source has {r['sizes']}")
+    need = short or r.get("sizes")
+    if series and need and [len(series[s]) for s in sorted(series)] != need:
+        out.append(f"{y}: series of {[len(series[s]) for s in sorted(series)]}, want {need} (the source {r['sizes']})")
     if "sizes" in r and "src" in r and not series and (r.get("groups") or r.get("ko") or r.get("promo") or r.get("ko8")):
         out.append(f"{y}: no line of the series")
 
@@ -200,7 +208,8 @@ def detail(y, mine):
         got = codes("relegation group")
         for i, s in enumerate("ABCDEFGH"):
             other = "BADCFEHG"[i] if y == 2016 else s
-            need = sorted([f"{s}{p}" for p in range(3, 7)] + [f"{other}{p}" for p in range(7, 11)])
+            need = sorted([f"{s}{p}" for p in range(3, 7)] + [f"{other}{p}" for p in range(7, 11)
+                                                              if p <= len(series.get(other, [0] * 10))])
             if i >= len(got) or got[i] != need:
                 out.append(f"{y}: relegation group {s} {got[i] if i < len(got) else None}, the source has {need}")
         rel = [set(g[1]) for g in groups if g[0].startswith("relegation group")]
@@ -242,7 +251,8 @@ def detail(y, mine):
                 out.append(f"{y}: promotion series {got}")
             got = [sorted(p for _, p, _ in g) for g in places("relegation series")]
             sides = [{s for s, _, _ in g} for g in places("relegation series")]
-            if got != [[5, 7, 9, 11], [6, 8, 10, 12]] * 2 or sides != [{"A"}, {"A"}, {"B"}, {"B"}]:
+            all4 = [[p for p in g if p <= n] for n in (need or [12, 12]) for g in ([5, 7, 9, 11], [6, 8, 10, 12])]
+            if got != all4 or sides != [{"A"}, {"A"}, {"B"}, {"B"}]:
                 out.append(f"{y}: relegation series {got} {sides}")
         if "start" in r:
             for name, cs, start in groups:
@@ -266,6 +276,12 @@ def detail(y, mine):
     return out
 
 
+def starts_short(y, lines):
+    """1 when season y of a log has the series of SHORT."""
+    got = [x.count("=") for x in lines if re.match(rf"{y}: series [A-H]: ", x)]
+    return y in SHORT and got == SHORT[y]
+
+
 def faults(log):
     """What each season of a log lacks. Pure, so that --self-test can run it on made-up logs."""
     lines = [x.split(TAG, 1)[1] for x in log.splitlines() if TAG in x]
@@ -273,7 +289,7 @@ def faults(log):
     out = []
     for m in LEFT.finditer(log):
         y, n = int(m.group(1)) - 1, int(m.group(2))
-        if y in DOWN and n != DOWN[y]:
+        if y in DOWN and n != DOWN[y] and not (seasons and y == seasons[0] and starts_short(y, lines)):
             out.append(f"{y}: {n} clubs left the tier, the source has {DOWN[y]}")
     for y in seasons:
         mine = [x for x in lines if x.startswith(f"{y}: ")]
@@ -283,19 +299,20 @@ def faults(log):
             continue
         if not any("settled (the second stage is complete)" in x for x in settled):
             out.append(f"{y}: settled as {settled}")
-        for text, n in want(y):
+        short = SHORT[y] if y == seasons[0] and starts_short(y, lines) else None
+        for text, n in want(y, short):
             got = sum(text in x for x in mine)
             if n and got != n:
                 out.append(f"{y}: {got} lines with {text!r}, want {n}")
         sizes = [int(m.group(1)) for x in mine for m in [REL.search(x)] if m]
         rel = REAL.get(y, {}).get("rel")
-        if rel and any(not rel[1][0] <= n <= rel[1][1] for n in sizes):
+        if rel and any(not (2 if short else rel[1][0]) <= n <= rel[1][1] for n in sizes):
             out.append(f"{y}: relegation groups of {sorted(set(sizes))}, want {rel[1]}")
         if "qualify" in REAL.get(y, {}) and any("Liga 3 qualification" in x for x in mine):
             stay = [int(m.group(1)) for x in mine for m in [STAY.search(x)] if m]
             if stay != [REAL[y]["qualify"][2]]:
                 out.append(f"{y}: clubs that stay for Liga 3 {stay}, want [{REAL[y]['qualify'][2]}]")
-        out += detail(y, mine)
+        out += detail(y, mine, short)
         out += [f"{y}: {x}" for x in mine if "not played" in x or "cannot end" in x]
     return out, seasons
 
@@ -384,6 +401,17 @@ def self_test():
     for x, y, why in ((", C11=18", "", "a series of 10"), ("B1 v A1", "A1 v B1", "the home side"),
                       ("points 19 18", "points 38 18", "whole points")):
         assert x in ok and faults(ok.replace(x, y))[0], why + " fails"
+    # A start in 2008 lacks real clubs (SHORT): the sizes of the database pass in the first season of a log alone.
+    few = "\n".join(x for x in ok.splitlines() if "relegation group" not in x)
+    for s, n in zip("ABCD", SHORT[2008]):
+        drop = [f", {s}{i}={40 - 2 * i}" for i in range(n + 1, 13)]
+        for d in drop:
+            few = few.replace(d, "", 1)
+        few += f"\n{TAG}2008: relegation group of {n - 6} drawn in slot 7, " + end + \
+               ", ".join(f"{s}{i}" for i in range(7, n + 1)) + "; start points " + \
+               " ".join(str(20 - i) for i in range(7, n + 1))
+    assert not faults(few)[0], faults(few)
+    assert faults(f"{TAG}2007 (edition 2007): form 4, stage count 12\n" + few)[0], "a later season with the short sizes fails"
     # Liga 3 2024/25: the source's start points from place and points, the lower club at home first, away goals off.
     def names(s):
         return [f"{s}{i}" for i in range(1, 11)]
