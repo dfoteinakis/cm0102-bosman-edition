@@ -839,7 +839,7 @@ def known_not_in_game():
                 cells = line.rstrip("\n").split("\t", 2)
                 if len(cells) == 3 and cells[1] == "not_in_game" and cells[0].isdigit():
                     words = cells[2].split()
-                    if len(words) > 1:
+                    if len(words) > 1 and words[1] != "new" and not words[1].endswith("_rules"):
                         out.add(words[1])
     return out
 
@@ -1147,8 +1147,11 @@ def format_self_test():
     s, c = run_of("eng_prm", 2010, [2010, 2011, 2012, 2013])
     FORMAT_LINES.append({"season": 2010, "phase": "end", "slot": "t3", "file": "fra_first", "year": 2010,
                          "key": "table"})
-    if any(x.startswith("fra_cfa:") for x in fc(s, c, rows)[0]):
+    got = format_check(s, c, rows)[0]
+    if any(x.startswith("fra_cfa:") for x in got):
         bad.append("fra_cfa (not_in_game in the rules report) with no end line fails")
+    if not any(x.startswith("fra_second:") for x in got):
+        bad.append(f"fra_second (not exempt, no end line, France in the run) does not fail: {got}")
     s, c = run_of("eng_prm", 2010, [2010, 2011, 0, 2998])
     got = fc(s, c, rows)[0]
     if not any("eng_prm: no format line for season 2012 (slot t1 held edition 2010" in x for x in got):
@@ -1174,7 +1177,7 @@ def format_self_test():
     if any(x.startswith("eng_first:") for x in fc(s, c, rows, items=accepted)[0]):
         bad.append("a stuck eng_first whose rows are accepted fails")
     held = next(r for r in rows if r["comp_file"] == "aus_nsl" and r["season"] == 2004)   # a row that says not_held
-    s, c = run_of("aus_nsl", 2003, [2004, 2005, 2005, 2005])
+    s, c = run_of("aus_nsl", 2003, [2001, 2001, 2001, 2001])
     if any(x.startswith("aus_nsl:") and ("for season 2004" in x or "line of season 2004" in x)
            for x in fc(s, c, rows)[0]):
         bad.append(f"aus_nsl 2004 ({held['id']}, not held) gives a stuck line")
