@@ -369,6 +369,8 @@ static int barred(uint32_t obj, uint32_t club)
     return readable(div) && div == rd32(g_mem, above + COMP_RECORD);
 }
 
+int season_playoffs_barred(uint32_t obj, uint32_t club) { return barred(obj, club); }
+
 /* The rows of the play-off: the `want` rows from the first play-off place on that no reserve side holds. Gives the
  * count found (fewer only at the foot of a short table). */
 static int playoff_rows(uint32_t obj, int first, int rows[], int want)
@@ -2080,11 +2082,10 @@ int season_playoffs_hold(void)
         }
         /* 0.7.4 slice 12: the second stage of Portugal's third tier. */
         if (p != 2) {
-            uint32_t comps[COMPS_MAX];
-            int nc = season_change_entry_comps(e, comps, COMPS_MAX);
-            for (int i = 0; i < nc && p != 2; i++)
-                if (season_por_third_live(comps[i]) && (int16_t)rd16(g_mem, comps[i] + COMP_YEAR) < year)
-                    p = 2, file = season_change_file(comps[i]);
+            const char *f5 = "";
+            int q = season_por_third_unfinished(e, year, &f5);
+            if (q == 2) p = 2, file = f5;
+            else if (q && !p) p = 1;
         }
         /* The net only for an entry with a plain league that is not complete on its update day itself. */
         const char *f2 = "";

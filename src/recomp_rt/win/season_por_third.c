@@ -127,6 +127,7 @@
 #define ST_NONE 0xfe
 
 #define TABLE_MAX 64
+#define ENTRY_COMPS 256                 /* season_change_entry_comps: the competitions of an entry */
 #define MARGIN 2                        /* the last match at least this many days before the season change */
 #define GROUP_FIRST 2                   /* season_po_shapes.c: the first round at least 2 days away */
 #define WEEK 7
@@ -179,6 +180,21 @@ static int variant_of(uint32_t obj, PorForm f)
 }
 
 int season_por_third_live(uint32_t obj) { return is_tier(obj) && variant_of(obj, form_of(obj)) >= 0; }
+
+int season_por_third_unfinished(int e, int year, const char **file)
+{
+    uint32_t buf[ENTRY_COMPS];
+    int n = season_change_entry_comps(e, buf, ENTRY_COMPS), seen = 0;
+    for (int i = 0; i < n && !rt_unwinding; i++) {
+        if (!is_tier(buf[i]) || year_of(buf[i]) >= year || form_of(buf[i]) == POR_NONE) continue;
+        if (season_por_third_live(buf[i])) {
+            *file = FILE_B;
+            return 2;
+        }
+        seen = 1;
+    }
+    return seen;
+}
 
 /* The stage array holds `slots` slots (grown with the slots kept). */
 static int ensure_room(uint32_t obj, int slots)
@@ -288,6 +304,27 @@ static int table_order(uint32_t table, uint32_t *club, int *points, int *played)
         points[i] = at < 0 ? 0 : (int16_t)rd16(g_mem, row_addr(table, at) + ROW_POINTS);
         played[i] = at < 0 ? 0 : (int8_t)g_mem[row_addr(table, at) + ROW_PLAYED];
     }
+    return rt_unwinding ? 0 : n;
+}
+
+/* The same order with the clubs that may go up first: a reserve side that may not go up into the division above
+ * (season_playoffs_barred, as the play-off kind's playoff_rows) moves behind the others, so the promotion places go to
+ * the next clubs. */
+static int promotion_order(uint32_t obj, uint32_t table, uint32_t *club, int *points, int *played)
+{
+    int n = table_order(table, club, points, played), k = 0;
+    uint32_t bc[TABLE_MAX];
+    int bp[TABLE_MAX], bm[TABLE_MAX], nb = 0;
+    for (int i = 0; i < n && !rt_unwinding; i++) {
+        if (season_playoffs_barred(obj, club[i])) {
+            bc[nb] = club[i], bp[nb] = points[i], bm[nb] = played[i], nb++;
+            fprintf(stderr, "recomp: por third: %d: %.40s is a reserve side that may not go up, the next club plays\n",
+                    year_of(obj), club_name(club[i]));
+            continue;
+        }
+        club[k] = club[i], points[k] = points[i], played[k] = played[i], k++;
+    }
+    for (int i = 0; i < nb; i++) club[k] = bc[i], points[k] = bp[i], played[k] = bm[i], k++;
     return rt_unwinding ? 0 : n;
 }
 
@@ -428,7 +465,7 @@ static int zone_places(uint32_t obj, int place, uint32_t *club, int *points, int
     uint32_t t[3], c[TABLE_MAX];
     int pts[TABLE_MAX], pl[TABLE_MAX], k = 0, nt = base_tables(obj, t);
     for (int z = 0; z < nt; z++) {
-        int n = table_order(t[z], c, pts, pl);
+        int n = promotion_order(obj, t[z], c, pts, pl);
         if (place >= n) continue;
         club[k] = c[place], points[k] = pts[place], played[k] = pl[place];
         k++;
@@ -565,7 +602,7 @@ static int build_phase(uint32_t obj, PorForm f, int k, int rel, const int *first
             if (base_tables(obj, t) != 3 || !fits(obj, group_days(obj, season_po_group_rounds(4, 2)) + later_days(f, k)))
                 return -1;
             for (int z = 0; z < 3; z++)
-                if (table_order(t[z], c, p, m) < 4 || !group(obj, i + z, c, 4, "promotion group")) return -1;
+                if (promotion_order(obj, t[z], c, p, m) < 4 || !group(obj, i + z, c, 4, "promotion group")) return -1;
             return 1;
         }
         if (k == 1) {
@@ -596,7 +633,7 @@ static int build_phase(uint32_t obj, PorForm f, int k, int rel, const int *first
         if (k == 0) {
             uint32_t t[2];
             if (base_tables(obj, t) != 2) return -1;
-            int n1 = table_order(t[0], a, p, m), n2 = table_order(t[1], b, p, m);
+            int n1 = promotion_order(obj, t[0], a, p, m), n2 = promotion_order(obj, t[1], b, p, m);
             int promo = f == POR_LIGA3_ONE ? 8 : 4;
             if (n1 < 6 || n2 < 6) return -1;
             if (!fits(obj, group_days(obj, season_po_group_rounds(promo, 2)) + later_days(f, k))) return -1;

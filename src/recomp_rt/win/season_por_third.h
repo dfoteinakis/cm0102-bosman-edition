@@ -25,4 +25,9 @@ void season_por_third_upper_rules(uint32_t obj);
 /* 1 while the object holds stages of the second stage beyond its base slots. */
 int season_por_third_live(uint32_t obj);
 
+/* For season_playoffs_hold: entry e (the game year `year`) holds Portugal's tier 3 of an edition before `year` with a
+ * second stage this season: 2 while it is live (the entry waits; *file gets its file), 1 when it is settled (the entry
+ * changes its season on a day after its update day), 0 for none. */
+int season_por_third_unfinished(int e, int year, const char **file);
+
 #endif
