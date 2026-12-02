@@ -21,8 +21,11 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  that the encoder cannot read (po_status gap) gives "unread": no play-off piece of the row is compared
     cup row      (tier cup or super cup) cup; in a season that an engine row of the cup table holds (0.7.4 slice 5,
                  tools/seasons/cup_formats/) cup rounds:N, N the row's rounds
-    other row    comp
-    not held     not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
+    other row    comp; a club cup of CLUB_GROUP_COMPS (0.7.4 slice 27) with a group stage in its format text
+                 "comp cupgroups:N rounds", N from "N groups of" (no count when the text gives none, and for a
+                 league stage), rounds with no count (the knockout's rounds); a row whose text is "unknown" takes
+                 the shape of the cup's row before it (Q248)
+    not held    not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
                  not_played
 The items (docs/research/2026-12-01-format-items.tsv) are the 145 in-scope formats of the item list of 19 November
 2026 that 0.7.4 brings (L1), and X01 on that the format-row check found: item, slice (the slices that do it),
@@ -190,7 +193,49 @@ def shape_of(r, encoded):
         return league_shape(e, r)
     if r["tier"] in ("cup", "super_cup"):
         return cup_shape(r)
+    if r["comp"] in CLUB_GROUP_COMPS:
+        return club_group_shape(r)
     return "comp"
+
+
+# 0.7.4 slice 27 (src/recomp_rt/win/season_club_groups.c): the club cups whose group stages the game notes
+# (season_shape_cup: cupgroups:N and the knockout's rounds:K).
+CLUB_GROUP_COMPS = {"asian_champions", "acl_two", "sudamericana"}
+_RULES = []
+
+
+def _rules_rows():
+    if not _RULES:
+        _RULES.extend(make_rules.read_rows())
+    return _RULES
+
+
+def club_group_text(text):
+    """The cupgroups piece of a club cup's format text: "cupgroups:N", "cupgroups" (a group or league stage with no
+    count), or None (no group stage). The Asian Club Championship of 2001/02 had quarter-final groups inside its
+    zone knockout (the original's form), not a group stage first."""
+    if not text or "quarter-final groups" in text:
+        return None
+    m = re.search(r"\b(\d+) groups of\b", text)
+    if m:
+        return f"cupgroups:{m.group(1)}"
+    if re.search(r"groups of \d|group stage|league stage", text):
+        return "cupgroups"
+    return None
+
+
+def club_group_shape(r, rows=None):
+    """The shape of a row of CLUB_GROUP_COMPS. A text that starts with "unknown" plays the rules of the cup's latest
+    row before it (Q248)."""
+    text = (r.get("format_text") or "").strip()
+    if text.startswith("unknown"):
+        rows = _rules_rows() if rows is None else rows
+        before = [x for x in rows if x["comp"] == r["comp"] and x["comp_file"] == r["comp_file"] and
+                  int(x["season"]) < int(r["season"]) and not (x.get("format_text") or "").startswith("unknown")]
+        if before:
+            text = max(before, key=lambda x: int(x["season"]))["format_text"]
+    piece = club_group_text(text)
+    return f"comp {piece} rounds" if piece else "comp"
 
 
 def cup_shape(r, cups=None):

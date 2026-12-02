@@ -40,6 +40,8 @@
 #include "season_liber_guest.h"
 #include "season_comps.h"
 #include "season_rules.h"
+#include "season_club_groups.h"
+#include "season_shape.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -228,6 +230,38 @@ static uint32_t original_table(uint32_t obj)
 
 typedef SeasonClubRound Round;
 
+#define CLUB_NATION 0x53u               /* the club's nation record (as next_league_club reads it) */
+static uint32_t nation_of_key(uint32_t key);
+static void group_shape(const ClubCup *k, uint32_t obj, uint32_t stage, uint32_t count_ptr);
+
+/* 0.7.4 slice 27: the group format of the object's season (season_club_groups.h), or NULL. The year is that of the
+ * cup group engine (season_cup_groups.c, cup_season): the object's +0x40, or the start year with changing rules off. */
+static const SeasonClubGroupRow *group_row(const ClubCup *k, int year)
+{
+    if (!season_changing_rules()) year = season_start_year();
+    const SeasonClubGroupRow *g = season_club_group_row(k->def->file, year);
+    return g && g->groups > 0 ? g : NULL;
+}
+
+/* A group season's own round: the first stage (base_clubs in ties, one or two legs, of one nation when base_pairs,
+ * bit 0x200 of +0x0d keeps the list's pairs, map_fixture_tree 0x519279), or with no first stage one round of every
+ * club on the group draw day, which the cup never plays (the group engine sets +0xb1, season_cup_groups_table). */
+static int group_rounds(const ClubCup *k, const SeasonClubGroupRow *g, int year, int n, Round *r, Edition *e)
+{
+    int doy, y;
+    if (season_club_groups_base_day(g, year, &doy, &y)) {
+        r[0] = (Round){10, g->base_clubs, g->base_clubs / 2, g->base_clubs, 0, g->base_legs, doy};
+    } else {
+        SeasonCupGroups f;
+        if (!season_club_groups_make(k->def->file, year, &f)) return 0;
+        y = year + f.draw[2];
+        doy = season_club_day_of_year(f.draw[0], f.draw[1] + 1, y) + 1;
+        r[0] = (Round){10, n & ~1, n / 2, n & ~1, 0, 1, doy};
+    }
+    e->year = y;                                                /* the dates of round 0 count from e->year */
+    return 1;
+}
+
 /* The round table of the edition for an object with n clubs (the picker ran first), from the original's round as
  * the template. Returns it (the game's heap) and the round count, or 0. */
 static uint32_t round_table(const ClubCup *k, uint32_t obj, int *rounds)
@@ -236,7 +270,10 @@ static uint32_t round_table(const ClubCup *k, uint32_t obj, int *rounds)
     Edition e;
     if (!edition(k, year, &e) || n < 2) return 0;
     Round r[8];
-    int count = season_club_plan_rounds(k->def->comp, &e, n, r);
+    const SeasonClubGroupRow *g = group_row(k, year);
+    int count = g ? group_rounds(k, g, season_changing_rules() ? year : season_start_year(), n, r, &e)
+                  : season_club_plan_rounds(k->def->comp, &e, n, r);
+    if (!count) return 0;
     uint32_t tmpl = original_table(obj);
     if (!tmpl) return 0;
     uint32_t table = game_new((uint32_t)count * ROUND_SIZE);
@@ -264,12 +301,12 @@ static uint32_t round_table(const ClubCup *k, uint32_t obj, int *rounds)
         wr16(g_mem, t + 0x1c, (uint32_t)r[i].fresh);
         wr16(g_mem, t + 0x1e, (uint32_t)r[i].first);
         if (r[i].legs == 2) {                                   /* as the Libertadores, 0x4c343e..0x4c346a */
-            wr16(g_mem, t + 0x0d, 4);
+            wr16(g_mem, t + 0x0d, g && g->base_pairs ? 4 | 0x200 : 4);
             wr16(g_mem, t + 0x0f, 1);
             g_mem[t + 0x21] = 2;
-            g_mem[t + 0x22] = (uint8_t)season_club_second_leg(&e, &r[i], count);
+            g_mem[t + 0x22] = (uint8_t)(g ? 7 : season_club_second_leg(&e, &r[i], count));
         } else {
-            wr16(g_mem, t + 0x0d, 3);                           /* extra time, penalties (0x92b857..0x92b886) */
+            wr16(g_mem, t + 0x0d, g && g->base_pairs ? 3 | 0x200 : 3);   /* extra time, penalties (0x92b857..0x92b886) */
             g_mem[t + 0x21] = 1;
         }
     }
@@ -432,23 +469,118 @@ static int pick_acl_two(const ClubCup *k, uint32_t obj, int year, uint32_t *out,
     return m;
 }
 
+/* 0.7.4 slice 27: the edition year of the Sudamericana's rounds (e.year of its edition), or 0. */
+static int sud_year(const ClubCup *k, int year)
+{
+    Edition e;
+    return k == &cups[0] && edition(k, year, &e) ? e.year : 0;
+}
+
+/* The Libertadores clubs of the Sudamericana's second stage in the object's edition (2017 to 2020), else 0. */
+static int sud_lib_clubs(const ClubCup *k, int year) { return season_club_sud_lib_clubs(sud_year(k, year)); }
+
+/* A South American club of the highest reputation that is not in out[0..m) and plays in neither the Libertadores
+ * nor the Sudamericana (club +0x1db), or 0. */
+static uint32_t free_top_club(const uint32_t *out, int m)
+{
+    uint32_t skip[MAX_CLUBS + 64];
+    int n = m < MAX_CLUBS ? m : MAX_CLUBS;
+    memcpy(skip, out, sizeof skip[0] * (size_t)n);
+    uint32_t rec = season_comps_record(cups[0].def->record);
+    uint32_t lib = rd32(g_mem, KEY_LIBERTADORES), sud = rec ? rd32(g_mem, rec) : 0xffffffffu;
+    while (n < MAX_CLUBS + 64) {
+        uint32_t c = season_comps_top_club(CONT_SOUTH_AMERICA, skip, n);
+        if (!c) return 0;
+        uint32_t mark = rd32(g_mem, c + CLUB_CONTINENTAL);
+        if (mark != lib && mark != sud) return c;
+        skip[n++] = c;
+    }
+    return 0;
+}
+
+/* The editions with national sections (2003 to 2007): the first SUD_SECTION places take the clubs of Argentina
+ * (4) and Brazil (8), two of one nation after each other (bit 0x200 keeps the pairs); the places of the last 16
+ * (the rows' Boca Juniors, River Plate and the holder) take the clubs of the highest reputation; the first stage the
+ * rest (season_club_sud_plan). */
+static void sections_order(uint32_t *out, int m, int n)
+{
+    if (m != n || n > MAX_CLUBS) return;
+    int t = n - SUD_SECTION / 2 - 16, late = 16 - t;
+    if (t < SUD_SECTION / 2 || late < 0) return;
+    uint32_t arg = nation_of_key(KEY_ARGENTINA), bra = nation_of_key(KEY_BRAZIL), top[MAX_CLUBS], rest[MAX_CLUBS];
+    uint32_t sec[SUD_SECTION];
+    int nt = 0, nr = 0, ns = 0;
+    uint32_t skip[MAX_CLUBS + 64];                      /* the late entrants: the highest reputation among the clubs */
+    int sn = 0;
+    while (nt < late && sn < MAX_CLUBS + 64) {
+        uint32_t c = season_comps_top_club(CONT_SOUTH_AMERICA, skip, sn);
+        if (!c) break;
+        skip[sn++] = c;
+        if (listed(out, m, c)) top[nt++] = c;
+    }
+    int nat_quota[2] = {4, 8};
+    uint32_t nats[2] = {arg, bra};
+    for (int x = 0; x < 2; x++)
+        for (int i = 0; i < m && ns < SUD_SECTION; i++)
+            if (nats[x] && rd32(g_mem, out[i] + CLUB_NATION) == nats[x] && !listed(top, nt, out[i]) &&
+                !listed(sec, ns, out[i]) && nat_quota[x] > 0)
+                sec[ns++] = out[i], nat_quota[x]--;
+    for (int i = 0; i < m; i++)
+        if (!listed(top, nt, out[i]) && !listed(sec, ns, out[i])) rest[nr++] = out[i];
+    while (ns < SUD_SECTION && nr > 0) sec[ns++] = rest[--nr];        /* too few: other clubs */
+    int k = 0;
+    for (int i = 0; i < ns; i++) out[k++] = sec[i];
+    for (int i = 0; i < nr; i++) out[k++] = rest[i];
+    for (int i = 0; i < nt; i++) out[k++] = top[i];
+}
+
+/* 0.7.4 slice 27: a group season of the Sudamericana. The first base_clubs places take the clubs of every nation but
+ * Argentina and Brazil, two of one nation after each other (the first stage's ties of one nation, kept by bit 0x200),
+ * the later places the clubs of Argentina and Brazil (straight to the groups) and any club left over. */
+static void first_stage_order(const SeasonClubGroupRow *g, uint32_t *out, int m)
+{
+    uint32_t arg = nation_of_key(KEY_ARGENTINA), bra = nation_of_key(KEY_BRAZIL), first[MAX_CLUBS], later[MAX_CLUBS];
+    int nf = 0, nl = 0, used[MAX_CLUBS] = {0};
+    for (int i = 0; i < m; i++) {
+        uint32_t nat = rd32(g_mem, out[i] + CLUB_NATION);
+        if (used[i] || nat == arg || nat == bra) continue;
+        for (int j = i; j < m && nf < g->base_clubs; j++)      /* the clubs of this nation, in table order */
+            if (!used[j] && rd32(g_mem, out[j] + CLUB_NATION) == nat) first[nf++] = out[j], used[j] = 1;
+    }
+    for (int i = 0; i < m; i++)
+        if (!used[i]) later[nl++] = out[i];
+    while (nf < g->base_clubs && nl > 0) first[nf++] = later[--nl];   /* too few: Argentine or Brazilian clubs */
+    memcpy(out, first, sizeof first[0] * (size_t)nf);
+    memcpy(out + nf, later, sizeof later[0] * (size_t)nl);
+}
+
 /* The clubs with the Sudamericana's mark (club +0x1db = its record id), in club table order. */
 static int pick_sudamericana(const ClubCup *k, uint32_t obj, int year, uint32_t *out, int n)
 {
-    (void)year;
     uint32_t rec = season_comps_record(k->def->record), clubs = rd32(g_mem, CLUBS);
     int32_t count = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT);
-    int m = 0;
-    for (int32_t i = 0; rec && clubs && i < count && m < n; i++) {
+    int m = 0, lib = sud_lib_clubs(k, year), own = n - lib;
+    for (int32_t i = 0; rec && clubs && i < count && m < own; i++) {
         uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
         if (rd32(g_mem, c + CLUB_CONTINENTAL) == rd32(g_mem, rec)) out[m++] = c;
     }
     (void)obj;
-    while (m < n) {                                             /* no marks yet (before the first seeding) */
+    while (m < own) {                                           /* no marks yet (before the first seeding) */
         uint32_t c = season_comps_top_club(CONT_SOUTH_AMERICA, out, m);
         if (!c) break;
         out[m++] = c;
     }
+    /* 0.7.4 slice 27: the places of the Libertadores clubs of the second stage (2017 to 2020) hold, until the
+     * day before that stage's draw (cup_update), South American clubs of the highest reputation that play in
+     * neither cup. */
+    while (m < n && lib) {
+        uint32_t c = free_top_club(out, m);
+        if (!c) break;
+        out[m++] = c;
+    }
+    if (season_club_sud_sections(sud_year(k, year))) sections_order(out, m, n);
+    const SeasonClubGroupRow *g = group_row(k, year);
+    if (g && g->base_pairs) first_stage_order(g, out, m);
     return m;
 }
 
@@ -456,7 +588,8 @@ static int pick_sudamericana(const ClubCup *k, uint32_t obj, int year, uint32_t 
 static int club_count(const ClubCup *k, int year)
 {
     Edition e;
-    int n = edition(k, year, &e) ? e.clubs : 2;
+    const SeasonClubGroupRow *g = group_row(k, year);
+    int n = g ? g->clubs : edition(k, year, &e) ? e.clubs + sud_lib_clubs(k, year) : 2;
     return n < 2 ? 2 : n > MAX_CLUBS ? MAX_CLUBS : n;
 }
 
@@ -554,7 +687,46 @@ RT_WRAP(0092b770, world_club_cup_schedule)
     wr16(g_mem, rounds_at, (uint16_t)rounds);
     wr16(g_mem, code_at, 0);
     if (league_at) wr32(g_mem, league_at, 0);
+    /* 0.7.4 slice 27: a group season (season_club_groups.h) gets its stages, as the Cup classes of
+     * season_kind_cups.c; the format-row check notes its groups and knockout rounds. */
+    uint32_t stage = rt_arg(0) & 0xffu;
+    Cpu saved = cpu;
+    season_cup_groups_table(obj, stage, rounds_at);
+    if (rt_unwinding) return;
+    cpu = saved;
+    group_shape(k, obj, stage, rounds_at);
     rt_ret_stdcall(table, 4);
+}
+
+/* The note of the format-row check (season_shape.h) for a group season, when the season's own rounds are made
+ * (stage -1, the count at +0x3c): the groups and the knockout rounds, in the season of the rules row. */
+static void group_shape(const ClubCup *k, uint32_t obj, uint32_t stage, uint32_t count_ptr)
+{
+    if (stage != 0xffu || count_ptr != obj + ROUND_COUNT_AT) return;
+    int year = (int16_t)rd16(g_mem, obj + YEAR_AT);
+    const SeasonClubGroupRow *g = group_row(k, year);
+    SeasonCupGroups f;
+    Edition e;
+    if (!g || !season_club_groups_make(k->def->file, season_changing_rules() ? year : season_start_year(), &f) ||
+        (int32_t)rd32(g_mem, obj + 0x2c) != f.groups + 1 || !edition(k, year, &e) || !e.row)
+        return;
+    season_shape_cup(obj, e.row->season, (int)strlen(g->ko_legs), f.groups);
+}
+
+/* The Libertadores clubs of the Sudamericana's second stage (2017 to 2020): the last lib places of the club list
+ * get the eight group third places of the Libertadores of the same year (season_club_groups_extra) and the
+ * losers of its last qualifying stage (season_liber_qual_losers), in that order. A place with no such club keeps
+ * the club it holds. */
+static void second_stage_clubs(uint32_t obj, int n, int lib)
+{
+    uint32_t list = rd32(g_mem, obj + CLUB_LIST_AT), add[MAX_CLUBS];
+    if (!list) return;
+    int m = season_club_groups_extra(obj, CLUB_GROUPS_EXTRA_LIB_THIRD, add, lib);
+    if (rt_unwinding) return;
+    m += season_liber_qual_losers((int16_t)rd16(g_mem, obj + YEAR_AT), add + m, lib - m);
+    for (int i = 0; i < m && i < lib; i++) wr32(g_mem, list + 6u * (uint32_t)(n - lib + i), add[i]);
+    fprintf(stderr, "recomp: club cup new_sudamericana %d: %d Libertadores clubs join the second stage\n",
+            (int16_t)rd16(g_mem, obj + YEAR_AT), m);
 }
 
 /* update_for_date of the vtable copy (slot 5, Cup::update_for_date 0x51f890, thiscall (Date *today, int), ret 8):
@@ -574,8 +746,62 @@ static void cup_update(void)
             if (rt_unwinding) return;
             cpu = saved;
         }
+        int lib = sud_lib_clubs(k, year), n = (int16_t)rd16(g_mem, obj + CLUB_COUNT_AT);
+        if (lib && (int16_t)rd16(g_mem, obj + ROUND_COUNT_AT) > 1 && n > lib && n <= MAX_CLUBS) {
+            uint32_t r1 = table + ROUND_SIZE;               /* round 1: its draw day (+0x00) and year (+0x02) */
+            int d1 = (int16_t)rd16(g_mem, r1) - 1, y1 = year + (int8_t)g_mem[r1 + 2];
+            if (d1 < 0) { y1--; d1 += 365 + is_leap(y1); }
+            if ((int16_t)rd16(g_mem, today) == d1 && (int16_t)rd16(g_mem, today + 2) == y1) {
+                Cpu saved = cpu;
+                second_stage_clubs(obj, n, lib);
+                if (rt_unwinding) return;
+                cpu = saved;
+            }
+        }
     }
     rt_jump(0x51f890u);
+}
+
+/* ---- 0.7.4 slice 27: the Libertadores third places (season_club_groups.h) ----
+ *
+ * Conmebol_Liber (League base, vtable 0x968bf4): group A is the object itself, groups B to H are the League_Stage
+ * objects in stage slots 0 to 6 (+0xc), the knockout is slot 7 (create_group_stage 0x4c3b10, create_knockout_stage
+ * 0x4c3d10). Its groups are complete once +0x30 is 7 (advance_stage 0x4c3a80 calls 0x4c3d10 at 7, 0x4c3aff) and the
+ * knockout exists (slot 7, 0x4c3e9e). League::get_table_row 0x6826d0 (thiscall (index), ret 4) gives row i of a
+ * table, the club at +0; the tables are in order, as create_knockout_stage reads places 0 and 1 of each
+ * (0x4c3ddd..0x4c3e23). The third places join the Sudamericana of the same year. */
+int season_club_groups_extra(uint32_t cup, int kind, uint32_t *out, int max)
+{
+    if (kind != CLUB_GROUPS_EXTRA_LIB_THIRD || max <= 0) return 0;
+    uint32_t objects = rd32(g_mem, 0xadadfcu);
+    int32_t id = (int32_t)rd32(g_mem, KEY_LIBERTADORES);
+    uint32_t lib = objects && id >= 0 ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    if (!lib || (int16_t)rd16(g_mem, lib + YEAR_AT) != (int16_t)rd16(g_mem, cup + YEAR_AT) ||
+        (int32_t)rd32(g_mem, lib + 0x30) < 7 || !rd32(g_mem, lib + 0xc) || !rd32(g_mem, rd32(g_mem, lib + 0xc) + 0x1c)) {
+        fprintf(stderr, "recomp: club cup new_sudamericana: no Libertadores third places (groups not complete)\n");
+        return 0;
+    }
+    int m = 0;
+    for (int grp = 0; grp < 8 && m < max; grp++) {
+        uint32_t league = grp == 0 ? lib : rd32(g_mem, rd32(g_mem, lib + 0xc) + 4u * (uint32_t)(grp - 1));
+        if (!league || (int16_t)rd16(g_mem, league + CLUB_COUNT_AT) < 3) continue;
+        uint32_t a[1] = {2};
+        uint32_t row = call_this(0x6826d0u, league, 1, a);
+        if (rt_unwinding) return 0;
+        uint32_t club = row ? rd32(g_mem, row) : 0;
+        if (!club) continue;
+        out[m++] = club;
+        fprintf(stderr, "recomp: club cup new_sudamericana %d: Libertadores group %c third %.50s joins\n",
+                (int16_t)rd16(g_mem, cup + YEAR_AT), 'A' + grp, win_str(club + 4));
+    }
+    return m;
+}
+
+/* The losers of the Libertadores' last qualifying stage (item C26): none until the qualifying is built. */
+int season_liber_qual_losers(int y, uint32_t *out, int max)
+{
+    (void)y, (void)out, (void)max;
+    return 0;
 }
 
 /* ---- The object ---- */
@@ -1044,8 +1270,11 @@ static void cups_before(const SeasonChange *c)
     if (!k || !c->started) return;
     int next = (int16_t)rd16(g_mem, c->comp + YEAR_AT) + 1;     /* start_new_season adds 1 (0x92be3e) */
     /* Test log: the winner of the edition that ends (fate 1 in the club list, Cup slot 12 0x519aca reads it). */
-    uint32_t list = rd32(g_mem, c->comp + CLUB_LIST_AT);
-    for (int i = 0; list && i < (int16_t)rd16(g_mem, c->comp + CLUB_COUNT_AT) && i < MAX_CLUBS; i++) {
+    /* 0.7.4 slice 27: in a group season the knockout stage holds the clubs and their fates (a Cup_Stage, the same
+     * club list +0xa7 and count +0x3e; its slot 12 records the honours, season_cup_groups_ko). */
+    uint32_t ko = season_cup_groups_ko(c->comp), holder = ko ? ko : c->comp;
+    uint32_t list = rd32(g_mem, holder + CLUB_LIST_AT);
+    for (int i = 0; list && i < (int16_t)rd16(g_mem, holder + CLUB_COUNT_AT) && i < MAX_CLUBS; i++) {
         uint32_t club = rd32(g_mem, list + 6u * (uint32_t)i);
         if (club && g_mem[list + 6u * (uint32_t)i + 5] == 1)
             fprintf(stderr, "recomp: club cup %s %d: winner %.50s\n", k->def->file, next - 1, win_str(club + 4));

@@ -317,6 +317,41 @@ static int meets_fifa_day(int y, int doy)
 int season_club_meets_duty(int y, int doy) { return meets_fifa_day(y, doy) || meets_fifa_day(y, doy + 1); }
 
 
+/* 0.7.4 slice 27 (item C27, docs/research/2026-12-02-afc-conmebol-cups.md). The Copa Sudamericana editions of
+ * 2003 to 2007 (rows 2003/04 to 2007/08) open with national sections: SUD_SECTION clubs of Argentina and Brazil
+ * (the rows' "ARG 4 clubs, BRA 8 clubs") in ties of one nation, then a first stage with the other clubs, then the
+ * last 16 with the clubs that enter there (Boca Juniors, River Plate and the holder in the rows). The editions of
+ * 2017 to 2020 (rows 2016/17 to 2019/20) have 44 clubs in the first stage and 10 clubs of the Copa Libertadores
+ * in the second (SUD_LIB_CLUBS, the last places of the club list). */
+int season_club_sud_sections(int year) { return year >= 2003 && year <= 2007; }
+int season_club_sud_lib_clubs(int year) { return year >= 2017 && year <= 2020 ? SUD_LIB_CLUBS : 0; }
+
+int season_club_sud_plan(const SeasonClubEdition *e, int n, SeasonClubRound *r)
+{
+    int count = 0, last16 = 16;
+    if (season_club_sud_sections(e->year)) {
+        int s = SUD_SECTION, t = n - s / 2 - last16;          /* the ties of the first stage */
+        if (t < s / 2 || last16 - t < 0 || 2 * t - s / 2 > n - s) return 0;
+        r[count++] = (SeasonClubRound){0x14, s, s / 2, s, 0, e->legs, 0};
+        r[count++] = (SeasonClubRound){0x14, 2 * t, t, 2 * t - s / 2, s, e->legs, 0};
+        r[count++] = (SeasonClubRound){0x14, last16, last16 / 2, last16 - t, s + 2 * t - s / 2, e->legs, 0};
+    } else if (season_club_sud_lib_clubs(e->year) && n == 44 + SUD_LIB_CLUBS) {
+        r[count++] = (SeasonClubRound){0x14, 44, 22, 44, 0, e->legs, 0};
+        r[count++] = (SeasonClubRound){0x14, 32, 16, SUD_LIB_CLUBS, 44, e->legs, 0};
+        r[count++] = (SeasonClubRound){0x14, last16, last16 / 2, 0, 0, e->legs, 0};
+    } else {
+        return 0;
+    }
+    r[count++] = (SeasonClubRound){0x78, 8, 4, 0, 0, e->legs, 0};
+    r[count++] = (SeasonClubRound){0x82, 4, 2, 0, 0, e->legs, 0};
+    r[count++] = (SeasonClubRound){0x96, 2, 1, 0, 0, e->final_legs, 0};
+    int last = e->last + (e->last_year > e->year ? 365 + season_club_is_leap(e->year) : 0);
+    int final_day = last - (r[count - 1].legs == 2 ? 7 : 0);
+    for (int i = 0; i < count; i++)
+        r[i].match = i == count - 1 ? final_day : e->first + i * (final_day - e->first) / (count - 1);
+    return count;
+}
+
 int season_club_plan_rounds(const char *comp, const SeasonClubEdition *e, int n, SeasonClubRound *r)
 {
     int count = 0;
@@ -330,6 +365,9 @@ int season_club_plan_rounds(const char *comp, const SeasonClubEdition *e, int n,
         r[count++] = (SeasonClubRound){0x78, 4, 2, 3, 2, 1, e->first + span / 3};
         r[count++] = (SeasonClubRound){0x82, 2, 1, 0, 0, 1, e->first + 2 * span / 3};
         r[count++] = (SeasonClubRound){0x96, 2, 1, 1, 5, 1, last};
+    } else if (!strcmp(comp, "sudamericana") && (count = season_club_sud_plan(e, n, r)) > 0) {
+        /* 0.7.4 slice 27: the national sections (2003 to 2007) or the Libertadores clubs of the second stage (2017
+         * to 2020); the days as a knockout's */
     } else {
         count = season_club_plan_knockout(e, n, r);
     }

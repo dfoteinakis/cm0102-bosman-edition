@@ -1,6 +1,7 @@
 /* The part of slice 21c that does not touch the game's memory (season_cups.h): the four-club super cups. */
 #include "season_cups.h"
 #include "season_rules.h"
+#include "season_club_groups.h"
 
 #include <stddef.h>
 #include <string.h>
@@ -409,6 +410,20 @@ static const SeasonCupGroups group_formats[] = {
 
 const SeasonCupGroups *season_cup_groups(const char *file, int season)
 {
+    /* 0.7.4 slice 27: the Asian and South American club cups (season_club_groups.c). The format is made from the
+     * row and its dates; a small cache keeps one copy per file and season, so the pointer stays valid. */
+    if (season_club_groups_file(file)) {
+        static struct { const char *file; int season, ok; SeasonCupGroups g; } cache[8];
+        static int next;
+        for (int i = 0; i < 8; i++)
+            if (cache[i].file && !strcmp(cache[i].file, file) && cache[i].season == season)
+                return cache[i].ok ? &cache[i].g : NULL;
+        int i = next++ % 8;
+        cache[i].file = NULL;
+        cache[i].ok = season_club_groups_make(file, season, &cache[i].g);
+        cache[i].file = file, cache[i].season = season;
+        return cache[i].ok ? &cache[i].g : NULL;
+    }
     const SeasonCupGroups *best = NULL;
     for (int i = 0; file && i < GROUP_FORMAT_COUNT; i++) {
         const SeasonCupGroups *g = &group_formats[i];

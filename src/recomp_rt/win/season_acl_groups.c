@@ -1,0 +1,310 @@
+/* The AFC Champions League in its groups-first form (0.7.4 slice 27, item C24, issue 193): from 2002/03 the
+ * AsiaClubChamp object plays groups, then a knockout, on the cup group engine of 0.6.0 (season_cup_groups.c), with
+ * the formats and dates of season_club_groups.c. 2001/02 keeps the original's zones (the last Asian Club
+ * Championship), and so does the base game (2001/02, changing rules off) and RECOMP_SEASON_CODE=off (Q152, Q342).
+ *
+ * The class (AsiaClubChamp, a Cup, vtable 0x9674d4, ctor 0x40aae0; docs/research/2026-12-02-afc-conmebol-cups.md):
+ *   - The constructor sets +0x2c = 4 stages and +0x30 = -1, calls select_qualified_clubs 0x40b950 (32 Club pointers
+ *     at +0xb2: West 0 to 15, East 16 to 31, 0x40b6ca, 0x40bf33), build_team_table 0x40b620 (+0x3e = 16 and the
+ *     6-byte team list +0xa7 of the first 16), create_round_table 0x40ae90 through vtable +0x3c (stage -1, &+0x3c,
+ *     &+0x3a, NULL), then create_second_zone_cup_stage 0x40bec0 (stage 0, a Cup_Stage of the East, +0x30 = 0 at
+ *     0x40c048), frees +0xb2 (0x40acb1), map_fixture_tree 0x518790 and rank_teams 0x40c720.
+ *   - start_new_season 0x40b700 frees the season's tables and stages up to +0x30, sets +0x30 = -1, adds 1 to +0x40
+ *     (0x40b7e1), then 0x40b950, 0x40b620, slot 35 0x40d800 (the same +0x3c (-1) call), slot 37 0x518790, 0x40bec0,
+ *     the free of +0xb2 and slot 23 (rank_teams).
+ *   - Its own slots read the stages by their fixed places (stage 0 the East zone, 1 and 2 the groups, 3 the final
+ *     knockout): advance_stage 0x40c070 (slot 10, builds the groups at +0x30 = 1 with 0x40c110 and the semi-finals at
+ *     3 with 0x40c3d0), the honours 0x401b90 (slot 12, a jump to slot 12 of stage 3, shared with AfricanNations),
+ *     staff records 0x40c5b0 (slot 17), the fate text 0x40b460 (slot 18) and rank_teams 0x40c720 (slot 23).
+ *
+ * In a season with a group format (season_cup_groups("asia_club_champ", season)) the wraps below give:
+ *   - build_team_table: the team list of the format's club count. The holder (a bye in 2004 to 2008), then the clubs
+ *     of the AFC places of Japan, South Korea and Australia (season_club_cups.c, A1), then West and East in turn, and
+ *     for 40 clubs (2021 to 2024) the Asian clubs of the highest reputation that are not yet in the list.
+ *   - create_round_table (stage -1, the cup's own +0x3c): one round, the qualifying round of 2002/03 (32 clubs, two
+ *     legs), or one round on the group draw day that the cup never plays (the engine sets +0xb1); then the engine's
+ *     stages (season_cup_groups_table) and the note of the format-row check.
+ *   - create_second_zone_cup_stage and rank_teams: not run. advance_stage: the engine's slot 10. The honours: slot 12
+ *     of the knockout stage. Staff records and fate text: the Cup's and Comp's own (0x519890, 0x48c6d0), as
+ *     season_cup_groups.c does for the EFL Trophy.
+ * A save holds +0x2c, +0x30 and the stages (Cup::save_cup_to_disk 0x5210f0); the stage array is made before a load
+ * (season_cup_groups_load, from the wrap of 0x51fc00 in season_uefa_cup.c). */
+#include "win.h"
+#include "season.h"
+#include "season_change.h"
+#include "season_club_groups.h"
+#include "season_club_editions.h"
+#include "season_comps.h"
+#include "season_cups.h"
+#include "season_shape.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define FILE_NAME "asia_club_champ"
+#define YEAR_AT 0x40u
+#define STAGE_COUNT 0x2cu
+#define TEAMS 0x3eu
+#define TEAM_LIST 0xa7u
+#define ROUND_COUNT 0x3cu
+#define ENTRANTS 0xb2u                  /* Club *[32] (select_qualified_clubs 0x40b950) */
+#define ROUND_SIZE 0x68u
+#define CLUB_NATION 0x53u
+#define CONT_ASIA 0x9cfa0cu
+#define KEY_JAPAN 0x9cf36cu
+#define KEY_KOREA 0x9cf484u
+#define KEY_AUSTRALIA 0x9cf224u
+#define NATIONS_TABLE 0xae23a8u
+#define NATION_SIZE 0x122u
+#define MAX_TEAMS 64
+
+static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
+
+static uint32_t call_cdecl(uint32_t fn, int nargs, const uint32_t *args)
+{
+    Cpu saved = cpu;
+    uint32_t r = rt_callback(fn, nargs, args);
+    if (!rt_unwinding) cpu = saved;
+    return r;
+}
+
+static uint32_t game_malloc(uint32_t size)
+{
+    uint32_t a[1] = {size};
+    uint32_t p = call_cdecl(0x944e46u, 1, a);
+    if (!rt_unwinding && p) memset(g_mem + p, 0, size);
+    return rt_unwinding ? 0 : p;
+}
+
+static void game_free(uint32_t p)
+{
+    uint32_t a[1] = {p};
+    if (p) call_cdecl(0x9452cau, 1, a);
+}
+
+static int on(void)
+{
+    return season_code_on() && (season_start_year() != SEASON_FIRST_YEAR || season_changing_rules());
+}
+
+static int is_acl(uint32_t obj) { return readable(obj) && !strcmp(season_change_file(obj), FILE_NAME); }
+
+static int season_of(uint32_t obj) { return season_rule_year((int16_t)rd16(g_mem, obj + YEAR_AT)); }
+
+/* The group format of the object's season, or NULL (the original's zones). */
+static const SeasonCupGroups *format(uint32_t obj)
+{
+    return on() && is_acl(obj) ? season_cup_groups(FILE_NAME, season_of(obj)) : NULL;
+}
+
+/* The object plays its group format now: the format and its stages (+0x2c = groups + 1, season_cup_groups_table). */
+static const SeasonCupGroups *playing(uint32_t obj)
+{
+    const SeasonCupGroups *g = format(obj);
+    return g && (int32_t)rd32(g_mem, obj + STAGE_COUNT) == g->groups + 1 ? g : NULL;
+}
+
+static uint32_t nation_of_key(uint32_t key)
+{
+    int32_t id = (int32_t)rd32(g_mem, key);
+    uint32_t base = rd32(g_mem, NATIONS_TABLE);
+    return id >= 0 && base ? base + (uint32_t)id * NATION_SIZE : 0;
+}
+
+static int listed(const uint32_t *c, int n, uint32_t club)
+{
+    for (int i = 0; i < n; i++)
+        if (c[i] == club) return 1;
+    return 0;
+}
+
+/* The team list of a group season from the 32 entrants (see the head comment). Returns the count, 0 on failure. */
+static int team_list(uint32_t obj, int want)
+{
+    uint32_t entrants = rd32(g_mem, obj + ENTRANTS), picks[32] = {0}, out[MAX_TEAMS];
+    if (!readable(entrants) || want < 2 || want > MAX_TEAMS) return 0;
+    for (int i = 0; i < 32; i++) picks[i] = rd32(g_mem, entrants + 4u * (uint32_t)i);
+    int n = 0;
+    for (int i = 0; i < 32 && n < want; i++)            /* the holder */
+        if (readable(picks[i]) && season_club_groups_is_holder(obj, picks[i]) && !listed(out, n, picks[i]))
+            out[n++] = picks[i];
+    uint32_t nations[3] = {nation_of_key(KEY_JAPAN), nation_of_key(KEY_KOREA), nation_of_key(KEY_AUSTRALIA)};
+    for (int k = 0; k < 3; k++)                          /* the AFC places of Japan, South Korea and Australia */
+        for (int i = 0; nations[k] && i < 32 && n < want; i++)
+            if (readable(picks[i]) && rd32(g_mem, picks[i] + CLUB_NATION) == nations[k] && !listed(out, n, picks[i]))
+                out[n++] = picks[i];
+    for (int i = 0; i < 16 && n < want; i++)             /* West and East in turn */
+        for (int z = 0; z < 2 && n < want; z++) {
+            uint32_t c = picks[16 * z + i];
+            if (readable(c) && !listed(out, n, c)) out[n++] = c;
+        }
+    while (n < want) {                                   /* 40 clubs: more Asian clubs */
+        uint32_t c = season_comps_top_club(CONT_ASIA, out, n);
+        if (rt_unwinding || !c) break;
+        out[n++] = c;
+    }
+    if (n < 2) return 0;
+    uint32_t list = game_malloc(6u * (uint32_t)n);
+    if (!list) return 0;
+    for (int i = 0; i < n; i++) wr32(g_mem, list + 6u * (uint32_t)i, out[i]);   /* +4 and +5 stay 0 (0x40b620) */
+    uint32_t old = rd32(g_mem, obj + TEAM_LIST);
+    wr32(g_mem, obj + TEAM_LIST, list);
+    wr16(g_mem, obj + TEAMS, (uint16_t)n);
+    if (readable(old)) game_free(old);
+    fprintf(stderr, "recomp: asian champions %d: %d clubs for the group format (%d wanted)\n",
+            (int16_t)rd16(g_mem, obj + YEAR_AT), n, want);
+    return n;
+}
+
+void o_0040b620(void);
+void o_0040ae90(void);
+void o_0040bec0(void);
+void o_0040c070(void);
+void o_00401b90(void);
+void o_0040c720(void);
+void o_0040b460(void);
+void o_0040c5b0(void);
+
+/* build_team_table, thiscall () ret 0, returns 1 (or -1 when it cannot allocate). */
+RT_WRAP(0040b620, acl_team_table)
+{
+    uint32_t obj = cpu.ecx;
+    const SeasonClubGroupRow *r = format(obj) ? season_club_group_row(FILE_NAME, season_of(obj)) : NULL;
+    if (!r) {
+        o_0040b620();
+        return;
+    }
+    Cpu saved = cpu;
+    int n = team_list(obj, r->clubs);
+    if (rt_unwinding) return;
+    cpu = saved;
+    if (!n) {
+        o_0040b620();
+        return;
+    }
+    rt_ret_cdecl(1);
+}
+
+/* create_round_table, thiscall (char stage, short *rounds, short *name_id, int *is_league) ret 0x10. */
+RT_WRAP(0040ae90, acl_round_table)
+{
+    uint32_t obj = cpu.ecx, stage = rt_arg(0) & 0xffu, count_ptr = rt_arg(1);
+    const SeasonClubGroupRow *r = stage == 0xffu && format(obj) ? season_club_group_row(FILE_NAME, season_of(obj))
+                                                                  : NULL;
+    o_0040ae90();
+    if (rt_unwinding || !r) return;
+    uint32_t tmpl = cpu.eax;
+    SeasonCupGroups f;
+    int y = season_of(obj), base = (int16_t)rd16(g_mem, obj + YEAR_AT), n = (int16_t)rd16(g_mem, obj + TEAMS);
+    if (!readable(tmpl) || !season_club_groups_make(FILE_NAME, y, &f) || n < 2) return;
+    Cpu saved = cpu;
+    uint32_t t = game_malloc(ROUND_SIZE);
+    if (rt_unwinding || !t) return;
+    memcpy(g_mem + t, g_mem + tmpl, ROUND_SIZE);
+    int doy, year, teams = n & ~1, legs = 1;
+    if (season_club_groups_base_day(r, y, &doy, &year)) {
+        teams = r->base_clubs, legs = r->base_legs;
+    } else {
+        year = y + f.draw[2];
+        doy = season_club_day_of_year(f.draw[0], f.draw[1] + 1, year) + 1;
+    }
+    int draw = doy - 7, dyear = year;
+    if (draw < 0) dyear--, draw += 365 + season_club_is_leap(dyear);
+    wr16(g_mem, t + 0x00, (uint16_t)draw);
+    g_mem[t + 0x02] = (uint8_t)(dyear - base);
+    wr16(g_mem, t + 0x03, (uint16_t)doy);
+    g_mem[t + 0x05] = (uint8_t)(year - base);
+    wr16(g_mem, t + 0x07, 10);                          /* "First Round" (season_new_cup_round_code) */
+    wr16(g_mem, t + 0x09, 0);
+    wr16(g_mem, t + 0x18, (uint16_t)teams);
+    wr16(g_mem, t + 0x1a, (uint16_t)(teams / 2));
+    wr16(g_mem, t + 0x1c, (uint16_t)teams);
+    wr16(g_mem, t + 0x1e, 0);
+    g_mem[t + 0x20] = 0;
+    if (legs == 2) {                                    /* as the Libertadores, 0x4c343e..0x4c346a */
+        wr16(g_mem, t + 0x0d, 4);
+        wr16(g_mem, t + 0x0f, 1);
+        g_mem[t + 0x21] = 2;
+        g_mem[t + 0x22] = 7;
+    } else {
+        wr16(g_mem, t + 0x0d, 3);
+        wr16(g_mem, t + 0x0f, 0);
+        g_mem[t + 0x21] = 1;
+        g_mem[t + 0x22] = 0;
+    }
+    game_free(tmpl);
+    if (rt_unwinding) return;
+    if (readable(count_ptr)) wr16(g_mem, count_ptr, 1);
+    season_cup_groups_table(obj, stage, count_ptr);
+    if (rt_unwinding) return;
+    if (count_ptr == obj + ROUND_COUNT && playing(obj))
+        season_shape_cup(obj, y, (int)strlen(r->ko_legs), f.groups);
+    cpu = saved;
+    cpu.eax = t;
+}
+
+/* create_second_zone_cup_stage, thiscall () ret 0: not in a group season. */
+RT_WRAP(0040bec0, acl_second_zone)
+{
+    if (playing(cpu.ecx)) {
+        rt_ret_cdecl(0);
+        return;
+    }
+    o_0040bec0();
+}
+
+/* advance_stage, slot 10, thiscall () ret 0. */
+RT_WRAP(0040c070, acl_advance)
+{
+    if (playing(cpu.ecx) && season_cup_groups_advance(cpu.ecx)) {
+        if (!rt_unwinding) rt_ret_cdecl(0);
+        return;
+    }
+    o_0040c070();
+}
+
+/* Slot 12 of AsiaClubChamp and AfricanNations: a jump to slot 12 of stage 3 (honours); in a group season the
+ * knockout stage's (season_cup_groups_ko gives 0 for every other object). */
+RT_WRAP(00401b90, acl_honours)
+{
+    uint32_t ko = is_acl(cpu.ecx) ? season_cup_groups_ko(cpu.ecx) : 0;
+    if (!ko) {
+        o_00401b90();
+        return;
+    }
+    cpu.ecx = ko;
+    rt_jump(rd32(g_mem, rd32(g_mem, ko) + 0x30));
+}
+
+/* rank_teams, slot 23, thiscall () ret 0: it reads stage 0's team list as a Cup_Stage; not in a group season. */
+RT_WRAP(0040c720, acl_rank)
+{
+    if (playing(cpu.ecx)) {
+        rt_ret_cdecl(0);
+        return;
+    }
+    o_0040c720();
+}
+
+/* build_fate_news_text, slot 18 (10 arguments, ret 0x28): Comp's text in a group season (as season_cup_groups.c for
+ * the EFL Trophy: a group item has no tie). */
+RT_WRAP(0040b460, acl_fate_text)
+{
+    if (playing(cpu.ecx)) {
+        rt_jump(0x0048c6d0u);
+        return;
+    }
+    o_0040b460();
+}
+
+/* update_staff_records_for_status, slot 17 (6 arguments, ret 0x18): the Cup's in a group season (it reads the
+ * round table +0xa3 at a group round's index otherwise). */
+RT_WRAP(0040c5b0, acl_staff_records)
+{
+    if (playing(cpu.ecx)) {
+        rt_jump(0x00519890u);
+        return;
+    }
+    o_0040c5b0();
+}

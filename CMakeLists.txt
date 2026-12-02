@@ -405,7 +405,9 @@ if(NOT WIN32)
     add_test(NAME season_cup_sizes_uk COMMAND season_cup_sizes_uk_test)
     # The rest of the domestic cups (0.6.0 slice 21c): four-club super cups, group stages and new cups.
     add_executable(season_cups_more_test tests/seasons/test_season_cups_more.c
-        src/recomp_rt/win/season_cups_more.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+        src/recomp_rt/win/season_cups_more.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c
+        src/recomp_rt/win/season_club_groups.c src/recomp_rt/win/season_club_editions.c
+        src/recomp_rt/win/season_uefa_days.c src/recomp_rt/win/season_fifa_days_table.c)
     target_include_directories(season_cups_more_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cups_more COMMAND season_cups_more_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_cups_more PROPERTIES FIXTURES_REQUIRED rules_table)
@@ -543,6 +545,13 @@ if(NOT WIN32)
     target_include_directories(season_subs_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_subs COMMAND season_subs_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_subs PROPERTIES FIXTURES_REQUIRED rules_table)
+    # The group stages of the Asian and South American club cups (0.7.4 slice 27).
+    add_executable(season_club_groups_test tests/seasons/test_season_club_groups.c
+        src/recomp_rt/win/season_club_groups.c src/recomp_rt/win/season_cups_more.c src/recomp_rt/win/season_rules.c
+        src/recomp_rt/host/posix.c src/recomp_rt/win/season_club_editions.c src/recomp_rt/win/season_uefa_days.c
+        src/recomp_rt/win/season_fifa_days_table.c)
+    target_include_directories(season_club_groups_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_club_groups COMMAND season_club_groups_test)
     # The club cup editions after the rules table (0.6.2 slice 9a): every year to 2301, the Club World Cup every 4.
     add_executable(season_club_editions_test tests/seasons/test_season_club_editions.c
         src/recomp_rt/win/season_club_editions.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c

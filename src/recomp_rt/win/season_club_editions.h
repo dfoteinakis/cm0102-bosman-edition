@@ -84,6 +84,15 @@ int season_club_meets_duty(int y, int doy);
  * after the round before it (open items 95 and 163). Returns the count. */
 int season_club_plan_rounds(const char *comp, const SeasonClubEdition *e, int n, SeasonClubRound *r);
 
+/* 0.7.4 slice 27: the Copa Sudamericana's rounds by edition (season_club_editions.c). sections: 1 for an edition
+ * with national sections (2003 to 2007); lib_clubs: the Copa Libertadores clubs of the second stage (2017 to 2020),
+ * else 0; plan: the rounds of such an edition with n clubs (its list ends with the lib_clubs), 0 for another. */
+#define SUD_SECTION 12                  /* the clubs of the national sections: Argentina 4, Brazil 8 */
+#define SUD_LIB_CLUBS 10                /* 8 group third places and 2 qualifying losers of the Copa Libertadores */
+int season_club_sud_sections(int year);
+int season_club_sud_lib_clubs(int year);
+int season_club_sud_plan(const SeasonClubEdition *e, int n, SeasonClubRound *r);
+
 /* The day of the second leg after the first: 7, or for one round of two legs the days of the edition. */
 int season_club_second_leg(const SeasonClubEdition *e, const SeasonClubRound *r, int count);
 

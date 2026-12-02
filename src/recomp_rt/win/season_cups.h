@@ -289,6 +289,9 @@ typedef struct {
                               * the same share of each division); 0 the pots by strength alone */
     int8_t draw[3];          /* item 145: the day of the group draw (day, month 0 to 11, year after the season year);
                               * day 0: at once, when the season's round table is made */
+    int8_t bye_kind;         /* 0.7.4 slice 27 (season_club_groups.h): 0 the European clubs are the byes, 1 the holder */
+    int8_t extra_kind;       /* 0.7.4 slice 27: clubs of another competition that join the knockout after the group
+                              * winners (CLUB_GROUPS_EXTRA_LIB_THIRD), 0 none */
 } SeasonCupGroups;
 
 /* The group format of a cup in a season, or NULL (the class's format). After the last row the rule stays (Q248). */
