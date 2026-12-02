@@ -212,6 +212,7 @@ CALLBACKS = {
     0x682F70: ("81ec000200005657", "League::calc_prize_fund, thiscall (share), ret 4"),
     0x683010: ("a1382aae0053568b", "League::pay_tv_rights, thiscall (amount, 0), ret 8"),
     0x7CA450: ("8b442404568b088b", "PolFirst final stage row compare (championship group first), set at stage +0xa3"),
+    0x7D2870: ("6aff680efb950064", "PorSecondB::create_zone_stage, thiscall (slot), ret 4 (the real series)"),
     0x7D2CD0: ("81ec04020000558b", "PorSecondB::set_predicted_positions (own table and slots 0, 1), thiscall"),
     0x4241B0: ("8b4424048b490856", "BelThird::set_club_progress (three groups), thiscall, ret 0x14"),
     0x684640: ("83ec0c5355568bf1", "League::record_season_honours, thiscall"),

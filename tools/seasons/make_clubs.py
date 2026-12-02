@@ -134,7 +134,8 @@ TARGETS = [
     ("por", r"Segunda Divisão( B)? Zona Norte", "Portuguese Second Division B North"),
     ("por", r"Segunda Divisão( B)? Zona Centro", "Portuguese Second Division B Central"),
     ("por", r"Segunda Divisão( B)? Zona Sul", "Portuguese Second Division B South"),
-    ("por", r"Segunda Divisão Série [A-D]|Campeonato .* Série [A-H]", None, SKIP_GROUPS),
+    # 0.7.4 slice 12c: every series in one division; season_divisions.c deals the series (series_table)
+    ("por", r"Segunda Divisão Série [A-D]|Campeonato .* Série [A-H]", "Portuguese Second Division B North"),
     ("por", r"Liga 3 Série A", "Portuguese Second Division B North"),     # slice 20: Liga 3 in PorSecondB (Q291)
     ("por", r"Liga 3 Série B", "Portuguese Second Division B Central"),
     ("rus-tur", r"Russian Premier Division \(real: .*\)", "Russian Premier Division"),

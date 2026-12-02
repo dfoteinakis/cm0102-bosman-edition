@@ -70,13 +70,35 @@ REAL = {
     2026: dict(src="none found", liga3=1),
     2027: dict(src="none found", liga3=1),
 }
-REAL[2002] = REAL[2003] = REAL[2001]
+REAL[2002] = dict(REAL[2001], src=WP + "2002–03_Segunda_Divisão_B ; por.tsv por-12", sizes=[20, 19, 20])
+REAL[2003] = dict(REAL[2001], src=WP + "2003–04_Segunda_Divisão_B ; por.tsv por-21", sizes=[19, 20, 20])
+REAL[2004] = dict(src=WP + "2004–05_Segunda_Divisão_B", sizes=[20, 19, 20])
+REAL[2012] = dict(src=WP + "2012–13_Segunda_Divisão", sizes=[16, 16, 16])
+# The clubs of each real series or zone (the tables of the season's source). A season of a game that starts in it may
+# lack a club only when its database has no club of that name (L28); such a season is listed in the research note.
+for _y, _s in ((2005, [14, 14, 14, 16]), (2006, [14] * 4), (2007, [14, 13, 14, 14]), (2008, [12, 12, 11, 12]),
+               (2009, [15, 16, 16]), (2010, [16] * 3), (2011, [16] * 3), (2013, [10] * 8), (2014, [10] * 8),
+               (2015, [10] * 8), (2016, [10] * 8), (2017, [16] * 5), (2018, [18] * 4), (2019, [18] * 4), (2020, [12] * 8),
+               (2021, [12] * 2), (2022, [12] * 2), (2023, [10] * 2), (2024, [10] * 2), (2025, [10] * 2)):
+    REAL[_y]["sizes"] = _s
+# The clubs that leave the tier at the end of each season (the rows of docs/research/rules-0.6.0/por.tsv, which name their
+# pages: direct places, play-out and second stage; 2020/21: all but the 22 that stay and the 2 that go up). 2007/08: 20 by
+# the row, 19 by the page's infobox. The change of the next season logs the count.
+DOWN = {2001: 14, 2002: 12, 2003: 12, 2004: 11, 2005: 14, 2006: 12, 2007: 20, 2008: 12, 2009: 14, 2010: 14, 2011: 14, 2012: 6,
+        2013: 20, 2014: 20, 2015: 22, 2016: 22, 2017: 30, 2018: 20, 2019: 0, 2020: 72, 2021: 4, 2022: 8, 2023: 4, 2024: 4,
+        2025: 4}
+LEFT = re.compile(r"recomp: new divisions: por_second_b (\d+): (\d+) relegated")
+# The play-outs, home first, by the series of the relegation groups (the tables and play-out matches of the source).
+REAL[2013]["out"] = ["AH", "BG", "CF", "DE"]
+REAL[2014]["out"] = ["DB", "AC", "FE", "HG"]
+REAL[2015]["out"] = ["DG", "EH", "CB", "AF"]
+REAL[2016]["out"] = ["EB", "FA", "CG", "DH"]
+REAL[2015]["away"] = "off"      # Arões 1-1 and 0-0 Nogueirense went to penalties
+KO4_HOME = {2005: "BA DC", 2006: "BA DC", 2007: "BA CD", 2008: "BA DC"}
 
 
 def want(y):
-    """The lines that the game must show for the source's facts. Where the real tier has another number of series than
-    the game's three zones, the number of stages follows the zones (the lists of real and played numbers are in the
-    research note); sizes, legs, meetings and venues are the source's."""
+    """The lines that the game must show for the source's facts."""
     r, w = REAL.get(y), []
     if not r:
         return w
@@ -88,21 +110,20 @@ def want(y):
         w += [("play-off of the " + ("group" if "promo" in r else "zone") + " winners " + G, 1),
               ("final of one match at a neutral ground", 1)]
     if "ko" in r and "promo" in r:
-        w += [(f"promotion group of {r['promo'][1]} {G}", 3), ("zones' dates moved", 3),
-              ("relegation group of", 12 if y == 2007 else 6)]
+        w += [(f"promotion group of {r['promo'][1]} {G}", 4), ("relegation group of", r["rel"][0])]
     if r.get("ns"):
         w += [(f"promotion group {x} of {r['promo'][1]} {G}", 1) for x in ("North", "South")]
-        w += [("relegation group of", 6), ("final of the group winners " + G, 1), ("at a neutral ground", 1),
-              ("play-out " + G, 3), ("zones' dates moved", 3), ("promotion groups: North", 1)]
+        w += [("relegation group of 8", 8), ("final of the group winners " + G, 1), ("at a neutral ground", 1),
+              ("play-out " + G, 4)]
         w.append(("tie with the Segunda Liga " + G, 2) if "cross" in r else ("runners-up play-off " + G, 1))
         if r.get("rounds") == 2:
-            w.append(("play-out, second round " + G, 1))
+            w.append(("play-out, second round " + G, 2))
     if r.get("ko8"):
         w += [("quarter-final " + G, 4), ("semi-finals and final " + G, 1)]
     if r.get("l22"):
         w.append(("none down (L22)", 1))
     if "qualify" in r:
-        w += [(f"promotion group {x} of {r['promo'][1]} {G}", 1) for x in "AB"]
+        w += [(f"promotion group {x} of {r['promo'][1]} {G}", 1) for x in ("North", "South")]
         w += [(f"Liga 3 qualification group of {r['qualify'][1]} {G}", r["qualify"][0]),
               ("final of the group winners " + G, 1)]
     if r.get("liga3") == 2:
@@ -115,13 +136,11 @@ def want(y):
     return w
 
 
-# The relegation groups of the zones: near the source's sizes (the zones hold the clubs of two or three real series).
-REL_SIZES = {2007: (3, 4), 2008: (6, 7), 2013: (7, 8), 2014: (7, 8), 2015: (7, 8), 2016: (7, 8)}
 REL = re.compile(r"relegation group of (\d+) drawn")
 STAY = re.compile(r"(\d+) clubs stay for Liga 3")
 GROUP = re.compile(r"^\d+: (.*?) of \d+ drawn in slot \d+, .*? to the season change\): (.*?)(?:; start points (.*))?$")
 TIE = re.compile(r"^\d+: (.*?) drawn in slot \d+: (.*?) v (.*?), 2 legs, away goals (on|off)")
-KO = re.compile(r"two legs, away goals (on|off)")
+KO = re.compile(r"semi-finals (.*?) v (.*?) and (.*?) v (.*?), two legs, away goals (on|off)")
 
 
 def bonus(kind, place, points):
@@ -146,20 +165,72 @@ def detail(y, mine):
     ties = [m.groups() for x in mine for m in [TIE.match(x)] if m]
     rule = r.get("away")
     if rule in ("on", "off"):
-        seen = {m.group(3 + 1) for x in mine for m in [TIE.match(x)] if m} | {m.group(1) for x in mine
-                                                                              for m in [KO.search(x)] if m}
+        seen = {m.group(3 + 1) for x in mine for m in [TIE.match(x)] if m} | {m.group(5) for x in mine for m in [KO.search(x)]
+                                                                         if m}
         if seen != {rule}:
             out.append(f"{y}: away goals {sorted(seen)}, the source has {rule}")
     series = {}
     for x in mine:
-        m = re.match(r"^\d+: series ([AB]): (.*)$", x)
+        m = re.match(r"^\d+: series ([A-H]): (.*)$", x)
         if m:
             series[m.group(1)] = [(c.rsplit("=", 1)[0].strip(), int(c.rsplit("=", 1)[1])) for c in m.group(2).split(",")]
+    at = {c: (s, i + 1, p) for s, l in series.items() for i, (c, p) in enumerate(l)}
+    if series and "sizes" in r and [len(series[s]) for s in sorted(series)] != r["sizes"]:
+        out.append(f"{y}: series of {[len(series[s]) for s in sorted(series)]}, the source has {r['sizes']}")
+    if "sizes" in r and "src" in r and not series and (r.get("groups") or r.get("ko") or r.get("promo") or r.get("ko8")):
+        out.append(f"{y}: no line of the series")
+
+    def codes(name):
+        return [sorted(f"{at.get(c, ('?', 0))[0]}{at.get(c, ('?', 0))[1]}" for c in g[1]) for g in groups
+                if g[0].startswith(name)]
+    if "qualify" in r:
+        need = [sorted(x.split()) for x in ("A2 A3 B4 B5", "B2 B3 A4 A5", "C2 C3 D4 D5", "D2 D3 C4 C5", "E2 E3 F4 F5",
+                                            "F2 F3 E4 E5", "G2 G3 H4 H5", "H2 H3 G4 G5")]
+        if codes("Liga 3 qualification") != need:
+            out.append(f"{y}: qualification groups {codes('Liga 3 qualification')}")
+        if codes("promotion group") != [["A1", "B1", "C1", "D1"], ["E1", "F1", "G1", "H1"]]:
+            out.append(f"{y}: promotion groups {codes('promotion group')}")
+    if r.get("ns"):
+        for x, l in (("North", "ABCD"), ("South", "EFGH")):
+            if codes("promotion group " + x) != [sorted(s + p for s in l for p in "12")]:
+                out.append(f"{y}: promotion group {x} {codes('promotion group ' + x)}")
+        got = codes("relegation group")
+        for i, s in enumerate("ABCDEFGH"):
+            other = "BADCFEHG"[i] if y == 2016 else s
+            need = sorted([f"{s}{p}" for p in range(3, 7)] + [f"{other}{p}" for p in range(7, 11)])
+            if i >= len(got) or got[i] != need:
+                out.append(f"{y}: relegation group {s} {got[i] if i < len(got) else None}, the source has {need}")
+        rel = [set(g[1]) for g in groups if g[0].startswith("relegation group")]
+        pairs = ["".join(next(("ABCDEFGH"[i] for i, g in enumerate(rel) if c in g), "?") for c in (t[1], t[2]))
+                 for t in ties if t[0] == "play-out"]
+        if pairs != r["out"]:
+            out.append(f"{y}: play-outs {pairs}, the source has {r['out']}")
+    if y in KO4_HOME:
+        ko = [m.groups()[:4] for x in mine for m in [KO.search(x)] if m]
+        winners = " ".join("".join(at.get(c, ("?",))[0] for c in k) for q in ko for k in (q[:2], q[2:]))
+        if winners != KO4_HOME[y]:
+            out.append(f"{y}: semi-finals {winners}, the source has {KO4_HOME[y]}")
+    if r.get("start") in ("half", "quarter"):
+        n = 2 if r["start"] == "half" else 4
+        for name, cs, start in groups:
+            if not name.startswith("relegation group") and not (name == "promotion group" and "ko" in r):
+                continue
+            need = [-(-at[c][2] // n) if c in at else None for c in cs]
+            if start != need:
+                out.append(f"{y}: {name}: start points {start}, the source gives {need}")
+    if r.get("liga3") == 2:
+        side = {c: i for i, g in enumerate(g for g in groups if g[0].startswith("promotion series")) for c in g[1]}
+        for what, home, away, _ in ties:
+            if what == "runners-up play-off" and side.get(home) != 0:
+                out.append(f"{y}: runners-up play-off: {home} at home first, the source has series 1's club")
+    if y == 2016:
+        north = {c for g in groups if g[0] == "promotion group North" for c in g[1]}
+        cross = [t for t in ties if t[0].startswith("tie with")]
+        if len(cross) == 2 and not (cross[0][2] in north and cross[1][1] not in north):
+            out.append(f"{y}: the 17th meets the North runner-up, the 18th the South runner-up: {cross}")
     if r.get("liga3") and len(series) != 2:
         out.append(f"{y}: no line of the two series")
     if r.get("liga3") and len(series) == 2:
-        at = {c: (s, i + 1, p) for s, l in series.items() for i, (c, p) in enumerate(l)}
-
         def places(name):
             return [[at.get(c, ("?", 0, 0)) for c in g[1]] for g in groups if g[0].startswith(name)]
         if r["liga3"] == 2:
@@ -177,10 +248,6 @@ def detail(y, mine):
                 need = [bonus(r["start"], at[c][1], at[c][2]) if c in at else None for c in cs]
                 if start != need:
                     out.append(f"{y}: {name}: start points {start}, the source gives {need}")
-    if "start" in r and "liga3" not in r:
-        for name, cs, start in groups:
-            if name.startswith("relegation group") and not start:
-                out.append(f"{y}: {name}: no start points")
     if "south" in r:
         side = {c: g[0].split()[-1] for g in groups if g[0].startswith("promotion group ") for c in g[1]}
         for what, home, away, _ in ties:
@@ -201,6 +268,10 @@ def faults(log):
     lines = [x.split(TAG, 1)[1] for x in log.splitlines() if TAG in x]
     seasons = sorted({int(m.group(1)) for x in lines for m in [re.match(r"(\d{4}) \(edition", x)] if m})
     out = []
+    for m in LEFT.finditer(log):
+        y, n = int(m.group(1)) - 1, int(m.group(2))
+        if y in DOWN and n != DOWN[y]:
+            out.append(f"{y}: {n} clubs left the tier, the source has {DOWN[y]}")
     for y in seasons:
         mine = [x for x in lines if x.startswith(f"{y}: ")]
         settled = [x for x in mine if "settled (" in x]
@@ -214,8 +285,9 @@ def faults(log):
             if n and got != n:
                 out.append(f"{y}: {got} lines with {text!r}, want {n}")
         sizes = [int(m.group(1)) for x in mine for m in [REL.search(x)] if m]
-        if y in REL_SIZES and any(n not in REL_SIZES[y] for n in sizes):
-            out.append(f"{y}: relegation groups of {sorted(set(sizes))}, want {REL_SIZES[y]}")
+        rel = REAL.get(y, {}).get("rel")
+        if rel and any(not rel[1][0] <= n <= rel[1][1] for n in sizes):
+            out.append(f"{y}: relegation groups of {sorted(set(sizes))}, want {rel[1]}")
         if "qualify" in REAL.get(y, {}) and any("Liga 3 qualification" in x for x in mine):
             stay = [int(m.group(1)) for x in mine for m in [STAY.search(x)] if m]
             if stay != [REAL[y]["qualify"][2]]:
@@ -288,19 +360,27 @@ def self_test():
     assert faults(bad)[0], "a play-out of two meetings fails"
     worse = good.replace("the second stage is complete", "the nearest form")
     assert faults(worse)[0], "a nearest form fails"
-    # 2008/09: 3 promotion groups of 6, 6 relegation groups of 7, the knockout, the zones' dates line 3 times.
-    lines = [f"{TAG}2008 (edition 2008): form 11, stage count 13"]
-    lines += [f"{TAG}2008: zones' dates moved: last round on day 52 of 2009"] * 3
-    lines += [f"{TAG}2008: promotion group of 6 drawn in slot {2 + i}, 2 meetings, 70 days" for i in range(3)]
-    lines += [f"{TAG}2008: relegation group of 7 drawn in slot {5 + i}, 2 meetings, 98 days" for i in range(6)]
-    lines += [f"{TAG}2008: play-off of the group winners drawn in slot 11: semi-finals a v b and c v d, "
-              "two legs, away goals on; final of one match at a neutral ground",
-              f"{TAG}2008: settled (the second stage is complete): a up, b up"]
-    assert not faults("\n".join(lines))[0], faults("\n".join(lines))
-    small = "\n".join(lines).replace("relegation group of 7", "relegation group of 4")
-    assert faults(small)[0], "relegation groups of 4 in 2008/09 fail"
-    once = "\n".join(x for i, x in enumerate(lines) if not (1 < i < 4))
-    assert faults(once)[0], "the zones' dates of one table only fail"
+    # 2008/09: a wrong size, a wrong pair, wrong start points.
+    real = dict(zip("ABCD", (12, 12, 11, 12)))
+    lines = [f"{TAG}2008 (edition 2008): form 11, stage count 12"]
+    for s, n in real.items():
+        lines.append(f"{TAG}2008: series {s}: " + ", ".join(f"{s}{i}={40 - 2 * i}" for i in range(1, n + 1)))
+    end = "2 meetings, 70 days (100 to the season change): "
+    for s in real:
+        lines.append(f"{TAG}2008: promotion group of 6 drawn in slot 3, " + end + ", ".join(f"{s}{i}" for i in range(1, 7)) +
+                     "; start points 19 18 17 16 15 14")
+    for s, n in real.items():
+        lines.append(f"{TAG}2008: relegation group of {n - 6} drawn in slot 7, " + end +
+                     ", ".join(f"{s}{i}" for i in range(7, n + 1)) + "; start points " +
+                     " ".join(str(20 - i) for i in range(7, n + 1)))
+    lines += [f"{TAG}2008: play-off of the group winners drawn in slot 11: semi-finals B1 v A1 and D1 v C1, two legs, away "
+              "goals off; final of one match at a neutral ground",
+              f"{TAG}2008: settled (the second stage is complete): A1 up, C1 up"]
+    ok = "\n".join(lines)
+    assert not faults(ok)[0], faults(ok)
+    for x, y, why in ((", C11=18", "", "a series of 10"), ("B1 v A1", "A1 v B1", "the home side"),
+                      ("points 19 18", "points 38 18", "whole points")):
+        assert x in ok and faults(ok.replace(x, y))[0], why + " fails"
     # Liga 3 2024/25: the source's start points from place and points, the lower club at home first, away goals off.
     def names(s):
         return [f"{s}{i}" for i in range(1, 11)]

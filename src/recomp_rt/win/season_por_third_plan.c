@@ -47,14 +47,13 @@ static const int stages[POR_FORM_LAST + 1][3][2] = {
     [POR_PLAYOUT3] = {{0, 1}},                          /* the play-out group */
     [POR_KO4] = {{1, 0}},                               /* the knockout of four */
     [POR_GROUP3] = {{1, 0}},                            /* the group of the zone winners */
-    [POR_GROUPS_KO4] = {{3, 12}, {1, 0}},               /* 3 promotion groups, 4 relegation groups a zone; the
+    [POR_GROUPS_KO4] = {{4, 8}, {1, 0}},                /* 4 promotion groups, 2 relegation groups a series; the
                                                          * knockout */
-    [POR_GROUPS_KO4_ONE] = {{3, 6}, {1, 0}},            /* 3 promotion groups, 2 relegation groups a zone; the
-                                                         * knockout */
-    [POR_GROUPS_TIE] = {{2, 6}, {2, 3}},                /* 2 promotion groups of 8, 2 relegation groups a zone; the
-                                                         * runners-up tie, the final, 3 play-out ties */
-    [POR_GROUPS_TIE2] = {{2, 6}, {2, 3}, {0, 1}},       /* the same; the second play-out round */
-    [POR_GROUPS_CROSS] = {{2, 6}, {3, 3}, {0, 1}},      /* the same groups; 2 cross ties, the final, 3 play-out ties;
+    [POR_GROUPS_KO4_ONE] = {{4, 4}, {1, 0}},            /* 4 promotion groups, 4 relegation groups; the knockout */
+    [POR_GROUPS_TIE] = {{2, 8}, {2, 4}},                /* 2 promotion groups of 8, 8 relegation groups; the
+                                                         * runners-up tie, the final, 4 play-out ties */
+    [POR_GROUPS_TIE2] = {{2, 8}, {2, 4}, {0, 2}},       /* the same; the second play-out round */
+    [POR_GROUPS_CROSS] = {{2, 8}, {3, 4}, {0, 2}},      /* the same groups; 2 cross ties, the final, 4 play-out ties;
                                                          * the second play-out round */
     [POR_GROUPS2_NOQ] = {{2, 0}, {1, 0}},               /* 2020/21 with no Liga 3 next season: no qualification */
     [POR_KO8] = {{4, 0}, {1, 0}},                       /* 4 quarter-finals; the knockout of four */
@@ -131,25 +130,13 @@ int season_por_third_snake_groups(int g, int size, int *out)
 int season_por_third_rel_groups(PorForm form)
 {
     switch (form) {
-    case POR_GROUPS_KO4: return 4;
+    case POR_GROUPS_KO4: return 2;
     case POR_GROUPS_KO4_ONE:
     case POR_GROUPS_TIE:
     case POR_GROUPS_TIE2:
-    case POR_GROUPS_CROSS: return 2;
+    case POR_GROUPS_CROSS: return 1;
     default: return 0;
     }
-}
-
-int season_por_third_rel_split(PorForm form, int m, int *group_of)
-{
-    int g = season_por_third_rel_groups(form);
-    if (!g || m < 2 * g || m > 8 * g) return 0;
-    /* A snake over rows of g ranks: row r goes to the groups in order (r even) or backwards (r odd). */
-    for (int i = 0; i < m; i++) {
-        int r = i / g, c = i % g;
-        group_of[i] = r % 2 == 0 ? c : g - 1 - c;
-    }
-    return g;
 }
 
 int season_por_third_rel_places(PorForm form, int size, int down_each, int *flags)
@@ -160,7 +147,7 @@ int season_por_third_rel_places(PorForm form, int size, int down_each, int *flag
     case POR_GROUPS_KO4:
         /* The last two of a group of 4 (its runner-up may go down too: flag 3); the last of a group of 3. */
         down = size >= 4 ? 2 : 1;
-        if (size == 4) flags[1] = 3;
+        if (size >= 3) flags[1] = 3;
         break;
     case POR_GROUPS_KO4_ONE: down = 3; break;                /* 4th to 6th of a group of 6: the last three */
     case POR_GROUPS_TIE:
@@ -209,15 +196,108 @@ int season_por_third_upper_first(int season, int i) { return season == 2016 ? i 
 
 int season_por_third_runner_first(int season) { return season == 2013 || season == 2015; }
 
-void season_por_third_playout_ties(int season, int *home, int *away)
+int season_por_third_playout_ties(int season, int *home, int *away)
 {
-    for (int i = 0; i < 3; i++) {
-        home[i] = season == 2014 ? 2 * i + 1 : i;
-        away[i] = season == 2014 ? 2 * i : 5 - i;
-    }
+    static const int ties[4][4][2] = {{{0, 7}, {1, 6}, {2, 5}, {3, 4}}, {{3, 1}, {0, 2}, {5, 4}, {7, 6}},
+                                      {{3, 6}, {4, 7}, {2, 1}, {0, 5}}, {{4, 1}, {5, 0}, {2, 6}, {3, 7}}};
+    if (season < 2013 || season > 2016) return 0;
+    for (int i = 0; i < 4; i++) home[i] = ties[season - 2013][i][0], away[i] = ties[season - 2013][i][1];
+    return 4;
 }
 
-int season_por_third_middle_north(int n) { return n >= 0 && n <= 8 ? 8 - n : 0; }
+int season_por_third_playout_second(int season, int *home, int *away)
+{
+    static const int ties[2][2][2] = {{{2, 1}, {0, 3}}, {{2, 0}, {1, 3}}};
+    if (season != 2015 && season != 2016) return 0;
+    for (int i = 0; i < 2; i++) home[i] = ties[season - 2015][i][0], away[i] = ties[season - 2015][i][1];
+    return 2;
+}
+
+/* The numbers of a text up to `end` (NULL: its end). */
+static int numbers(const char *p, const char *end, int *out, int max)
+{
+    int n = 0;
+    while (*p && (!end || p < end)) {
+        if (*p < '0' || *p > '9') {
+            p++;
+            continue;
+        }
+        int v = 0;
+        while (*p >= '0' && *p <= '9') v = v * 10 + (*p++ - '0');
+        if (n < max) out[n++] = v;
+    }
+    return n;
+}
+
+int season_por_third_series(const char *text, int *sizes)
+{
+    int total = 0, v[POR_SERIES_MAX + 1], sum = 0;
+    const char *open = text ? strchr(text, '(') : NULL, *close = open ? strchr(open, ')') : NULL;
+    if (!close || numbers(text, open, &total, 1) != 1) return 0;
+    int n = numbers(open, close, v, POR_SERIES_MAX + 1);
+    const char *of = strstr(open, " of ");
+    if (n == 2 && of && of < close) {
+        if (v[0] > POR_SERIES_MAX) return 0;
+        n = v[0];
+        for (int i = 0, each = v[1]; i < n; i++) sizes[i] = each;
+    } else {
+        if (n > POR_SERIES_MAX) return 0;
+        for (int i = 0; i < n; i++) sizes[i] = v[i];
+    }
+    if (n < 3) return 0;
+    int whole = n == 3;
+    for (int i = 0; i < n; i++) {
+        if (sizes[i] < 8 || sizes[i] > 20) return 0;
+        sum += sizes[i];
+        whole &= sizes[i] == 20;
+    }
+    return sum == total && !whole ? n : 0;
+}
+
+void season_por_third_series_down(const char *text, int n, int *down)
+{
+    int v[POR_SERIES_MAX + 1], k = 0;
+    for (int i = 0; i < n; i++) down[i] = 0;
+    if (!text) return;
+    const char *each = strstr(text, "bottom "), *open = strchr(text, '(');
+    if (!each) each = strstr(text, "last ");
+    if (each && numbers(each, NULL, v, 1) == 1) {
+        k = 1;
+    } else if (open) {
+        k = numbers(open, strchr(open, ')'), v, POR_SERIES_MAX + 1);
+        if (strstr(open, " per ")) k = k ? 1 : 0;
+    }
+    if (k != 1 && k != n) return;
+    for (int i = 0; i < n; i++) down[i] = v[k == 1 ? 0 : i];
+}
+
+int season_por_third_worst(const char *text)
+{
+    int v = 0;
+    const char *p = text ? strstr(text, " worst 12th") : NULL;
+    if (!p) return 0;
+    while (p > text && p[-1] >= '0' && p[-1] <= '9') p--;
+    return numbers(p, NULL, &v, 1) ? v : 0;
+}
+
+void season_por_third_ko4_tree(int season, int *tree)
+{
+    tree[0] = 1, tree[1] = 0;
+    tree[2] = season == 2007 ? 2 : 3, tree[3] = season == 2007 ? 3 : 2;
+}
+
+int season_por_third_qualify(int g, int j, int *series)
+{
+    int low = g / 2 * 2, second = g % 2;
+    *series = low + (j < 2 ? second : 1 - second);
+    return 2 + j;
+}
+
+int season_por_third_rel8(int season, int g, int j, int *series)
+{
+    *series = season == 2016 && j >= 4 ? (g ^ 1) : g;
+    return 3 + j;
+}
 
 static int group_span(int clubs, int meetings) { return 7 * season_po_group_rounds(clubs, meetings) + 2; }
 
@@ -230,7 +310,7 @@ int season_por_third_need_days(PorForm form)
     case POR_KO4: return ko4;
     case POR_GROUP3: return group_span(3, 2);
     case POR_GROUPS_KO4: return group_span(6, 2) + ko4;
-    case POR_GROUPS_KO4_ONE: return group_span(8, 2) + ko4;      /* relegation groups of up to 8 */
+    case POR_GROUPS_KO4_ONE: return group_span(6, 2) + ko4;
     case POR_GROUPS_TIE: return group_span(8, 2) + (tie > final ? tie : final);
     case POR_GROUPS_TIE2:
     case POR_GROUPS_CROSS: return group_span(8, 2) + 2 * tie;

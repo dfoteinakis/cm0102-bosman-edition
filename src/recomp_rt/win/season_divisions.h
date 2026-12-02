@@ -46,6 +46,12 @@ int season_divisions_group_form(uint32_t obj);
 /* Portugal's tier 3 in a season: 0 with no extra division (no flag), 1 the class's zones, 2 the two groups of the new
  * form (Liga 3). The Segunda Liga reads it at its set_up_rules, before the tier's object exists in a new game. */
 int season_divisions_por_tier(int season);
+/* Portugal's real series of a season (0.7.4 slice 12c): the count and the clubs of each, or 0 (the class's three zones,
+ * Liga 3, changing rules off or no extra division). And the count when an object plays that layout now. */
+int season_divisions_por_series(int season, int *sizes);
+int season_divisions_por_layout(uint32_t obj);
+/* Around the reserve sides' season change of PorPrm (0x7d0320): 1 before, 0 after. */
+void season_divisions_por_swap(int begin);
 
 #include "season_change.h"
 extern const SeasonRuleKind season_kind_divisions;

@@ -76,19 +76,13 @@ int season_por_third_snake(int n, int *a, int *b);
  * g, or 0 when the sizes are out of range (g 1 to 8, size 2 to 8). */
 int season_por_third_snake_groups(int g, int size, int *out);
 
-/* The relegation groups of each zone: every club of the zone that is not in a promotion group plays one (as each
- * real series' clubs below its promotion places did), in a fixed number of groups a zone, so that the groups are near
- * the real size: 2007/08 4 groups (14 clubs: 3, 3, 4 and 4; real groups of 4, one of 3), 2008/09 2 (7 and 7; real 6
- * and 5), 2013/14 to 2016/17 2 (7 and 7, or 8 and 7; real 8). 0 for a form with none. */
+/* The relegation groups of each series: 2007/08 2 (places 7, 9, 11, 13 and 8, 10, 12, 14: the season page), 2008/09 and
+ * 2013/14 to 2016/17 1. 0 for a form with none. */
 int season_por_third_rel_groups(PorForm form);
 
-/* The group of each of the m clubs of a zone below its promotion places (index 0 the best placed): group_of[i] in a
- * snake over rows of the group count. Returns the group count, or 0 when m does not give groups of 2 to 8. */
-int season_por_third_rel_split(PorForm form, int m, int *group_of);
-
 /* The relegated places of a relegation group of a form (0 the top): flags[j] 1 for a place that goes down, 2 for the
- * place that plays a play-out tie, 3 for the runner-up of a group of 4 of 2007/08 (the worse of the two of a zone goes
- * down too, row por-57). 2007/08 groups of 4: the last two, groups of 3: the last; 2008/09: the last three (4th to 6th
+ * place that plays a play-out tie, 3 for the runner-up of a group of 2007/08 (the worse of the two of a zone goes
+ * down too, row por-57). 2007/08 groups of 4: the last two, groups of 3: the last, each with its runner-up (flag 3); 2008/09: the last three (4th to 6th
  * of 6); 2013/14 to 2016/17: the last two (7th and 8th of 8), the third last to the play-outs (the 6th of 8). Liga 3:
  * the row's down count over the series (down_each). Returns the count down. */
 int season_por_third_rel_places(PorForm form, int size, int down_each, int *flags);
@@ -123,15 +117,41 @@ int season_por_third_upper_first(int season, int i);
  * in 2013/14 and 2015/16, North in 2014/15, series 1 in Liga 3. */
 int season_por_third_runner_first(int season);
 
-/* The first play-out round over the six relegation groups, north to south (0 to 5): home[i] v away[i], home first.
- * 2013/14: the mirrored pairs of the page (A v H, B v G, C v F, D v E), the northern at home first. 2014/15: neighbours
- * (D v B, A v C, F v E, H v G). 2015/16 and 2016/17: the pages give no rule (2015/16: D v G, E v H, C v B, A v F): as
- * 2013/14. */
-void season_por_third_playout_ties(int season, int *home, int *away);
+/* The play-outs of 2013/14 to 2016/17 over the eight relegation groups (0 A to 7 H), home first: the season pages. Tie i
+ * of round 1: home[i] v away[i]. 2013/14: A v H, B v G, C v F, D v E. 2014/15: D v B, A v C, F v E, H v G. 2015/16: D v G,
+ * E v H, C v B, A v F. 2016/17: E v B, F v A, C v G, D v H. Returns 4 (0 for another season). */
+int season_por_third_playout_ties(int season, int *home, int *away);
 
-/* The promotion groups North and South of 8 (2013/14 to 2016/17: series A to D and E to H): the clubs of the middle
- * zone, northernmost first, that join the north zone's n clubs. */
-int season_por_third_middle_north(int n);
+/* Round 2 (2015/16, 2016/17), from the ties of round 1: home[i] v away[i]. 2015/16: the winners of ties 3 v 2 and 1 v 4;
+ * 2016/17: 3 v 1 and 2 v 4 (here from 0). Returns 2 (0 for another season). */
+int season_por_third_playout_second(int season, int *home, int *away);
+
+/* The real series of a season from the clubs text of its row: "58 (Série A 14, B 14, C 14, D 16)", "80 (8 series of
+ * 10)", "48 (3 zones of 16)". sizes gets the clubs of each (north to south). Returns the count (3 to 8, sizes 8 to 20,
+ * the sum the row's count), or 0: no series, the two series of Liga 3, or the class's own three zones of 20. */
+#define POR_SERIES_MAX 8
+int season_por_third_series(const char *clubs_text, int *sizes);
+
+/* The clubs of each series that go down directly, from the down text: "14 (3, 3, 3, 5)", "11 (Norte 4, Centro 3, Sul
+ * 4)", "12 (3 per series)", "30 (bottom 6 of each series)", "14 (last 4 of each zone and the 2 worst 12th-placed
+ * clubs)" (4 each: season_por_third_worst gives the 2). */
+void season_por_third_series_down(const char *down_text, int n, int *down);
+
+/* The worst clubs of the place above the direct places over the zones that go down too ("the 2 worst 12th-placed
+ * clubs", 2009/10 and 2011/12), or 0. */
+int season_por_third_worst(const char *down_text);
+
+/* The knockout of four of 2005/06 to 2008/09: the series winners A to D (0 to 3) in tree order, home first in the first
+ * leg: B v A and D v C (2007/08: C v D), as the season pages. */
+void season_por_third_ko4_tree(int season, int *tree);
+
+/* 2020/21: place (2 to 5) and series of club j (0 to 3) of qualification group g (0 to 7): the pairs of series A and B,
+ * C and D, E and F, G and H give two groups each, 2nd and 3rd of one with 4th and 5th of the other (the page). */
+int season_por_third_qualify(int g, int j, int *series);
+
+/* 2013/14 to 2016/17: the place (3 to 10) and series of club j (0 to 7) of relegation group g (0 A to 7 H): the 3rd to
+ * 10th of the series; in 2016/17 the 7th to 10th of neighbouring series (A and B, ...) swap. */
+int season_por_third_rel8(int season, int g, int j, int *series);
 
 /* The days that a form needs after the last round of its zones or series: the groups of its first phase (weekly, the
  * first round at most 9 days after the last round: 7 x rounds + 2) and each later phase (a day for the advance and the

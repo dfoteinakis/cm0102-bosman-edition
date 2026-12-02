@@ -604,8 +604,9 @@ def new_division_alias(division, season, rows):
             return "Spanish Second Division B"
     if division in ("Portuguese Second Division B North", "Portuguese Second Division B Central"):
         r = row("por_second_b")
-        if r and isinstance(r[0]["clubs"], int) and r[0]["clubs"] <= 30:
-            return "Portuguese Second Division B"
+        if r and isinstance(r[0]["clubs"], int) and (r[0]["clubs"] <= 30 or
+                                                     2005 <= season <= 2008 or 2013 <= season <= 2020):
+            return "Portuguese Second Division B"       # 0.7.4 slice 12c: the real series, one list in North
     return division
 
 

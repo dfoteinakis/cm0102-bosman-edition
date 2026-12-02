@@ -98,6 +98,7 @@
  * RECOMP_TEST_ESP_SECOND_OLD=<n> (tests only) plays as the original until n season changes of each nation are done,
  * as a game of an older build. */
 #include "win.h"
+#include "season_divisions.h"
 #include "season_esp_second.h"
 #include "season_names.h"
 
@@ -487,7 +488,8 @@ static int third_tables(const Nation *n, uint32_t *out, int max)
     if (!obj) return 0;
     if (table_of(obj, &rows)) out[k++] = obj;
     uint32_t stages = rd32(g_mem, obj + LEAGUE_STAGES);
-    for (int i = 0; readable(stages) && i < 4 && k < max; i++) {
+    int series = season_divisions_por_layout(obj);      /* Portugal: 3 to 8 real series (0.7.4 slice 12c) */
+    for (int i = 0; readable(stages) && i < (series ? series - 1 : 4) && k < max; i++) {
         uint32_t st = rd32(g_mem, stages + 4u * (uint32_t)i);
         if (readable(st) && table_of(st, &rows)) out[k++] = st;
     }
@@ -663,8 +665,8 @@ static void test_put(const Nation *n)
         int want = atoi(colon + 1) - 1;
         uint32_t club = find_named(n, item, strlen(item), NULL);
         if (!club) continue;
-        uint32_t leagues[8] = {league_of(n->top), league_of(n->second)};
-        int nl = 2 + third_tables(n, leagues + 2, 6);
+        uint32_t leagues[10] = {league_of(n->top), league_of(n->second)};
+        int nl = 2 + third_tables(n, leagues + 2, 8);
         for (int l = 0; l < nl; l++) {
             int rows;
             uint32_t t = table_of(leagues[l], &rows);
@@ -709,7 +711,12 @@ static void season_change(Nation *n, void (*original)(void))
 void o_00850970(void);
 RT_WRAP(00850970, esp_second_spain) { season_change(&SPAIN, o_00850970); }
 void o_007d0320(void);
-RT_WRAP(007d0320, esp_second_portugal) { season_change(&PORTUGAL, o_007d0320); }
+RT_WRAP(007d0320, esp_second_portugal)
+{
+    season_divisions_por_swap(1);
+    season_change(&PORTUGAL, o_007d0320);
+    season_divisions_por_swap(0);
+}
 
 /* RECOMP_TEST_ESP_SECOND_REP=1 (tests only): before the pool of 0x7cff70 each Portuguese B or C side of the Third
  * Division and A Lower Division gets the highest reputation (club +0x80), so that the original would take it first. */

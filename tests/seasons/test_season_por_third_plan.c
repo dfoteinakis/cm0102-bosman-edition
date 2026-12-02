@@ -107,18 +107,18 @@ int main(int argc, char **argv)
     same("ko4 knockout of four in one stage", first[0] * 10 + last[0], 22);
     same("ko4 count", season_por_third_count(POR_KO4, 2), 4);
     same("2007/08 phases", season_por_third_phases(POR_GROUPS_KO4, 2, first, last), 2);
-    same("2007/08 groups: 3 promotion, 12 relegation", first[0] * 100 + last[0], 216);
-    same("2007/08 knockout", first[1] * 100 + last[1], 1717);
-    same("2008/09 groups: 3 promotion, 6 relegation", (season_por_third_phases(POR_GROUPS_KO4_ONE, 2, first, last),
-                                                       first[0] * 100 + last[0]), 210);
+    same("2007/08 groups: 4 promotion, 8 relegation", first[0] * 100 + last[0], 213);
+    same("2007/08 knockout", first[1] * 100 + last[1], 1414);
+    same("2008/09 groups: 4 promotion, 4 relegation", (season_por_third_phases(POR_GROUPS_KO4_ONE, 2, first, last),
+                                                       first[0] * 100 + last[0]), 209);
     same("2013/14 phases", season_por_third_phases(POR_GROUPS_TIE, 2, first, last), 2);
-    same("2013/14 groups: 2 promotion, 6 relegation", first[0] * 10 + last[0], 29);
-    same("2013/14 tie, final, 3 play-out ties", first[1] * 100 + last[1], 1014);
+    same("2013/14 groups: 2 promotion, 8 relegation", first[0] * 100 + last[0], 211);
+    same("2013/14 tie, final, 4 play-out ties", first[1] * 100 + last[1], 1217);
     same("2015/16 phases", season_por_third_phases(POR_GROUPS_TIE2, 2, first, last), 3);
-    same("2015/16 play-out round 2", first[2] * 100 + last[2], 1515);
+    same("2015/16 play-out round 2", first[2] * 100 + last[2], 1819);
     same("2016/17 phases", season_por_third_phases(POR_GROUPS_CROSS, 2, first, last), 3);
-    same("2016/17 cross ties, final, 3 play-out ties", first[1] * 100 + last[1], 1015);
-    same("2016/17 count", season_por_third_count(POR_GROUPS_CROSS, 2), 18);
+    same("2016/17 cross ties, final, 4 play-out ties", first[1] * 100 + last[1], 1218);
+    same("2016/17 count", season_por_third_count(POR_GROUPS_CROSS, 2), 22);
     same("2020/21 with no Liga 3 next", season_por_third_count(POR_GROUPS2_NOQ, 2), 6);
     same("ko8 phases", season_por_third_phases(POR_KO8, 2, first, last), 2);
     same("ko8 quarter-finals", first[0] * 10 + last[0], 25);
@@ -160,31 +160,72 @@ int main(int argc, char **argv)
     same("8 groups of 4: group 1", out[0] * 1000000 + out[1] * 10000 + out[2] * 100 + out[3], 151631);
     same("8 groups of 4: group 8", out[28] * 1000000 + out[29] * 10000 + out[30] * 100 + out[31], 7082324);
 
-    /* The relegation groups of a zone: every club below the promotion places. 2007/08: 14 clubs in 4 groups (3, 3, 4,
-     * 4), a snake: the best placed in groups 1 to 4, the next in 4 to 1. */
-    int gof[64], cnt[8] = {0};
-    same("2007/08 groups a zone", season_por_third_rel_split(POR_GROUPS_KO4, 14, gof), 4);
-    for (int i = 0; i < 14; i++) cnt[gof[i]]++;
-    same("2007/08 group sizes", list4(cnt), 3344);
-    same("2007/08 snake", gof[0] * 1000 + gof[3] * 100 + gof[4] * 10 + gof[7], 330);
-    same("2008/09 groups a zone", season_por_third_rel_split(POR_GROUPS_KO4_ONE, 14, gof), 2);
-    memset(cnt, 0, sizeof cnt);
-    for (int i = 0; i < 14; i++) cnt[gof[i]]++;
-    same("2008/09 group sizes (7 and 7)", cnt[0] * 10 + cnt[1], 77);
-    memset(cnt, 0, sizeof cnt);
-    same("2013/14 groups a zone", season_por_third_rel_split(POR_GROUPS_TIE, 15, gof), 2);
-    for (int i = 0; i < 15; i++) cnt[gof[i]]++;
-    same("2013/14 group sizes (7 and 8)", cnt[0] * 10 + cnt[1], 78);
-    same("2016/17 groups a zone", season_por_third_rel_split(POR_GROUPS_CROSS, 14, gof), 2);
-    same("too few clubs", season_por_third_rel_split(POR_GROUPS_TIE, 3, gof), 0);
-    same("too many clubs", season_por_third_rel_split(POR_GROUPS_TIE, 17, gof), 0);
-    same("no relegation groups", season_por_third_rel_split(POR_KO8, 14, gof), 0);
+    same("2007/08 groups a series", season_por_third_rel_groups(POR_GROUPS_KO4), 2);
+    same("2008/09 groups a series", season_por_third_rel_groups(POR_GROUPS_KO4_ONE), 1);
+    same("2013/14 groups a series", season_por_third_rel_groups(POR_GROUPS_TIE), 1);
+    same("no relegation groups", season_por_third_rel_groups(POR_KO8), 0);
+
+    /* The real series of the rows' clubs texts. */
+    int sz[POR_SERIES_MAX];
+    same("2001/02: the class's zones", season_por_third_series("60 (Norte 20, Centro 20, Sul 20)", sz), 0);
+    same("2002/03", season_por_third_series("59 (Norte 20, Centro 19, Sul 20)", sz), 3);
+    same("2002/03 Centro", sz[1], 19);
+    same("2005/06", season_por_third_series("58 (S\xc3\xa9rie A 14, B 14, C 14, D 16)", sz), 4);
+    same("2005/06 D", sz[0] * 100 + sz[3], 1416);
+    same("2008/09", season_por_third_series("47 (S\xc3\xa9rie A 12, B 12, C 11, D 12)", sz), 4);
+    same("2013/14", season_por_third_series("80 (8 series of 10)", sz), 8);
+    same("2013/14 H", sz[7], 10);
+    same("2017/18", season_por_third_series("80 (5 series of 16)", sz), 5);
+    same("2020/21", season_por_third_series("96 (8 series of 12)", sz), 8);
+    same("Liga 3", season_por_third_series("24 (2 series of 12)", sz), 0);
+    same("a wrong sum", season_por_third_series("58 (14, 14, 14, 14)", sz), 0);
+    int dn[POR_SERIES_MAX];
+    season_por_third_series_down("14 (3, 3, 3, 5)", 4, dn);
+    same("2005/06 down", dn[0] * 10 + dn[3], 35);
+    season_por_third_series_down("11 (Norte 4, Centro 3, Sul 4)", 3, dn);
+    same("2002/03 down", dn[0] * 100 + dn[1] * 10 + dn[2], 434);
+    season_por_third_series_down("12 (3 per series)", 4, dn);
+    same("2006/07 down", dn[3], 3);
+    season_por_third_series_down("30 (bottom 6 of each series)", 5, dn);
+    same("2017/18 down", dn[4], 6);
+    season_por_third_series_down("bottom 4 of each series to district level (32)", 8, dn);
+    same("2020/21 down", dn[7], 4);
+    season_por_third_series_down("14 (last 4 of each zone and the 2 worst 12th-placed clubs)", 3, dn);
+    same("2009/10 down", dn[2], 4);
+    same("2009/10 worst", season_por_third_worst("14 (last 4 of each zone and the 2 worst 12th-placed clubs)"), 2);
+    season_por_third_series_down("6 to district level (2 per zone); the rest join the new Campeonato", 3, dn);
+    same("2012/13 down", dn[1], 2);
+    season_por_third_series_down("0 (no club relegated)", 4, dn);
+    same("2019/20 down", dn[0], 0);
+
+    /* The knockout of four: Penafiel (B) v Chaves (A) and Carregado (D) v Fatima (C) in 2009, Covilha (C) v Olivais (D)
+     * in 2008. */
+    int tree[4];
+    season_por_third_ko4_tree(2008, tree);
+    same("2008/09 tree", tree[0] * 1000 + tree[1] * 100 + tree[2] * 10 + tree[3], 1032);
+    season_por_third_ko4_tree(2007, tree);
+    same("2007/08 tree", tree[0] * 1000 + tree[1] * 100 + tree[2] * 10 + tree[3], 1023);
+    /* 2020/21 series 1: A2 A3 B4 B5; series 2: B2 B3 A4 A5; series 8: H2 H3 G4 G5 (the page's tables). */
+    static const int q[3][5] = {{0, 2, 3, 104, 105}, {1, 102, 103, 4, 5}, {7, 702, 703, 604, 605}};
+    for (int i = 0; i < 3; i++)
+        for (int j = 0; j < 4; j++) {
+            int s, p = season_por_third_qualify(q[i][0], j, &s);
+            same("2020/21 qualification", s * 100 + p, q[i][1 + j]);
+        }
+    /* 2016/17 series A: A3 to A6 and B7 to B10; 2015/16: A3 to A10 (the pages' tables). */
+    for (int j = 0; j < 8; j++) {
+        int s, p = season_por_third_rel8(2016, 0, j, &s);
+        same("2016/17 relegation A", s * 100 + p, (j < 4 ? 0 : 100) + 3 + j);
+        p = season_por_third_rel8(2015, 0, j, &s);
+        same("2015/16 relegation A", s * 100 + p, 3 + j);
+    }
 
     /* The relegated places of a group. */
     int flags[8];
     same("2007/08 group of 4 down", season_por_third_rel_places(POR_GROUPS_KO4, 4, 0, flags), 2);
     same("2007/08 flags", list4(flags), 311);
     same("2007/08 group of 3 down", season_por_third_rel_places(POR_GROUPS_KO4, 3, 0, flags), 1);
+    same("2007/08 group of 3: the runner-up", flags[1], 3);
     same("2013/14 group of 7 down", season_por_third_rel_places(POR_GROUPS_TIE, 7, 0, flags), 2);
     same("2013/14 group of 7: the 5th plays out", flags[4], 2);
     same("2008/09 group of 6 down", season_por_third_rel_places(POR_GROUPS_KO4_ONE, 6, 0, flags), 3);
@@ -241,20 +282,20 @@ int main(int argc, char **argv)
     same("runners-up 2014/15", season_por_third_runner_first(2014), 0);
     same("runners-up 2015/16", season_por_third_runner_first(2015), 1);
     same("runners-up 2021/22", season_por_third_runner_first(2021), 0);
-    /* Play-outs. 2013/14: series A v H, B v G, C v F, D v E, the northern at home first; 2014/15: D v B, A v C,
-     * F v E, H v G: neighbours, the later at home first in three of four. The six groups of the game, north to
-     * south. */
-    int home[3], away[3], code = 0;
-    season_por_third_playout_ties(2013, home, away);
-    for (int i = 0; i < 3; i++) code = code * 100 + home[i] * 10 + away[i];
-    same("play-outs 2013/14", code, 51423);
-    season_por_third_playout_ties(2014, home, away);
-    code = 0;
-    for (int i = 0; i < 3; i++) code = code * 100 + home[i] * 10 + away[i];
-    same("play-outs 2014/15", code, 103254);
-    /* The promotion groups North and South: the clubs of the middle zone that go north. */
-    same("north: 5 of the north, 6 of the middle", season_por_third_middle_north(5), 3);
-    same("north: 6 of the north, 5 of the middle", season_por_third_middle_north(6), 2);
+    /* Play-outs of the eight groups (the pages): the pairs of each season, and the second round of 2015/16 and 2016/17. */
+    static const int pairs[4] = {7162534, 31025476, 36472105, 41502637};
+    for (int y = 2013; y <= 2016; y++) {
+        int home[4], away[4], code = 0;
+        same("play-out ties", season_por_third_playout_ties(y, home, away), 4);
+        for (int i = 0; i < 4; i++) code = code * 100 + home[i] * 10 + away[i];
+        same("play-outs", code, pairs[y - 2013]);
+    }
+    int h2[2], a2[2];
+    same("no second round 2014/15", season_por_third_playout_second(2014, h2, a2), 0);
+    same("second round 2015/16", season_por_third_playout_second(2015, h2, a2), 2);
+    same("second round 2015/16 ties", h2[0] * 1000 + a2[0] * 100 + h2[1] * 10 + a2[1], 2103);
+    season_por_third_playout_second(2016, h2, a2);
+    same("second round 2016/17 ties", h2[0] * 1000 + a2[0] * 100 + h2[1] * 10 + a2[1], 2013);
 
     /* The days of each form after the series: the groups of 6 and of 8 need more than the 68 days that the zones of
      * 38 rounds leave (last round 11 June, the change on 19 June plus the 60 days of the wait). */
