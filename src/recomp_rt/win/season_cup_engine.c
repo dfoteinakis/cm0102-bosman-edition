@@ -583,9 +583,11 @@ void season_cup_engine_order(uint32_t cup)
  * Cup::randomize_round_teams 0x51e220 has shuffled the sides of the round (a tie: +0 and +2 the places of the list, +0xe
  * and +0x10 the rounds and +0xa and +0xc the ties that they come from, 0x51e366..0x51e415; the source tie: +0x12 the
  * round, +6 the tie and +8 its side, 1 for the first side, 0x51e784..0x51e7d1, 0 for the second, 0x51e6a8..0x51e6ed).
- * The same sides go back into the ties in another order: the clubs of the northern half first, each half in the order of
- * the shuffle, so a tie holds two clubs of one half (one tie of both when the halves are odd). In the round of two
- * halves of strength, tie t gets a club of the weaker half of the list at home and one of the stronger. */
+ * The same sides go back into the ties in another order: the clubs of the northern section first, each section in the
+ * order of the shuffle, so a tie holds two clubs of one section (one tie of both when the sections are odd). A club keeps
+ * its section: of a knockout the half by latitude of the clubs that enter in its round (the places +0x1e on, +0x1c of
+ * them), of a cup of season_cup_groups.c the half of the groups. In the round of two halves of strength, tie t gets a club
+ * of the weaker half of the list and one of the stronger, the weaker at home or by the place in the shuffle (pair 2). */
 typedef struct {
     int16_t place, round, tie;
     uint32_t club;
@@ -606,6 +608,30 @@ static void write_sides(uint32_t cup, uint32_t ties, int round, const Side *e, i
         wr16(g_mem, from + 6u, (uint16_t)t);
         wr16(g_mem, from + 8u, s ? 0 : 1);
     }
+}
+
+/* The section of the club at a place of the list (recs: the rounds): 1 north, 0 south. The northernmost of the clubs that
+ * enter in a round make the north up to half of the round with its winners, an even number, so no tie crosses. */
+static int north_section(uint32_t recs, int rounds, uint32_t list, int count, int place)
+{
+    int won = 0;                                        /* the winners of the north from the round before */
+    for (int r = 0; r < rounds; r++) {
+        uint32_t rec = recs + ROUND_SIZE * (uint32_t)r;
+        int first = (int16_t)rd16(g_mem, rec + 0x1eu), n = (int16_t)rd16(g_mem, rec + 0x1cu);
+        int half = (int16_t)rd16(g_mem, rec + 0x18u) / 2, north = half - half % 2 - won;
+        if (n < 0) n = 0;
+        if (north < 0) north = 0;
+        if (north > n) north = n;
+        won = (won + north) / 2;
+        if (place < first || place >= first + n || first + n > count || n > MAX_CLUBS) continue;
+        uint32_t clubs[MAX_CLUBS], club = rd32(g_mem, list + 6u * (uint32_t)place);
+        for (int i = 0; i < n; i++) clubs[i] = rd32(g_mem, list + 6u * (uint32_t)(first + i));
+        season_cup_north_first(clubs, n, north);
+        for (int i = 0; i < north; i++)
+            if (clubs[i] == club) return 1;
+        return 0;
+    }
+    return 0;
 }
 
 void season_cup_engine_drawn(uint32_t cup, int round)
@@ -631,7 +657,6 @@ void season_cup_engine_drawn(uint32_t cup, int round)
     int n = 2 * (int16_t)rd16(g_mem, recs + ROUND_SIZE * (uint32_t)round + 0x1au), count = (int16_t)rd16(g_mem, cup + CUP_TEAMS);
     static Side e[MAX_CLUBS];
     if (!readable(ties) || n < (away ? 2 : 4) || n > MAX_CLUBS) return;
-    uint32_t clubs[MAX_CLUBS];
     for (int i = 0; i < n; i++) {
         uint32_t tie = ties + 0x35u * (uint32_t)(i / 2);
         int s = i % 2;
@@ -643,14 +668,15 @@ void season_cup_engine_drawn(uint32_t cup, int round)
             log_line(parent, "a round with a winner to come: an open draw");
             return;
         }
-        clubs[i] = e[i].club;
     }
     Side out[MAX_CLUBS];
     if (regional) {
-        season_cup_north_first(clubs, n, n / 2);
+        int m = 0, rounds = (int16_t)rd16(g_mem, cup + CUP_ROUND_COUNT), north[MAX_CLUBS];
         for (int i = 0; i < n; i++)
-            for (int k = 0; k < n; k++)
-                if (e[k].club == clubs[i]) out[i] = e[k];
+            north[i] = plain ? north_section(recs, rounds, list, count, e[i].place) : season_cup_groups_section(parent, e[i].club) == 0;
+        for (int want = 1; want >= 0; want--)
+            for (int i = 0; i < n; i++)
+                if (north[i] == want) out[m++] = e[i];
     } else if (away) {                                  /* a second team at home to a first team changes sides */
         for (int i = 0; i < n; i += 2) {
             int swap = season_clubs_reserve_name(win_str(e[i].club + CLUB_NAME)) &&
@@ -666,6 +692,13 @@ void season_cup_engine_drawn(uint32_t cup, int round)
             else out[2 * strong++ + 1] = e[i];
         }
         if (weak != half) return;
+        for (int t = 0; paired == 2 && t < half; t++)   /* the home side by chance: the shuffle's side of the weaker club */
+            for (int i = 1; i < n; i += 2)
+                if (e[i].place == out[2 * t].place) {
+                    Side s = out[2 * t];
+                    out[2 * t] = out[2 * t + 1], out[2 * t + 1] = s;
+                    break;
+                }
     }
     write_sides(cup, ties, round, out, n);
     char what[80];

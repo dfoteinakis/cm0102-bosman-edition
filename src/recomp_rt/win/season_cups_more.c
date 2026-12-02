@@ -560,7 +560,7 @@ int season_nlc_academy_clubs(int season, const char *out[16])
     return 16;
 }
 
-/* The letters of a name in small letters and single spaces, "fc" and "and" left out ("&" is no letter). */
+/* The letters of a name in small letters and single spaces, "fc", "afc" and "and" left out ("&" is no letter). */
 static void academy_plain(const char *name, char *out, size_t size)
 {
     size_t n = 0, word = 0;
@@ -569,7 +569,7 @@ static void academy_plain(const char *name, char *out, size_t size)
         int letter = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9');
         if (letter && n + 2 < size) out[n++] = c;
         if (!letter && n > word) {
-            if ((n - word == 2 && !memcmp(out + word, "fc", 2)) || (n - word == 3 && !memcmp(out + word, "and", 3)))
+            if ((n - word == 2 && !memcmp(out + word, "fc", 2)) || (n - word == 3 && (!memcmp(out + word, "and", 3) || !memcmp(out + word, "afc", 3))))
                 n = word;
             else
                 out[n++] = ' ';
@@ -589,6 +589,6 @@ int season_academy_side(const char *name, const char *club)
     size_t n = strlen(b);
     if (!n || strncmp(a, b, n) || a[n] != ' ') return 0;
     const char *t = a + n + 1;
-    return !strcmp(t, "reserves") || !strcmp(t, "reserve") || !strcmp(t, "ii") ||
+    return !strcmp(t, "reserves") || !strcmp(t, "reserve") || !strcmp(t, "ii") || !strcmp(t, "b") ||
            (t[0] == 'u' && t[1] == '2' && t[2] >= '0' && t[2] <= '9' && !t[3]);
 }

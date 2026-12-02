@@ -511,7 +511,8 @@ if(NOT WIN32)
     target_include_directories(season_cup_forms_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cup_forms COMMAND season_cup_forms_test)
     add_test(NAME season_cup_forms_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_new_cup_forms.py" --check)
-    add_test(NAME season_cups_more COMMAND season_cups_more_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
+    add_test(NAME season_cups_more COMMAND season_cups_more_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv"
+        "${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0/eng-academy.tsv")
     set_tests_properties(season_cups_more PROPERTIES FIXTURES_REQUIRED rules_table)
     # Titles taken away after the season (0.6.2 item 108): the holder of a start season before the ruling.
     add_executable(season_titles_test tests/seasons/test_season_titles.c src/recomp_rt/win/season_titles.c)
