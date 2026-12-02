@@ -516,6 +516,28 @@ int season_clubs_reserve_name(const char *name)
     return 0;
 }
 
+/* L28: the clubs of the lists that take real clubs only (season_divisions.c puts each in its real series). */
+#define REAL_MAX 128
+static struct { char record[53]; const char *list; } real_club[REAL_MAX];
+static int real_clubs;
+
+int season_clubs_real_lists(void) { return real_clubs > 0; }
+
+const char *season_clubs_list_name(const char *record)
+{
+    for (int i = 0; i < real_clubs; i++)
+        if (!strcmp(real_club[i].record, record)) return real_club[i].list;
+    return NULL;
+}
+
+int season_clubs_same_plain(const char *a, const char *b)
+{
+    char x[128], y[128];
+    plain_name(a, x, sizeof x);
+    plain_name(b, y, sizeof y);
+    return *x && !strcmp(x, y);
+}
+
 static int find_division(const Division *div, int ncomps, const char *name)
 {
     for (int t = 0; t < ncomps; t++)
@@ -703,6 +725,7 @@ static void move_clubs(int season)
     moves_table = table;
     moves_count = count;
     moves_season = season;
+    real_clubs = 0;
     season_esp_second_moves();
     /* The divisions: every club_comp record, its club count in the database and the count it keeps. */
     for (int i = 0; i < ncomps; i++) {
@@ -874,6 +897,28 @@ static void move_clubs(int season)
             club[k].div = div[t].at;
             div[t].kept++;
         }
+    /* L28: a division that takes real clubs only plays with the listed clubs that the database holds, no stand-in in the
+     * place of a club that it lacks. */
+    for (int t = 0; t < ncomps; t++) {
+        int least = div[t].target ? season_divisions_real_least(div[t].name, season) : -1;
+        if (least < 0) continue;
+        int real = div[t].kept > least ? div[t].kept : least;
+        if (real >= div[t].want) continue;
+        fprintf(stderr, "recomp: club moves: %s plays with %d clubs: %d of the list's %d are in this database (missing: "
+                        "%s)\n", div[t].name, real, div[t].kept, div[t].listed, div[t].missing_names);
+        div[t].want = real;
+    }
+    int real_division = 0, real_total = 0;
+    for (int t = 0; t < ncomps; t++)
+        if (div[t].target && season_divisions_real_least(div[t].name, season) >= 0) real_division = 1, real_total += div[t].kept;
+    for (int r = first; r <= last; r++) {
+        int k = by_list[r - first], t = to_div[r - first];
+        if (k < 0 || t < 0 || club[k].div != div[t].at || !club[k].kept || real_clubs == REAL_MAX) continue;
+        if (season_divisions_real_least(div[t].name, season) < 0) continue;
+        snprintf(real_club[real_clubs].record, sizeof real_club[0].record, "%s", win_str(club[k].at + CLUB_NAME));
+        real_club[real_clubs++].list = rows[r].club;
+    }
+    if (real_division) season_divisions_real_total(season, real_total);
     /* Leave: a club in a target that no list keeps there. */
     int left = 0;
     for (int i = 0; i < count; i++) {

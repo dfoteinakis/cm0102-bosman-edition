@@ -57,6 +57,7 @@
 #include "season_ofc_first.h"
 #include "season_bel_playoffs.h"
 #include "season_europe_po.h"
+#include "season_uk_po.h"
 #include "season_ladder.h"
 #include "season_kor_stages.h"
 #include "season_por_third.h"
@@ -64,6 +65,9 @@
 #include "season_po_shapes.h"
 #include "season_shape.h"
 #include "season_ita_c_playoff.h"
+#include "season_gre_po.h"
+#include "season_gre_po_plan.h"
+#include "season_cro_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -115,12 +119,14 @@
 #define FINAL_LEG_DAYS 3                /* a two-leg final: the second leg 3 days after the first (0x425f99) */
 
 /* The days between the two legs of the Segunda's final in the season that starts in `year`. The real gap was 3 days
- * in 2010/11 to 2019/20 and longer from 2020/21 (final legs 13 and 20 June 2021, 11 and 19 June 2022, 11 and 17 June
- * 2023, 16 and 23 June 2024, 15 and 21 June 2025, 14 and 20 June 2026: 7, 8, 6, 7, 6, 6 days; each with es.wikipedia
- * and a news page, the maintainer's notes). Later seasons keep the last gap. */
+ * in 2010/11 to 2019/20 (4 in 2014/15) and longer from 2020/21 (final legs 13 and 20 June 2021, 11 and 19 June 2022,
+ * 11 and 17 June 2023, 16 and 23 June 2024, 15 and 21 June 2025, 14 and 20 June 2026: 7, 8, 6, 7, 6, 6 days; the
+ * sources are in season_ladder_table.c, P18, whose rows give the same gaps). Later seasons keep the last gap. */
 static int final_gap(int year)
 {
     static const int gap[] = {7, 8, 6, 7, 6, 6};              /* 2020/21 to 2025/26 */
+    if (year == 2014) return 4;                               /* 17 and 21 June 2015 (en.wikipedia "2015 Segunda
+                                                               * División play-offs"; season_ladder_table.c P18) */
     if (year < 2020) return FINAL_LEG_DAYS;
     return gap[year >= 2025 ? 5 : year - 2020];
 }
@@ -898,9 +904,10 @@ static void build_stage(uint32_t obj)
     if (two) {
         /* A two-leg final at the clubs' grounds, as the semi-finals of this table (+0x21 2 legs and +0x22 4 days
          * between them, 0x572b1c, 0x572b20) and the two-leg final of BraChampCup::create_schedule 0x425c10 (+0x89 2
-         * at 0x425f92, +0x8a 3 days at 0x425f99, venue 0 at 0x425f38). final_gap() days here (3 to 2019/20, so that the play-off ends 15
-         * days after the table). The final's tie rule (+0xd) is that of the semi-finals without their fixed pairs
-         * flag 0x200 (0x572af3). Inference: +0x21 is the count of legs and +0x22 the days between them. */
+         * at 0x425f92, +0x8a 3 days at 0x425f99, venue 0 at 0x425f38). final_gap() days here (3 to 2019/20, so that
+         * the play-off ends 15 days after the table; 4 in 2014/15). The final's tie rule (+0xd) is that of the
+         * semi-finals without their fixed pairs flag 0x200 (0x572af3). Inference: +0x21 is the count of legs and +0x22
+         * the days between them. */
         uint32_t f = table + ROUND_SIZE;
         g_mem[f + 0x21] = 2;
         g_mem[f + 0x22] = (uint8_t)final_gap((int)year);
@@ -1029,8 +1036,18 @@ RT_WRAP(00686940, playoff_result)
         rt_ret_stdcall(0, 6);
         return;
     }
+    /* 0.7.4 slice 18: the European play-offs of Wales and Northern Ireland and the Irish play-out (season_uk_po.c). */
+    if (season_uk_po_result(cpu.ecx, rd32(g_mem, cpu.esp + 4), (int8_t)g_mem[cpu.esp + 8], g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
     /* 0.7.4 slice 12: the second stage of Portugal's third tier (its settle reads the stages). */
     if (season_por_third_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
+    /* 0.7.4 slice 14: the Greek play-offs (their settle reads the stages). */
+    if (season_gre_po_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
         rt_ret_stdcall(0, 6);
         return;
     }
@@ -1119,6 +1136,7 @@ void season_playoffs_rules(uint32_t obj)
 {
     season_kor_stages_rules(obj);               /* 0.7.4 slice 4: the K League's stages of 2004 to 2006 */
     season_por_third_upper_rules(obj);          /* 0.7.4 slice 12: the Segunda Liga's tie with the tier below */
+    if (season_gre_po_rules(obj)) return;       /* 0.7.4 slice 14: the Greek play-offs and play-outs */
     if (season_bel_po_rules(obj)) return;       /* issue 150: the Belgian First Division's own stages */
     if (season_ladder_rules(obj)) return;       /* 0.7.4 slice 2: a ladder or play-out of season_ladder_table.c */
     if (!playoffs_on() || cross_rules(obj) || !plain_league(obj)) return;
@@ -1305,8 +1323,11 @@ static int cross_shape(uint32_t lower, int season, uint32_t *upper, int *ladder)
  * Bundesliga, Ligue 2): tie_rules sets both places.
  * The venues (TIE_VENUES): the Bundesliga's club hosts the first leg of its tie (2019/20: Werder Bremen v 1. FC
  * Heidenheim, 2 July 2020; 2022/23: VfB Stuttgart v Hamburger SV, 1 June 2023); in the other three the lower division's
- * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The order of the
- * Ligue 2 v National tie is an inference from the Ligue 1 v Ligue 2 tie (no match of it was checked).
+ * club hosts it (2022/23: SV Wehen Wiesbaden v Arminia Bielefeld; 2016/17: ES Troyes AC v FC Lorient). The LFP rules
+ * say so for both French ties (lfp.fr, "24_25 Reglement Competitions", barrages: "le match aller a lieu sur le terrain de
+ * l'équipe évoluant dans la division inférieure").
+ * The away goals rule by season and Ligue 2's one-match rounds without extra time: season_ties.c, tie_rules.tsv (ger_second,
+ * ger_regional, fra_second, fra_third) and season_tie_single_no_et.
  * Serie B and Serie A (TIE_BY_LADDER): see the Italy paragraph above. */
 #define TIE_LINKED 1                    /* the upper division's +0x20 must name the lower one */
 #define TIE_LADDER 2                    /* the lower division can play a ladder of three before the tie */
@@ -1322,7 +1343,7 @@ typedef struct {
 
 static const TiePair TIE_PAIRS[] = {
     {"por_second", "por_prm", 0},
-    {"gre_second", "gre_prm", 0},
+    {"gre_second", "gre_prm", TIE_VENUES},
     {"cro_a2a", "cro_a1", 0},
     {"ger_second", "ger_first", TIE_VENUES | TIE_UPPER_FIRST},
     {"ger_regional", "ger_second", TIE_LINKED | TIE_VENUES},
@@ -1373,6 +1394,11 @@ static int tie_upper_first(uint32_t league)
 {
     const TiePair *p = tie_pair_of(season_change_file(league));
     if (!p || !(p->flags & TIE_VENUES) || !cross_marked(league) || (int8_t)g_mem[league + UP_PLAYOFF] != 1) return -1;
+    if (!strcmp(p->lower, "gre_second")) {           /* 0.7.4 slice 14: by season; a season not known: the lower club */
+        int legs, neutral, upper_first;
+        season_gre_po_tie(season_now(league, p->lower), &legs, &neutral, &upper_first);
+        return upper_first;
+    }
     return (p->flags & TIE_UPPER_FIRST) != 0;
 }
 
@@ -1695,6 +1721,8 @@ static int upper_done(uint32_t up)
     return 1;
 }
 
+int season_playoffs_table_done(uint32_t league) { return table_complete(league); }
+
 /* The upper division's play-off club: its row of status 2, else the place above its direct relegation places. -1 for
  * none. */
 static int upper_row(uint32_t up)
@@ -1927,7 +1955,11 @@ static void build_tie(uint32_t obj)
         wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
         return;
     }
-    memcpy(g_mem + table, g_mem + eng, ROUND_SIZE);
+    /* The Greek ties of 2002/03 and 2003/04 were one match at a neutral ground: EngFirst's final (one match, extra time
+     * and penalties on the day, 0x572b78) with its venue 4 (0.7.4 slice 14). */
+    int legs = 2, neutral = 0, upper_first = 0;
+    if (!strcmp(file, "gre_second")) season_gre_po_tie(season_now(obj, file), &legs, &neutral, &upper_first);
+    memcpy(g_mem + table, g_mem + eng + (legs == 2 ? 0 : ROUND_SIZE), ROUND_SIZE);
     wr16(g_mem, table + 0x07, rd16(g_mem, eng + ROUND_SIZE + 0x07));
     wr16(g_mem, table + 0x09, 0);
     wr16(g_mem, table + 0x18, TIE_CLUBS);
@@ -1942,7 +1974,7 @@ static void build_tie(uint32_t obj)
         g_mem[table + 0x0b] &= (uint8_t)~0x09u;
     }
     game_free(eng);
-    set_dates(table, 0, 1, 3, 2, 0, (uint32_t)year);
+    set_dates(table, 0, 1, 3, 2, neutral ? 4 : 0, (uint32_t)year);
     uint32_t list = rt_unwinding ? 0 : game_malloc(4 * TIE_CLUBS);
     if (!list) {
         game_free(table);
@@ -2223,6 +2255,10 @@ RT_WRAP(007ef270, sco_first_advance)
 void o_00516060(void);
 RT_WRAP(00516060, cro_a2a_advance)
 {
+    if (season_cro_po_advance(cpu.ecx)) {            /* 0.7.4 slice 14: the play-offs of two groups (season_cro_po.c) */
+        if (!rt_unwinding) rt_ret_cdecl(0);
+        return;
+    }
     if (cross_marked(cpu.ecx)) {
         season_playoffs_advance(cpu.ecx);
         if (!rt_unwinding) rt_ret_cdecl(0);
@@ -2234,6 +2270,10 @@ RT_WRAP(00516060, cro_a2a_advance)
 void o_007ebc40(void);
 RT_WRAP(007ebc40, cro_a2a_result)
 {
+    if (season_cro_po_result(cpu.ecx, g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
     if (cross_marked(cpu.ecx) && g_mem[cpu.esp + 0xc] != 0xff) {
         cross_result(cpu.ecx);
         if (!rt_unwinding) rt_jump(F_ENG_RESULT);
@@ -2275,6 +2315,10 @@ RT_WRAP(00635cf0, ire_first_advance)
         if (!rt_unwinding) rt_ret_cdecl(0);
         return;
     }
+    if (season_uk_po_tie_advance(cpu.ecx)) {     /* 0.7.4 slice 18: the ties of 2 to 4 clubs (season_uk_po.c) */
+        if (!rt_unwinding) rt_ret_cdecl(0);
+        return;
+    }
     o_00635cf0();
 }
 
@@ -2295,6 +2339,17 @@ RT_WRAP(00636020, ire_first_result)
     if (over_marked(cpu.ecx) && playoffs_on() && g_mem[cpu.esp + 0xc] != 0xff) {
         cross_result(cpu.ecx);
         if (!rt_unwinding) rt_jump(F_ENG_RESULT);
+        return;
+    }
+    int uk = season_uk_po_tie_result(cpu.ecx, rd32(g_mem, cpu.esp + 4), (int8_t)g_mem[cpu.esp + 8],
+                                     g_mem[cpu.esp + 0xc]);      /* 0.7.4 slice 18 */
+    if (rt_unwinding) return;
+    if (uk == 1) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
+    if (uk == 2) {
+        rt_jump(F_ENG_RESULT);
         return;
     }
     o_00636020();
@@ -2365,7 +2420,8 @@ static int entry_unfinished(int e, int year, const char **file)
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
         if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_europe_po_holds(buf[i]) ||
-            season_por_third_live(buf[i]) ||
+            season_uk_po_holds(buf[i]) ||
+            season_por_third_live(buf[i]) || season_gre_po_live(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
         seen = 1;
@@ -2435,11 +2491,31 @@ int season_playoffs_hold(void)
             if (q == 2) p = 2, file = f5;
             else if (q && !p) p = 1;
         }
+        /* 0.7.4 slice 18: the play-offs of Wales and the two Irelands (season_uk_po.c). */
+        if (p != 2) {
+            const char *f7 = "";
+            int q = season_uk_po_unfinished(e, year, &f7);
+            if (q == 2) p = 2, file = f7;
+            else if (q && !p) p = 1;
+        }
         /* 0.7.4 slice 12: the second stage of Portugal's third tier. */
         if (p != 2) {
             const char *f6 = "";
             int q = season_por_third_unfinished(e, year, &f6);
             if (q == 2) p = 2, file = f6;
+            else if (q && !p) p = 1;
+        }
+        /* 0.7.4 slice 14: the Greek play-offs and the Croatian play-offs of two groups. */
+        if (p != 2) {
+            const char *f7 = "";
+            int q = season_gre_po_unfinished(e, year, &f7);
+            if (q == 2) p = 2, file = f7;
+            else if (q && !p) p = 1;
+        }
+        if (p != 2) {
+            const char *f8 = "";
+            int q = season_cro_po_unfinished(e, year, &f8);
+            if (q == 2) p = 2, file = f8;
             else if (q && !p) p = 1;
         }
         /* The net only for an entry with a plain league that is not complete on its update day itself. */

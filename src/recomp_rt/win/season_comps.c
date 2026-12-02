@@ -5,6 +5,7 @@
 #include "season_comps.h"
 #include "season_rules.h"
 #include "season_uefa.h"
+#include "season_divisions.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -46,7 +47,7 @@ extern const SeasonCompDef season_def_ger_super, season_def_bra_super, season_de
 
 /* Slice 26c: the new club cups (season_club_cups.c). */
 extern const SeasonCompDef season_cup_sudamericana, season_cup_recopa, season_cup_suruga_bank,
-    season_cup_intercontinental, season_cup_acl_two;
+    season_cup_intercontinental, season_cup_acl_two, season_cup_liber_qual;
 
 /* Slice 20d (season_divisions.c): the second group of the Greek second tier, a GreSecond object. */
 extern const SeasonCompDef season_div_gre_group;
@@ -75,7 +76,7 @@ const SeasonCompDef *const season_comp_defs[] = {
     &test_new_cup,                      /* test only, see above */
     /* slice 26c */
     &season_cup_sudamericana, &season_cup_recopa, &season_cup_suruga_bank, &season_cup_intercontinental,
-    &season_cup_acl_two,
+    &season_cup_acl_two, &season_cup_liber_qual,
     &conference_league,                 /* slice 24 */
     &season_nl_comp,                    /* slice 28 */
     &season_nl_concacaf_comp,           /* slice 28 part b */
@@ -494,17 +495,34 @@ static void comps_entry(const SeasonChange *c)
             !(d->early && season_changing_rules() && season_comps_def_held(d, c->season + 1) == 1))
             continue;   /* slice 28: `early`, only with changing rules on (Q398: with them off a cup that the start
                          * season does not hold stays off); slice 21c: the def's own `held` */
-        uint32_t obj = make(d, i, c->season, 0);
-        if (!obj) continue;
-        made_season[i] = c->season;
         char name[64];
         table_name(d, c->season, name, sizeof name);
-        if (*name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
+        uint32_t obj = make(d, i, c->season, 0);
+        if (rt_unwinding) return;
+        /* 0.7.4 slice 14: the Greek group that gre_swap makes later in this pass has its sentence here, where a hook runs. */
+        if (!obj && !season_divisions_gre_waits(d)) continue;
+        if (obj) made_season[i] = c->season;
+        if (obj && *name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
         /* One sentence per competition (0.6.2 item 135): new_after says nothing for an object made at this change. */
         if (*name)
             season_change_news(played_before(d, c->season) ? "The %s is played again."
                                                             : "The %s is played for the first time.", name);
     }
+}
+
+uint32_t season_comps_make_late(const SeasonCompDef *d, int season)
+{
+    for (int i = 0; i < season_comp_def_count && i < MAX_DEFS; i++) {
+        if (def_at(i) != d || objects[i]) continue;
+        uint32_t obj = make(d, i, season, 0);
+        if (!obj || rt_unwinding) return 0;
+        made_season[i] = season;
+        char name[64];
+        table_name(d, season, name, sizeof name);
+        if (*name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
+        return obj;
+    }
+    return 0;
 }
 
 int season_comps_made_in(uint32_t comp)

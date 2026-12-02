@@ -30,10 +30,12 @@
  * 0.7.4 slice 13: from 2020/21 to 2025/26 the first club of the one Europe play-off group plays the Europe match, the only
  * stage. The second division's own stages are in season_bel_second_po.c. */
 #include "win.h"
+#include "season_arg_po.h"
 #include "season.h"
 #include "season_bel_plan.h"
 #include "season_bel_playoffs.h"
 #include "season_europe_po.h"
+#include "season_uk_po.h"
 #include "season_kor_stages.h"
 #include "season_change.h"
 #include "season_names.h"
@@ -42,6 +44,7 @@
 #include "season_split.h"
 #include "season_template.h"
 #include "season_uefa.h"
+#include "season_gre_po.h"
 
 #include <stdarg.h>
 #include <stdio.h>
@@ -578,7 +581,10 @@ RT_WRAP(0068aa30, league_final_places)
 {
     uint32_t self = cpu.ecx;
     o_0068aa30();
+    if (!rt_unwinding) season_gre_po_final_places(self);       /* 0.7.4 slice 14 (season_gre_po.c) */
     if (!rt_unwinding) season_europe_po_final_places(self);    /* 0.7.4 slice 3 (season_europe_po.c) */
+    if (!rt_unwinding) season_arg_po_final_places(self);        /* 0.7.4 slice 20: the Argentine Primera's play-offs */
+    if (!rt_unwinding) season_uk_po_final_places(self);         /* 0.7.4 slice 18: Wales and Northern Ireland */
     if (!rt_unwinding) season_kor_stages_final_places(self);    /* 0.7.4 slice 4: the K League's champion first */
     SeasonBelForm f;
     if (rt_unwinding || !live(self, &f)) return;

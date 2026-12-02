@@ -48,6 +48,7 @@
 #include "season_league.h"
 #include "season_sizes.h"
 #include "season_split.h"
+#include "season_subgroups.h"
 #include "season_template.h"
 #include "season_calendar_move.h"
 
@@ -295,12 +296,19 @@ static uint32_t order_fn(void)
  * split goes to the comparators' global [0xb67a00], as the other path does at 0x682884. */
 void rt_split_sort_order(uint32_t obj)
 {
+    if (season_subgroups_sort_order(obj)) {             /* 0.7.4 S14: the order of a subgroups season */
+        wr32(g_mem, ORDER_GLOBAL, rd32(g_mem, obj + COMP_ORDER));
+        return;
+    }
     if (!season_sizes_on() || !readable(obj) || !order_addr || rd32(g_mem, obj + COMP_ORDER) != order_addr) return;
     wr32(g_mem, ORDER_GLOBAL, order_addr);
 }
 
 uint32_t rt_league_played_target(uint32_t obj, uint32_t original)
 {
+    /* A group of a subgroups season (0.7.4 S14, season_subgroups.c): its clubs play different counts. */
+    uint32_t sub = season_subgroups_played_target(obj, original);
+    if (sub != original) return sub;
     /* The state of the league, not its order (+0xa3): a load whose order was not set yet still completes. */
     if (!season_sizes_on() || !readable(obj)) return original;
     /* A period stage of an odd count (slice 10, season_sizes_periods.c). */
@@ -585,6 +593,25 @@ static void split(uint32_t obj, const SeasonSplit *sp)
             fprintf(stderr, "recomp: league sizes: %s split %d: made on day %d, after its first section date (day "
                             "%d): the section dates move on %d days (%.50s)\n", file, year, today, first, shift,
                     record_name(obj));
+        } else if (first_year < last_year && (first_year < this_year || (first_year == this_year && first <= today))) {
+            /* A block over the winter (the Russian second stage of 2011/12: two rounds in November, the rest from
+             * March): its dates up to today move on, 3 days apart, also into the next year. The later dates stay. */
+            int at = season_template_day(first_year, this_year - first_year, today) - 2, moved = 0;
+            for (int k = 0; k < days; k++) {
+                uint32_t d = dates + (uint32_t)k * DATE_SIZE;
+                int day = season_template_day(first_year, (int16_t)rd16(g_mem, d + 2u) - first_year,
+                                              (int16_t)rd16(g_mem, d));
+                if (moved ? day > at : day > at + 2) break;
+                int yoff, doy;
+                at += 3;
+                season_template_split(first_year, at, &yoff, &doy);
+                wr16(g_mem, d, (uint16_t)doy);
+                wr16(g_mem, d + 2u, (uint16_t)(first_year + yoff));
+                moved++;
+            }
+            fprintf(stderr, "recomp: league sizes: %s split %d: made on day %d of %d, after its first section date (day "
+                            "%d of %d): %d section dates move on (%.50s)\n", file, year, today, this_year, first,
+                    first_year, moved, record_name(obj));
         }
     }
     for (int k = 0; k < sp->parts; k++) {
@@ -751,6 +778,7 @@ RT_WRAP(006847c0, league_update_for_date)
     season_split_update(self);
     if (rt_unwinding) return;
     season_arg_update(self);                    /* 0.7.2 gap row 48: the Apertura's knockout */
+    if (!rt_unwinding) season_subgroups_update(self);   /* 0.7.4 S14: phase 2 of a subgroups season */
     if (!rt_unwinding) season_bel_po_update(self);  /* issue 150: the groups of Play-off II */
     if (!rt_unwinding) cpu = saved;
 }

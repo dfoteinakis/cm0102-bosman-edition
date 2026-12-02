@@ -30,6 +30,8 @@
 #include "season_calendar_move.h"
 #include "season_sizes_arg_second.h"
 #include "season_europe_po.h"
+#include "season_uk_po.h"
+#include "season_gre_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -371,9 +373,9 @@ uint32_t rt_league_clubs(uint32_t obj, uint32_t original)
     else if (grown_of(file) && meet > 0)
         wr16(g_mem, obj + COMP_MATCHES, (uint16_t)((n - 1) * meet +
                                                    (kept_at(obj) ? 0 : season_split_matches(obj, file, n, meet))));
-    int za, zb;
-    if (season_arg_second_zones(obj, n, &za, &zb))      /* item 291: the matches of the smaller zone */
-        wr16(g_mem, obj + COMP_MATCHES, (uint16_t)(2 * ((za < zb ? za : zb) - 1)));
+    int za, zb, zd;
+    if (season_arg_second_zones(obj, n, &za, &zb, &zd))     /* item 291: the matches of the smaller zone */
+        wr16(g_mem, obj + COMP_MATCHES, (uint16_t)(2 * ((za < zb ? za : zb) - 1 + (zd != 0))));
     return (uint32_t)n;
 }
 
@@ -582,10 +584,10 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
         }
     }
     int rounds = meetings * (n + (n & 1) - 1), base = (int16_t)rd16(g_mem, self + COMP_YEAR);
-    int zone_a, zone_b, zoned = !probe && season_arg_second_zones(self, n, &zone_a, &zone_b);
+    int zone_a, zone_b, derbies = 0, zoned = !probe && season_arg_second_zones(self, n, &zone_a, &zone_b, &derbies);
     if (zoned) {        /* item 291: the rounds of the larger zone, a rest round for an odd zone */
         int ra = 2 * (zone_a + (zone_a & 1) - 1), rb = 2 * (zone_b + (zone_b & 1) - 1);
-        rounds = ra > rb ? ra : rb;
+        rounds = (ra > rb ? ra : rb) + (derbies == 2 ? 2 : 0);      /* 0.7.4 slice 20: the derby rounds */
     }
     /* A split (slice 7, D7): the template plans the rounds before the split and the most rounds of a section after
      * it. The table plays the first; the sections take the rest when the split comes (season_split.c), through
@@ -608,6 +610,11 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     /* The Irish calendar move (season_calendar.h, gap row 2): a calendar season moves the class's dates by whole weeks
      * (their records keep their weekday), the short season plans only from the class's dates before its cut. */
     int cal_cut = 0, cal = probe ? 0 : season_calendar_template(self, file, base, days, have, &cal_cut);
+    /* 0.7.4 slice 14: the groups of the Greek second tier end early when their second stage needs time. */
+    if (!probe && !cal) {
+        cal_cut = season_gre_po_cut(self, file, base);
+        cal = cal_cut > 0;
+    }
     /* A calendar move of the rules table (0.7.4 slice 6, season_calendar_move.h): the new calendar gives the plan the
      * class's days moved into its season (1), the long season gives the whole plan (2; -1: no room). It runs for the
      * probe of the split too, so the split's dates are the long season's. */
@@ -622,7 +629,7 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     }
     /* The matches of the count (rt_league_clubs writes the same when create_table runs after this), and those of
      * the largest section of a split. */
-    if (!probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)(zoned ? 2 * ((zone_a < zone_b ? zone_a : zone_b) - 1)
+    if (!probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)(zoned ? 2 * ((zone_a < zone_b ? zone_a : zone_b) - 1 + (derbies != 0))
                                                                   : (n - 1) * meetings + (split ? sp.matches_max : 0)));
     if (total == have && !split && !cal && mv <= 0) return;
     /* A class date on the day of an earlier one (NirPrm 2010/11: 15 January 2011 twice, a date that snaps to its
@@ -1228,6 +1235,7 @@ void season_sizes_rules(uint32_t obj)
     if (!rt_unwinding && readable(obj)) class_playoff_rules(obj, season_change_file(obj));
     if (!rt_unwinding) season_playoffs_rules(obj);   /* slice 19: a play-off in a league with none */
     if (!rt_unwinding) season_europe_po_rules(obj);  /* 0.7.4 slice 3: a European play-off (season_europe_po.h) */
+    if (!rt_unwinding) season_uk_po_rules(obj);      /* 0.7.4 slice 18: Wales and the two Irelands (season_uk_po.h) */
     if (!rt_unwinding) season_divisions_rules(obj);  /* slice 20: the places towards a new division */
     if (!rt_unwinding && readable(obj)) season_sizes_cro_rules(obj, season_change_file(obj));  /* items 281, 282 */
     if (!rt_unwinding && sizes_on()) season_sizes_bra_rules(obj, season_change_file(obj));  /* 0.7.2 slice 17 */
@@ -2115,6 +2123,8 @@ done:
     nlone_down = 0;
     step_running = 0;
 }
+
+void season_sizes_step_now(uint32_t trigger) { size_step_run(trigger); }
 
 /* ---- News (rule kind "sizes") ---- */
 

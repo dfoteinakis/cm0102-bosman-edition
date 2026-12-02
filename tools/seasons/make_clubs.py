@@ -134,7 +134,8 @@ TARGETS = [
     ("por", r"Segunda Divisão( B)? Zona Norte", "Portuguese Second Division B North"),
     ("por", r"Segunda Divisão( B)? Zona Centro", "Portuguese Second Division B Central"),
     ("por", r"Segunda Divisão( B)? Zona Sul", "Portuguese Second Division B South"),
-    ("por", r"Segunda Divisão Série [A-D]|Campeonato .* Série [A-H]", None, SKIP_GROUPS),
+    # 0.7.4 slice 12c: every series in one division; season_divisions.c deals the series (series_table)
+    ("por", r"Segunda Divisão Série [A-D]|Campeonato .* Série [A-H]", "Portuguese Second Division B North"),
     ("por", r"Liga 3 Série A", "Portuguese Second Division B North"),     # slice 20: Liga 3 in PorSecondB (Q291)
     ("por", r"Liga 3 Série B", "Portuguese Second Division B Central"),
     ("rus-tur", r"Russian Premier Division \(real: .*\)", "Russian Premier Division"),
@@ -146,7 +147,11 @@ TARGETS = [
     ("spa", r"Segunda División B Group II", "Spanish Second Division B2"),
     ("spa", r"Segunda División B Group III", "Spanish Second Division B3"),
     ("spa", r"Segunda División B Group IV", "Spanish Second Division B4"),
-    ("spa", r"Segunda División B Subgroup .*", None, SKIP_GROUPS),
+    ("spa", r"Segunda División B Subgroup 1[AB]", "Spanish Second Division B1"),      # 0.7.4 S14: the five groups
+    ("spa", r"Segunda División B Subgroup 2[AB]", "Spanish Second Division B2"),
+    ("spa", r"Segunda División B Subgroup 3[AB]", "Spanish Second Division B3"),
+    ("spa", r"Segunda División B Subgroup 4[AB]", "Spanish Second Division B4"),
+    ("spa", r"Segunda División B Subgroup 5[AB]", "Spanish Second Division B"),
     ("spa", r"Primera (División RFEF|Federación) Group 1.*", "Spanish Second Division B1"),   # slice 20 (Q291)
     ("spa", r"Primera (División RFEF|Federación) Group 2.*", "Spanish Second Division B2"),
     ("wal-nir-irl", r"Irish Premier Division|Irish First Division|Northern Irish League Premier Division|"
