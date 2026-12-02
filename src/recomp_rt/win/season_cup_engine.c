@@ -1,0 +1,549 @@
+/* The cup engine by season (0.7.4 slice 5, L8, issue 142; spec docs/specs/2026-12-01-release-0.7.4-spec.md, slice 5;
+ * the row format and the call: docs/research/2026-12-01-format-shapes.md, "The cup engine").
+ *
+ * An engine row of the cup table (season_cups.h, tools/seasons/cup_formats/<nation>.tsv) gives the knockout of a
+ * season: its rounds, the type of each round and the new clubs of each round. The engine builds that knockout on the
+ * class's own round table (the template: dates, prize money, venues, draw rules), so a cup with no engine row keeps
+ * its class form, and a season with an engine row plays the real rounds. Two kinds of class:
+ *
+ * - A Cup class (BelFaCup). The kind of slice 21 wraps create_round_table (season_kind_cups.c, stage 0xff from
+ *   Cup::set_up_rounds 0x4c15f0). With an engine row the wrap calls season_cup_engine_table: the class's table goes
+ *   and the engine's table of the row's rounds takes its place (the count at count_ptr, the cup's +0x3c). The class
+ *   keeps its entrant count: BelFaCup::collect_entrants 0x41d8d0 fills 112 places, so the row's clubs must sum to
+ *   the class's (the sum of +0x1c of its table), else the row is not applied (a log line). Before
+ *   Cup::map_fixture_tree 0x518790 (its wrap in season_uefa_qual.c) the clubs of the list (+0xa7, 6 bytes a club,
+ *   +0x3e of them) go in order of strength, the weakest first, because map_fixture_tree puts list places +0x1e to
+ *   +0x1e + +0x1c - 1 of each round into that round's ties (0x519279..0x5194f9): the strong clubs enter late.
+ *
+ * - A League class with a group stage (ItaCup, HolCup: League_Stage groups, then a Cup_Stage knockout of
+ *   create_schedule's table). Read in the original, 3.9.68:
+ *     ItaCup::ItaCup 0x63e900 and ItaCup::start_new_season 0x63f3e0 call select_entrants 0x63faf0 (48 places at
+ *     +0xee, count +0xf2), set_up_rules 0x63f350, create_first_group_table 0x63f250 (the object's own group of 4,
+ *     +0x3e = 4, table +0xb1 of 0xec bytes), League::create_fixtures 0x6835c0, League::sort_table 0x6827d0 and
+ *     create_group_stage 0x63f640 for stages 0 to 6 (it sets +0x30 to the stage). advance_stage 0x63f5b0 makes the
+ *     knockout when +0x30 reaches 7: create_knockout_stage 0x63f870 builds a Cup_Stage (0x522e00) of the 8 group
+ *     winners and 16 more clubs on create_schedule stage 7 (5 rounds, 0x63ec50) into stage slot 7 (+0xc)[7].
+ *     HolCup draws its groups in HolCup::update_for_date 0x5f4020 (the first update of the year +0x40, +0x45 0):
+ *     select_entrants 0x5f4820 (86 places), create_group_table 0x5f3d70, create_fixtures, sort_table and
+ *     create_group_stage 0x5f4220 for stages 0 to 0x12; the knockout goes into slot 0x13 (create_knockout_stage
+ *     0x5f4480, create_schedule stage 0x13, 6 rounds, 0x5f36e0). Their stage arrays have +0x2c slots: 8 (0x63e982)
+ *     and 0x14 (0x5f34d8).
+ *     League::update_for_date 0x6847c0 updates the stages 0 to +0x30 (vtable +0x14 of each) and, once the object's own
+ *     table is complete (League::check_complete 0x689ad0 sets +0xdd) and every stage up to +0x30 is complete, calls
+ *     advance_stage (vtable +0x28) while +0x30 < +0x2c - 1, else the season end: the honours (vtable +0x30; ItaCup's
+ *     0x637750 is the record_season_honours of stage slot 7) and +0x4c.
+ *   In a season with an engine row the knockout is the whole cup. When the class would make its own group
+ *   (create_first_group_table, create_group_table), the engine makes the knockout instead: a Cup_Stage of the row's
+ *   clubs on the engine's table, built from create_schedule's knockout table, with the arguments of
+ *   create_knockout_stage (0x63f9fc..0x63fa10, 0x5f4735..0x5f4755) and the list map of Cup::map_fixture_tree. It
+ *   goes into stage slot 0 and the class's knockout slot (7, 0x13), so the class code that reads that slot (the
+ *   honours 0x637750, set_club_progress, the fate news) finds it. +0x2c is 1 and +0x30 is 0: the update plays the one
+ *   stage and ends the season after it, and a group stage is never made (the create_group_stage wraps return 1, the
+ *   object's own group has no club, and League::create_fixtures makes no fixture for it, season_uefa_league.c). A
+ *   table with no club is complete at once (check_complete compares the played count of each row, 0x689b47..
+ *   0x689b58), as the class's own group is complete before its other groups in the original.
+ *   The clubs: the class's list (+0xee, +0xf2 places), less its weakest when the row has fewer, and more clubs of
+ *   the nation when it has more, the highest division first, each with 15 players or more (VIRTUAL_STAFF::
+ *   fill_fixture_squads 0x90d2f0 wants 15, box virtual_staff.cpp 195). With too few clubs the first round is
+ *   smaller (season_cup_engine_fit). The dates are the class's knockout dates; each extra round goes into a gap
+ *   before the quarter-finals (season_cup_engine_when).
+ *   A save: League::save_to_temp_file 0x6891c0 writes +0x2c, +0x30 and the stages 0 to +0x30 with their kind, and
+ *   League::load_from_temp_file 0x687b10 makes the stage array of +0x2c slots (0x688e6d) and the Cup_Stage of slot 0
+ *   (kind 1, Cup_Stage::Cup_Stage 0x5230e0). The constructor loads (0x63e961, 0x5f34b7), so after it the engine gives
+ *   a loaded knockout season its array of the class's slots with the knockout in its slot again. The destructor
+ *   (0x63ebd3) and start_new_season (0x63f42f) delete the stages 0 to +0x30 only, so the copy in the class's slot is
+ *   deleted once. A group season after a knockout season gets +0x2c back before its groups.
+ *
+ * The base game (2001/02, changing rules off) and RECOMP_SEASON_CODE=off get none of it (Q152, Q342): the table has no
+ * row before 2002 and every entry tests season_code_on(). RECOMP_CUPS=off turns it off (the test switch of slice 21). */
+#include "win.h"
+#include "season.h"
+#include "season_change.h"
+#include "season_cups.h"
+#include "season_shape.h"
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define COMP_STAGES 0xcu            /* Comp ** */
+#define COMP_STAGE_COUNT 0x2cu      /* s32 */
+#define COMP_STAGE_NOW 0x30u        /* s32 */
+#define COMP_YEAR 0x40u             /* s16 */
+#define COMP_RECORD 0x4u
+#define LEAGUE_CLUBS 0x3eu          /* s16 clubs of the object's own table */
+#define LEAGUE_TABLE 0xb1u          /* the object's own table, 0x3b bytes a row */
+#define LEAGUE_TABLE_SIZE 0xecu     /* malloc(0xec) at 0x63f25f and 0x5f3d79 */
+#define CUP_LIST 0xeeu              /* ItaCup and HolCup: the entrants (club pointers) */
+#define CUP_LIST_COUNT 0xf2u        /* s32 */
+#define CUP_TEAMS 0x3eu             /* a Cup: s16 clubs of the list */
+#define CUP_TEAM_LIST 0xa7u         /* a Cup: 6 bytes a club */
+#define CUP_ROUND_COUNT 0x3cu
+#define ROUND_SIZE 0x68u
+#define CUP_STAGE_VTABLE 0x00969468u
+#define VT_CREATE_SCHEDULE 0x3cu    /* create_round_table / create_schedule (stage, short *count, short *first, out) */
+
+#define CLUBS 0xae23b4u
+#define CLUB_COUNT 0xae235cu
+#define CLUB_COUNT_LESS 0xae2350u   /* the clubs are [0xae235c] - 2 * [0xae2350] */
+#define CLUB_SIZE 0x245u
+#define CLUB_NATION 0x53u
+#define CLUB_DIVISION 0x57u
+#define CLUB_REPUTATION 0x80u
+#define CLUB_SQUAD 0xd7u            /* 50 player pointers (0x90d43a) */
+#define SQUAD_SLOTS 50
+#define SQUAD_LEAST 15              /* fill_fixture_squads 0x90d45f */
+#define RECORD_LEVEL 0x69u
+#define NO_LEVEL (-1000)
+#define MAX_CLUBS 512
+
+#define F_MALLOC 0x00944e46u
+#define F_FREE 0x009452cau
+#define F_NEW 0x00944cf1u
+#define F_CUP_STAGE 0x00522e00u     /* Cup_Stage::Cup_Stage, thiscall, 15 arguments */
+
+typedef struct {
+    const char *file;
+    uint32_t vtable;
+    int ko_slot;                    /* the stage slot of the class's knockout */
+    int slots;                      /* the class's stage count (+0x2c) */
+} LeagueCup;
+
+static const LeagueCup league_cups[] = {
+    {"ita_cup", 0x0096c318u, 7, 8},         /* ItaCup: slot 7 (0x63fa28), +0x2c 8 (0x63e982) */
+    {"hol_cup", 0x0096b7b8u, 0x13, 0x14},   /* HolCup: slot 0x13 (0x5f476d), +0x2c 0x14 (0x5f34d8) */
+};
+
+static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
+
+static uint32_t call_this(uint32_t fn, uint32_t self, int nargs, const uint32_t *args)
+{
+    Cpu saved = cpu;
+    cpu.ecx = self;
+    uint32_t r = rt_callback(fn, nargs, args);
+    if (!rt_unwinding) cpu = saved;
+    return r;
+}
+
+static uint32_t call_cdecl(uint32_t fn, int nargs, const uint32_t *args)
+{
+    Cpu saved = cpu;
+    uint32_t r = rt_callback(fn, nargs, args);
+    if (!rt_unwinding) cpu = saved;
+    return r;
+}
+
+static uint32_t game_malloc(uint32_t size)
+{
+    uint32_t a[1] = {size};
+    uint32_t p = call_cdecl(F_MALLOC, 1, a);
+    if (rt_unwinding || !readable(p)) return 0;
+    memset(g_mem + p, 0, size);
+    return p;
+}
+
+static void game_free(uint32_t p)
+{
+    uint32_t a[1] = {p};
+    if (readable(p) && !rt_unwinding) call_cdecl(F_FREE, 1, a);
+}
+
+static int engine_on(void)
+{
+    const char *v = getenv("RECOMP_CUPS");
+    return season_code_on() && !(v && !strcmp(v, "off"));
+}
+
+/* The season whose row a cup takes: its year (+0x40) with changing rules on, the start year with them off. */
+static int cup_season(uint32_t cup) { return season_rule_year((int16_t)rd16(g_mem, cup + COMP_YEAR)); }
+
+static const SeasonCupRow *engine_row_of(uint32_t cup)
+{
+    if (!engine_on() || !readable(cup)) return NULL;
+    const SeasonCupRow *row = season_cups_row(season_change_file(cup), cup_season(cup));
+    return season_cup_engine_row(row) ? row : NULL;
+}
+
+/* ---- Clubs ---- */
+
+static int level_of(uint32_t club)
+{
+    uint32_t d = rd32(g_mem, club + CLUB_DIVISION);
+    return readable(d) ? (int16_t)rd16(g_mem, d + RECORD_LEVEL) : NO_LEVEL;
+}
+
+static int nation_id(uint32_t club)
+{
+    uint32_t n = rd32(g_mem, club + CLUB_NATION);
+    return readable(n) ? (int32_t)rd32(g_mem, n) : -1;
+}
+
+static int squad_of(uint32_t club)
+{
+    int n = 0;
+    for (int i = 0; i < SQUAD_SLOTS; i++) n += rd32(g_mem, club + CLUB_SQUAD + 4u * (uint32_t)i) != 0;
+    return n;
+}
+
+/* Below 0 when club a is weaker than b: the lower division level (record +0x69; no division lowest), then the lower
+ * reputation (+0x80). */
+static int strength_cmp(uint32_t a, uint32_t b)
+{
+    int la = level_of(a), lb = level_of(b);
+    if (la != lb) return la < lb ? -1 : 1;
+    int ra = (int16_t)rd16(g_mem, a + CLUB_REPUTATION), rb = (int16_t)rd16(g_mem, b + CLUB_REPUTATION);
+    return ra < rb ? -1 : ra > rb;
+}
+
+/* Insertion sort (stable, a list of at most MAX_CLUBS): the weakest first, or the strongest first. */
+static void sort_clubs(uint32_t *c, int n, int strongest_first)
+{
+    for (int i = 1; i < n; i++)
+        for (int k = i; k > 0; k--) {
+            int d = strength_cmp(c[k - 1], c[k]);
+            if (strongest_first ? d >= 0 : d <= 0) break;
+            uint32_t t = c[k];
+            c[k] = c[k - 1], c[k - 1] = t;
+        }
+}
+
+/* The clubs of the class's list (+0xee, +0xf2 places), then clubs of the nation up to `want`. */
+static int gather(uint32_t self, uint32_t *out, int want)
+{
+    uint32_t list = rd32(g_mem, self + CUP_LIST);
+    int count = (int32_t)rd32(g_mem, self + CUP_LIST_COUNT), n = 0;
+    for (int i = 0; readable(list) && i < count && i < MAX_CLUBS && n < MAX_CLUBS; i++) {
+        uint32_t club = rd32(g_mem, list + 4u * (uint32_t)i);
+        int dup = 0;
+        for (int k = 0; k < n && !dup; k++) dup = out[k] == club;
+        if (readable(club) && !dup) out[n++] = club;
+    }
+    if (n >= want || n == 0) return n;
+    int nation = nation_id(out[0]);
+    uint32_t table = rd32(g_mem, CLUBS);
+    int clubs = (int)rd32(g_mem, CLUB_COUNT) - 2 * (int)rd32(g_mem, CLUB_COUNT_LESS);
+    while (n < want && n < MAX_CLUBS && readable(table)) {
+        uint32_t best = 0;
+        for (int k = 0; k < clubs && k < 200000; k++) {
+            uint32_t c = table + CLUB_SIZE * (uint32_t)k;
+            if (nation_id(c) != nation || squad_of(c) < SQUAD_LEAST) continue;
+            int in = 0;
+            for (int j = 0; j < n && !in; j++) in = out[j] == c;
+            if (!in && (!best || strength_cmp(c, best) > 0)) best = c;
+        }
+        if (!best) break;
+        out[n++] = best;
+    }
+    return n;
+}
+
+/* ---- The table ---- */
+
+static int when_of(uint32_t rec, uint32_t day_at, int year)
+{
+    return season_cup_day_serial(year + (int8_t)g_mem[rec + day_at + 2], (int16_t)rd16(g_mem, rec + day_at));
+}
+
+static void set_when(uint32_t rec, uint32_t day_at, int serial, int year)
+{
+    int y = 0, d = 0;
+    season_cup_day_split(serial, &y, &d);
+    wr16(g_mem, rec + day_at, (uint16_t)d);
+    g_mem[rec + day_at + 2] = (uint8_t)(int8_t)(y - year);
+}
+
+/* The engine's table of the row (entry: the row's, or the fitted layout) from the class table tmpl of c rounds, in a
+ * new block of the game's heap; 0 when the rounds do not fit the class's dates. */
+static uint32_t build_table(uint32_t tmpl, int c, const SeasonCupRow *row, const int16_t *entry, int year)
+{
+    int rounds = row->rounds;
+    if (c < 1 || c > SEASON_CUP_ENGINE_MAX || !readable(tmpl) || !readable(tmpl + (uint32_t)c * ROUND_SIZE)) return 0;
+    SeasonCupWhen tw[SEASON_CUP_ENGINE_MAX], w[SEASON_CUP_ENGINE_MAX];
+    int span[SEASON_CUP_ENGINE_MAX];
+    for (int k = 0; k < c; k++) {
+        uint32_t rec = tmpl + (uint32_t)k * ROUND_SIZE;
+        tw[k].draw = when_of(rec, 0, year);
+        tw[k].match = when_of(rec, 3, year);
+        tw[k].last = tw[k].match + (g_mem[rec + 0x21] == 2 ? g_mem[rec + 0x22] : 0);
+    }
+    uint32_t t = game_malloc((uint32_t)rounds * ROUND_SIZE);
+    if (!t) return 0;
+    for (int r = 0; r < rounds; r++) {
+        uint32_t at = t + (uint32_t)r * ROUND_SIZE;
+        memcpy(g_mem + at, g_mem + tmpl + (uint32_t)season_cup_engine_source(rounds, c, r) * ROUND_SIZE, ROUND_SIZE);
+        SeasonCupRound x = {(uint16_t)rd16(g_mem, at + 0x0d), (uint16_t)rd16(g_mem, at + 0x0f), g_mem[at + 0x20],
+                            g_mem[at + 0x21], g_mem[at + 0x22]};
+        season_cups_apply(row->types[r], &x);
+        /* No fixed bracket (0x200): the ties of each round are drawn (map_fixture_tree 0x518dc6, draw 0x51c5e4). */
+        wr16(g_mem, at + 0x0d, (uint16_t)(x.first & ~0x200u));
+        wr16(g_mem, at + 0x0f, x.deciding);
+        g_mem[at + 0x20] = x.replays;
+        g_mem[at + 0x21] = x.legs;
+        g_mem[at + 0x22] = x.days;
+        span[r] = x.legs == 2 ? x.days : 0;
+    }
+    if (!season_cup_engine_when(tw, c, rounds, span, w)) {
+        game_free(t);
+        return 0;
+    }
+    int carry = 0, first = 0;
+    for (int r = 0; r < rounds; r++) {
+        uint32_t at = t + (uint32_t)r * ROUND_SIZE;
+        int teams = carry + entry[r], code = season_cup_engine_code(rounds, r);
+        wr16(g_mem, at + 0x07, (uint16_t)code);
+        wr16(g_mem, at + 0x09, (uint16_t)r);
+        g_mem[at + 0x17] = (uint8_t)(code >= 120 ? 6 : 4);     /* 4 before the quarter-finals, 6 from them */
+        wr16(g_mem, at + 0x18, (uint16_t)teams);
+        wr16(g_mem, at + 0x1a, (uint16_t)(teams / 2));
+        wr16(g_mem, at + 0x1c, (uint16_t)entry[r]);
+        wr16(g_mem, at + 0x1e, (uint16_t)first);
+        set_when(at, 0, w[r].draw, year);
+        set_when(at, 3, w[r].match, year);
+        first += entry[r];
+        carry = teams / 2;
+    }
+    return t;
+}
+
+static void log_line(uint32_t cup, const char *what)
+{
+    int y = (int16_t)rd16(g_mem, cup + COMP_YEAR);
+    fprintf(stderr, "recomp: cup engine: %s %d/%02d: %s\n", season_change_file(cup), y, (y + 1) % 100, what);
+}
+
+/* ---- A Cup class ---- */
+
+int season_cup_engine_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow *row)
+{
+    if (!engine_on() || !season_cup_engine_row(row) || !readable(count_ptr)) return 0;
+    uint32_t tmpl = cpu.eax;
+    int c = (int16_t)rd16(g_mem, count_ptr), have = 0, want = season_cup_engine_clubs(row->entry, row->rounds);
+    char what[160];
+    if (c < 1 || c > SEASON_CUP_ENGINE_MAX || !readable(tmpl)) return 0;
+    for (int k = 0; k < c; k++) have += (int16_t)rd16(g_mem, tmpl + (uint32_t)k * ROUND_SIZE + 0x1c);
+    if (have != want) {
+        snprintf(what, sizeof what, "not applied: the class holds %d clubs, the row %d", have, want);
+        log_line(cup, what);
+        return 0;
+    }
+    int year = (int16_t)rd16(g_mem, cup + COMP_YEAR);
+    uint32_t t = build_table(tmpl, c, row, row->entry, year);
+    if (rt_unwinding) return 0;
+    if (!t) {
+        snprintf(what, sizeof what, "not applied: %d rounds do not fit the class's dates", row->rounds);
+        log_line(cup, what);
+        return 0;
+    }
+    game_free(tmpl);
+    if (rt_unwinding) return 0;
+    cpu.eax = t;
+    wr16(g_mem, count_ptr, (uint16_t)row->rounds);
+    season_shape_cup(cup, year, row->rounds, 0);
+    return 1;
+}
+
+void season_cup_engine_order(uint32_t cup)
+{
+    if (!readable(cup) || rd32(g_mem, cup) == CUP_STAGE_VTABLE) return;
+    const SeasonCupRow *row = engine_row_of(cup);
+    if (!row || (int16_t)rd16(g_mem, cup + CUP_ROUND_COUNT) != row->rounds) return;
+    uint32_t list = rd32(g_mem, cup + CUP_TEAM_LIST);
+    int n = (int16_t)rd16(g_mem, cup + CUP_TEAMS);
+    if (!readable(list) || n != season_cup_engine_clubs(row->entry, row->rounds) || n > MAX_CLUBS) return;
+    uint8_t entry[6];
+    for (int i = 1; i < n; i++)                         /* stable: the class's order among equal clubs stays */
+        for (int k = i; k > 0; k--) {
+            uint32_t a = list + 6u * (uint32_t)(k - 1), b = a + 6u;
+            uint32_t ca = rd32(g_mem, a), cb = rd32(g_mem, b);
+            if (!readable(ca) || !readable(cb) || strength_cmp(ca, cb) <= 0) break;
+            memcpy(entry, g_mem + a, 6);
+            memcpy(g_mem + a, g_mem + b, 6);
+            memcpy(g_mem + b, entry, 6);
+        }
+}
+
+/* ---- The Coppa Italia and the KNVB Cup ---- */
+
+static const LeagueCup *league_cup(uint32_t obj)
+{
+    if (!readable(obj)) return NULL;
+    uint32_t vt = rd32(g_mem, obj);
+    for (size_t i = 0; i < sizeof league_cups / sizeof league_cups[0]; i++)
+        if (league_cups[i].vtable == vt) return &league_cups[i];
+    return NULL;
+}
+
+/* The object plays the engine's knockout this season (+0x2c is 1 only then). */
+static int ko_layout(uint32_t obj) { return league_cup(obj) && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 1; }
+
+int season_cup_engine_no_fixtures(uint32_t league)
+{
+    return ko_layout(league) && (int16_t)rd16(g_mem, league + LEAGUE_CLUBS) == 0;
+}
+
+static int build_ko(uint32_t self, const LeagueCup *k)
+{
+    const SeasonCupRow *row = engine_row_of(self);
+    if (!row) return 0;
+    int rounds = row->rounds, want = season_cup_engine_clubs(row->entry, rounds), year = (int16_t)rd16(g_mem, self + COMP_YEAR);
+    char what[200];
+    uint32_t clubs[MAX_CLUBS];
+    int n = gather(self, clubs, want);
+    if (rt_unwinding) return 0;
+    int16_t layout[SEASON_CUP_ENGINE_MAX];
+    int total = season_cup_engine_fit(row->entry, rounds, n, layout);
+    if (!total) {
+        snprintf(what, sizeof what, "not applied: %d clubs for %d, the class's groups play", n, want);
+        log_line(self, what);
+        return 0;
+    }
+    sort_clubs(clubs, n, 1);
+    n = total;                                          /* the strongest `total` clubs */
+    sort_clubs(clubs, n, 0);                            /* the weakest first: they play the first round */
+    /* The class's knockout table (create_schedule of the knockout stage; its wrap in season_kind_cups.c leaves an
+     * engine season's table as the class makes it). */
+    uint32_t cnt = game_malloc(8);
+    if (!cnt) return 0;
+    uint32_t a4[4] = {(uint32_t)k->ko_slot, cnt, cnt + 4, 0};
+    uint32_t tmpl = call_this(rd32(g_mem, rd32(g_mem, self) + VT_CREATE_SCHEDULE), self, 4, a4);
+    if (rt_unwinding) return 0;
+    int c = (int16_t)rd16(g_mem, cnt), first_id = (int16_t)rd16(g_mem, cnt + 4);
+    uint32_t t = build_table(tmpl, c, row, layout, year);
+    game_free(tmpl);
+    game_free(cnt);
+    if (rt_unwinding) return 0;
+    if (!t) {
+        snprintf(what, sizeof what, "not applied: %d rounds do not fit the class's %d knockout dates, the groups play",
+                 rounds, c);
+        log_line(self, what);
+        return 0;
+    }
+    uint32_t list = game_malloc(4u * (uint32_t)n), table = game_malloc(LEAGUE_TABLE_SIZE);
+    uint32_t sz[1] = {0xb2};                            /* operator new(0xb2) as 0x63f9b3 */
+    uint32_t obj = list && table ? call_cdecl(F_NEW, 1, sz) : 0;
+    if (rt_unwinding) return 0;
+    if (!readable(obj)) {
+        game_free(list);
+        game_free(table);
+        game_free(t);
+        log_line(self, "not applied: no memory, the class's groups play");
+        return 0;
+    }
+    for (int i = 0; i < n; i++) wr32(g_mem, list + 4u * (uint32_t)i, clubs[i]);
+    /* The arguments of create_knockout_stage (0x63f9fc..0x63fa10): parent, clubs, list, rounds, record, round table,
+     * year, stage, 1, first id, 0x14, 0 (Cup::map_fixture_tree, which reads +0x1c and +0x1e), 0, 0, no pots. */
+    uint32_t args[15] = {self, (uint32_t)n, list, (uint32_t)rounds, rd32(g_mem, self + COMP_RECORD), t, (uint32_t)year,
+                         (uint32_t)k->ko_slot, 1, (uint32_t)first_id, 0x14, 0, 0, 0, 0};
+    call_this(F_CUP_STAGE, obj, 15, args);
+    if (rt_unwinding) return 0;
+    game_free(list);
+    game_free(t);
+    if (rt_unwinding) return 0;
+    /* The object's own group: no club, an empty table (as create_first_group_table's malloc(0xec)). */
+    wr16(g_mem, self + LEAGUE_CLUBS, 0);
+    wr32(g_mem, self + LEAGUE_TABLE, table);
+    uint32_t stages = rd32(g_mem, self + COMP_STAGES);
+    wr32(g_mem, stages, obj);
+    wr32(g_mem, stages + 4u * (uint32_t)k->ko_slot, obj);
+    wr32(g_mem, self + COMP_STAGE_COUNT, 1);
+    wr32(g_mem, self + COMP_STAGE_NOW, 0);
+    season_shape_cup(self, year, rounds, 0);
+    snprintf(what, sizeof what, "a knockout of %d rounds, %d clubs (the row: %d)", rounds, n, want);
+    log_line(self, what);
+    return 1;
+}
+
+/* A group season after a knockout season: the class's stage count again; the copy of last season's knockout in the
+ * class's slot is gone (start_new_season deleted it as slot 0, 0x63f42f). */
+static void groups_again(uint32_t self, const LeagueCup *k)
+{
+    if (!ko_layout(self)) return;
+    wr32(g_mem, self + COMP_STAGE_COUNT, (uint32_t)k->slots);
+    uint32_t stages = rd32(g_mem, self + COMP_STAGES);
+    if (readable(stages)) wr32(g_mem, stages + 4u * (uint32_t)k->ko_slot, 0);
+}
+
+/* The object's own group (thiscall, no arguments, 1 or 0): in an engine season the knockout instead. */
+static int first_group(void)
+{
+    uint32_t self = cpu.ecx;
+    const LeagueCup *k = league_cup(self);
+    if (!k || !readable(rd32(g_mem, self + COMP_STAGES))) return 0;
+    groups_again(self, k);
+    Cpu saved = cpu;
+    int built = build_ko(self, k);
+    if (rt_unwinding) return 1;
+    cpu = saved;
+    if (!built) return 0;
+    rt_ret_stdcall(1, 0);
+    return 1;
+}
+
+void o_0063f250(void);
+RT_WRAP(0063f250, engine_ita_first_group)
+{
+    if (first_group() || rt_unwinding) return;
+    o_0063f250();
+}
+
+void o_005f3d70(void);
+RT_WRAP(005f3d70, engine_hol_first_group)
+{
+    if (first_group() || rt_unwinding) return;
+    o_005f3d70();
+}
+
+/* create_group_stage (thiscall, stage; 1 or 0): no group in the engine's knockout season. */
+void o_0063f640(void);
+RT_WRAP(0063f640, engine_ita_group_stage)
+{
+    if (ko_layout(cpu.ecx)) {
+        rt_ret_stdcall(1, 1);
+        return;
+    }
+    o_0063f640();
+}
+
+void o_005f4220(void);
+RT_WRAP(005f4220, engine_hol_group_stage)
+{
+    if (ko_layout(cpu.ecx)) {
+        rt_ret_stdcall(1, 1);
+        return;
+    }
+    o_005f4220();
+}
+
+/* After the constructor (thiscall: year, record; ret 8), which loads a saved object: a knockout season's array of one
+ * slot (load_from_temp_file 0x688e6d) gets the class's slots, with the knockout in slot 0 and in the class's slot. */
+static void after_constructor(uint32_t self)
+{
+    const LeagueCup *k = league_cup(self);
+    if (!k || !ko_layout(self)) return;
+    uint32_t old = rd32(g_mem, self + COMP_STAGES), ko = readable(old) ? rd32(g_mem, old) : 0;
+    if (!readable(ko)) return;
+    uint32_t eax = cpu.eax;
+    uint32_t big = game_malloc(4u * (uint32_t)k->slots);
+    if (!big || rt_unwinding) return;
+    wr32(g_mem, big, ko);
+    wr32(g_mem, big + 4u * (uint32_t)k->ko_slot, ko);
+    wr32(g_mem, self + COMP_STAGES, big);
+    game_free(old);
+    if (!rt_unwinding) cpu.eax = eax;
+}
+
+void o_0063e900(void);
+RT_WRAP(0063e900, engine_ita_constructor)
+{
+    uint32_t self = cpu.ecx;
+    o_0063e900();
+    if (!rt_unwinding) after_constructor(self);
+}
+
+void o_005f3450(void);
+RT_WRAP(005f3450, engine_hol_constructor)
+{
+    uint32_t self = cpu.ecx;
+    o_005f3450();
+    if (!rt_unwinding) after_constructor(self);
+}

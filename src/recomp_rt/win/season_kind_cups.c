@@ -92,6 +92,16 @@ static void table_made_stage(uint32_t self, uint32_t stage, uint32_t count_ptr, 
     int season = cup_season(self);
     const SeasonCupRow *row = season_cups_row(file, season);
     if (!row) return;
+    /* 0.7.4 slice 5: an engine row holds the whole knockout of the season (season_cup_engine.c). A Cup class gets the
+     * engine's table in place of this one; the knockout of ItaCup and HolCup is built when the class would make its
+     * groups, from this table as the class makes it. */
+    if (season_cup_engine_row(row)) {
+        int built = want == 0xffu && season_cup_engine_table(self, count_ptr, row);
+        if (logging())
+            fprintf(stderr, "recomp: cups: %s (0x%x) season %d, engine row %d: %s\n", file, self, season, row->season,
+                    built ? "table built" : want == 0xffu ? "not built" : "the class's knockout table");
+        return;
+    }
     int changed = apply_row(cpu.eax, (int16_t)rd16(g_mem, count_ptr), row);
     if (logging())
         fprintf(stderr, "recomp: cups: %s (0x%x) season %d, row %d: %s %d\n", file, self, season, row->season,
