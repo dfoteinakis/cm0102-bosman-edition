@@ -9,6 +9,8 @@
 #include "season_divisions_ita.h"
 #include "season_esp_second.h"
 #include "season_names.h"
+#include "season_playoffs.h"
+#include "season_por_third.h"
 #include "season_rules.h"
 #include "season_sizes.h"
 
@@ -214,6 +216,18 @@ static int liga3_object(uint32_t obj)
     return divisions_on() && readable(obj) && liga3_row(season_of(obj)) != NULL;
 }
 
+/* 1 when a GerRegional object has no South group: no stage (+0x30 -1), or its stage is the 3. Liga's tie with the 2.
+ * Bundesliga (season_playoffs.c, 0.7.4 slice 8), a Cup_Stage (type 1 at +0x43, Cup_Stage::Cup_Stage 0x522e87). The
+ * South group is a League_Stage (type 2, League_Stage::League_Stage 0x68b236). */
+#define STAGE_TYPE 0x43u
+#define STAGE_CUP 1
+static int no_stage(uint32_t obj)
+{
+    if ((int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW) < 0) return 1;
+    uint32_t stages = rd32(g_mem, obj + OBJ_STAGES), st = readable(stages) ? rd32(g_mem, stages) : 0;
+    return readable(st) && g_mem[st + STAGE_TYPE] == STAGE_CUP;
+}
+
 /* The 3. Liga's club count: the clubs that its division holds (the club moves of a new game give the row's
  * count; later the game's results decide, Q247), within 8 and 24. create_schedule runs before create_table
  * (set_up_rules 0x5dd9f0 calls vtable +0x3c at 0x5dda7d), so both take it from the division. */
@@ -279,27 +293,48 @@ RT_WRAP(005dcef0, ger_regional_schedule)
     if (logging()) fprintf(stderr, "recomp: new divisions: 3. Liga: %d dates for %d clubs\n", k, n);
 }
 
-/* GerRegional::set_up_rules 0x5dd9f0 (thiscall): the places of the 3. Liga row. The play-off of the 3rd
- * against the 16th of the 2. Bundesliga has no code (slice 19 builds play-offs inside one league), so its place
- * goes up and down directly (the nearest form, slice 19's decision); the 2. Bundesliga takes the same count
- * down (season_divisions_rules), so the pairs of 0x689c80 stay even. */
+/* The 3. Liga's places of its row. The play-off of the 3rd against the 16th of the 2. Bundesliga (0.7.4 slice 8, item
+ * P04) is the tie of season_playoffs.c, with changing rules on: 1 play-off place (+0xbf) and the stage count 1. Without
+ * the tie (changing rules off, or no 2. Bundesliga linked above) its place goes up directly (the nearest form of slice
+ * 19), and the 2. Bundesliga takes the same count down (season_divisions_rules), so the pairs of 0x689c80 stay even.
+ * GerRegional's set_up_rules is not one of season_sizes.c's wraps, so the places are set here: from the wrap below at
+ * each season start, and from the 2. Bundesliga's rules (season_divisions_rules) at a new game, when the object table
+ * holds both divisions. A season of the 3. Liga with no tie has no stage: the count goes back to 0, as the South wrap
+ * below sets it, or League::update_for_date 0x6847c0 would wait for a stage that never comes (0x6849d1..0x6849da). */
+static void liga3_places(uint32_t self)
+{
+    const SeasonRule *r = liga3_row(season_of(self));
+    if (!r) return;
+    g_mem[self + UP_PLAYOFF] = 0;
+    g_mem[self + DOWN_PLAYOFF] = 0;
+    int tie = season_playoffs_tie_rules(self);
+    if (rt_unwinding) return;
+    if (r->up >= 0) g_mem[self + UP] = (uint8_t)(r->up + (tie ? 0 : has_playoff(r)));
+    if (r->down >= 0) g_mem[self + DOWN] = (uint8_t)r->down;
+    if (!tie && (int32_t)rd32(g_mem, self + OBJ_STAGE_COUNT) == 1 && no_stage(self)) {
+        uint32_t stages = rd32(g_mem, self + OBJ_STAGES);
+        if (readable(stages)) wr32(g_mem, stages, 0);
+        wr32(g_mem, self + OBJ_STAGE_NOW, 0xffffffffu);
+        wr32(g_mem, self + OBJ_STAGE_COUNT, 0);
+    }
+}
+
+/* GerRegional::set_up_rules 0x5dd9f0 (thiscall): the places of the 3. Liga row (liga3_places). */
 void o_005dd9f0(void);
 RT_WRAP(005dd9f0, ger_regional_rules)
 {
     uint32_t self = cpu.ecx;
     o_005dd9f0();
     if (rt_unwinding || !liga3_object(self)) return;
-    const SeasonRule *r = liga3_row(season_of(self));
-    if (r->up >= 0) g_mem[self + UP] = (uint8_t)(r->up + has_playoff(r));
-    if (r->down >= 0) g_mem[self + DOWN] = (uint8_t)r->down;
-    g_mem[self + UP_PLAYOFF] = 0;
-    g_mem[self + DOWN_PLAYOFF] = 0;
+    liga3_places(self);
 }
 
 
 /* GerRegional's South group (create_south_stage 0x5ddc50, thiscall (slot), ret 4): no group in the 3. Liga. The
  * stage slot is cleared, +0x30 stays -1 and +0x2c is 0, so the save, the load and the destructor (0x5dce80) see no
- * stage and the season ends as a league's with no stages. */
+ * stage and the season ends as a league's with no stages. In a season of the tie with the 2. Bundesliga (0.7.4 slice
+ * 8) the set_up_rules that follows sets +0x2c to 1 again (liga3_places), and the tie's Cup_Stage takes the slot when
+ * the table is complete (+0x30 0). */
 void o_005ddc50(void);
 RT_WRAP(005ddc50, ger_regional_south)
 {
@@ -319,10 +354,9 @@ RT_WRAP(005ddc50, ger_regional_south)
     rt_ret_stdcall(0, 1);
 }
 
-static int no_stage(uint32_t obj) { return (int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW) < 0; }
-
 /* After League::load 0x687b10 of a GerRegional object (vtable 0x96b250, set at 0x5dcc17 before the load call at
- * 0x5dcc25) that holds the 3. Liga: the save keeps +0x2c 0, so the load makes no stage array (0x688e49) and +0xc
+ * 0x5dcc25) that holds the 3. Liga: a save of a season with no tie keeps +0x2c 0 (a season of the tie keeps 1, and
+ * the load makes its array and its Cup_Stage, type 1), so the load makes no stage array (0x688e49) and +0xc
  * stays 0, where a new game has the constructor's one slot (0x5dcc44) cleared above. GerFirst's season start
  * reads that slot with no test (0x5dbf7f..0x5dbf82, called at 0x5db4c1). A cleared slot again (load sweep). */
 void season_divisions_loaded(uint32_t obj)
@@ -630,6 +664,14 @@ static int group_new_form(uint32_t obj)
     return divisions_on() && g && group_row(g, season_of(obj)) != NULL;
 }
 
+int season_divisions_group_form(uint32_t obj) { return group_new_form(obj); }
+
+int season_divisions_por_tier(int season)
+{
+    if (!divisions_on() || !nation_flag(PORTUGAL.nation_key)) return 0;
+    return group_row(&PORTUGAL, season) ? 2 : 1;
+}
+
 /* Portugal's group sizes: PorSecondB::create_table 0x7d2400 stores 20 at 0x7d2412, and the zone builder
  * 0x7d2870 wants exactly 20 (cmp bp, 0x14 at 0x7d2965 and 0x7d29ff; League_Stage of push 0x14 at 0x7d2ab2). The
  * class does not reset +0xa7 (no store in 0x7d1920..0x7d2e40), so the new count resets it here. */
@@ -706,7 +748,14 @@ static void group_build(void (*original)(void), uint32_t class_bytes)
 void o_00857210(void);
 RT_WRAP(00857210, spa_group_build) { group_build(o_00857210, 0x24u); }
 void o_007d2870(void);
-RT_WRAP(007d2870, por_group_build) { group_build(o_007d2870, 8u); }
+/* 0.7.4 slice 12: after the last zone or group of a season (slot 1), the stage count of Portugal's second stage. */
+RT_WRAP(007d2870, por_group_build)
+{
+    uint32_t self = cpu.ecx;
+    int slot = (int8_t)(rt_arg(0) & 0xff);
+    group_build(o_007d2870, 8u);
+    if (!rt_unwinding && slot == 1) season_por_third_setup(self);
+}
 
 /* The club moves of a new game in a season of the new form (season_clubs.c): a club of a group division of the tier
  * that no list keeps goes to the division of the original's relegated clubs (out_key: Portugal's Third Division,
@@ -796,7 +845,9 @@ static uint32_t group_next(const GroupTier *g, uint32_t top, const SeasonRule **
 static void group_chain(const GroupTier *g, void (*original)(void))
 {
     uint32_t self = cpu.ecx, obj = object_of(g->key);
-    if (!divisions_on() || !obj || rd32(g_mem, obj + 0x2cu) != 1 || !group_new_form(obj)) {
+    /* Portugal: a season with its second stage (0.7.4 slice 12) has more stage slots; the chain reads slot 0 alone. */
+    int count_ok = rd32(g_mem, obj + 0x2cu) == 1 || (g == &PORTUGAL && season_por_third_live(obj));
+    if (!divisions_on() || !obj || !count_ok || !group_new_form(obj)) {
         original();
         return;
     }
@@ -1010,6 +1061,8 @@ static void group_above_rules(uint32_t obj, const GroupTier *g)
     group_places(g, r, &up, &down);
     g_mem[obj + DOWN] = (uint8_t)(2 * up);
     g_mem[obj + DOWN_PLAYOFF] = 0;
+    /* 0.7.4 slice 12: Liga Portugal 2's 16th plays Liga 3's play-off winner (its play-off place). */
+    if (g == &PORTUGAL) season_por_third_upper_rules(obj);
 }
 
 /* ---- Greece: the second group of the second tier (20d) ---- */
@@ -1267,9 +1320,16 @@ void season_divisions_rules(uint32_t obj)
     if (!strcmp(season_change_file(obj), "ger_second") &&
         (int32_t)rd32(g_mem, obj + OBJ_BELOW) == (int32_t)rd32(g_mem, KEY_GER_REGIONAL)) {
         const SeasonRule *r = liga3_row(season_of(obj));
+        /* 0.7.4 slice 8 (item P04): in a season of the tie with the 3. Liga, the direct places and the play-off place
+         * of the 16th (season_playoffs.c). At a new game the 3. Liga's places come here too (liga3_places), once the
+         * object table holds both divisions. Only when both hold one edition: at a season change the 3. Liga's own
+         * set_up_rules sets them for its new edition. */
+        uint32_t reg = object_of(KEY_GER_REGIONAL);
+        if (reg && liga3_object(reg) && season_of(reg) == season_of(obj)) liga3_places(reg);
+        int tie = !rt_unwinding && season_playoffs_tie_below(obj);
         if (r && r->up >= 0) {
-            g_mem[obj + DOWN] = (uint8_t)(r->up + has_playoff(r));
-            g_mem[obj + DOWN_PLAYOFF] = 0;
+            g_mem[obj + DOWN] = (uint8_t)(r->up + (tie ? 0 : has_playoff(r)));
+            g_mem[obj + DOWN_PLAYOFF] = (uint8_t)tie;
         }
     }
     gre_rules(obj);

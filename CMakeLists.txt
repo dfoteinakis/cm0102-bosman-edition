@@ -289,6 +289,12 @@ if(NOT WIN32)
     target_include_directories(season_playoff_winners_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_playoff_winners COMMAND season_playoff_winners_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_playoff_winners PROPERTIES FIXTURES_REQUIRED rules_table)
+    # The play-off ladder's plan and rows (0.7.4 slice 2).
+    add_executable(season_ladder_test tests/seasons/test_season_ladder.c src/recomp_rt/win/season_ladder_plan.c
+        src/recomp_rt/win/season_ladder_table.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c)
+    target_include_directories(season_ladder_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_ladder COMMAND season_ladder_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
+    set_tests_properties(season_ladder PROPERTIES FIXTURES_REQUIRED rules_table)
     # The league structure of the rules table: meetings, halves, zones, periods, splits (0.7.2 league sizes, slice 1).
     add_executable(season_league_test tests/seasons/test_season_league.c src/recomp_rt/win/season_league.c
         src/recomp_rt/win/season_rules.c src/recomp_rt/win/season_league_table.c src/recomp_rt/host/posix.c)
@@ -339,6 +345,11 @@ if(NOT WIN32)
         src/recomp_rt/win/season_template.c)
     target_include_directories(season_calendar_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_calendar COMMAND season_calendar_test)
+    # 0.7.4 slice 6: the calendar moves of the rules table (Russia's long season of 2011/12).
+    add_executable(season_calendar_move_test tests/seasons/test_season_calendar_move.c
+        src/recomp_rt/win/season_calendar_move.c src/recomp_rt/win/season_calendar.c src/recomp_rt/win/season_template.c)
+    target_include_directories(season_calendar_move_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_calendar_move COMMAND season_calendar_move_test)
     add_test(NAME season_rules_readers COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/rules_readers_check.py")
     # 0.7.4 slice 1: the format table reads every format row and item, and the format-row check passes a row played
     # as the table gives it, fails a row edited to a wrong shape and lists an open row.
@@ -369,6 +380,16 @@ if(NOT WIN32)
                    src/recomp_rt/win/season_cro_gre_places.c)
     target_include_directories(season_cro_gre_places_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cro_gre_places COMMAND season_cro_gre_places_test)
+    # The play-off group and the stage final (0.7.4 slice 4).
+    add_executable(season_po_plan_test tests/seasons/test_season_po_plan.c src/recomp_rt/win/season_po_plan.c)
+    target_include_directories(season_po_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_po_plan COMMAND season_po_plan_test)
+    # Portugal's third tier after its series (0.7.4 slice 12).
+    add_executable(season_por_third_plan_test tests/seasons/test_season_por_third_plan.c
+                   src/recomp_rt/win/season_por_third_plan.c)
+    target_include_directories(season_por_third_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_por_third_plan COMMAND season_por_third_plan_test
+             ${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0/por.tsv)
     # The cups of eastern Europe and Asia follow the divisions (0.7.2 league sizes, slice 6).
     add_executable(season_cup_sizes_east_test tests/seasons/test_season_cup_sizes_east.c)
     target_include_directories(season_cup_sizes_east_test PRIVATE src/recomp_rt/win)

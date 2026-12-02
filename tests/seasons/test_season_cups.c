@@ -21,6 +21,86 @@ static void same(const char *what, char type, SeasonCupRound r)
           type, r.first, r.deciding, r.replays, r.legs, r.days);
 }
 
+/* 0.7.4 slice 5: the cup engine (season_cups.c). */
+static void engine_checks(void)
+{
+    /* A knockout: an even number of clubs in each round, 2 in the last. */
+    int16_t ita[] = {36, 22, 12, 0, 8, 0, 0, 0};             /* the Coppa Italia of 78 clubs, 2008/09 on */
+    CHECK(season_cup_engine_check(ita, 8) && season_cup_engine_clubs(ita, 8) == 78, "Coppa Italia 2008 layout");
+    int16_t odd[] = {36, 21, 12, 0, 8, 0, 0, 0};
+    CHECK(!season_cup_engine_check(odd, 8), "a round of 39 clubs passed");
+    int16_t long_[] = {64, 0, 0, 0, 0, 0, 0};
+    CHECK(!season_cup_engine_check(long_, 7), "64 clubs in 7 rounds passed (the last round holds 1)");
+    CHECK(!season_cup_engine_check(ita, 1) && !season_cup_engine_check(ita, SEASON_CUP_ENGINE_MAX + 1),
+          "a round count out of range passed");
+
+    /* The fit: fewer clubs make the first round smaller, the rounds from the second keep their size. */
+    int16_t knvb[] = {64, 8, 32, 6, 0, 0, 0, 0}, out[SEASON_CUP_ENGINE_MAX];
+    CHECK(season_cup_engine_fit(knvb, 8, 200, out) == 110 && out[0] == 64, "KNVB 2024 with clubs to spare");
+    CHECK(season_cup_engine_fit(knvb, 8, 90, out) == 90 && out[0] == 24 && out[1] == 28 &&
+              season_cup_engine_check(out, 8) && out[0] / 2 + out[1] == 40, "KNVB 2024 with 90 clubs: %d %d", out[0], out[1]);
+    CHECK(season_cup_engine_fit(knvb, 8, 70, out) == 0, "KNVB 2024 with 70 clubs fitted");
+
+    /* The class round of each engine round: aligned to the final. */
+    CHECK(season_cup_engine_source(10, 8, 0) == 0 && season_cup_engine_source(10, 8, 2) == 0 &&
+              season_cup_engine_source(10, 8, 3) == 1 && season_cup_engine_source(10, 8, 9) == 7,
+          "Belgian Cup of 10 rounds on the class's 8");
+    CHECK(season_cup_engine_source(5, 7, 0) == 2 && season_cup_engine_source(5, 7, 4) == 6, "5 rounds on 7");
+    CHECK(season_cup_engine_code(10, 9) == 150 && season_cup_engine_code(10, 8) == 130 &&
+              season_cup_engine_code(10, 7) == 120 && season_cup_engine_code(10, 6) == 70 &&
+              season_cup_engine_code(10, 0) == 10, "round codes");
+
+    /* Days: 29 February counts, a serial goes back to its day. */
+    CHECK(season_cup_day_serial(2000, 0) == 0 && season_cup_day_serial(2001, 0) == 366 &&
+              season_cup_day_serial(1999, 364) == -1, "serial days");
+    for (int s = -800; s < 40000; s += 37) {
+        int y = 0, d = 0;
+        season_cup_day_split(s, &y, &d);
+        CHECK(season_cup_day_serial(y, d) == s, "serial %d split to %d day %d", s, y, d);
+    }
+
+    /* The dates: BelFaCup::create_round_table 0x41d310 in 2012 (draw, match; the semi-final second leg 14 days on). */
+    static const int bel[8][4] = {{6, 7, 12, 7}, {13, 7, 19, 7}, {20, 7, 26, 7}, {15, 8, 5, 10},
+                                  {6, 10, 29, 10}, {30, 10, 24, 12}, {25, 12, 28, 13}, {12, 15, 27, 16}};
+    static const int month_start[17] = {0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335,
+                                        366, 397, 425, 456, 486}; /* 2012 is a leap year; months 12 on are 2013 */
+    SeasonCupWhen tw[8], w[SEASON_CUP_ENGINE_MAX];
+    int base = season_cup_day_serial(2012, 0);
+    for (int k = 0; k < 8; k++) {
+        tw[k].draw = base + month_start[bel[k][1]] + bel[k][0] - 1;
+        tw[k].match = base + month_start[bel[k][3]] + bel[k][2] - 1;
+        tw[k].last = tw[k].match + (k == 6 ? 14 : 0);
+    }
+    int span[10] = {0, 0, 0, 0, 0, 0, 0, 7, 14, 0};            /* 2012: quarter-finals and semi-finals two legs */
+    CHECK(season_cup_engine_when(tw, 8, 10, span, w), "Belgian Cup 2012 dates");
+    for (int r = 1; r < 10; r++)
+        CHECK(w[r].match - w[r - 1].match >= 7 && w[r].draw > w[r - 1].last && w[r].draw <= w[r].match,
+              "Belgian Cup round %d: match %d after %d, draw %d", r + 1, w[r].match, w[r - 1].match, w[r].draw);
+    CHECK(w[9].match == tw[7].match && w[8].match == tw[6].match && w[7].match == tw[5].match,
+          "the last three rounds keep the class's dates");
+    CHECK(w[0].match == tw[0].match, "the first round keeps the class's date");
+    int extra = 0;
+    for (int r = 0; r < 10; r++) {
+        int known = 0;
+        for (int k = 0; k < 8; k++) known |= w[r].match == tw[k].match;
+        if (!known) {
+            extra++;
+            CHECK((w[r].match - w[r - 1].match) % 7 == 0, "extra round %d is not whole weeks after the round before", r);
+        }
+    }
+    CHECK(extra == 2, "%d extra rounds, not 2", extra);
+    int span11[11] = {0};
+    span11[9] = 7;
+    CHECK(season_cup_engine_when(tw, 8, 11, span11, w), "Belgian Cup of 11 rounds");
+    CHECK(season_cup_engine_when(tw, 8, 6, NULL, w) && w[0].match == tw[2].match, "6 rounds on the class's 8");
+    /* Rounds that cannot fit: the class's rounds a week apart and no gap before the last three. */
+    SeasonCupWhen tight[3] = {{0, 7, 7}, {8, 14, 14}, {15, 21, 21}};
+    CHECK(!season_cup_engine_when(tight, 3, 5, NULL, w), "5 rounds fitted into 3 rounds a week apart");
+    /* A second leg on the day of the next round's first match does not fit. */
+    int span2[3] = {7, 0, 0};
+    CHECK(!season_cup_engine_when(tight, 3, 3, span2, w), "a second leg on the next round's day fitted");
+}
+
 int main(void)
 {
     /* EngFaCup: round 1 (first round proper) replays once, the replay has extra time and penalties; the semi-final
@@ -65,7 +145,10 @@ int main(void)
     for (int i = 0; i < season_cup_row_count; i++) {
         const SeasonCupRow *x = &season_cup_rows[i];
         CHECK(x->season >= 2002 && (int)strlen(x->types) == x->rounds, "row %d (%s %d) is bad", i, x->file, x->season);
+        if (season_cup_engine_row(x))
+            CHECK(season_cup_engine_check(x->entry, x->rounds), "engine row %s %d is not a knockout", x->file, x->season);
     }
+    engine_checks();
     if (failures) {
         printf("%d failures\n", failures);
         return 1;

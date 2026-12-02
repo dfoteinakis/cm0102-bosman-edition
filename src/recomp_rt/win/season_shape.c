@@ -110,7 +110,8 @@ void season_shape_key(uint32_t comp, const char *file, int kind, int season, cha
     if (s) snprintf(structure, sizeof structure, "%s", s->piece);
     const char *pieces[PIECES_MAX];
     int np = 0;
-    if (*places[0] && !find(comp, season, "ladder")) pieces[np++] = places[0];
+    /* A group note (slice 4): the promotion play-off places play a group, so they give no ladder piece. */
+    if (*places[0] && !find(comp, season, "ladder") && !find(comp, season, "group")) pieces[np++] = places[0];
     if (*places[1] && !find(comp, season, "playout")) pieces[np++] = places[1];
     for (int i = 0; i < note_count; i++)
         if (notes[i].comp == comp && notes[i].season == season && !notes[i].structure) {

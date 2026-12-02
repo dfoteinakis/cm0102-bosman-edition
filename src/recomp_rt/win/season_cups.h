@@ -17,6 +17,8 @@ typedef struct {
     int season;              /* the first season of the format (start year), 2002 or later */
     int rounds;              /* the round count that the class makes (cup+0x3c) */
     const char *types;       /* one letter for each round: . E P R S L N Q H (make_cups_table.py) */
+    int16_t entry[16];       /* 0.7.4 slice 5: the new clubs of each round of an engine row (SEASON_CUP_ENGINE_MAX);
+                              * all 0 for a type row (the class's round table) */
     const char *sentence;    /* the news sentence of the change */
 } SeasonCupRow;
 
@@ -45,6 +47,75 @@ typedef struct {
 /* Sets a round to the type of a letter (. keeps it). Returns 1 when the round changed, 0 when it did not or the
  * letter is not a type. */
 int season_cups_apply(char type, SeasonCupRound *round);
+
+/* ---- The cup engine by season (0.7.4 slice 5, L8, issue 142; the game part is season_cup_engine.c) ----
+ *
+ * An engine row of the cup table (entry[0] > 0) holds the whole knockout of a season: rounds, the type of each round
+ * and the new clubs of each round (entry). Round r holds the winners of round r - 1 and entry[r] new clubs; every
+ * round holds an even number of clubs and the last round 2. The engine builds the round table of the season from the
+ * class's own table (the template), so the dates, prize money and venues stay the class's. These functions read no
+ * game memory, so a host test runs them. The row format and the call: docs/research/2026-12-01-format-shapes.md. */
+#define SEASON_CUP_ENGINE_MAX 16
+
+/* 1 for an engine row, 0 for a type row or NULL. */
+int season_cup_engine_row(const SeasonCupRow *row);
+
+/* 1 when entry[0..rounds-1] is a knockout: 2 to SEASON_CUP_ENGINE_MAX rounds, an even number of clubs (2 or more)
+ * in each round, 2 in the last. */
+int season_cup_engine_check(const int16_t *entry, int rounds);
+
+/* The clubs of the layout: the sum of entry. */
+int season_cup_engine_clubs(const int16_t *entry, int rounds);
+
+/* The layout of the row for a cup that holds `have` clubs (have < the row's sum): two fewer clubs in the first round
+ * and one more in the second, as often as needed, so the rounds from the second on keep their size. Writes out[] and
+ * returns its sum, or 0 when even a first round of 2 clubs needs more than `have` (the engine then leaves the season
+ * to the class). With have at or above the sum, out is the row's entry. */
+int season_cup_engine_fit(const int16_t *entry, int rounds, int have, int16_t *out);
+
+/* The class round whose record round r of an engine table of `rounds` rounds copies (flags, prize money, venue):
+ * aligned to the final, so the final copies the class's final; a round before the class's first copies its first. */
+int season_cup_engine_source(int rounds, int class_rounds, int r);
+
+/* The round code (+0x07) of round r of `rounds` (name function 0x4b4850): 150 the final, 130 the semi-finals, 120 the
+ * quarter-finals, 10, 20, ... the rounds before them ("First Round" ...). */
+int season_cup_engine_code(int rounds, int r);
+
+/* A day as a serial number (days from 1 January 2000, the game counts 29 February) from a year and its day from 0. */
+int season_cup_day_serial(int year, int day);
+void season_cup_day_split(int serial, int *year, int *day);
+
+/* The dates of a round: the draw, the first match and the last match (the second leg, or the first match). */
+typedef struct {
+    int draw, match, last;
+} SeasonCupWhen;
+
+/* The dates of an engine table of `rounds` rounds from the class's `class_rounds` (tmpl, in serial days). span[r] is
+ * the days from the first match of round r to its last (the second leg), from the row's types.
+ * - rounds <= class_rounds: round r takes the dates of the class round of season_cup_engine_source.
+ * - rounds > class_rounds: the class's dates stay and each extra round goes into the largest gap between two rounds
+ *   before the last three (the quarter-finals, semi-finals and final keep the class's dates), at whole weeks after
+ *   the earlier round (the weekday stays) and a week or more before the later one. The gap into the quarter-finals
+ *   may take one.
+ * A draw is never before the last match of the round before it. Returns 1, or 0 when the rounds do not fit (two
+ * rounds closer than a week, or a second leg on or after the next round's first match). */
+int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span,
+                           SeasonCupWhen *out);
+
+/* The game part (season_cup_engine.c). After the class's create_round_table of a Cup class (season_kind_cups.c): an
+ * engine row of the season builds the season's table in place of the class's (the class table in cpu.eax, freed;
+ * *count_ptr set). Returns 1 when it built one. */
+int season_cup_engine_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow *row);
+/* Before Cup::map_fixture_tree 0x518790 (season_uefa_qual.c): an engine table's clubs, the weakest first. */
+void season_cup_engine_order(uint32_t cup);
+/* After create_schedule of ItaCup or HolCup (season_kind_cups.c; the table in cpu.eax): in the engine's knockout
+ * season a read of the dates (Comp::build_match_date_list 0x48d500) gets the knockout's rounds for stage 0 and no
+ * group match day for stage -1. */
+void season_cup_engine_schedule(uint32_t self, uint32_t stage, uint32_t count_ptr, uint32_t first_ptr,
+                                uint32_t out_ptr);
+/* League::create_fixtures 0x6835c0 of the Coppa Italia or the KNVB Cup in a knockout season makes no fixture
+ * (season_uefa_league.c): 1 for such an object. */
+int season_cup_engine_no_fixtures(uint32_t league);
 
 /* Slice 21b (season_kind_cup_breaks.c): 1 while a constructor runs with SEASON_CUPS_NEVER, so League::create_fixtures
  * 0x6835c0 makes no fixture and returns 1 (its one wrap is in season_uefa_league.c). */
@@ -129,6 +200,20 @@ typedef struct {
 /* Item 148: each tie of the first round drawn pairs a club of the first division with a club of the second
  * (season_new_cups.c, paired_draw). */
 #define NEW_CUP_PAIRED 4u
+/* 0.7.4 slice 25, a super cup of two clubs (clubs 2) whose champion also won the cup (or whose second source names
+ * the champion): NEW_CUP_DOUBLE_CUP_RU the runner-up of the second source plays (the Danish Super Cup, the
+ * T-Home Supercup of 2008); NEW_CUP_DOUBLE_NOT_PLAYED the edition is not played (the Croatian Super Cup). With
+ * neither, the runner-up of the first source plays. */
+#define NEW_CUP_DOUBLE_CUP_RU 8u
+#define NEW_CUP_DOUBLE_NOT_PLAYED 16u
+
+/* 0.7.4 slice 25: the two clubs of a super cup of two sources. a and a_ru: the winner and runner-up of the first
+ * source (the league), b and b_ru of the second (the cup, another super cup, or the title before; 0 when the game
+ * has no winner of it, such as a cup that the game does not hold). extra: the row's NEW_CUP_DOUBLE_ flags. A
+ * missing or double second place goes to the runner-up of the first source, or with NEW_CUP_DOUBLE_CUP_RU to the
+ * runner-up of the second (else the first's). out[0] the first club, out[1] the second. Returns 2, or 0 when the
+ * edition is not played (no first club, no second club, or a double with NEW_CUP_DOUBLE_NOT_PLAYED). */
+int season_super_two_pick(uint32_t a, uint32_t a_ru, uint32_t b, uint32_t b_ru, unsigned extra, uint32_t out[2]);
 
 /* The format of an edition, or NULL (no format: before the first, or a file that is not a new cup). */
 const SeasonNewCup *season_new_cup(const char *file, int edition);

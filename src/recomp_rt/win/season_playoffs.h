@@ -16,6 +16,15 @@ int season_playoffs_shape(const char *file, int season, int *direct);
 /* The draw and match days of a round of a stage, in days from today (season_ned_playoff.c). */
 void season_playoffs_round_dates(uint32_t table, int round, int draw_in, int match_in, uint32_t a7, uint32_t venue,
                                  uint32_t year);
+/* For the ladder of season_ladder.c (0.7.4 slice 2): the days from today to the league's season change (-1 when its
+ * entry is not found), the `want` table rows from row `first` that no reserve side of a club above holds (the count
+ * found), 1 when the division above relegates direct + 1 clubs, the season of the league's rules now, and 1 while
+ * this kind acts (a season game with changes, RECOMP_PLAYOFFS not off). */
+int season_playoffs_days_left(uint32_t obj);
+int season_playoffs_rows(uint32_t obj, int first, int rows[], int want);
+int season_playoffs_balanced(uint32_t obj, int direct);
+int season_playoffs_season_now(uint32_t obj, const char *file);
+int season_playoffs_on(void);
 /* The semi-finals of the play-off of six before Cup::draw_round 0x51c410 builds them (item 273). */
 void season_playoffs_draw_round(uint32_t cup, int round);
 
@@ -44,10 +53,24 @@ void season_playoffs_rules(uint32_t obj);
 /* The longest wait of a season change for a play-off, in days after the update day. */
 #define SEASON_PLAYOFFS_WAIT_DAYS 60
 
+/* The tie between two divisions for a lower division whose set_up_rules season_sizes_rules does not see (the 3. Liga
+ * in GerRegional, season_divisions.c; 0.7.4 slice 8): its play-off place and stage count of the season. 1 when it
+ * plays the tie this season. */
+int season_playoffs_tie_rules(uint32_t obj);
+/* 1 when the division below upper plays the tie with it this season (upper keeps 1 relegation play-off place). */
+int season_playoffs_tie_below(uint32_t upper);
+
 /* Around game_season_update_pass 0x5d5ae0 (season_change.c): an entry whose play-off stage is not complete
  * waits for it (season_playoffs.c). hold returns 1 when it changed an update day; release puts it back. */
 int season_playoffs_hold(void);
 void season_playoffs_release(int held);
+/* The update day of the entry that holds a competition (its own day while the entry waits), or -1; and the most days
+ * that an entry waits for a play-off after its update day (0.7.4 slice 12). */
+int season_playoffs_update_day(uint32_t obj);
+int season_playoffs_wait_days(void);
+/* 1 when a club of a league is a reserve side that may not go up into the division above (its senior club plays
+ * there, or its nation's reserve-side rule bars it: season_second_barred). */
+int season_playoffs_barred(uint32_t obj, uint32_t club);
 
 /* Before the European places (collect_european_clubs 0x904040, season_uefa_seeding.c), open item 94: Uefa_Seeding
  * reads each club's division and place of the last season (club +0x5b, +0x5f), which the season change writes

@@ -28,6 +28,8 @@
  * of the Europa League groups. The format of 2004/05 to 2008/09 and the Intertoto hand-over are the Europa
  * League's only. */
 #include "season_bel_playoffs.h"
+#include "season_kor_stages.h"
+#include "season_por_third.h"
 #include "season_sizes_arg.h"
 #include "win.h"
 #include "season.h"
@@ -1037,6 +1039,14 @@ RT_WRAP(005a8f60, empty_or_uc_advance)
         return;
     }
     if (season_europe_po_advance(uc)) {              /* 0.7.4 slice 3: a European play-off (season_europe_po.c) */
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    if (season_kor_stages_advance(uc)) {             /* 0.7.4 slice 4: the K League's championship of 2004 to 2006 */
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    if (season_por_third_advance(uc)) {              /* 0.7.4 slice 12: Portugal's third tier after its series */
         if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
         return;
     }

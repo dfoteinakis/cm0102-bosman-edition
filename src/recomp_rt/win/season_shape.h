@@ -29,7 +29,8 @@
  * The calls below are the notes. The code that sets up a shape calls one when it sets up a competition's edition
  * (set_up_rules, a kind's rules step), with the start year of the rules row that it plays (for a league
  * season_sizes_row_season). A structure note replaces the structure that the game reads; a ladder or playout note
- * replaces the places piece of its word; every other note adds a piece. A note is kept for the run only (not in the
+ * replaces the places piece of its word; a group note replaces the ladder piece of the places (the promotion play-off
+ * places play the group, slice 4); every other note adds a piece. A note is kept for the run only (not in the
  * save) and costs nothing outside a run with RECOMP_RULES_REPORT. */
 #ifndef RECOMP_SEASON_SHAPE_H
 #define RECOMP_SEASON_SHAPE_H
