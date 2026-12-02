@@ -156,7 +156,7 @@ static int joiners(uint32_t obj, int n, uint32_t *out)
         uint32_t c = table + (uint32_t)i * CLUB_SIZE, in = rd32(g_mem, c + CLUB_DIVISION);
         if (rd32(g_mem, c + CLUB_NATION) != nation || in == rec) continue;
         if (readable(in) && rd32(g_mem, in) == rd32(g_mem, KEY_J1)) continue;
-        if (season_clubs_reserve_name(club_name(c))) continue;
+        if (season_clubs_reserve_name(club_name(c)) || jap_vision_other(club_name(c))) continue;
         int real = jap_vision_real(club_name(c)) >= 0;
         if (!real && readable(in) && !season_clubs_in_spare(c) && strcmp(win_str(in + CLUB_NAME), LOWER_RECORD)) continue;
         /* Insertion by the key, level keys in the order of the club table; only the best `want` stay. */
@@ -311,7 +311,9 @@ void season_jap_vision_loaded(uint32_t obj)
 void season_jap_vision_reset(uint32_t obj)
 {
     const char *f = file_of(obj);
-    if (!f || is_j1(obj) || !season_sizes_on() || now(obj) || (rd16(g_mem, obj + RULE_FLAGS) & FLAG_CHAMPION))
+    if (!f || is_j1(obj) || !season_sizes_on() || now(obj) ||
+        ((rd16(g_mem, obj + RULE_FLAGS) & FLAG_CHAMPION) &&         /* not a season that stopped its ties either (stop_ties) */
+         !(order_addr && rd32(g_mem, obj + COMP_ORDER) == order_addr)))
         return;
     wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
     wr32(g_mem, obj + COMP_STAGE_LAST, 0xffffffffu);

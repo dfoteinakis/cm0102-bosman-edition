@@ -32,6 +32,8 @@ void jap_vision_tie(int ties, int rank, int legs, int list[2]);
 /* The group of 2026 (0 East A, 1 East B, 2 West A, 3 West B) of a club of the 40 by a part of its name, 4 for a club of
  * the 2026 J1, or -1. */
 int jap_vision_real(const char *name);
+/* 1 for a second, youth, school or university team by its name. */
+int jap_vision_other(const char *name);
 
 /* The group of each of n clubs (4 k): a club of the 40 its real one, the others (the north-east first) the places left,
  * group by group. Returns k, or 0 on a bad count. */

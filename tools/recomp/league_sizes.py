@@ -224,8 +224,8 @@ GROWN = {
     "bel_first": (18, 0x41E010, "sequential"),
     "bel_second": (19, 0x41F340, "sequential"),
     "den_prm": (14, 0x552900, "shuffled"),
-    # 0.7.4 slice j2 (X26): DenFirst, 16 clubs to 2010/11, 14 in 2011/12, 12 from 2012/13 (three meetings), and from 2020/21 a
-    # split after 22 (6+6). The cap stays 16: create_table 0x552290 allocates 16 rows (push 0x3b0 at 0x55229b, the object in
+    # 0.7.4 slice j2 (X26): DenFirst, 16 clubs to 2010/11, 14 in 2011/12, 12 from 2012/13 (three meetings: the engine makes the
+    # real 33 dates, the class had 30), and from 2020/21 a split after 22 (6+6). The cap stays 16: create_table 0x552290 allocates 16 rows (push 0x3b0 at 0x55229b, the object in
     # esi from 0x552299) and stores 16 at 0x5522a2; create_schedule 0x5519b0 makes 30 dates for stage -1 only (0x5519ba, D
     # 0x1e at 0x5519ea, 0x79e bytes at 0x5519e5); set_up_rules 0x5523b0 sets 2 meetings (0x5523bc) and does not write
     # +0xd9: shuffled.

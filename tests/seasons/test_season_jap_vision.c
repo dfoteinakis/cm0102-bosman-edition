@@ -74,6 +74,10 @@ int main(void)
     CHECK(group[0] == 0 && group[3] == 2 && group[5] == 3, "the places left, the north-east first");
     CHECK(!jap_vision_groups(38, n40, i40, group), "38 clubs");
     CHECK(jap_vision_groups(40, n40, i40, group) == 10, "again");
+    static const char *const OTHER[] = {"Gamba Osaka U-23", "FC Tokyo 23", "FC Gifu II", "Tokushima Vortis High School",
+                                        "Hachinohe University", "Akita Cambiare", "Fujieda City Hall FC", "FC Tokushima"};
+    for (unsigned i = 0; i < sizeof OTHER / sizeof OTHER[0]; i++) CHECK(jap_vision_real(OTHER[i]) == -1, "%s", OTHER[i]);
+    CHECK(jap_vision_real("Reilac Shiga") == 3 && jap_vision_real("Tochigi Uva FC") == 0, "other names of two records");
     static JapVisionRounds q;
     CHECK(jap_vision_rounds(40, group, &q) == 18, "18 rounds");
     static int met[40][40];
