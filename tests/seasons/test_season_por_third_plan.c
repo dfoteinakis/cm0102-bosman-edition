@@ -1,6 +1,6 @@
-/* The plans of Portugal's third tier after its series (0.7.4 slice 12): season_por_third_plan.c. The first argument is
- * the rules table of Portugal (docs/research/rules-0.6.0/por.tsv): each por_second_b row must give its season's form,
- * so a row whose text changes shows here first. */
+/* The plans of Portugal's third tier after its series (0.7.4 slices 12 and 12b): season_por_third_plan.c. The first
+ * argument is the rules table of Portugal (docs/research/rules-0.6.0/por.tsv): each por_second_b row must give its
+ * season's form, so a row whose text changes shows here first. */
 #include "season_por_third_plan.h"
 
 #include <stdio.h>
@@ -22,11 +22,14 @@ static PorForm want_form(int season)
     if (season <= 2003) return POR_PLAYOUT3;            /* P24 */
     if (season == 2004 || season == 2012) return POR_NONE;     /* P25 (accepted: outside the game); no item */
     if (season <= 2006) return POR_KO4;                 /* S13 */
-    if (season <= 2008) return POR_GROUPS_KO4;          /* S12 */
+    if (season == 2007) return POR_GROUPS_KO4;          /* S12 */
+    if (season == 2008) return POR_GROUPS_KO4_ONE;      /* S12 */
     if (season <= 2011) return POR_GROUP3;              /* S13 */
-    if (season <= 2015) return POR_GROUPS_TIE;          /* S12 */
+    if (season <= 2014) return POR_GROUPS_TIE;          /* S12 */
+    if (season == 2015) return POR_GROUPS_TIE2;         /* S12 */
     if (season == 2016) return POR_GROUPS_CROSS;        /* S12, P22 */
-    if (season <= 2019) return POR_KO8;                 /* S13 */
+    if (season <= 2018) return POR_KO8;                 /* S13 */
+    if (season == 2019) return POR_BEST2;               /* S13 under L22 */
     if (season == 2020) return POR_GROUPS2;             /* S13 */
     if (season <= 2022) return POR_LIGA3_TWO;           /* S12, P23 */
     return POR_LIGA3_ONE;                               /* S12, P23 */
@@ -54,8 +57,8 @@ static int rows_of_table(const char *path)
         return 0;
     }
     static char line[16384];
-    char head[256], file[64], season[16], playoffs[4096], split[1024];
-    int pc = -1, sc = -1, fc = -1, yc = -1, rows = 0;
+    char head[256], file[64], season[16], playoffs[4096], split[1024], up[1024];
+    int pc = -1, sc = -1, fc = -1, yc = -1, uc = -1, rows = 0;
     if (!fgets(line, sizeof line, f)) {
         fclose(f);
         return 0;
@@ -66,6 +69,7 @@ static int rows_of_table(const char *path)
         if (!strcmp(head, "split")) sc = c;
         if (!strcmp(head, "comp_file")) fc = c;
         if (!strcmp(head, "season")) yc = c;
+        if (!strcmp(head, "up")) uc = c;
     }
     while (fgets(line, sizeof line, f)) {
         column(line, fc, file, sizeof file);
@@ -73,15 +77,18 @@ static int rows_of_table(const char *path)
         column(line, yc, season, sizeof season);
         column(line, pc, playoffs, sizeof playoffs);
         column(line, sc, split, sizeof split);
+        column(line, uc, up, sizeof up);
         int y = atoi(season);
         char what[64];
         snprintf(what, sizeof what, "row por_second_b %d", y);
-        same(what, (int)season_por_third_form(y, playoffs, split), (int)want_form(y));
+        same(what, (int)season_por_third_form(y, playoffs, split, up), (int)want_form(y));
         rows++;
     }
     fclose(f);
     return rows;
 }
+
+static int list4(const int *v) { return v[0] * 1000 + v[1] * 100 + v[2] * 10 + v[3]; }
 
 int main(int argc, char **argv)
 {
@@ -89,38 +96,45 @@ int main(int argc, char **argv)
     if (argc > 1) same("por_second_b rows", rows_of_table(argv[1]), 27);
 
     /* A changed text plays no second stage. */
-    same("changed text", (int)season_por_third_form(2024, "3rd plays the 16th", "x"), (int)POR_NONE);
-    same("no text", (int)season_por_third_form(2010, NULL, NULL), (int)POR_NONE);
-    same("later row", (int)season_por_third_form(2031, "3rd of promotion series v 16th of Liga Portugal 2", ""),
+    same("changed text", (int)season_por_third_form(2024, "3rd plays the 16th", "x", ""), (int)POR_NONE);
+    same("no text", (int)season_por_third_form(2010, NULL, NULL, NULL), (int)POR_NONE);
+    same("later row", (int)season_por_third_form(2031, "3rd of promotion series v 16th of Liga Portugal 2", "", ""),
          (int)POR_LIGA3_ONE);
 
-    /* The slots of the phases. */
-    int first[4], last[4];
-    same("ko4 phases", season_por_third_phases(POR_KO4, 2, 1, first, last), 2);
-    same("ko4 semis", first[0] * 10 + last[0], 23);
-    same("ko4 final", first[1] * 10 + last[1], 44);
-    same("ko4 count", season_por_third_count(POR_KO4, 2, 1), 6);
-    same("ko4 has no relegation stage", season_por_third_has_rel(POR_KO4), 0);
-    same("liga3 one phases", season_por_third_phases(POR_LIGA3_ONE, 1, 1, first, last), 2);
-    same("liga3 one series", first[0] * 10 + last[0], 13);
-    same("liga3 one tie", first[1] * 10 + last[1], 44);
-    same("liga3 one count", season_por_third_count(POR_LIGA3_ONE, 1, 1), 6);
-    same("liga3 one without relegation", season_por_third_phases(POR_LIGA3_ONE, 1, 0, first, last), 2);
-    same("liga3 one without relegation tie", first[1] * 10 + last[1], 22);
-    same("liga3 one counts differ", season_por_third_count(POR_LIGA3_ONE, 1, 0), 4);
-    same("liga3 two phases", season_por_third_phases(POR_LIGA3_TWO, 1, 1, first, last), 3);
-    same("liga3 two tie", first[2] * 10 + last[2], 66);
-    same("groups cross phases", season_por_third_phases(POR_GROUPS_CROSS, 2, 1, first, last), 2);
-    same("groups cross ties", first[1] * 10 + last[1], 56);
-    same("groups cross without play-out", season_por_third_phases(POR_GROUPS_CROSS, 2, 0, first, last), 2);
-    same("groups cross without play-out ties", first[1] * 10 + last[1], 45);
-    same("play-out alone", season_por_third_phases(POR_PLAYOUT3, 2, 0, first, last), 0);
-    same("play-out count", season_por_third_count(POR_PLAYOUT3, 2, 1), 4);
-    same("none", season_por_third_phases(POR_NONE, 2, 1, first, last), 0);
-    same("ko8 phases", season_por_third_phases(POR_KO8, 2, 1, first, last), 3);
+    /* The slots of the phases: real forms, no stage left out (0.7.4 slice 12b). */
+    int first[3], last[3];
+    same("ko4 phases", season_por_third_phases(POR_KO4, 2, first, last), 1);
+    same("ko4 knockout of four in one stage", first[0] * 10 + last[0], 22);
+    same("ko4 count", season_por_third_count(POR_KO4, 2), 4);
+    same("2007/08 phases", season_por_third_phases(POR_GROUPS_KO4, 2, first, last), 2);
+    same("2007/08 groups: 3 promotion, 6 relegation", first[0] * 100 + last[0], 210);
+    same("2007/08 knockout", first[1] * 100 + last[1], 1111);
+    same("2008/09 groups: 3 promotion, 3 relegation", (season_por_third_phases(POR_GROUPS_KO4_ONE, 2, first, last),
+                                                       first[0] * 10 + last[0]), 27);
+    same("2013/14 phases", season_por_third_phases(POR_GROUPS_TIE, 2, first, last), 2);
+    same("2013/14 groups: 2 promotion, 3 relegation", first[0] * 10 + last[0], 26);
+    same("2013/14 tie, final, the play-out tie", first[1] * 10 + last[1], 79);
+    same("2015/16 phases", season_por_third_phases(POR_GROUPS_TIE2, 2, first, last), 3);
+    same("2015/16 play-out round 2", first[2] * 100 + last[2], 1010);
+    same("2016/17 phases", season_por_third_phases(POR_GROUPS_CROSS, 2, first, last), 3);
+    same("2016/17 cross ties, final, the play-out tie", first[1] * 100 + last[1], 710);
+    same("2016/17 count", season_por_third_count(POR_GROUPS_CROSS, 2), 13);
+    same("2020/21 with no Liga 3 next", season_por_third_count(POR_GROUPS2_NOQ, 2), 6);
+    same("ko8 phases", season_por_third_phases(POR_KO8, 2, first, last), 2);
     same("ko8 quarter-finals", first[0] * 10 + last[0], 25);
-    same("ko8 final", first[2] * 10 + last[2], 88);
-    same("groups2 count", season_por_third_count(POR_GROUPS2, 2, 1), 5);
+    same("ko8 knockout of four", first[1] * 10 + last[1], 66);
+    same("2020/21 phases", season_por_third_phases(POR_GROUPS2, 2, first, last), 2);
+    same("2020/21 2 promotion and 8 qualification groups", first[0] * 100 + last[0], 211);
+    same("2020/21 final", first[1] * 100 + last[1], 1212);
+    same("liga3 two phases", season_por_third_phases(POR_LIGA3_TWO, 1, first, last), 3);
+    same("liga3 two series", first[0] * 10 + last[0], 16);
+    same("liga3 two final and runners-up", first[1] * 10 + last[1], 78);
+    same("liga3 two tie", first[2] * 10 + last[2], 99);
+    same("liga3 one count", season_por_third_count(POR_LIGA3_ONE, 1), 6);
+    same("play-out count", season_por_third_count(POR_PLAYOUT3, 2), 4);
+    same("2019/20 (L22) count", season_por_third_count(POR_BEST2, 2), 3);
+    same("2019/20 (L22) phases", season_por_third_phases(POR_BEST2, 2, first, last), 0);
+    same("none", season_por_third_count(POR_NONE, 2), 0);
 
     /* The play-out's relegated clubs by the rows' texts (por-3, por-12). */
     same("2001 play-out down", season_por_third_playout_down("16th of each zone to a three-club play-off (liguilha) at "
@@ -130,21 +144,101 @@ int main(int argc, char **argv)
 
     /* The rank by points a match: 40 in 38 (1.05) beats 39 in 38; 36 in 34 (1.06) beats both; a level pair keeps
      * its order. */
-    int pts[4] = {40, 39, 36, 40}, played[4] = {38, 38, 34, 38}, out[4];
+    int pts[4] = {40, 39, 36, 40}, played[4] = {38, 38, 34, 38}, out[64];
     season_por_third_rank(pts, played, 4, out);
-    same("rank 1", out[0], 2);
-    same("rank 2", out[1], 0);
-    same("rank 3", out[2], 3);
-    same("rank 4", out[3], 1);
+    same("rank", list4(out), 2031);
 
-    /* The snake of eight and of four. */
+    /* The snakes. */
     int a[4], b[4];
     same("snake 8", season_por_third_snake(8, a, b), 4);
-    same("snake 8 a", a[0] * 1000 + a[1] * 100 + a[2] * 10 + a[3], 347);
-    same("snake 8 b", b[0] * 1000 + b[1] * 100 + b[2] * 10 + b[3], 1256);
+    same("snake 8 a", list4(a), 347);
+    same("snake 8 b", list4(b), 1256);
     same("snake 4", season_por_third_snake(4, a, b), 2);
     same("snake 4 a b", a[0] * 1000 + a[1] * 100 + b[0] * 10 + b[1], 312);
     same("snake 6", season_por_third_snake(6, a, b), 0);
+    same("8 groups of 4", season_por_third_snake_groups(8, 4, out), 8);
+    same("8 groups of 4: group 1", out[0] * 1000000 + out[1] * 10000 + out[2] * 100 + out[3], 151631);
+    same("8 groups of 4: group 8", out[28] * 1000000 + out[29] * 10000 + out[30] * 100 + out[31], 7082324);
+
+    /* The relegation groups of a zone of 20. 2007/08: the bottom 8 in two groups of 4. */
+    int g, size;
+    same("2007/08 zone groups", season_por_third_zone_rel(POR_GROUPS_KO4, 20, &g, &size, out), 2);
+    same("2007/08 group size", size, 4);
+    same("2007/08 group 1", out[0] * 1000000 + out[1] * 10000 + out[2] * 100 + out[3], 12151619);
+    same("2007/08 group 2", out[4] * 1000000 + out[5] * 10000 + out[6] * 100 + out[7], 13141718);
+    same("2008/09 zone groups", season_por_third_zone_rel(POR_GROUPS_KO4_ONE, 20, &g, &size, out) * 10 + size, 16);
+    same("2008/09 group from 15th", out[0], 14);
+    same("2013/14 zone groups", season_por_third_zone_rel(POR_GROUPS_TIE, 20, &g, &size, out) * 10 + size, 18);
+    same("2013/14 group from 13th", out[0] * 100 + out[7], 1219);
+    same("2016/17 zone groups", season_por_third_zone_rel(POR_GROUPS_CROSS, 20, &g, &size, out), 1);
+    same("small zone", season_por_third_zone_rel(POR_GROUPS_TIE, 13, &g, &size, out), 0);
+    same("no relegation groups", season_por_third_zone_rel(POR_KO8, 20, &g, &size, out), 0);
+
+    /* The relegated places of a group. */
+    int flags[8];
+    same("2007/08 group of 4 down", season_por_third_rel_places(POR_GROUPS_KO4, 4, 0, flags), 2);
+    same("2007/08 flags", list4(flags), 11);
+    same("2008/09 group of 6 down", season_por_third_rel_places(POR_GROUPS_KO4_ONE, 6, 0, flags), 3);
+    same("2013/14 group of 8 down", season_por_third_rel_places(POR_GROUPS_TIE, 8, 0, flags), 2);
+    same("2013/14 6th plays out", flags[5] * 100 + flags[6] * 10 + flags[7], 211);
+    same("liga3 2021/22 series of 4", season_por_third_rel_places(POR_LIGA3_TWO, 4, 1, flags), 1);
+
+    /* The points taken into a group. */
+    same("2007/08 promotion group 44", season_por_third_carry(POR_GROUPS_KO4, 0, 44), 22);
+    same("2008/09 promotion group 51", season_por_third_carry(POR_GROUPS_KO4_ONE, 0, 51), 26);
+    same("2013/14 relegation 33", season_por_third_carry(POR_GROUPS_TIE, 1, 33), 17);
+    same("2013/14 promotion group", season_por_third_carry(POR_GROUPS_TIE, 0, 33), 0);
+    same("2016/17 relegation 33", season_por_third_carry(POR_GROUPS_CROSS, 1, 33), 9);
+    same("liga3 2021 5th", season_por_third_liga3_bonus(POR_LIGA3_TWO, 5), 8);
+    same("liga3 2021 12th", season_por_third_liga3_bonus(POR_LIGA3_TWO, 12), 1);
+    same("liga3 2023 5th", season_por_third_liga3_bonus(POR_LIGA3_ONE, 5), 6);
+    same("liga3 2023 4th", season_por_third_liga3_bonus(POR_LIGA3_ONE, 4), 0);
+
+    /* The days of each form after the series: the groups of 6 and of 8 need more than the 68 days that the zones of
+     * 38 rounds leave (last round 11 June, the change on 19 June plus the 60 days of the wait). */
+    same("2007/08 days", season_por_third_need_days(POR_GROUPS_KO4), 85);
+    same("2013/14 days", season_por_third_need_days(POR_GROUPS_TIE), 109);
+    same("2016/17 days", season_por_third_need_days(POR_GROUPS_CROSS), 118);
+    same("2001/02 days", season_por_third_need_days(POR_PLAYOUT3), 23);
+    same("2020/21 days", season_por_third_need_days(POR_GROUPS2), 49);
+
+    /* The zones' dates of PorSecondB::create_schedule 0x7d1c40 (38 dates, 29 August to 11 June, the class's months
+     * and days at 0x7d1d14..0x7d23ce), moved to end by 19 February (day 365 + 49 of 2013/14): every date on or before
+     * it, 38 dates, the class's dates before it kept. */
+    static const int md[38][2] = {{8, 29}, {9, 12}, {9, 26}, {10, 2}, {10, 17}, {10, 24}, {10, 31}, {11, 7},
+                                  {11, 21}, {11, 28}, {12, 4}, {12, 8}, {12, 12}, {12, 19}, {1, 2}, {1, 16},
+                                  {1, 23}, {1, 30}, {2, 6}, {2, 13}, {2, 20}, {2, 27}, {3, 4}, {3, 12},
+                                  {3, 19}, {3, 26}, {4, 2}, {4, 9}, {4, 16}, {4, 22}, {4, 30}, {5, 7},
+                                  {5, 10}, {5, 14}, {5, 20}, {5, 28}, {6, 4}, {6, 11}};
+    static const int cum[12] = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};
+    int days[38];
+    /* Each date snaps to its record's weekday (Sunday, Date::Date 0x549f70 moves to the nearest), as the game holds
+     * them; the class's two Wednesdays (8 December, 10 May) stay. */
+    for (int i = 0; i < 38; i++) {
+        days[i] = (md[i][0] >= 8 ? 0 : 365) + cum[md[i][0] - 1] + md[i][1] - 1;
+        if (i == 11 || i == 32) continue;
+        int y = days[i] >= 365 ? 2014 : 2013, d = days[i] % 365, wd = season_template_weekday(y, d);
+        int fwd = (6 - wd + 7) % 7;
+        days[i] += fwd <= 3 ? fwd : fwd - 7;
+    }
+    SeasonTemplateDate plan[SEASON_TEMPLATE_MAX];
+    char why[160] = "";
+    int target = 365 + 49;
+    same("zone dates moved", season_por_third_zone_dates(2013, days, 38, target, SEASON_TEMPLATE_SHUFFLED, plan, why,
+                                                         sizeof why), 38);
+    if (why[0]) fprintf(stderr, "why: %s\n", why);
+    int late = 0, kept = 0, order = 1;
+    for (int i = 0; i < 38; i++) {
+        late += plan[i].day > target;
+        kept += !plan[i].added;
+        if (i && plan[i].day <= plan[i - 1].day) order = 0;
+    }
+    same("no date after the target", late, 0);
+    /* 20 class dates before it, two of them on the day of another after the snap: 18 kept. */
+    same("the class's dates before it kept", kept, 18);
+    same("dates in order", order, 1);
+    same("no room", season_por_third_zone_dates(2013, days, 38, 365 - 120, SEASON_TEMPLATE_SHUFFLED, plan, why,
+                                                sizeof why), 0);
 
     if (!failed) printf("season_por_third_plan: PASS\n");
     return failed;

@@ -40,6 +40,30 @@ int season_po_group_rounds(int n, int meetings)
     return meetings * (n + (n & 1) - 1);
 }
 
+int season_po_knockout_round_days(int n, int semi_legs, int final_legs, int round, int *draw, int *play)
+{
+    int rounds = n == 4 ? 2 : n == 2 ? 1 : 0;
+    if (round < 0 || round >= rounds) return 0;
+    (void)final_legs;
+    if (round == 0) {
+        *draw = 1;
+        *play = 4;
+        return 1;
+    }
+    /* The semi-finals end on day 4 (one match) or day 4 + the gap (two legs). */
+    int semis_end = 4 + (semi_legs == 2 ? SEASON_PO_LEG_GAP : 0);
+    *draw = semis_end + 1;
+    *play = *draw + 3;
+    return 1;
+}
+
+int season_po_knockout_days(int n, int semi_legs, int final_legs)
+{
+    int rounds = n == 4 ? 2 : n == 2 ? 1 : 0, draw, play;
+    if (!rounds || !season_po_knockout_round_days(n, semi_legs, final_legs, rounds - 1, &draw, &play)) return 0;
+    return play + (final_legs == 2 ? SEASON_PO_LEG_GAP : 0);
+}
+
 static int place(const int *order, int n, int club)
 {
     for (int i = 0; i < n; i++)
