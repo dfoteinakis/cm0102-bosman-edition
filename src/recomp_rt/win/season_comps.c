@@ -5,6 +5,7 @@
 #include "season_comps.h"
 #include "season_rules.h"
 #include "season_uefa.h"
+#include "season_divisions.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -498,17 +499,34 @@ static void comps_entry(const SeasonChange *c)
             !(d->early && season_changing_rules() && season_comps_def_held(d, c->season + 1) == 1))
             continue;   /* slice 28: `early`, only with changing rules on (Q398: with them off a cup that the start
                          * season does not hold stays off); slice 21c: the def's own `held` */
-        uint32_t obj = make(d, i, c->season, 0);
-        if (!obj) continue;
-        made_season[i] = c->season;
         char name[64];
         table_name(d, c->season, name, sizeof name);
-        if (*name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
+        uint32_t obj = make(d, i, c->season, 0);
+        if (rt_unwinding) return;
+        /* 0.7.4 slice 14: the Greek group that gre_swap makes later in this pass has its sentence here, where a hook runs. */
+        if (!obj && !season_divisions_gre_waits(d)) continue;
+        if (obj) made_season[i] = c->season;
+        if (obj && *name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
         /* One sentence per competition (0.6.2 item 135): new_after says nothing for an object made at this change. */
         if (*name)
             season_change_news(played_before(d, c->season) ? "The %s is played again."
                                                             : "The %s is played for the first time.", name);
     }
+}
+
+uint32_t season_comps_make_late(const SeasonCompDef *d, int season)
+{
+    for (int i = 0; i < season_comp_def_count && i < MAX_DEFS; i++) {
+        if (def_at(i) != d || objects[i]) continue;
+        uint32_t obj = make(d, i, season, 0);
+        if (!obj || rt_unwinding) return 0;
+        made_season[i] = season;
+        char name[64];
+        table_name(d, season, name, sizeof name);
+        if (*name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
+        return obj;
+    }
+    return 0;
 }
 
 int season_comps_made_in(uint32_t comp)

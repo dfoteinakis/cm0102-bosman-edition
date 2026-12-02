@@ -314,8 +314,8 @@ def two_winners_first(r):
 
 def finalists_up(r):
     """Gap row 57 and open item 249 (0.7.2): 1 for a row whose play-off of its top 8 sends its two finalists up and
-    has no direct place (Série B 2002 to 2005: up 2, play-off places 1 to 8), else 0. The game plays it with +0xbe 0
-    and +0xbf 8, and both finalists go up (season_playoffs_finalists_up, src/recomp_rt/win/season_sizes_bra.c)."""
+    has no direct place (Série B 2002 to 2005: up 2, play-off places 1 to 8; 2003 to 2005 the first two of a final
+    group, 0.7.4 slice 21), else 0. The game plays it with +0xbe 0 and +0xbf 8, and both go up (season_playoffs_finalists_up, src/recomp_rt/win/season_sizes_bra.c)."""
     e = league_playoffs().get(r["id"])
     if e is None or r["up"] != 2 or encode_leagues.count(e["po_up"]) != 8:
         return 0
@@ -606,8 +606,9 @@ def new_division_alias(division, season, rows):
         return "Spanish Second Division B"
     if division in ("Portuguese Second Division B North", "Portuguese Second Division B Central"):
         r = row("por_second_b")
-        if r and isinstance(r[0]["clubs"], int) and r[0]["clubs"] <= 30:
-            return "Portuguese Second Division B"
+        if r and isinstance(r[0]["clubs"], int) and (r[0]["clubs"] <= 30 or
+                                                     2005 <= season <= 2008 or 2013 <= season <= 2020):
+            return "Portuguese Second Division B"       # 0.7.4 slice 12c: the real series, one list in North
     return division
 
 

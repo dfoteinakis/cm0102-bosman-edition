@@ -204,8 +204,10 @@ CALLBACKS = {
     # season_bra_states.c (slice 20e): the state championships of Brazil
     0x687430: ("81ec080200005355", "League: add a club to the table row (row, club, 0, 0), thiscall"),
     0x435340: ("6aff683948950064", "BraRegNorth::BraRegNorth, thiscall (year, record), ret 8"),
+    0x68A850: ("81ec000200005355", "League::set_predicted_positions, thiscall, no argument"),
     # season_tur_groups.c (Summer 2002 slice 5): the Turkish Category B in three groups
     0x53FE50: ("81ec080200008b84", "the compare of the Turkish group deal 0x8fe580 (passed to qsort)"),
+    0x4A4850: ("6aff688867950064", "Comp_Stats: the entry of a club, thiscall (club), ret 4"),
     0x8FF7E0: ("8a44240481ec0802", "TurSecondB::create_schedule, thiscall (stage, &count, &code, &flag), ret 0x10"),
     # season_pol_first.c (GitHub issue 92): the Ekstraklasa in one table
     0x7C8DF0: ("8a44240481ec0002", "PolFirst::create_schedule, thiscall (stage, &count, &code, &flag), ret 0x10"),
@@ -213,6 +215,7 @@ CALLBACKS = {
     0x682F70: ("81ec000200005657", "League::calc_prize_fund, thiscall (share), ret 4"),
     0x683010: ("a1382aae0053568b", "League::pay_tv_rights, thiscall (amount, 0), ret 8"),
     0x7CA450: ("8b442404568b088b", "PolFirst final stage row compare (championship group first), set at stage +0xa3"),
+    0x7D2870: ("6aff680efb950064", "PorSecondB::create_zone_stage, thiscall (slot), ret 4 (the real series)"),
     0x7D2CD0: ("81ec04020000558b", "PorSecondB::set_predicted_positions (own table and slots 0, 1), thiscall"),
     0x4241B0: ("8b4424048b490856", "BelThird::set_club_progress (three groups), thiscall, ret 0x14"),
     0x684640: ("83ec0c5355568bf1", "League::record_season_honours, thiscall"),

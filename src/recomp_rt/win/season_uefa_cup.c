@@ -39,9 +39,11 @@
 #include "season_uefa_league.h"
 #include "season_uefa_days.h"
 #include "season_playoffs.h"
+#include "season_den_playoffs.h"
 #include "season_europe_po.h"
 #include "season_uk_po.h"
 #include "season_load.h"
+#include "season_gre_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1052,11 +1054,19 @@ RT_WRAP(005a8f60, empty_or_uc_advance)
         if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
         return;
     }
+    if (season_den_advance(uc)) {                    /* 0.7.4 slice 15: the Superliga's play-offs */
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
     if (season_kor_stages_advance(uc)) {             /* 0.7.4 slice 4: the K League's championship of 2004 to 2006 */
         if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
         return;
     }
     if (season_por_third_advance(uc)) {              /* 0.7.4 slice 12: Portugal's third tier after its series */
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    if (season_gre_po_advance(uc)) {                 /* 0.7.4 slice 14: the Greek play-offs (season_gre_po.c) */
         if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
         return;
     }

@@ -102,8 +102,8 @@ void season_shape_fail(void) { lost += shape_on; }
 const char *season_shape_form_of(uint32_t comp, int season)
 {
     for (int i = 0; i < note_count; i++)
-        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form") && notes[i].piece[0])
-            return notes[i].piece + 5;
+        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form"))
+            return strncmp(notes[i].piece, "form:", 5) ? "" : notes[i].piece + 5;   /* "" when the form was dropped */
     return "";
 }
 
