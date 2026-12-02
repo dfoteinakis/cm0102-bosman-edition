@@ -16,7 +16,7 @@ import check_bra_states as rows  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "..", "src", "recomp_rt", "win", "season_bra_form_table.c")
 PLAY_PART = True            # the rows of status part play their form (Max, 2 December); never counted as done
-PART = os.path.join(rows.FOLDER, "part-rows.txt")
+NOT_EXACT = os.path.join(rows.FOLDER, "not-exact-rows.txt")
 PAIR = {"listed": "BRA_PAIR_LISTED", "best": "BRA_PAIR_BEST"}
 HOME = {h: f"BRA_HOME_{h.upper()}" for h in rows.HOME}
 LEVEL = {v: "BRA_LV_" + v.upper().replace("-", "_") for v in rows.LEVEL}
@@ -165,35 +165,37 @@ def text():
 
 
 def keys():
-    """{row id: key} of the rows that the game plays."""
-    return {r["row"]: "table form:" + shape(st) for uf, r, st in played_rows()[0] if r["status"] != "part"}
+    """{row id: (key, status)} of the rows that the game plays: done, or level (compared, never counted as done)."""
+    return {r["row"]: ("table form:" + shape(st), r["status"]) for uf, r, st in played_rows()[0] if r["status"] != "part"}
 
 
-def part_text():
-    """The rows of status part, with the side stage that each leaves out (the not-exact list)."""
-    out = ["state\trow\tyear\tleft out"]
+def not_exact_text():
+    """The rows that the game plays and that are not exact: status part (the side stage left out) and status level (what is
+    not proved)."""
+    out = ["state\trow\tyear\tstatus\twhat"]
     for uf, r, st in played_rows()[0]:
-        if r["status"] == "part":
-            out.append(f"{uf}\t{r['row']}\t{r['year']}\t" + r["note"].split("left out:")[1].split(";")[0].strip())
+        if r["status"] in ("part", "level"):
+            what = [x.strip() for x in r["note"].split(";") if "not proved" in x or "left out:" in x]
+            out.append(f"{uf}\t{r['row']}\t{r['year']}\t{r['status']}\t" + "; ".join(what))
     return "\n".join(out) + "\n"
 
 
 def main():
     new, left, n = text()
-    parts = part_text()
+    parts = not_exact_text()
     if "--check" in sys.argv:
         with open(OUT, encoding="utf-8") as f:
             if f.read() != new:
                 sys.exit("season_bra_form_table.c is not made from the rows: run make_bra_formats.py")
-        with open(PART, encoding="utf-8") as f:
+        with open(NOT_EXACT, encoding="utf-8") as f:
             if f.read() != parts:
-                sys.exit("part-rows.txt is not made from the rows: run make_bra_formats.py")
+                sys.exit("not-exact-rows.txt is not made from the rows: run make_bra_formats.py")
         if left:
             sys.exit("a row that is not open is not played by the engine: " + ", ".join(f"{u} {r['year']}" for u, r, w in left))
         return
     with open(OUT, "w", encoding="utf-8") as f:
         f.write(new)
-    with open(PART, "w", encoding="utf-8") as f:
+    with open(NOT_EXACT, "w", encoding="utf-8") as f:
         f.write(parts)
     for uf, r, why in left:
         print(f"{uf} {r['year']}: not played by the engine: {why}")
