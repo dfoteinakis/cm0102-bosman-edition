@@ -246,7 +246,8 @@ static const SeasonClubGroupRow *group_row(const ClubCup *k, int year)
 /* A group season's own round: the first stage (base_clubs in ties, one or two legs, of one nation when base_pairs,
  * bit 0x200 of +0x0d keeps the list's pairs, map_fixture_tree 0x519279), or with no first stage one round of every
  * club on the group draw day, which the cup never plays (the group engine sets +0xb1, season_cup_groups_table). */
-static int group_rounds(const ClubCup *k, const SeasonClubGroupRow *g, int year, int n, Round *r, Edition *e)
+static int group_rounds(const ClubCup *k, const SeasonClubGroupRow *g, int year, int obj_year, int n, Round *r,
+                        Edition *e)
 {
     int doy, y;
     if (season_club_groups_base_day(g, year, &doy, &y)) {
@@ -258,7 +259,9 @@ static int group_rounds(const ClubCup *k, const SeasonClubGroupRow *g, int year,
         doy = season_club_day_of_year(f.draw[0], f.draw[1] + 1, y) + 1;
         r[0] = (Round){10, n & ~1, n / 2, n & ~1, 0, 1, doy};
     }
-    e->year = y;                                                /* the dates of round 0 count from e->year */
+    /* The dates of round 0 count from e->year. With changing rules off the start season's row plays every year
+     * (Q232): its dates move to the object's year (+0x40), as the engine's group days count from it. */
+    e->year = y - year + obj_year;
     return 1;
 }
 
@@ -271,7 +274,7 @@ static uint32_t round_table(const ClubCup *k, uint32_t obj, int *rounds)
     if (!edition(k, year, &e) || n < 2) return 0;
     Round r[8];
     const SeasonClubGroupRow *g = group_row(k, year);
-    int count = g ? group_rounds(k, g, season_changing_rules() ? year : season_start_year(), n, r, &e)
+    int count = g ? group_rounds(k, g, season_changing_rules() ? year : season_start_year(), year, n, r, &e)
                   : season_club_plan_rounds(k->def->comp, &e, n, r);
     if (!count) return 0;
     uint32_t tmpl = original_table(obj);
@@ -477,7 +480,16 @@ static int sud_year(const ClubCup *k, int year)
 }
 
 /* The Libertadores clubs of the Sudamericana's second stage in the object's edition (2017 to 2020), else 0. */
-static int sud_lib_clubs(const ClubCup *k, int year) { return season_club_sud_lib_clubs(sud_year(k, year)); }
+static int sud_lib_clubs(const ClubCup *k, int year)
+{
+    /* A group season (2021 on): the places of the 4 losers of the Libertadores' last qualifying stage, which go
+     * straight to the groups (the rows' "4 clubs from the Copa Libertadores"; the group row's clubs less the
+     * edition's). */
+    const SeasonClubGroupRow *g = k == &cups[0] ? group_row(k, year) : NULL;
+    Edition e;
+    if (g) return edition(k, year, &e) && g->clubs > e.clubs ? g->clubs - e.clubs : 0;
+    return season_club_sud_lib_clubs(sud_year(k, year));
+}
 
 /* A South American club of the highest reputation that is not in out[0..m) and plays in neither the Libertadores
  * nor the Sudamericana (club +0x1db), or 0. */
@@ -573,14 +585,15 @@ static int pick_sudamericana(const ClubCup *k, uint32_t obj, int year, uint32_t 
     /* 0.7.4 slice 27: the places of the Libertadores clubs of the second stage (2017 to 2020) hold, until the
      * day before that stage's draw (cup_update), South American clubs of the highest reputation that play in
      * neither cup. */
+    const SeasonClubGroupRow *g = group_row(k, year);
+    if (g && g->base_pairs) first_stage_order(g, out, m);
+    m += season_liber_qual_losers(year, out + m, n - m);      /* C26: the qualifying losers, when known */
     while (m < n && lib) {
         uint32_t c = free_top_club(out, m);
         if (!c) break;
         out[m++] = c;
     }
     if (season_club_sud_sections(sud_year(k, year))) sections_order(out, m, n);
-    const SeasonClubGroupRow *g = group_row(k, year);
-    if (g && g->base_pairs) first_stage_order(g, out, m);
     return m;
 }
 

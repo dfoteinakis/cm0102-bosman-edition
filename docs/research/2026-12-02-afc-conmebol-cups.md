@@ -32,7 +32,7 @@ In a season with a group format the wraps of `season_acl_groups.c` give the team
 
 - 2003 to 2007 (rows 2003/04 to 2007/08): national sections. 12 clubs of Argentina (4) and Brazil (8) in ties of one nation (bit 0x200 of the round's +0x0d keeps the list's pairs), then a first stage with the other clubs, then a last 16 with the clubs of the highest reputation (the rows' Boca Juniors, River Plate and the holder). `season_club_sud_plan`.
 - 2017 to 2020 (rows 2016/17 to 2019/20): 44 clubs in the first stage, 10 Copa Libertadores clubs in the second (32 clubs). The last 10 places of the club list get, on the day before the second stage's draw, the 8 Libertadores group third places and the 2 losers of its last qualifying stage (`season_liber_qual_losers`, C26). Until then they hold the South American clubs of the highest reputation that play in neither cup.
-- 2021 on (rows 2020/21 on): a first stage of 32 clubs in ties of one nation (all but Argentina and Brazil), 8 groups, the group winners and the 8 Libertadores third places to the round of 16.
+- 2021 on (rows 2020/21 on): a first stage of 32 clubs in ties of one nation (all but Argentina and Brazil), 16 clubs straight to 8 groups of 4 (12 of Argentina and Brazil and the 4 losers of the Libertadores' last qualifying stage, D11), the group winners and the 8 Libertadores third places to the round of 16.
 
 Libertadores reads (`season_club_groups_extra`): group A is the object (League base, vtable 0x968bf4), groups B to H are stage slots 0 to 6 at +0xc (create_group_stage 0x4c3b10), the knockout slot 7 (0x4c3d10). The groups are complete when +0x30 is 7 and slot 7 is made (0x4c3aff, 0x4c3e9e). Row 2 of each table through League::get_table_row 0x6826d0 (thiscall (index), ret 4). The last group round is 1 April (0x4c3326..0x4c3334), before the Sudamericana's last 16 in every row.
 
@@ -43,14 +43,16 @@ The rows of 2005/06 to 2013/14 give "points, then goal difference, then penaltie
 ## 5. Decisions (lead decisions of the slice, recorded for Max)
 
 - D1. Group stages run on the cup group engine of 0.6.0 (one engine for every cup with groups).
-- D2. Shape keys: `make_format_table.py` gives the rows of `asian_champions`, `acl_two` and `sudamericana` with a group or league stage `comp cupgroups:N rounds` (N from "N groups of", no count when the text gives none or for a league stage; rounds with no count). The game notes `season_shape_cup` only for these objects.
+- D2. Shape keys: `make_format_table.py` gives the rows of `asian_champions`, `acl_two` and `sudamericana` with a group or league stage `comp cupgroups:N rounds:K` (N from "N groups of", no count when the text gives none or for a league stage; K from the first knockout round that the text names: round of 16 4, quarter-finals 3, semi-finals 2, no count when it names none). The game notes `season_shape_cup` only for these objects.
 - D3. C28 needs no change (section 4).
 - D4. The Libertadores keeps its original dates (start 15 January, groups 25 February to 1 April).
 - D5. The AFC Champions League of a calendar year (2004 to 2022) plays its groups on their real days in Y + 1 and its knockout to mid-August of Y + 1. The Asia entry starts the next edition on 28 August, so the real autumn knockout cannot fit.
-- D6. The ACL Elite league stage (from 2024/25) plays as 4 groups of 6 meeting twice (10 games, the real form is 8 games in two sections of 12), the first four of each to a round of 16. From 2026/27 (a league stage of 32): 4 groups of 8 meeting once (7 games). The engine plays groups of at most 10 clubs and 10 match days.
+- D6. The ACL Elite league stage (2024/25 and 2025/26: two sections of 12, 8 games each) plays as 3 groups of 8 meeting once (7 games), the first five of each and the best sixth to a round of 16. From 2026/27 (a league stage of 32): 4 groups of 8 meeting once (7 games), the first four of each. The engine plays groups of at most 10 clubs and 10 match days.
 - D7. The Sudamericana from 2023 plays the form of 2021 and 2022: the group winners and the Libertadores third places to the round of 16. The real form adds a play-off round of the group runners-up against those third places.
-- D8. The West and East split of the AFC draw (from 2013/14) is not played: all Asian clubs are drawn together.
-- D9. ACL 2004 to 2008: the holder goes straight to the quarter-finals (a bye), the other clubs play 6 or 7 groups, as the rows.
+- D8. The West and East zones of the AFC draw (2002/03 to 2023/24) are not played: all Asian clubs are drawn together. Two clubs of one nation do not meet in a group when a group without their nation is free (all three cups, as the real draws).
+- D9. ACL 2004 to 2008: the holder (from the history rows) goes straight to the quarter-finals (a bye), the other clubs play 6 or 7 groups. The row of 2006/07 counts 27 clubs; its text (groups of 4) and the 2007 edition give 7 groups of 4 and the holder, 29 clubs.
+- D10. The Sudamericana's national sections (2003 to 2007, rows 2003/04 to 2007/08) are one plan for every edition: 12 clubs (Argentina 4, Brazil 8) in ties of one nation, a first stage, then a last 16. The Brazilian groups of 2003 (row 2003/04) and the Brazilian third stage of 2004 are not played. The item list says sections to 2008; the row of 2008/09 has none, and the rows hold.
+- D11. Until C26 brings the Libertadores qualifying, its losers' places in the Sudamericana (2 in the second stage of 2017 to 2020, 4 in the groups from 2021) go to the South American clubs of the highest reputation that play in neither cup.
 
 ## 6. Not done in this slice
 

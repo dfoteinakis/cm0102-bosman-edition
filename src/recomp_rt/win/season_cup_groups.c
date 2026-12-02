@@ -329,7 +329,7 @@ static void mark_later_slots(uint32_t cup)
 /* 0.7.4 slice 27: the holder of the cup (the last winner in the history rows of its record), the bye of the AFC
  * Champions League of 2004 to 2008 (season_club_groups.h). History rows (comp_util_add_history_record 0x4afce0,
  * 0x4afd51..0x4afd7b): 0x1a bytes at [0xae23d4], count [0xae237c]; +4 the record, +8 the year, +0xa the winner. */
-int season_club_groups_is_holder(uint32_t cup, uint32_t club)
+uint32_t season_club_groups_holder(uint32_t cup)
 {
     uint32_t rows = rd32(g_mem, 0xae23d4u), rec = rd32(g_mem, cup + 4), best = 0;
     int32_t count = (int32_t)rd32(g_mem, 0xae237cu);
@@ -340,7 +340,13 @@ int season_club_groups_is_holder(uint32_t cup, uint32_t club)
         if (rd32(g_mem, row + 4) != rec || year < best_year) continue;
         best = rd32(g_mem, row + 0xa), best_year = year;
     }
-    return best && best == club;
+    return readable(best) ? best : 0;
+}
+
+int season_club_groups_is_holder(uint32_t cup, uint32_t club)
+{
+    uint32_t h = season_club_groups_holder(cup);
+    return h && h == club;
 }
 
 static int is_bye(uint32_t cup, const SeasonCupGroups *g, uint32_t club)
@@ -455,6 +461,19 @@ static void draw_groups(uint32_t cup, const SeasonCupGroups *g)
             int cand[MAX_GROUPS], c = 0;
             for (int x = 0; x < g->groups; x++)
                 if (!used[x] && filled[x] < sizes[x]) cand[c++] = x;
+            /* 0.7.4 slice 27: in a continental club cup two clubs of one nation do not meet in a group, as the real
+             * draws (the club's nation +0x53), when a group without its nation is free. */
+            if (c > 1 && season_club_groups_file(format_file(cup))) {
+                uint32_t nat = rd32(g_mem, clubs[p * g->groups + k] + 0x53u);
+                int keep[MAX_GROUPS], kc = 0;
+                for (int j = 0; j < c; j++) {
+                    int same = 0;
+                    for (int q = 0; q < filled[cand[j]] && !same; q++)
+                        same = rd32(g_mem, members[cand[j]][q] + 0x53u) == nat;
+                    if (!same) keep[kc++] = cand[j];
+                }
+                if (kc) memcpy(cand, keep, sizeof keep[0] * (size_t)kc), c = kc;
+            }
             if (!c) break;
             int x = cand[random_below(c)];
             if (rt_unwinding) return;

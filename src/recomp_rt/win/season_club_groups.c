@@ -31,8 +31,9 @@ static const SeasonClubGroupRow rows[] = {
      "7 groups of 4 from 8 March 2005"},
     {"asia_club_champ", 2005, 6, 25, 0, 0, 0, {0}, 2, 1, HOLDER, 0, 8, "222", {8, 3, 1}, 14, {16, 8, 1},
      "25 clubs from 8 March 2006: 6 groups of 4 and the holder"},
-    {"asia_club_champ", 2006, 7, 27, 0, 0, 0, {0}, 2, 1, HOLDER, 0, 8, "222", {7, 3, 1}, 14, {16, 8, 1},
-     "27 clubs from 7 March 2007: 7 groups and the holder"},
+    {"asia_club_champ", 2006, 7, 29, 0, 0, 0, {0}, 2, 1, HOLDER, 0, 8, "222", {7, 3, 1}, 14, {16, 8, 1},
+     "from 7 March 2007: 7 groups of 4 and the holder (29 clubs; the row counts 27, the groups of 4 of its text and "
+     "https://en.wikipedia.org/wiki/2007_AFC_Champions_League give 28 and the holder)"},
     {"asia_club_champ", 2007, 7, 29, 0, 0, 0, {0}, 2, 1, HOLDER, 0, 8, "222", {12, 3, 1}, 14, {16, 8, 1},
      "29 clubs from 12 March 2008: 7 groups of 4 and the holder"},
     {"asia_club_champ", 2008, 8, 32, 0, 0, 0, {0}, 2, 2, NONE, 0, 16, "1221", {10, 3, 1}, 14, {16, 8, 1},
@@ -69,10 +70,11 @@ static const SeasonClubGroupRow rows[] = {
     {"asia_club_champ", 2023, 10, 40, 0, 0, 0, {0}, 2, 1, NONE, 0, 16, "2222", {18, 9, 0}, 14, {25, 5, 1},
      "18 September 2023 to 25 May 2024: 10 groups of 4, two-legged knockout and final"},
     /* The ACL Elite: a league stage of East 12 and West 12, eight games each. The cup group engine plays groups of
-     * at most 10 clubs: 4 groups of 6 meeting twice (10 games), the first four of each to a round of 16 (D6). */
-    {"asia_club_champ", 2024, 4, 24, 0, 0, 0, {0}, 2, 4, NONE, 0, 16, "2111", {16, 9, 0}, 14, {3, 5, 1},
+     * at most 10 clubs: 3 groups of 8 meeting once (7 games), the first five of each and the best sixth to a round
+     * of 16 (D6). */
+    {"asia_club_champ", 2024, 3, 24, 0, 0, 0, {0}, 1, 5, NONE, 0, 16, "2111", {16, 9, 0}, 21, {3, 5, 1},
      "16 September 2024 to 3 May 2025; two-legged round of 16, finals in Jeddah"},
-    {"asia_club_champ", 2025, 4, 24, 0, 0, 0, {0}, 2, 4, NONE, 0, 16, "2111", {15, 9, 0}, 14, {25, 4, 1},
+    {"asia_club_champ", 2025, 3, 24, 0, 0, 0, {0}, 1, 5, NONE, 0, 16, "2111", {15, 9, 0}, 21, {25, 4, 1},
      "15 September 2025 to 25 April 2026"},
     /* A league stage of 32 from 2026/27: 4 groups of 8 meeting once (7 games), the first four of each (D6). */
     {"asia_club_champ", 2026, 4, 32, 0, 0, 0, {0}, 1, 4, NONE, 0, 16, "2111", {14, 9, 0}, 21, {1, 5, 1},
@@ -89,22 +91,23 @@ static const SeasonClubGroupRow rows[] = {
      "15 September 2026 to 15 May 2027"},
 
     /* Copa Sudamericana (edition year). A first stage of 32 clubs in ties of one nation (all but Argentina and
-     * Brazil), 16 clubs straight to 8 groups of 4, the group winners and the eight Libertadores third places to
-     * the round of 16. From 2023 the runners-up play those third places first; the engine plays the form of 2021
-     * and 2022 (D7). */
-    {"new_sudamericana", 2021, 8, 44, 32, 2, 1, {16, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {20, 4, 0}, 7,
+     * Brazil), 16 clubs straight to 8 groups of 4 (12 of Argentina and Brazil, the 4 losers of the Libertadores' last
+     * qualifying stage: season_liber_qual_losers, until C26 the clubs of the highest reputation in neither cup),
+     * the group winners and the eight Libertadores third places to the round of 16. From 2023 the runners-up play
+     * those third places first; the engine plays the form of 2021 and 2022 (D7). */
+    {"new_sudamericana", 2021, 8, 48, 32, 2, 1, {16, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {20, 4, 0}, 7,
      {20, 11, 0}, "row 2020/21: 2021 edition, two-legged first stage, final 20 November 2021"},
-    {"new_sudamericana", 2022, 8, 44, 32, 2, 1, {8, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {5, 4, 0}, 7,
+    {"new_sudamericana", 2022, 8, 48, 32, 2, 1, {8, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {5, 4, 0}, 7,
      {1, 10, 0}, "row 2021/22: 2022 edition, final 1 October 2022"},
-    {"new_sudamericana", 2023, 8, 44, 32, 1, 1, {7, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {4, 4, 0}, 7,
+    {"new_sudamericana", 2023, 8, 48, 32, 1, 1, {7, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {4, 4, 0}, 7,
      {28, 10, 0}, "row 2022/23: 2023 edition, single-match first stage, final 28 October 2023"},
-    {"new_sudamericana", 2024, 8, 44, 32, 1, 1, {5, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {2, 4, 0}, 7,
+    {"new_sudamericana", 2024, 8, 48, 32, 1, 1, {5, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {2, 4, 0}, 7,
      {23, 11, 0}, "row 2023/24: 2024 edition, final 23 November 2024"},
-    {"new_sudamericana", 2025, 8, 44, 32, 1, 1, {4, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {1, 4, 0}, 7,
+    {"new_sudamericana", 2025, 8, 48, 32, 1, 1, {4, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {1, 4, 0}, 7,
      {22, 11, 0}, "row 2024/25: 2025 edition, final 22 November 2025"},
-    {"new_sudamericana", 2026, 8, 44, 32, 1, 1, {3, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {7, 4, 0}, 7,
+    {"new_sudamericana", 2026, 8, 48, 32, 1, 1, {3, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {7, 4, 0}, 7,
      {21, 11, 0}, "row 2025/26: 2026 edition (inference: the dates of 2025)"},
-    {"new_sudamericana", 2027, 8, 44, 32, 2, 1, {2, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {6, 4, 0}, 7,
+    {"new_sudamericana", 2027, 8, 48, 32, 2, 1, {2, 3, 0}, 2, 1, NONE, LIB3, 16, "2221", {6, 4, 0}, 7,
      {20, 11, 0}, "row 2026/27: 2027 edition, two-legged first stage (inference: the dates of 2025)"},
 };
 #define ROW_COUNT ((int)(sizeof rows / sizeof rows[0]))

@@ -23,7 +23,8 @@ competition of every season. Each gets the shape key of its real form (season_sh
                  tools/seasons/cup_formats/) cup rounds:N, N the row's rounds
     other row    comp; a club cup of CLUB_GROUP_COMPS (0.7.4 slice 27) with a group stage in its format text
                  "comp cupgroups:N rounds", N from "N groups of" (no count when the text gives none, and for a
-                 league stage), rounds with no count (the knockout's rounds); a row whose text is "unknown" takes
+                 league stage), rounds:K the knockout's rounds from the first round that the text names (round of 16
+                 4, quarter-finals 3, semi-finals 2; no count when it names none); a row whose text is "unknown" takes
                  the shape of the cup's row before it (Q248)
     not held    not_held; a row that the game does not play by a decision (notes "not played in the game", Q336)
                  not_played
@@ -235,7 +236,12 @@ def club_group_shape(r, rows=None):
         if before:
             text = max(before, key=lambda x: int(x["season"]))["format_text"]
     piece = club_group_text(text)
-    return f"comp {piece} rounds" if piece else "comp"
+    if not piece:
+        return "comp"
+    # The knockout after the groups: its first round in the text gives the rounds to the final.
+    first = next((n for words, n in (("round of 16", 4), ("quarter-final", 3), ("semi-final", 2)) if words in text),
+                 None)
+    return f"comp {piece} rounds:{first}" if first else f"comp {piece} rounds"
 
 
 def cup_shape(r, cups=None):

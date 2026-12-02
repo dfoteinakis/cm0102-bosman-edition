@@ -85,6 +85,8 @@ static void game_free(uint32_t p)
 
 static int on(void)
 {
+    const char *v = getenv("RECOMP_CUPS");                    /* as season_game of season_cup_groups.c */
+    if (v && !strcmp(v, "off")) return 0;
     return season_code_on() && (season_start_year() != SEASON_FIRST_YEAR || season_changing_rules());
 }
 
@@ -126,7 +128,12 @@ static int team_list(uint32_t obj, int want)
     if (!readable(entrants) || want < 2 || want > MAX_TEAMS) return 0;
     for (int i = 0; i < 32; i++) picks[i] = rd32(g_mem, entrants + 4u * (uint32_t)i);
     int n = 0;
-    for (int i = 0; i < 32 && n < want; i++)            /* the holder */
+    /* The holder, from the history rows, whether or not the original picked it (0x40b950 picks it only when it
+     * holds an Asian place): in 2004 to 2008 it is the bye of the format. */
+    const SeasonClubGroupRow *r = season_club_group_row(FILE_NAME, season_of(obj));
+    uint32_t holder = r && r->bye_kind == CLUB_GROUPS_BYE_HOLDER ? season_club_groups_holder(obj) : 0;
+    if (holder) out[n++] = holder;
+    for (int i = 0; i < 32 && n < want; i++)            /* a holder among the picks */
         if (readable(picks[i]) && season_club_groups_is_holder(obj, picks[i]) && !listed(out, n, picks[i]))
             out[n++] = picks[i];
     uint32_t nations[3] = {nation_of_key(KEY_JAPAN), nation_of_key(KEY_KOREA), nation_of_key(KEY_AUSTRALIA)};
@@ -148,10 +155,10 @@ static int team_list(uint32_t obj, int want)
     uint32_t list = game_malloc(6u * (uint32_t)n);
     if (!list) return 0;
     for (int i = 0; i < n; i++) wr32(g_mem, list + 6u * (uint32_t)i, out[i]);   /* +4 and +5 stay 0 (0x40b620) */
-    uint32_t old = rd32(g_mem, obj + TEAM_LIST);
+    /* The old list is not freed here: start_new_season frees it before (0x40b700), and build_team_table makes a new
+     * one without a free, as the original does. */
     wr32(g_mem, obj + TEAM_LIST, list);
     wr16(g_mem, obj + TEAMS, (uint16_t)n);
-    if (readable(old)) game_free(old);
     fprintf(stderr, "recomp: asian champions %d: %d clubs for the group format (%d wanted)\n",
             (int16_t)rd16(g_mem, obj + YEAR_AT), n, want);
     return n;
@@ -196,7 +203,7 @@ RT_WRAP(0040ae90, acl_round_table)
     if (rt_unwinding || !r) return;
     uint32_t tmpl = cpu.eax;
     SeasonCupGroups f;
-    int y = season_of(obj), base = (int16_t)rd16(g_mem, obj + YEAR_AT), n = (int16_t)rd16(g_mem, obj + TEAMS);
+    int y = season_of(obj), n = (int16_t)rd16(g_mem, obj + TEAMS);
     if (!readable(tmpl) || !season_club_groups_make(FILE_NAME, y, &f) || n < 2) return;
     Cpu saved = cpu;
     uint32_t t = game_malloc(ROUND_SIZE);
@@ -212,9 +219,10 @@ RT_WRAP(0040ae90, acl_round_table)
     int draw = doy - 7, dyear = year;
     if (draw < 0) dyear--, draw += 365 + season_club_is_leap(dyear);
     wr16(g_mem, t + 0x00, (uint16_t)draw);
-    g_mem[t + 0x02] = (uint8_t)(dyear - base);
+    g_mem[t + 0x02] = (uint8_t)(dyear - y);                 /* offsets from the row year: with changing rules off
+                                                              * the start row plays at +0x40 (Q232) */
     wr16(g_mem, t + 0x03, (uint16_t)doy);
-    g_mem[t + 0x05] = (uint8_t)(year - base);
+    g_mem[t + 0x05] = (uint8_t)(year - y);
     wr16(g_mem, t + 0x07, 10);                          /* "First Round" (season_new_cup_round_code) */
     wr16(g_mem, t + 0x09, 0);
     wr16(g_mem, t + 0x18, (uint16_t)teams);

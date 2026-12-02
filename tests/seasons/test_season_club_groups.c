@@ -75,7 +75,7 @@ static void check(const char *file, int y, int want_groups)
 
 int main(void)
 {
-    static const int acl[] = {4, 7, 7, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 10, 10, 0, 10, 4, 4, 4, 4};
+    static const int acl[] = {4, 7, 7, 6, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 10, 10, 0, 10, 3, 3, 4, 4};
     CHECK(!season_club_groups_make("asia_club_champ", 2001, &(SeasonCupGroups){0}), "ACL 2001 keeps the zones");
     for (int y = 2002; y <= 2027; y++) check("asia_club_champ", y, acl[y - 2002]);
     for (int y = 2024; y <= 2027; y++) check("new_acl_two", y, 8);

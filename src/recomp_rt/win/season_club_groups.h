@@ -69,5 +69,6 @@ int season_liber_qual_losers(int y, uint32_t *out, int max);
 
 /* The game part (season_cup_groups.c): 1 when the club is a bye of the cup in a format of bye_kind. */
 int season_club_groups_is_holder(uint32_t cup, uint32_t club);
+uint32_t season_club_groups_holder(uint32_t cup);   /* the holder of the cup's record, or 0 */
 
 #endif
