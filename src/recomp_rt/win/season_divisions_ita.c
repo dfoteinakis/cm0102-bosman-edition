@@ -839,7 +839,7 @@ static void chain(uint32_t serie_a)
     uint32_t serie_b = record_of(KEY_B);
     for (int i = 0; i < chosen_n && !rt_unwinding; i++) {
         if (rd32(g_mem, chosen_up[i] + 0x57u) == serie_b) continue;
-        uint32_t m[3] = {chosen_up[i], serie_b, 1};
+        uint32_t m[3] = {chosen_up[i], serie_b, 0};     /* 0, as a promotion of 0x689c80 (0x689d68, 0x689f0a) */
         call_this(F_PROMOTE_TO, serie_a, 3, m);
         if (!rt_unwinding)
             fprintf(stderr, "recomp: serie c: %.51s goes up to Serie B on its own (no partner in the pairs)\n",

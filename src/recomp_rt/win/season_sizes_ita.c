@@ -50,8 +50,6 @@
 #include "season_sizes_ita.h"
 #include "season_ita_rules.h"
 #include "season_divisions_ita.h"
-#include "season_change.h"
-#include "season_rules.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -238,15 +236,19 @@ void season_sizes_ita_playout_places(uint32_t obj)
 {
     if (!season_sizes_on() || !readable(obj)) return;
     /* At a season start set_up_rules runs after League::free_table 0x687970 (start_new_season 0x64b830, 0x653c50) and
-     * before create_table, so the count +0x3e is 0 here: the count is then the season's rules row, which the size
-     * engine gives create_table (0.7.4 slice 10: in 2013/14 the class's 4 play-out places and 1 direct place stayed,
-     * so the play-out rows had status 2 and the last row went down, where the rows have no play-out and no
-     * relegation; in 2017/18 the last row went down directly and played the play-out). */
+     * before create_table, so the count +0x3e is 0 here: the count is then the clubs of the division (club +0x57, the
+     * record +4), at most 20, as create_table takes them (the size engine's store and the era's own count, after the
+     * chain and the regroup) (0.7.4 slice 10: in 2013/14 the class's 4 play-out places and 1 direct place stayed, so
+     * the play-out rows had status 2 and the last row went down, where the rows have no play-out and no relegation;
+     * in 2017/18 the last row went down directly and played the play-out). */
     int n = count_of(obj);
     if (n < 2) {
-        const char *file = season_change_file(obj);
-        const SeasonRule *r = file ? season_rules_row_of(file, season_sizes_row_season(obj, file)) : NULL;
-        n = r && r->clubs >= 2 && r->clubs <= 24 ? r->clubs : 0;
+        uint32_t rec = rd32(g_mem, obj + 4), table = rd32(g_mem, CLUBS);
+        int count = (int)rd32(g_mem, CLUB_COUNT);
+        n = 0;
+        for (int i = 0; rec && readable(table) && i < count; i++)
+            n += rd32(g_mem, table + CLUB_SIZE * (uint32_t)i + CLUB_DIVISION) == rec;
+        if (n > 20) n = 20;
     }
     if (n < 2) return;
     ItaPlayout p;
