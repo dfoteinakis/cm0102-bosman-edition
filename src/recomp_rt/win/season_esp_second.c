@@ -735,6 +735,13 @@ static void test_rep(void)
     }
 }
 
+int season_esp_second_barred(uint32_t club)
+{
+    if (!rule_on(&PORTUGAL) || nation_of(club) != &PORTUGAL) return 0;
+    int a = above_tier(&PORTUGAL, club);
+    return a == 3 || a == 4;
+}
+
 /* The B and C sides that leave the pool of 0x7cff70 for the call, with their divisions. */
 static uint32_t *hidden_club, *hidden_div;
 static int nhidden;

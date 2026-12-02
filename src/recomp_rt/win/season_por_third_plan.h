@@ -132,6 +132,14 @@ int season_por_third_playout_second(int season, int *home, int *away);
 #define POR_SERIES_MAX 8
 int season_por_third_series(const char *clubs_text, int *sizes);
 
+/* The real series of the clubs of a start season (season_por_series_table.c): the long name of the club record. */
+typedef struct {
+    int season, series;
+    const char *name;
+} PorSeriesClub;
+extern const PorSeriesClub season_por_series_clubs[];
+extern const int season_por_series_club_count;
+
 /* The clubs of each series that go down directly, from the down text: "14 (3, 3, 3, 5)", "11 (Norte 4, Centro 3, Sul
  * 4)", "12 (3 per series)", "30 (bottom 6 of each series)", "14 (last 4 of each zone and the 2 worst 12th-placed
  * clubs)" (4 each: season_por_third_worst gives the 2). */

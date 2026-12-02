@@ -82,9 +82,9 @@ for _y, _s in ((2005, [14, 14, 14, 16]), (2006, [14] * 4), (2007, [14, 13, 14, 1
                (2021, [12] * 2), (2022, [12] * 2), (2023, [10] * 2), (2024, [10] * 2), (2025, [10] * 2)):
     REAL[_y]["sizes"] = _s
 # The clubs that leave the tier at the end of each season (the rows of docs/research/rules-0.6.0/por.tsv, which name their
-# pages: direct places, play-out and second stage; 2020/21: all but the 22 that stay and the 2 that go up). 2007/08: 20 by
-# the row, 19 by the page's infobox. The change of the next season logs the count.
-DOWN = {2001: 14, 2002: 12, 2003: 12, 2004: 11, 2005: 14, 2006: 12, 2007: 20, 2008: 12, 2009: 14, 2010: 14, 2011: 14, 2012: 6,
+# pages: direct places, play-out and second stage; 2020/21: all but the 22 that stay and the 2 that go up). 2007/08: 19 by the
+# page (its tables and infobox; the row says 20). The change of the next season logs the count.
+DOWN = {2001: 14, 2002: 12, 2003: 12, 2004: 11, 2005: 14, 2006: 12, 2007: 19, 2008: 12, 2009: 14, 2010: 14, 2011: 14, 2012: 6,
         2013: 20, 2014: 20, 2015: 22, 2016: 22, 2017: 30, 2018: 20, 2019: 0, 2020: 72, 2021: 4, 2022: 8, 2023: 4, 2024: 4,
         2025: 4}
 LEFT = re.compile(r"recomp: new divisions: por_second_b (\d+): (\d+) relegated")
@@ -174,7 +174,10 @@ def detail(y, mine):
         m = re.match(r"^\d+: series ([A-H]): (.*)$", x)
         if m:
             series[m.group(1)] = [(c.rsplit("=", 1)[0].strip(), int(c.rsplit("=", 1)[1])) for c in m.group(2).split(",")]
-    at = {c: (s, i + 1, p) for s, l in series.items() for i, (c, p) in enumerate(l)}
+    at = {}
+    for s, l in series.items():
+        for i, (c, p) in enumerate(l):
+            at.setdefault(c, (s, i + 1, p))     # two records of one name: the better placed
     if series and "sizes" in r and [len(series[s]) for s in sorted(series)] != r["sizes"]:
         out.append(f"{y}: series of {[len(series[s]) for s in sorted(series)]}, the source has {r['sizes']}")
     if "sizes" in r and "src" in r and not series and (r.get("groups") or r.get("ko") or r.get("promo") or r.get("ko8")):

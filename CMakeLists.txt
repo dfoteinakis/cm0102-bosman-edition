@@ -384,6 +384,7 @@ if(NOT WIN32)
     target_include_directories(season_po_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_po_plan COMMAND season_po_plan_test)
     # Portugal's third tier after its series (0.7.4 slice 12).
+    add_test(NAME season_por_series_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_por_series.py" --check)
     add_executable(season_por_third_plan_test tests/seasons/test_season_por_third_plan.c
                    src/recomp_rt/win/season_por_third_plan.c src/recomp_rt/win/season_po_plan.c
                    src/recomp_rt/win/season_template.c)
