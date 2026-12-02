@@ -40,7 +40,8 @@ int uk_euro_bye(const UkEuroForm *f, int places, const int *row, int n);
  * goes to the final, or -1. Every tie is one match at the better placed side. Returns 0 for a count with no form. */
 int uk_euro_plan(int n, int bye, int ticket, FinPlan *p);
 
-/* The texts of every plan of a season, joined by "|" (the form piece of the shape key). 0: no play-off or no room. */
+/* The texts of every plan that a season can play, joined by "|": the list of play_off_forms.tsv (the ctest compares
+ * them; the game notes the one form that it plays). 0: no play-off or no room. */
 int uk_euro_forms(const char *file, int season, char *out, int size);
 
 /* ---- The promotion and relegation ties of Ireland and Northern Ireland ---- */

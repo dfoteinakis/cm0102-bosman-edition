@@ -33,7 +33,11 @@ static void add(FinPlan *p, FinSide a, FinSide b, int legs, int host)
  * of the semi-finals are at home to the two worst. Three clubs: the best has a bye to the final (2015/16). 2019/20: no
  * play-off (the season ended early). From 2025/26 the League Cup winner goes to the final (Linfield, 4th, 2025/26: 6th v
  * 7th, the 5th v that winner, the 4th in the final; uk.sports.yahoo.com "BetMcLean Cup winners on path to Europe"; a
- * three-year sponsorship from 2025/26).
+ * three-year sponsorship from 2025/26). Two conflicts of the sources: the article says that the League Cup winner is the
+ * away team in the final, but Linfield hosted the final of 2026, so the better placed club hosts here. The page of
+ * 2024/25 says that the 4th to the 7th play quarter-finals and the 3rd goes to the final; the ties of that season
+ * (semi-finals 3rd v 7th and 5th v 6th) and of 2025/26 follow the form above, so the game keeps it. Inferences: a League
+ * Cup winner below the 7th joins in the final, one with a European place does not, one of the First Division does not.
  *
  * One match a tie at the better placed side, extra time and penalties ("2020-21 NIFL Premiership", play-offs). */
 int uk_euro_form(const char *file, int season, UkEuroForm *f)
@@ -154,8 +158,16 @@ int uk_euro_forms(const char *file, int season, char *out, int size)
             fin_plan_text(&p, text, sizeof text);
             if (!join(out, size, &at, text)) return 0;
         }
-    /* The League Cup winner T in the final: one of the forms above for the others, then their winner W v T. */
-    if (f.ticket && !join(out, size, &at, "others,WvT.1h")) return 0;
+    /* The League Cup winner in the final: the other clubs play one of the forms above, and their winner meets it. */
+    for (int n = 3; f.ticket && n <= UK_EURO_MAX + 1; n++)
+        for (int ticket = 0; ticket < n; ticket++) {
+            FinPlan p;
+            char text[64];
+            if (n == UK_EURO_MAX + 1 && ticket < n - 1) continue;   /* seven: a club below the six */
+            if (!uk_euro_plan(n, 0, ticket, &p)) return 0;
+            fin_plan_text(&p, text, sizeof text);
+            if (!join(out, size, &at, text)) return 0;
+        }
     return 1;
 }
 

@@ -212,11 +212,10 @@ void season_uk_po_rules(uint32_t obj)
         if ((euro || prm) && plain(obj) && stage_count(obj) > 0) no_stages(obj);
         return;
     }
-    char form[200];
     if (k == EURO) {
         if (!slots(obj, EURO_SLOTS)) return;
         season_shape_europe(obj, season, UK_EURO_MAX - 1);
-        season_shape_form(obj, season, uk_euro_forms(file, season, form, sizeof form) ? form : NULL);
+        season_shape_form(obj, season, NULL);       /* euro_advance notes the form of the clubs that play */
     } else if (k == PLAYOUT) {
         if (!slots(obj, 1)) return;
         g_mem[obj + DOWN_PLAYOFF] = 2;
@@ -344,12 +343,16 @@ static int euro_state(uint32_t obj, int season, uint32_t club[], int *n, FinPlan
                     season, places, seeding, cup_row + 1, club_name(row_club(obj, cup_row)), lc_row + 1);
         return *n > 0;
     }
-    /* Later batches: the plan that the stages made show, whatever the ranks say now. */
-    for (int k = -1; k <= 5; k++) {
-        *n = euro_plan(obj, &f, k < 0 ? places : k, cup_row, lc_row, club, p);
-        if (*n && euro_matches(obj, p, club, *n, made)) return 1;
-        if (rt_unwinding) return 0;
-    }
+    /* Later batches: the plan that the stages made show, whatever the ranks and the cup say now (a cup final that was
+     * played after the draw). Today's values first, then every other. */
+    for (int t = 0; t < 2; t++)
+        for (int c = -2; c < f.last; c++)
+            for (int k = -1; k <= 5; k++) {
+                if (t && lc_row < 0) continue;
+                *n = euro_plan(obj, &f, k < 0 ? places : k, c == -2 ? cup_row : c, t ? -1 : lc_row, club, p);
+                if (*n && euro_matches(obj, p, club, *n, made)) return 1;
+                if (rt_unwinding) return 0;
+            }
     *n = 0;
     return 0;
 }
@@ -372,6 +375,7 @@ static void euro_advance(uint32_t obj, int season)
     if (next == 0) {
         wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)p.n);
         season_shape_europe(obj, season, n);
+        season_finals_form(obj, season, &p);        /* the form that the season plays */
     }
     if (next >= p.n) return;
     if (!season_finals_results(obj, &p, next, 0, club, n, win, lose)) return;
@@ -401,7 +405,8 @@ static int upper_row(uint32_t up)
         if (!season_po_stage_done(season_po_stage_at(up, 0))) return -1;
         return season_po_knockout_winners(season_po_stage_at(up, 0), &w, &l) ? row_of(up, l) : -2;
     }
-    for (int i = 0; i < row_count(up); i++)
+    /* The last one: with the play-out not made both its places have the status, and the worse one plays the tie. */
+    for (int i = row_count(up) - 1; i >= 0; i--)
         if (g_mem[row_at(up, i) + ROW_STATUS] == ST_PLAYOFF_DOWN) return i;
     return -2;
 }

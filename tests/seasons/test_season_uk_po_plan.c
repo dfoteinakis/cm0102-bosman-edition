@@ -91,7 +91,7 @@ int main(int argc, char **argv)
     tie("2024/25", &p, 2, win, 1, 2);
     win[2] = 1;
     tie("2024/25", &p, 3, win, 0, 1);
-    /* 2020/21: Caernarfon (seed 3) beat Barry, Newtown beat Penybont: the final at the better placed of the winners. */
+    /* 2020/21: Newtown (7th) beat Penybont (4th), Caernarfon (6th) beat Barry (5th): the final at the better placed of the winners. */
     same("four clubs", uk_euro_plan(4, 0, -1, &p), 1);
     win[0] = 3, win[1] = 2;
     tie("2020/21", &p, 2, win, 2, 3);
@@ -141,7 +141,7 @@ int main(int argc, char **argv)
     static const char *const files[] = {"wel_first", "nir_prm", "nir_first", "ire_first", "ire_prm"};
     for (int k = 0; k < 5; k++)
         for (int season = 2001; season <= 2027; season++) {
-            char got[240] = "", want[240] = "", line[2048], file[32], form[240];
+            char got[1600] = "", want[1600] = "", line[4096], file[32], form[1600];
             if (k < 2) uk_euro_forms(files[k], season, got, sizeof got);
             else if (k < 4 && uk_tie_plan(files[k], season, &p, &places)) fin_plan_text(&p, got, sizeof got);
             else if (k == 4 && uk_playout_season(files[k], season)) uk_playout_plan(&p), fin_plan_text(&p, got, sizeof got);
@@ -149,9 +149,9 @@ int main(int argc, char **argv)
             if (!t) return 2;
             while (fgets(line, sizeof line, t)) {
                 int first, last;
-                if (sscanf(line, "%31[^\t]\t%d\t%d\t%239[^\t]", file, &first, &last, form) == 4 && !strcmp(file, files[k]) &&
+                if (sscanf(line, "%31[^\t]\t%d\t%d\t%1599[^\t]", file, &first, &last, form) == 4 && !strcmp(file, files[k]) &&
                     first <= season && season <= last)
-                    strcpy(want, form);
+                    strcpy(want, !strncmp(form, "1of:", 4) ? form + 4 : form);
             }
             fclose(t);
             /* 2027/28 in Northern Ireland: the rules row is unknown, so it has no form there. */
