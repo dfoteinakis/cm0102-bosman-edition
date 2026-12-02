@@ -22,6 +22,7 @@
  * With the sizes off, or outside a season game, the original's places stand (rule Q152). */
 #include "win.h"
 #include "season_sizes.h"
+#include "season_uk_po_plan.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -76,11 +77,12 @@ int season_sizes_in_nation_lower(uint32_t record)
     return 0;
 }
 
-/* 1 when the Premier Division's row of the edition of obj has no play-off. */
+/* 1 when the Premier Division's row of the edition of obj has no play-off with the First Division (2020/21: only the
+ * European play-off). */
 static int no_playoff(uint32_t obj)
 {
     const char *p = season_sizes_row_playoffs(obj, "nir_prm");
-    return p && !strcmp(p, "none");
+    return p && uk_prm_no_tie(p);
 }
 
 static void put(uint32_t obj, uint32_t at, int n)

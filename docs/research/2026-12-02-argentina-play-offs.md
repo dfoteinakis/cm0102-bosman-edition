@@ -43,3 +43,15 @@ The zones of rows 2019, 2020 and 2022 to 2025 and the rivals of 2023 and 2025: `
 - `League::record_final_positions` 0x68aa30 writes club +0x5f from the rows of the league object; ArgPrm's chain calls it (vtable +0xa4 at 0x406807 and 0x406811). `Conmebol_Seeding` collects it at 0x4c63ba and sorts the clubs by nation, division and place (0x4c6410).
 - `ArgSecond`'s vtable 0x9673d8: add_result 0x685d30, advance_stage 0x4080c0, the result handler 0x408cd0 (status 0 for the winner at 0x408d54, the staff record 0x869480 at 0x408d66), set_up_rules 0x407e50 (rule flags 3 at 0x407ec0).
 - `League::record_season_honours` 0x684640 adds its history row with 0x4afce0 (object, first, second, third, host) at 0x684771.
+
+## Relegation of the second division by averages (audit H, rows 2002 to 2011)
+
+Read 2 December 2026: es.wikipedia Campeonato de Primera B Nacional 2002-03 to 2011-12 (Descensos, Tabla de promedios), es.wikipedia Anexo:Clubes directamente afiliados a la AFA.
+
+- Points over matches of three seasons. Rows 2002 and 2003: one table for each affiliation, the last of each goes down. Rows 2004 to 2011: the last two of one table.
+- A club that went up and came back after one season counts its season before. The pages of 2007-08, 2009-10 and 2010-11 state it. The tables show it from 2004-05 (Atlético de Rafaela 77, -, 58) to 2011-12 (Quilmes 64, -, 72).
+- Affiliation: the zone record of the club (+0x60). The databases hold Rosario Central, Newell's Old Boys, Unión and Colón in the Interior Zone, and they are direct affiliates (Unión is in the Metropolitana table of 2003-04).
+- The third club of 2004/05 and 2005/06 lost a promoción against a club of a division that the game does not hold. The two rows give 2 direct places, as rows 2007 to 2011.
+- Code: `season_arg_second_averages_down` (season_sizes_arg_second.c), the pure rule `season_arg_second_avg_pick` (ctest `arg_po_plan`). The original's class does the same for its two worst averages at 0x408666..0x4086f5. `ArgSecond::update_relegation_averages` 0x409c20 clears the record of each club that leaves (0x409f46..0x409fb6). The chain 0x4067f0 (0x405735) moves clubs before the swap 0x4068d0 calls it (0x4068f9).
+- Not built: the match between clubs level on the average at the line (Defensores de Belgrano v Chacarita Juniors, 25 June 2005). The worse place of the table goes down.
+- Not built: the earlier points of the clubs in a start after 2001. The averages of a start begin with its first season.

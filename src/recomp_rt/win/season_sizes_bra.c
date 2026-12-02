@@ -543,6 +543,8 @@ RT_WRAP(0042d0d0, bra_second_news)
 void o_00408eb0(void);
 RT_WRAP(00408eb0, staged_honours)
 {
+    season_arg_second_averages_down(cpu.ecx);       /* audit H of 0.7.4: before the second division's honours */
+    if (rt_unwinding) return;
     if (no_playoff(cpu.ecx) || season_arg_second_no_stage(cpu.ecx)    /* slice 16: one table, no stage */
         || playoff_now(cpu.ecx) == PO_TIES) {                          /* the champion is the top of the table */
         rt_jump(F_LEAGUE_HONOURS);
