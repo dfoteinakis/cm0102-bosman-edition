@@ -5,6 +5,7 @@ the rules and dates in src/recomp_rt/win/season_calendar_move.h).
 Usage:
     python3 tests/seasons/rus_calendar_run.py <cm0102_recomp> <game folder> --keep <folder> [--saves 281]
         [--start 2010] [--last 2012] [--database <folder>] [--timeout 14400] [--reuse]
+        [--old-save <cm0102_recomp of 0.7.3>]
 
 A season game with changing rules on, England and Russia, played as the season jump (Tier A, soak_run.py legs). The
 default makes a new game from the 2010 database (start 7 August 2010) that saves after 281 game days, in May 2011 in
@@ -20,6 +21,10 @@ RECOMP_SEASON_CHANGE_LOG and RECOMP_SIZE_LOG write the lines that the checks rea
     save      the load gives the Russian entry of its save (edition, update day, start, end, years);
     news      one news item a season;
     soak      no box, no season change net (soak_run.py).
+--old-save makes the save of May 2011 with the 0.7.3 build (L10: a save from before the move loads and plays on; give
+--last 2013). Its edition 2011 holds the class's 30 rounds, so it plays to November 2011 and keeps the original's
+update day: entry 27 changes on 27 December 2011 (the edition of 2012, July 2012 to May 2013), not in 2012, and on 20
+June 2013. The long-season checks then do not apply.
 --reuse checks the logs in --keep again. Exit code 1 on a failure.
 """
 import os
@@ -30,6 +35,31 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import soak_run  # noqa: E402
 import ire_calendar_run  # noqa: E402
+
+
+def old_faults(keep):
+    """--old-save: the checks of a 0.7.3 save of May 2011 loaded by this build."""
+    text = "\n".join(t for _n, t in ire_calendar_run.logs(keep))
+    out = []
+    changes = [(s, int(d), int(y)) for s, d, y in
+               re.findall(r"recomp: season change: entry 27 starts (\d+)/\d+ on day (\d+) of (\d+)", text)]
+    for want in (("2012", 360, 2011), ("2013", 170, 2013)):
+        if changes.count(want) != 1:
+            out.append(f"changes: entry 27 starts {want[0]} on day {want[1]} of {want[2]}: {changes.count(want)} times, "
+                       f"want 1 (all: {changes})")
+    if [c for c in changes if c[2] == 2012]:
+        out.append(f"changes: entry 27 changes in 2012: {changes}")
+    if re.search(r"recomp: league sizes: rus_prm split 2011: after", text):
+        out.append("split: the 0.7.3 edition 2011 of rus_prm split")
+    played = re.findall(r"recomp: league sizes: rus_prm played 2011: \d+ clubs, (\d+) matches", text)
+    if played != ["30"]:
+        out.append(f"played: rus_prm 2011: {played}, want ['30']")
+    m = re.search(r"recomp: league sizes: rus_prm template 2012: new (\d+)((?: \d{4}-\d\d-\d\d\+?)*)", text)
+    dates = m.group(2).split() if m else []
+    if not m or int(m.group(1)) != 30 or min(d.rstrip("+") for d in dates) < "2012-06-21" or \
+            max(d.rstrip("+") for d in dates) > "2013-05-31":
+        out.append(f"calendar: rus_prm 2012: {m.group(1) if m else 'no'} dates, want 30 from July 2012 to May 2013")
+    return out
 
 
 def faults(keep):
@@ -108,8 +138,15 @@ def main(argv):
         o = {"program": os.path.abspath(argv[0]), "game": os.path.abspath(argv[1]), "start": start, "last": last,
              "seed": 1, "nations": ["England", "Russia"], "database": os.path.abspath(db), "rules": "on",
              "timeout": int(soak_run.arg(argv, "--timeout", "14400")), "extra": []}
+        old = soak_run.arg(argv, "--old-save")
+        if old:
+            run_new_game = soak_run.new_game_leg
+
+            def old_new_game(o2, work, days):          # the first leg (the save of May 2011) on the 0.7.3 build
+                return run_new_game(dict(o2, program=os.path.abspath(old)), work, days)
+            soak_run.new_game_leg = old_new_game
         code = ire_calendar_run.run_legs(o, keep, [int(x) for x in soak_run.arg(argv, "--saves", "281").split(",") if x])
-    fails = faults(keep)
+    fails = old_faults(keep) if "--old-save" in argv else faults(keep)
     for f in fails:
         print("FAIL", f)
     ok = not fails and code == 0

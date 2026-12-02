@@ -147,7 +147,9 @@ static void write_entry(const SeasonMove *m, int state, int y, const char *why)
 {
     int update;
     SeasonMoveDate start, end;
-    if (!season_move_entry(m, state, y, (int16_t)rd16(g_mem, GAME_DATE + 2), &update, &start, &end)) return;
+    if (!season_move_entry(m, state, y, (int16_t)rd16(g_mem, GAME_DATE + 2), season_change_is_creating(), &update,
+                           &start, &end))
+        return;
     uint32_t at = ENTRIES + (uint32_t)m->entry * ENTRY_SIZE;
     wr16(g_mem, at + E_UPDATE, (uint16_t)update);
     write_parts(at + E_START_PARTS, start);
@@ -278,8 +280,11 @@ void season_move_daily(void)
         if (rd16(g_mem, at + E_UPDATE) != SEASON_MOVE_NO_UPDATE) continue;
         uint32_t top = top_league(m);
         int edition = top ? (int16_t)rd16(g_mem, top + COMP_YEAR) : 0;
-        if (!top || (int16_t)rd16(g_mem, GAME_DATE + 2) <= edition || entry_state(m, top) != SEASON_MOVE_LONG) continue;
-        write_entry(m, SEASON_MOVE_LONG, edition, "the last year of the long season");
+        /* The state alone: the entry got no update day in the long state (an edition without the long template,
+         * long_made, keeps the original's), and a split that fell back to one table later must still change. */
+        int state = top ? state_at(m, edition) : SEASON_MOVE_BEFORE;
+        if (state == SEASON_MOVE_BEFORE || (int16_t)rd16(g_mem, GAME_DATE + 2) <= edition) continue;
+        write_entry(m, state, edition, "the last year of the edition");
     }
 }
 

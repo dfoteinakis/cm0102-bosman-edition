@@ -105,14 +105,17 @@ int season_move_long_days(const SeasonMove *m, int base, const int *days, int n,
     return rounds + more;
 }
 
-int season_move_entry(const SeasonMove *m, int state, int y, int game_year, int *update_doy, SeasonMoveDate *start,
-                      SeasonMoveDate *end)
+int season_move_entry(const SeasonMove *m, int state, int y, int game_year, int creating, int *update_doy,
+                      SeasonMoveDate *start, SeasonMoveDate *end)
 {
     if (state == SEASON_MOVE_BEFORE) return 0;
-    /* The long season has no update day before the year in which it ends: any day of its first year would come in the
-     * middle of it, and the pass would run the entry's hooks and start its complete cups (0x5d5ccb). */
-    *update_doy = state == SEASON_MOVE_LONG && game_year <= y ? SEASON_MOVE_NO_UPDATE
-                                                              : season_calendar_doy(2001, m->update_month, m->update_day);
+    /* An edition of the long season or of the new calendar ends in the year after its own, so it has no update day up
+     * to the end of its own year: the update day of that year would come in the middle of the long season, or before
+     * an edition that began at a change of the year before (27 December) had played, and the pass would run the
+     * entry's hooks and start its complete competitions (0x5d5ccb). A new game keeps the update day: the run to the
+     * start date (0x5cc850) gives the entry its start season's hooks on it, and the edition is not complete then. */
+    *update_doy = !creating && game_year <= y ? SEASON_MOVE_NO_UPDATE
+                                              : season_calendar_doy(2001, m->update_month, m->update_day);
     if (state == SEASON_MOVE_LONG)
         *start = (SeasonMoveDate){m->long_start_day, m->long_start_month, y};
     else
