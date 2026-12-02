@@ -133,7 +133,9 @@ TEXT_PLAYOFF = re.compile(r"play-?offs?|play-?outs?|promoci[oó]n|barrage|test m
 
 def league_shape(e, r=None):
     split = e["split"]
-    if split == "-":
+    if r is not None and r["split_text"].strip().lower().startswith("unknown"):
+        structure = "gap"                   # an unknown split text: the structure is not compared (Q248)
+    elif split == "-":
         structure = "table"
     elif split.startswith("after "):
         m = re.match(r"^after \d+: ([\d+]+),", split)
@@ -144,8 +146,10 @@ def league_shape(e, r=None):
         structure = "gap"
     exact = e["po_status"] == "ok"
     pieces = []
-    # The encoder cannot read the play-off text: no play-off piece is compared.
-    if e["po_status"].startswith("gap"):
+    # The encoder cannot read the play-off text, or the text is unknown (a future season with no announcement, which
+    # plays on the rules of an earlier row, Q248): no play-off piece is compared.
+    unknown = r is not None and (r["playoffs"] == "unknown" or (r["up"] == "unknown" and r["down"] == "unknown"))
+    if e["po_status"].startswith("gap") or unknown:
         pieces.append("unread")
     # A text read in part with no places still says which play-off the division has (the period winners of the
     # Eerste Divisie play the promotion play-off): that word with no count.

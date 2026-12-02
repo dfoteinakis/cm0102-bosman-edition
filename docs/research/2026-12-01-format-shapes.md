@@ -37,7 +37,7 @@ The table side has three more structure words. `gap` is a split text that the en
 - A league row (a numbered tier and a league file of `tools/seasons/encode_leagues.py`) takes its structure from the encoded split: `-` is `table`, `after N: A+B, ...` is `split:A+B`, and `stages`, `zones`, `groups` and `gap` stay. The encoded play-off places give `ladder:N` (po_up) and `playout:N` (po_down). po_other gives `title`, `europe` and `tiebreak`. A row of the calendar `transition` gets the piece `transition`.
 - A play-off text that the encoder reads only in part (po_status not ok) gives `ladder` or `playout` with no count. The check then compares only that the division has such places, as the rules report does.
 - A play-off or play-out that only the up or down text names ("3: last direct + two play-out losers") gives `ladder` or `playout` with no count. In a split season a section of the split plays it, so the text adds nothing there.
-- A play-off text that the encoder cannot read (po_status gap) gives the piece `unread`: the check compares no play-off piece of that row.
+- A play-off text that the encoder cannot read (po_status gap), or a row whose play-off text (or both its up and down texts) is unknown, gives the piece `unread`: the check compares no play-off piece of that row. A future row with unknown texts plays on the rules of an earlier row (Q248). An unknown split text gives the structure `gap`.
 - A cup row (tier cup or super cup) is `cup`. Any other row is `comp`.
 - A row that is not held is `not_held`. A row whose notes say "not played in the game" (Q336) is `not_played`.
 
@@ -87,7 +87,7 @@ Rules for the slices:
 
 ## The items and the statuses
 
-`docs/research/2026-12-01-format-items.tsv` holds the 145 in-scope items of the item list of 19 November 2026 (L1, O15 to O30 left out), and the items X01 on that the format-row check found (lead decision of slice 1): a real format that the game does not show in its key, given to the nation slice, with the shape slice that it needs. Columns: item, slice, status, comp_files, seasons, competition. An item covers the rows of its files in its seasons. `bra_reg_*` is a file prefix. `new (X)` names the rows of comp_file `new` whose comp is X, or whose nation and comp are X. An item with no row is a format row of its own, with the shape `new`.
+`docs/research/2026-12-01-format-items.tsv` holds the 145 in-scope items of the item list of 19 November 2026 (L1, O15 to O30 left out), and the items X01 on that the format-row check found (lead decision of slice 1): a real format that the game does not show in its key, given to the nation slice, with the shape slice that it needs. X10 and X11 are the seasons of 2019/20 that the pandemic cut short. Columns: item, slice, status, comp_files, seasons, competition. An item covers the rows of its files in its seasons. `bra_reg_*` is a file prefix. `new (X)` names the rows of comp_file `new` whose comp is X, or whose nation and comp are X. An item with no row is a format row of its own, with the shape `new`.
 
 | Status | The check |
 |---|---|

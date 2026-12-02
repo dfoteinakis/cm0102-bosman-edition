@@ -153,3 +153,5 @@ X06	16	open	fin_first;fin_prm	2001/02	Ykkönen zones and Veikkausliiga groups of
 X07	4,19	open	jap_j1	2001/02, 2003/04	J1 two stages and championship (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X08	16	open	swe_second	2001/02 to 2004/05, 2006/07	Division 2 regional groups (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
 X09	17	open	tur_second_b	2001/02	TFF 2. Lig groups of 2001/02 (found by the format-row check: the game's key does not show it; the slice brings the shape or adds the note where the game plays it)
+X10	13	open	hol_first;hol_prm;bel_second	2019/20	Seasons of 2019/20 cut short by the pandemic (found by the format-row check: the game plays the season to its end)
+X11	8	open	sco_prm	2019/20	Scottish Premiership of 2019/20 cut short before the split (found by the format-row check: the game plays the split)
