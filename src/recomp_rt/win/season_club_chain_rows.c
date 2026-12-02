@@ -16,7 +16,7 @@ const SeasonChainRow season_chain_rows[] = {
     /* CONCACAF Champions Cup (slice 28, item C29): +0x40 is the start year of the season. MEX, USA, ... a nation's clubs,
      * CAM Central America, CAR the Caribbean. From 2024 the Leagues Cup places are MLS places (Q333). No page gives
      * the days of 2027: the weeks of 2026. */
-    {CC, 2001, "K8 D nag @3.3+,16.3+ <MEX4 <USA4 <CAM6 <CAR2 | K4 nag @10.4+,24.4+ | K2 nag @7.8+,28.8+ | K1 "
+    {CC, 2001, "K8 D nag @3.3+,16.3+ <MEX4 <USA4 <CAM6 <CAR2 | K4 nag @10.4+,24.4+ | K2 nag @7.8+,28.8+ | K1 neu "
      "@18.9+",
      "W 2002 CONCACAF Champions' Cup"},
     {CC, 2002, "K8 D nag @12.3+,26.3+ <MEX4 <USA4 <CAM6 <CAR2 | K4 nag @9.4+,16.4+ | K2 nag @30.4+,7.5+ | K1 nag "
@@ -60,30 +60,30 @@ const SeasonChainRow season_chain_rows[] = {
      "<HON1 <SLV1 <CAN1 <GUA1 <PAN1 <SLV1 <NCA1 <CRC1 <CAR3 | K4 t @24.2+,3.3+ <b0.1x8 | K2 b "
      "@17.3+,7.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b @22.4+,29.4+ <w2.1 <w2.0",
      "W 2014-15 CONCACAF Champions League"},
-    {CC, 2015, "G8x3 U @4.8,18.8,25.8,15.9,22.9,20.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <PAN1 <MEX2 <USA2 <CRC1 "
-     "<HON1 <SLV1 <CAN1 <GUA1 <PAN1 <SLV1 <NCA1 <BLZ1 <CAR3 | K4 t @23.2+,1.3+ <b0.1x8 | K2 b "
-     "@15.3+,5.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b @20.4+,27.4+ <w2.1 <w2.0",
+    {CC, 2015, "G8x3 U @4.8,18.8,25.8,15.9,22.9,20.10 <MEX4 <USA4 <CRC2 <HON2 <GUA2 <PAN2 <CAN1 <SLV2 <NCA1 "
+     "<BLZ1 <CAR3 | K4 t @23.2+,1.3+ <b0.1x8 | K2 b @15.3+,5.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b "
+     "@20.4+,27.4+ <w2.1 <w2.0",
      "W 2015-16 CONCACAF Champions League"},
-    {CC, 2016, "G8x3 U @2.8,16.8,23.8,13.9,27.9,18.10 <MEX2 <USA2 <CRC1 <HON1 <GUA1 <PAN1 <MEX2 <USA2 <CRC1 "
-     "<HON1 <SLV1 <CAN1 <GUA1 <PAN1 <SLV1 <NCA1 <BLZ1 <CAR3 | K4 t @21.2+,28.2+ <b0.1x8 | K2 b "
-     "@14.3+,4.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b @18.4+,26.4+ <w2.1 <w2.0",
+    {CC, 2016, "G8x3 U @2.8,16.8,23.8,13.9,27.9,18.10 <MEX4 <USA4 <CRC2 <HON2 <GUA2 <PAN1 <CAN1 <PAN1 <SLV2 "
+     "<NCA1 <BLZ1 <CAR3 | K4 t @21.2+,28.2+ <b0.1x8 | K2 b @14.3+,4.4+ <w1.3 <w1.0 <w1.2 <w1.1 | K1 b "
+     "@18.4+,26.4+ <w2.1 <w2.0",
      "W 2016-17 CONCACAF Champions League"},
-    {CC, 2017, "K8 S pen @20.2+,27.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON2 <PAN1 <SLV1 <CAR1 | K4 b pen @6.3+,13.3+ | "
+    {CC, 2017, "K8 S pen @20.2+,27.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON2 <PAN1 <SLV1 <CAR1 | K4 B pen @6.3+,13.3+ | "
      "K2 b pen @3.4+,10.4+ | K1 b pen @17.4+,25.4+",
      "W 2018 CONCACAF Champions League"},
-    {CC, 2018, "K8 S pen @19.2+,26.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON1 <PAN1 <SLV1 <GUA1 <CAR1 | K4 b pen "
+    {CC, 2018, "K8 S pen @19.2+,26.2+ <MEX4 <USA4 <CAN1 <CRC2 <HON1 <PAN1 <SLV1 <GUA1 <CAR1 | K4 B pen "
      "@5.3+,12.3+ | K2 b pen @3.4+,10.4+ | K1 b pen nag @23.4+,1.5+",
      "W 2019 CONCACAF Champions League"},
-    {CC, 2019, "K8 S pen @18.2+,25.2+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 b pen @10.3+,17.3+ | K2 b pen "
+    {CC, 2019, "K8 S pen @18.2+,25.2+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @10.3+,17.3+ | K2 b pen "
      "@7.4+,14.4+ | K1 b @28.4+,5.5+",
      "W 2020 CONCACAF Champions League (the original days and form, Q277)"},
-    {CC, 2020, "K8 S pen @6.4+,13.4+ <MEX4 <USA4 <CAN1 <CAM5 <CAR2 | K4 b pen @27.4+,4.5+ | K2 b pen "
+    {CC, 2020, "K8 S pen @6.4+,13.4+ <MEX4 <USA4 <CAN1 <CAM5 <CAR2 | K4 B pen @27.4+,4.5+ | K2 b pen "
      "@11.8+,24.8+ | K1 b @28.10+",
      "W 2021 CONCACAF Champions League (the second semi-final legs on their original days)"},
-    {CC, 2021, "K7 S pen @15.2+,22.2+ <MEX4 <USA3 <CAN2 <CAM5 | K4 b pen @8.3+,15.3+ <w0.0 <w0.1 <w0.2 <w0.3 "
-     "<w0.4 <w0.5 <w0.6 <USA1 | K2 b pen @5.4+,12.4+ | K1 b nag @27.4+,4.5+",
+    {CC, 2021, "K7 S pen @15.2+,22.2+ <MEX4 <USA3 <CAN2 <CAM5 | K4 B pen @8.3+,15.3+ <w0 <USA1 | K2 b pen "
+     "@5.4+,12.4+ | K1 b nag @27.4+,4.5+",
      "W 2022 CONCACAF Champions League (a club with no opponent went to the quarter-finals)"},
-    {CC, 2022, "K8 S pen @7.3+,14.3+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 b pen @5.4+,11.4+ | K2 b pen @25.4+,2.5+ "
+    {CC, 2022, "K8 S pen @7.3+,14.3+ <MEX4 <USA4 <CAN1 <CAM6 <CAR1 | K4 B pen @5.4+,11.4+ | K2 b pen @25.4+,2.5+ "
      "| K1 b nag @31.5+,4.6+",
      "W 2023 CONCACAF Champions League"},
     {CC, 2023, "K11 S @6.2+,13.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 b @5.3+,12.3+ <w0.3 <MEX1 <w0.4 <USA1 <w0.5 "
@@ -94,7 +94,7 @@ const SeasonChainRow season_chain_rows[] = {
      "<USA1 <w0.6 <CAM1 <w0.7 <CAR1 <w0.10 <w0.0 <w0.9 <w0.1 <w0.8 <w0.2 | K4 b @1.4+,8.4+ | K2 b "
      "@23.4+,30.4+ | K1 b @1.6+",
      "W 2025 CONCACAF Champions Cup"},
-    {CC, 2025, "K11 S @3.2+,10.2+ <MEX5 <USA7 <CAN3 <CAM5 <CAR2 | K8 b @10.3+,17.3+ <w0.3 <MEX1 <w0.4 <USA1 "
+    {CC, 2025, "K11 S @3.2+,10.2+ <MEX5 <USA6 <CAN4 <CAM5 <CAR2 | K8 b @10.3+,17.3+ <w0.3 <MEX1 <w0.4 <USA1 "
      "<w0.5 <USA1 <w0.6 <CAM1 <w0.7 <CAR1 <w0.10 <w0.0 <w0.9 <w0.1 <w0.8 <w0.2 | K4 b @7.4+,14.4+ | K2 "
      "b @28.4+,5.5+ | K1 b @30.5+",
      "W 2026 CONCACAF Champions Cup; W CONCACAF Champions Cup (extra time)"},
@@ -149,6 +149,7 @@ const SeasonChainRow season_chain_rows[] = {
     {OFC, 2019, "G1x4 m1 @25.1+,28.1+,31.1+ <ASA1 <COK1 <SAM1 <TGA1 | G4x4 m1 @16.2+,19.2+,22.2+ <g0.1 <g0.2 "
      "<FIJ2 <NZL2 <NCL2 <PNG2 <SOL2 <TAH2 <VAN2 | K4 s @4.4+ <g1.1 <g1.2 | K2 @25.4+ | K1 @16.5+",
      "W 2020 OFC Champions League (the knockout on its original days, Q277)"},
+    {OFC, 2020, NULL, "club-world-379: not held"},
     {OFC, 2021, "K6 N @11.2+,18.2+ <FIJ2 <NCL2 <PNG2 <SOL2 <TAH2 <VAN2 | G2x4 m1 @14.5+,17.5+,20.5+ <w0 <NZL1 "
      "<COK1 | K2 neu s @24.5+ <g1.1 <g1.2 | K1 neu @27.5+",
      "W 2022 OFC Champions League (on the days of 2023, Q277)"},

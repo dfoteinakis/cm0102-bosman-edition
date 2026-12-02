@@ -95,7 +95,7 @@ static void forms(void)
         /* Slice 28: the pages of the CONCACAF and OFC editions. */
         {"con_champ", 2001, 16, "K8x2Da|K4x2a|K2x2a|K1x1"}, {"con_champ", 2003, 8, "K4x2Da|K2x2a|K1x2a"},
         {"con_champ", 2008, 24, "K8x2D|G4x4m2P|K4x2s|K2x2|K1x2"}, {"con_champ", 2012, 24, "G8x3m2U|K4x2t|K2x2b|K1x2b"},
-        {"con_champ", 2017, 16, "K8x2Sp|K4x2bp|K2x2bp|K1x2bp"}, {"con_champ", 2021, 15, NULL},
+        {"con_champ", 2017, 16, "K8x2Sp|K4x2Bp|K2x2bp|K1x2bp"}, {"con_champ", 2021, 15, NULL},
         {"con_champ", 2024, 27, "K11x2S|K8x2b|K4x2b|K2x2b|K1x1b"},
         {"oceania_club_champ", 2004, 13, "K5x2b|G2x4m1|K2x1s|K1x1bl&K1x1b"},
         {"oceania_club_champ", 2006, 6, "G2x3m2|K1x2"}, {"oceania_club_champ", 2009, 8, "G2x4m2|K1x2"},
@@ -166,6 +166,9 @@ static void pairs(void)
     for (int i = 0; i < 16; i++) zone[i] = i < 8 ? 'W' : 'E';
     CHECK(season_chain_pairs('t', 1, 2, 16, nation, zone, group, 1, rnd, NULL, out) && out[0] == 7 && out[1] == 0 &&
               out[6] == 4 && out[7] == 3 && out[8] == 15 && out[9] == 8, "t: 1 v 8");
+    CHECK(season_chain_pairs('b', 0, 2, 4, nation, zone, group, 1, rnd, NULL, out) && out[0] == 0 && out[1] == 1, "b: home");
+    CHECK(season_chain_pairs('B', 0, 2, 4, nation, zone, group, 1, rnd, NULL, out) && out[0] == 1 && out[1] == 0 &&
+              out[2] == 3 && out[3] == 2, "B: the first is at home in the second leg");
     /* Slice 28: t with no zones, and the halves of S and D with no tie of two clubs of one nation. */
     memset(zone, 0, sizeof zone);
     CHECK(season_chain_pairs('t', 0, 2, 8, nation, zone, group, 1, rnd, NULL, out) && out[0] == 7 && out[1] == 0 &&

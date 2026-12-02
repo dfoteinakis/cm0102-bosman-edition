@@ -510,12 +510,17 @@ static void failed(uint32_t cup, const SeasonChain *c, const char *why)
     season_shape_form(cup, season_chain_year(cup), "failed");
 }
 
+/* The third place match of a chain: the code of a fourth round, with its name in docs/research/round-names.tsv. Not
+ * the Cup's own code 0x8c: a Cup ends its count of rounds before a round of that code (0x51c6a9, 0x51caea), so a stage
+ * of one such round never ends. */
+#define THIRD_PLACE_CODE 40
+
 /* The round's name (season_new_cup_round_code): final 150, semi-final 130, quarter-final 120, else by number. */
 static int round_code(const SeasonChain *c, int ph, const ChainStep *s)
 {
     int groups = 0, eq = s->zone == 'W' || s->zone == 'E' ? 2 * s->all : s->all;
     for (int p = 0; p < ph; p++) groups |= c->step[p][0].kind != 'K';
-    if (ph == c->phases - 1 && s->all == 1) return s->srcs && s->src[0].kind == 'l' ? 140 : 150;   /* third place 0x8c */
+    if (ph == c->phases - 1 && s->all == 1) return s->srcs && s->src[0].kind == 'l' ? THIRD_PLACE_CODE : 150;
     int cup = c->step[c->phases - 1][0].all == 1 && c->step[c->phases - 1][0].kind == 'K';
     if (cup && (groups || ph >= c->phases - 3)) {
         if (eq == 2) return 130;
@@ -544,6 +549,17 @@ static int draw_knockout(uint32_t cup, const SeasonChain *c, int ph, const Chain
         ok = season_chain_pairs(s->rule, s->zone == 'z', s->days, n, nation, zone, group, 0, game_random, NULL, pair);
     }
     if (!ok || rt_unwinding) return 0;
+    int named = 0;
+    for (int k = 0; ph + 1 < c->phases && k < c->steps[ph + 1]; k++)
+        for (int i = 0; i < c->step[ph + 1][k].srcs; i++) named |= c->step[ph + 1][k].src[i].tie >= 0;
+    for (int i = n / 2 - 1; s->rule == 'S' && !named && i > 0; i--) {       /* the places of the bracket are drawn */
+        int j = game_random(i + 1, NULL);
+        if (j < 0) return 0;
+        for (int q = 0; q < 2; q++) {
+            int t = pair[2 * i + q];
+            pair[2 * i + q] = pair[2 * j + q], pair[2 * j + q] = t;
+        }
+    }
     long day[CHAIN_DAYS];
     int legs = step_days(cup, s, s->zone == 'E', day), year = object_year(cup);
     uint32_t table = game_malloc(ROUND_SIZE), list = game_malloc(4u * (uint32_t)n), seeds = game_malloc((uint32_t)n);

@@ -114,7 +114,7 @@ static int read_step(const char **p, ChainStep *s, int phase)
             }
         } else if (*q == 'm') {
             q++, s->meetings = (int8_t)number(&q);
-        } else if (is(*q, "bNnsxtSDPU")) {
+        } else if (is(*q, "bBNnsxtSDPU")) {
             s->rule = *q++;
         } else {
             return 0;
@@ -377,8 +377,8 @@ int season_chain_pairs(char rule, int zones, int legs, int n, const int *nation,
 {
     int partner[CHAIN_CLUBS], k = 0;
     if (n < 2 || n > CHAIN_CLUBS || n % 2) return 0;
-    if (rule == 'b') {
-        for (int i = 0; i < n; i++) out[i] = i;
+    if (rule == 'b' || rule == 'B') {
+        for (int i = 0; i < n; i++) out[i] = rule == 'b' ? i : i ^ 1;
         return 1;
     }
     if (rule == 't' && n && !zone[0]) {             /* no zones: the first source against the last */

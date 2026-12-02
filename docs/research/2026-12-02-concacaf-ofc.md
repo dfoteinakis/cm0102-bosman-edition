@@ -39,6 +39,12 @@ Decisions:
 - The seeding by the club index is the order of reputation (the game has no index).
 - Round of 16 from 2024: the bracket keeps the five clubs with byes and the three best clubs of round one apart, as the draw does; their order in the bracket is an inference.
 
+Not real yet (C29 stays open):
+
+- The club with the better record of the earlier rounds is at home in the second leg (or the one match) of the semi-finals and the final of 2018 to 2023, and from the quarter-finals on from 2024. The game takes the order of the bracket.
+- The bracket places of the byes and of the unseeded ties of round one from 2024 are fixed here and drawn in real life.
+- The clubs of the CONCACAF League, the Central American Cup and the Caribbean Cup are chosen by reputation, and a place of a nation with too few clubs goes to another club of its region.
+
 ## 3. Oceania club competition (C30)
 
 Sources, read on 2 December 2026: en.wikipedia.org, the page of each edition from 2005 to 2026, the group, qualifying and knockout pages of 2018 to 2020 and 2022 to 2026 that exist; rsssf.org oceacup07 and oceacup08 (the days of 2007 and 2007-08). Each row names its pages.

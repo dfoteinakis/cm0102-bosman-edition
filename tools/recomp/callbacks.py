@@ -220,6 +220,7 @@ CALLBACKS = {
     # 0.7.4 slice 27 (season_acl_groups.c): the Cup's staff records in a group season of the AFC Champions League.
     0x519890: ("53568bf1578b4c24", "Cup::update_staff_records_for_status, thiscall, ret 0x18"),
     0x519A90: ("83ec145355568bf1", "Cup::record_season_honours, thiscall"),
+    0x6847C0: ("6aff6821ca950064", "League::update_for_date, thiscall, ret 8"),
     0x4C11A0: ("81eca00900005355", "ConChamp::select_qualified_clubs, thiscall"),
     0x40B950: ("b894150000e8b69c", "AsiaClubChamp::select_qualified_clubs, thiscall"),
     # Issue 161 (news_text.c, season_nl.c): the text of a match item, and the group news of the Nations League.

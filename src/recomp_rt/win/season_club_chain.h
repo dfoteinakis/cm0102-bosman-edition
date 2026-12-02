@@ -15,6 +15,8 @@
  *   of reputation first; D the first half of the sources against the rest, not two clubs of one nation, at home by
  *   chance; t in a step with no zones pairs the first source with the last; P (groups) the pots are the sources in
  *   order; U as P, and a club of Mexico and one of the United States count as one nation;
+ *   B as b, the second of a pair at home in the first leg; the ties of S come in a drawn order unless the next phase
+ *   names ties;
  *   pen: penalties with no extra time; nag: no away goals (slice 28);
  *   sources: <f new clubs for the places left, <ARG4 new clubs of a nation, <H1 the holder, <w the winners of the
  *   phase before, <w1 of phase 1, <w1.3 of its tie 3, <g1.2 the second places of phase 1, <l the losers of the phase before, <b1.2x3 the best 3 second
@@ -46,7 +48,7 @@ typedef struct {
 typedef struct {
     char kind;                          /* K G L */
     char zone;                          /* 0 none, 'z' both with their own counts, 'W', 'E' */
-    char rule;                          /* 0 b N n s x t S D P U */
+    char rule;                          /* 0 b N n s x t S D P U B */
     int8_t neutral, meetings, pens, no_away;
     int16_t west, east, all;            /* ties or groups (L: the columns of a zone in each) */
     int8_t size;                        /* clubs a group or column */
