@@ -26,6 +26,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+void season_calendar_move_cup_dates(uint32_t self, uint32_t count_at);      /* season_calendar_move_game.c */
+
 #define CUP_ROUND_COUNT 0x3cu       /* s16 */
 #define CUP_YEAR 0x40u              /* s16 season year */
 #define CUP_ROUND_TABLE 0xa3u       /* pointer to the rounds */
@@ -269,6 +271,7 @@ RT_WRAP(00665640, cups_jap_j_cup)
     uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
     o_00665640();
     if (!rt_unwinding) table_made(self, stage, count);
+    if (!rt_unwinding) season_calendar_move_cup_dates(self, count);    /* 0.7.4 slice 22: the short season of 2026 */
 }
 
 void o_0063ec50(void);
