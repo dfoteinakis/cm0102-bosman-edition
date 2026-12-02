@@ -1,13 +1,11 @@
 /* The J1 championship stage of 2015 and 2016 (0.7.4 slice 19, item S04; rows aus-jap-kor-203 and -204, seasons
  * 2014/15 and 2015/16), and the notes of the J1 seasons of two stages (item X07).
  *
- * Real life (en.wikipedia.org "J.League Championship", "2015 J1 League", "2016 J1 League"): the two stage winners and
- * the top three of the overall table, 3 to 5 clubs. The club with the best overall record has a bye to the final; the
- * others play one match at the better place (2015: Gamba, 3rd, won at Urawa, 2nd, after extra time; 2016: Kashima, 3rd,
- * won at Kawasaki, 2nd). The final has two legs, the second at the club with the bye (2015 Hiroshima, 2016 Urawa, who
- * lost on away goals). Both real seasons had 3 clubs. With 4 or 5 the pages give no order: here a ladder from the
- * bottom, each better placed club against the winner before (inference). The plan: fin_plan_j1 of
- * season_finals_plan.c.
+ * Real life: the official outlines www.jleague.jp/championship/2015/outline.html and /2016/outline.html (read 2
+ * December 2026): the two stage winners and the top three of the overall table, 3 to 5 clubs, the top of the table in
+ * the final. The brackets, grounds and level rules of both years: fin_plan_j1 of season_finals_plan.h. Both real seasons
+ * had 3 clubs (2015: Gamba, 3rd, won at Urawa, 2nd, after extra time; 2016: Kashima, 3rd, won at Kawasaki, 2nd). The
+ * final has two legs, the second at the top of the table (2015 Hiroshima, 2016 Urawa, who lost on away goals).
  *
  * The original. JapJ1 plays two halves (stages 0 and 1, stage tables made by add_result 0x663940) and the final of the
  * two half winners in stage 2 (advance_stage 0x6639c0 calls create_championship_final_stage 0x663a50 when +0x30
@@ -81,6 +79,14 @@ int season_jap_title_row(int season)
            strstr(r->playoffs_text, "championship stage of 3 to 5 clubs") != NULL;
 }
 
+void season_jap_title_form(uint32_t obj, int season)
+{
+    char forms[220];
+    if (season_jap_title_row(season) &&
+        fin_plan_j1_forms((int16_t)rd16(g_mem, obj + COMP_YEAR), season_sizes_count(obj), forms, sizeof forms))
+        season_shape_form(obj, season, forms);
+}
+
 /* A J1 of a season of the championship stage. */
 static int row_on(uint32_t obj)
 {
@@ -109,7 +115,7 @@ static int plan(uint32_t obj, FinPlan *p, uint32_t *club)
         if (order[i] == w[1]) p2 = i;
     }
     if (p1 < 0 || p2 < 0) return 0;
-    int k = fin_plan_j1(p1, p2, q, p);
+    int k = fin_plan_j1((int16_t)rd16(g_mem, obj + COMP_YEAR), n, p1, p2, q, p);
     for (int i = 0; i < k; i++) club[i] = order[q[i]];
     return k;
 }
@@ -119,6 +125,7 @@ static void no_title_stage(uint32_t obj, const char *why)
 {
     uint32_t top[TABLE_MAX];
     season_shape_title(obj, season_sizes_row_season(obj, "jap_j1"), 0);
+    season_finals_form(obj, season_sizes_row_season(obj, "jap_j1"), NULL);
     int n = season_po_order(obj, top, TABLE_MAX);
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1));
     if (rt_unwinding || !n) return;
@@ -136,7 +143,18 @@ RT_WRAP(006639c0, j1_advance)
     uint32_t obj = cpu.ecx;
     int last = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST);
     if (last < HALVES - 1 || !on(obj)) {
+        int before = season_sizes_on() && is_j1(obj);
         o_006639c0();
+        /* X07: the class's final of the two half winners, as a line of the run (the table's two-legged championship). */
+        int now = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST);
+        if (!rt_unwinding && before && last != HALVES && now == HALVES) {
+            uint32_t st = season_po_stage_at(obj, HALVES), e = readable(st) ? rd32(g_mem, st + 0xa7u) : 0;
+            uint32_t rt = readable(st) ? rd32(g_mem, st + 0xa3u) : 0;
+            if (readable(e) && readable(rt))
+                fprintf(stderr, "recomp: j1 title: %d: the final of the half winners, %d leg(s): %.40s v %.40s (flags %04x "
+                                "%04x)\n", (int16_t)rd16(g_mem, obj + COMP_YEAR), g_mem[rt + 0x21], club_name(rd32(g_mem, e)),
+                        club_name(rd32(g_mem, e + 6u)), rd16(g_mem, rt + 0x0d), rd16(g_mem, rt + 0x0f));
+        }
         return;
     }
     FinPlan p;

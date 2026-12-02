@@ -23,6 +23,7 @@ A key is one structure word, then pieces in name order, each a word or `word:N`.
 | `group:N` | piece | a play-off group of N clubs after the season | slice 4 |
 | `final:N` | piece | a final or play-off of N stage or zone winners | slice 4 |
 | `title:N` | piece | a title play-off or finals series of N clubs | slice 4 |
+| `form:<text>` | piece | the ties of a play-off: clubs, legs, grounds, level rule (below) | slice 19b |
 | `tiebreak` | piece | a match between clubs level on points | |
 | `transition` | piece | a season of another length when the calendar moves | slice 6 |
 | `rounds:N` | piece | a cup of N rounds by season | slice 5 |
@@ -73,6 +74,7 @@ The code that sets up a shape calls one function of `season_shape.h` when it set
 | `season_shape_final(comp, season, clubs)` | `final:N` |
 | `season_shape_title(comp, season, clubs)` | `title:N` |
 | `season_shape_tiebreak(comp, season)` | `tiebreak` |
+| `season_shape_form(comp, season, text)` | `form:<text>` (NULL drops the note) |
 | `season_shape_transition(comp, season)` | `transition` |
 | `season_shape_cup(comp, season, rounds, groups)` | `rounds:N` and, with groups, `cupgroups:N` (the cup engine calls it, see "The cup engine") |
 
@@ -158,6 +160,24 @@ The game side, for a nation slice:
 | A final or a knockout of 2 or 4 clubs after the stages | `season_po_knockout_make(league, index, clubs, n, semi_legs, final_legs, name)` (or `season_po_knockout_make_at(..., final_venue)` for a final at a neutral ground; the final is drawn the day after the semi-finals' last match, `season_po_knockout_round_days`, and `season_po_knockout_days` gives the total), `season_po_knockout_winners(stage, ...)`; the honours and the continental places with `season_po_rows_swap` and `season_po_final_places`. Note `season_shape_structure(..., "stages")` and `season_shape_title(league, season, n)`. |
 
 `season_kor_stages.c` is the worked example of the last three rows (S02): the stage count +0x2c, the stage tables, the championship in the last slot, the result codes, the honours and the AFC places. Every builder puts its stage in the stage array before +0x30 counts it, so the save holds it.
+
+## The form of a play-off (slice 19b: Japan, South Korea, the United States, Australia)
+
+`title:N` and `ladder:4` pass on any ties of N clubs. The piece `form:<text>` holds the ties. The table side is `tools/seasons/play_off_forms.tsv` (file, first and last season, form, source), written from the sources and not from the game's code. A row of these leagues with no line there has no form piece. A form of `a|b` is a season whose ties depend on its table (the J1 championship stage has 3 to 5 clubs): the game notes all the forms that its plan can build, and the sets must be equal.
+
+| League | The text |
+|---|---|
+| NSL and A-League, K League, J1 | `fin_plan_text` (`season_finals_plan.h`): each tie's sides, legs and ground |
+| J2 | the places, the semi-final legs and level rule, the final's ground (`N` neutral, `H` higher place) and level rule (`season_ladder.c`) |
+| MLS | `season_mls_form` (`season_mls_plan.h`): the counts, the legs of each round, `fixed` or `reseed`, `top` for one bracket, `pts` for points series, `n` for a neutral final |
+
+The note is written at the set-up from the plan that the game builds its ties from (the end line of a calendar-year league comes before its play-off is drawn). A season whose finals are not played drops it, so the check fails.
+
+## A split with fewer clubs (slice 19b, X20, L28)
+
+A K League with fewer clubs than its row splits in the row's proportions (`season_split_share`), after the row's meetings of its clubs. The check accepts it only in a start, and with a club count, that the item's status names (`2001 start: 11 clubs, 2005 start: 13 clubs`). An accepted status no longer accepts another structure than the row's split: P54 accepts the missing play-off against K League 2, and not a missing split.
+
+The level rules of slice 4's knockouts (`season_po_knockout_make_level`): extra time and penalties, the home side after 90 minutes of one match, or away goals and then the second leg's home side with no extra time. Away goals by season come from `tools/seasons/tie_rules.tsv` (slice 7), also for the rounds of these knockouts.
 
 ## The Serie C play-offs (slice 10, Italy only)
 

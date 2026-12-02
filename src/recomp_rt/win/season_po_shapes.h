@@ -71,6 +71,24 @@ uint32_t season_po_knockout_make(uint32_t league, int index, const uint32_t *clu
 uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
                                     int final_legs, int name, int final_venue);
 
+/* The same with the level rule of every round (0.7.4 slice 19b): SEASON_PO_LEVEL_PENALTIES as above;
+ * SEASON_PO_LEVEL_HOME: a round of one match, the home side goes through after 90 minutes (round +0x0d 0x800, which
+ * Cup::create_tie_fixtures 0x51cb90 turns into 0x800 on the fixture when the home side's list byte +4 is below the away
+ * side's, 0x51cdb6..0x51cdc1: the seeds here are the list order); SEASON_PO_LEVEL_AWAY_HOST: a round of two legs, away
+ * goals, then the side with the second leg at home (season_po_tie_result). */
+#define SEASON_PO_LEVEL_PENALTIES 0
+#define SEASON_PO_LEVEL_HOME 1
+#define SEASON_PO_LEVEL_AWAY_HOST 2
+uint32_t season_po_knockout_make_level(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
+                                       int final_legs, int name, int final_venue, int level);
+
+/* From the wrap of Cup::decide_tie_winner 0x51f2f0 (season_uefa.c), after the original, with its result in cpu.eax: a
+ * tie of a SEASON_PO_LEVEL_AWAY_HOST round. Its deciding word +0x0f is 0, so the original tests no 0x800 (0x51f652), no
+ * extra time (0x51f696), then the away goals (0x51f751..0x51f788), then no penalties (0x51f79e) and gives 4: undecided
+ * (0x51f877). The second leg's home side then goes through as 0x800 sends it (+0x3d 8, result 1, 0x51f65d). The mark of
+ * such a round is 0x800 in +0x11, which is read only for the extra match after such a tie (0x51ac80). 1 when it did. */
+int season_po_tie_result(uint32_t fixture);
+
 /* The winner (result 1) and the finalist (result 2) of a complete knockout stage. */
 int season_po_knockout_winners(uint32_t stage, uint32_t *win, uint32_t *second);
 
