@@ -27,8 +27,8 @@
  *
  * The entrant list follows the row (0.7.4 slice 23, X17 and C12): the class's clubs and, when the row holds more,
  * the nation's other clubs with a squad (season_cup_engine_more), the strongest `entrants` of them, in the order in
- * which they enter, the weakest first (season_cups.h, "Phases"). With too few clubs the first round of the first
- * knockout is smaller (season_cup_engine_fit, the rounds from the second keep their size).
+ * which they enter, the weakest first (season_cups.h, "Phases"). With too few clubs the first knockout is smaller
+ * (fit_entry: its earlier rounds, then its last round, so that the group stage after it draws fewer clubs).
  *
  * Dates: the class's own dates (its round table; the knockout table of a League class), planned for all phases at
  * once (season_cup_phase_when: every round and every match day of a group stage a week from the next). A phase built
@@ -580,9 +580,6 @@ int season_cup_phases_advance(uint32_t obj)
 
 /* ---- The season's set-up ---- */
 
-/* The entrant list of the row: the class's clubs and more of the nation, the strongest `want`, weakest first. With
- * fewer the first round of the first knockout is smaller (two fewer and one more in the second, as
- * season_cup_engine_fit). Writes clubs[] and entry[] and returns the count, or 0. */
 /* The entries of a row for `have` clubs: the row's, or with fewer clubs a smaller first knockout. First its earlier
  * rounds give up clubs and its last round keeps its size (season_cup_engine_shrink, as season_cup_engine_fit); then
  * its last round takes fewer new clubs, so the group stage after it draws fewer clubs, as long as the groups can be
@@ -599,7 +596,10 @@ static int fit_entry(const Layout *L, int have, int16_t *entry)
     int need = season_cup_engine_shrink(entry, L->ph[0].rounds, want - have), last = L->ph[0].word + L->ph[0].rounds - 1;
     SeasonCupRow fitted = *row;
     SeasonCupPhase ph[SEASON_CUP_PHASE_MAX];
-    while (need > 0 && entry[last] >= 2) {
+    /* A group stage after it with pass=1 takes none of its winners: a smaller last round there would make the pool
+     * after the groups hold more byes than the row's (layout_of reads the row's). */
+    int passed = L->n > 1 && L->ph[1].kind == 'G' && row->groups[L->ph[1].spec].pass;
+    while (need > 0 && entry[last] >= 2 && !passed) {
         for (int w = 0; w < SEASON_CUP_ENGINE_MAX; w++) fitted.entry[w] = entry[w];
         fitted.entry[last] = (int16_t)(entry[last] - 2);
         if (!season_cup_phases(&fitted, ph)) break;
@@ -611,6 +611,8 @@ static int fit_entry(const Layout *L, int have, int16_t *entry)
     return season_cup_engine_entrants(&fitted);
 }
 
+/* The entrant list of the row: of the `have` clubs (the class's clubs and more of the nation) the strongest that the
+ * fitted row takes, weakest first. Writes clubs[] and entry[] and returns the count, or 0. */
 static int entrants(const Layout *L, uint32_t *clubs, int have, int16_t *entry)
 {
     int want = fit_entry(L, have, entry);

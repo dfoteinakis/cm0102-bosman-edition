@@ -7,9 +7,10 @@ Usage:
         [--save-days n] [--play-days n] [--reuse]
 
 The first program starts a game of --year (2016 or 2025, its own database) with Italy, Greece, Russia, Turkey and Japan
-and changing rules on, and saves --save-days game days after the start (default 120: in November, with phases built
-before it, the Coppa Italia Serie C knockout, and after it, the Greek Cup's groups and knockout and the Russian Cup's
-knockout). A second program loads that save and plays --play-days (default 300) into the next editions. The checks:
+and changing rules on, and saves --save-days game days after the start (default 175 for 2016: early January 2017, in
+the Greek Cup's group stage, with the Coppa Italia Serie C knockout built before it; 120 for 2025: November, in the
+Turkish Cup's group stage, with the Greek Cup's and the Russian Cup's later phases after it). A second program loads
+that save and plays --play-days (default 300) into the next editions. The checks:
     first   the first run ends with the save and no message box, and the engine set up the editions of the start
             year that a row with groups holds, with the row's phases, and built the phases before the save;
     load    the second run ends with code 0 and no message box;
@@ -39,6 +40,7 @@ SETUP = {
     2016: [("ita_c_cup 2016/17", r"2 phases, 6 knockout rounds and 11 groups"),
            ("ita_c_cup 2016/17", r"phase 2: a knockout of 6 rounds, 38 clubs"),
            ("gre_cup 2016/17", r"3 phases, 5 knockout rounds and 8 groups"),
+           ("gre_cup 2016/17", r"phase 2: 32 clubs drawn in 8 groups"),
            ("jap_j_cup 2016/17", r"2 phases, 4 knockout rounds and 2 groups, 18 clubs"),
            ("jap_j_cup 2016/17", r"phase 2: a knockout of 4 rounds, 10 clubs")],
     2017: [("ita_c_cup 2017/18", r"2 phases, 6 knockout rounds and 10 groups"),
@@ -50,12 +52,11 @@ SETUP = {
     2026: [("gre_cup 2026/27", r"3 phases, 6 knockout rounds and 4 groups"),
            ("rus_cup 2026/27", r"3 phases, 10 knockout rounds and 4 groups")],
 }
-# After the load: the Greek Cup's groups (December) and knockout (February) of the edition at the save, the J.League
+# After the load: the Greek Cup's knockout after the groups that were playing at the save (a League class), the J.League
 # Cup's next edition (a row that starts with groups: its groups and knockout from spring), the Russian Cup's knockout
-# after its winter groups and the Turkish Cup's knockout after its groups.
+# after its winter groups and the Turkish Cup's knockout after the groups that were playing at the save.
 AFTER = {
-    2016: [("gre_cup 2016/17", r"phase 2: 32 clubs drawn in 8 groups"),
-           ("gre_cup 2016/17", r"phase 3: a knockout of 4 rounds, 16 clubs"),
+    2016: [("gre_cup 2016/17", r"phase 3: a knockout of 4 rounds, 16 clubs"),
            ("jap_j_cup 2017/18", r"phase 2: a knockout of 4 rounds, 12 clubs")],
     2025: [("gre_cup 2025/26", r"phase 3: a knockout of 4 rounds, 12 clubs"),
            ("rus_cup 2025/26", r"phase 3: a knockout of 4 rounds, 16 clubs"),
@@ -78,7 +79,7 @@ def main(argv):
     program, game = os.path.abspath(argv[0]), os.path.abspath(argv[1])
     keep = rrc.arg(argv, "--keep", None)
     year = int(rrc.arg(argv, "--year", "2016"))
-    save_days = int(rrc.arg(argv, "--save-days", "120"))
+    save_days = int(rrc.arg(argv, "--save-days", "175" if year == 2016 else "120"))
     play_days = int(rrc.arg(argv, "--play-days", "300"))
     if year not in AFTER:
         print(f"--year must be one of {', '.join(str(y) for y in AFTER)}")
