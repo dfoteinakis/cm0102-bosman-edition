@@ -363,10 +363,11 @@ class Game:
                         cid = int(m.group(2))
                         if cid not in self.draws or year > self.draws[cid][0]:
                             self.draws[cid] = (year, day, offset, drawn)
-                        # EDITION misses a class whose draw is in the year before (the Asian Cup, the World Cup of
-                        # 32): its year is read here, so next-edition also sees it
-                        self.editions.setdefault(int(m.group(2)), year)
                         break
+        # EDITION misses a class whose draw is in the year before (the Asian Cup, the World Cup of 32): its year comes
+        # from the draw, so next-edition also sees it
+        for cid, (year, *_) in self.draws.items():
+            self.editions.setdefault(cid, year)
 
     def club(self, cid):
         """(name, nation, confederation) of a club or national side id; empty for -1."""
