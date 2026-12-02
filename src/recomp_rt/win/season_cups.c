@@ -148,8 +148,9 @@ void season_cup_day_split(int serial, int *year, int *day)
 #define WEEK 7
 #define KEEP_LAST 3             /* the quarter-finals, semi-finals and final keep the class's dates */
 
-int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span,
-                           SeasonCupWhen *out)
+/* The plan of season_cup_engine_when; front: every extra round goes before the class's first round (0.7.4 slice 23). */
+static int plan_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span, SeasonCupWhen *out,
+                     int front)
 {
     if (class_rounds < 1 || class_rounds > SEASON_CUP_ENGINE_MAX || rounds < 1 || rounds > SEASON_CUP_ENGINE_MAX)
         return 0;
@@ -170,7 +171,7 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
             int best = -1, gap = 0, keep = n < KEEP_LAST ? n : KEEP_LAST;
             for (int r = 0; r + 1 <= n - keep; r++)
                 if (match[r + 1] - match[r] > gap) gap = match[r + 1] - match[r], best = r;
-            int weeks = best < 0 ? 0 : gap / (2 * WEEK);    /* the middle of the gap, in whole weeks after it */
+            int weeks = best < 0 || front ? 0 : gap / (2 * WEEK);   /* the middle of the gap, in whole weeks */
             if (weeks < 1) {
                 /* No gap takes one (0.7.4 slice 23: the Emperor's Cup plays its class rounds a week apart or less,
                  * from 29 November, JapEmpCup::create_round_table 0x661ff0): the extra round goes a week before the
@@ -213,6 +214,16 @@ int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int roun
         if (r > 0 && (out[r].match - out[r - 1].match < least || out[r - 1].last >= out[r].match)) return 0;
     }
     return 1;
+}
+
+int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span,
+                           SeasonCupWhen *out)
+{
+    /* Extra rounds in the gaps between the class's rounds; when that does not fit (a gap of a week or two after a
+     * two-leg round: the Greek Cup of nine rounds on GreCup's five, create_schedule 0x5e8bf0, whose second legs come a
+     * week after the first), every extra round before the class's first round instead (0.7.4 slice 23). A row that
+     * fitted before keeps its dates. */
+    return plan_when(tmpl, class_rounds, rounds, span, out, 0) || plan_when(tmpl, class_rounds, rounds, span, out, 1);
 }
 
 /* ---- Phases (0.7.4 slice 23): an engine row with group stages ---- */

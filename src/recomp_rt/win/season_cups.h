@@ -167,7 +167,8 @@ typedef struct {
  *   the earlier round (the weekday stays) and a week or more before the later one. The gap into the quarter-finals
  *   may take one. When no gap takes one, the extra round goes a week before the first round and is drawn on the
  *   class's first draw day (0.7.4 slice 23).
- * Two rounds that copy two class rounds in a row keep the class's own gap; any other pair needs a week.
+ * Two rounds that copy two class rounds in a row keep the class's own gap; any other pair needs a week. When the
+ * extra rounds in the gaps do not fit, every extra round goes before the class's first round (0.7.4 slice 23).
  * A draw is never before the last match of the round before it. Returns 1, or 0 when the rounds do not fit (two
  * rounds closer than a week, or a second leg on or after the next round's first match). */
 int season_cup_engine_when(const SeasonCupWhen *tmpl, int class_rounds, int rounds, const int *span,

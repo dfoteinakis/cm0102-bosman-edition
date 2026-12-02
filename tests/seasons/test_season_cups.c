@@ -122,6 +122,17 @@ static void engine_checks(void)
           w[1].draw);
     CHECK(season_cup_engine_when(jec, 7, 9, NULL, w) && w[0].match == 14 && w[1].match == 21 && w[2].match == 28,
           "Emperor's Cup of 9 rounds");
+    /* 0.7.4 slice 23: the Greek Cup of nine rounds on GreCup's five (create_schedule 0x5e8bf0 for 2019/20: the
+     * first round's draw on 16 September and match on 15 December, then 13 January, 24 February, 5 April, 10 May; the
+     * five last rounds two legs to the semi-finals). The gaps leave a two-leg round a week before the next, so the
+     * extra rounds go before the first round, a week apart. */
+    static const int gre_day[5][2] = {{258, 348}, {349, 377}, {378, 419}, {432, 460}, {475, 495}};
+    SeasonCupWhen gw[5];
+    for (int k = 0; k < 5; k++)
+        gw[k].draw = gre_day[k][0], gw[k].match = gre_day[k][1], gw[k].last = gw[k].match + (k < 4 ? 7 : 0);
+    int gspan[9] = {0, 0, 0, 0, 7, 7, 7, 7, 0};
+    CHECK(season_cup_engine_when(gw, 5, 9, gspan, w) && w[4].match == 348 && w[3].match == 341 && w[0].match == 320 &&
+              w[8].match == 495, "Greek Cup of nine rounds: %d %d %d", w[0].match, w[3].match, w[4].match);
     /* A round before the first needs the class's first draw a week or more before the first match. */
     SeasonCupWhen late[2] = {{25, 30, 30}, {31, 40, 40}};
     CHECK(!season_cup_engine_when(late, 2, 3, NULL, w), "a round before the first fitted before its draw");
