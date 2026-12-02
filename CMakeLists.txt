@@ -499,11 +499,13 @@ if(NOT WIN32)
     add_executable(season_cups_more_test tests/seasons/test_season_cups_more.c
         src/recomp_rt/win/season_cups_more.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c
         src/recomp_rt/win/season_cups.c src/recomp_rt/win/season_cups_table.c
-        src/recomp_rt/win/season_cup_forms.c src/recomp_rt/win/season_cup_forms_rows.c)
+        src/recomp_rt/win/season_cup_forms.c src/recomp_rt/win/season_cup_forms_rows.c
+        src/recomp_rt/win/season_cup_forms_clubs.c)
     target_include_directories(season_cups_more_test PRIVATE src/recomp_rt/win)
     # The new league and regional cups (0.7.4 slice 26): every form parses and its matches can be planned.
     add_executable(season_cup_forms_test tests/seasons/test_season_cup_forms.c
-        src/recomp_rt/win/season_cup_forms.c src/recomp_rt/win/season_cup_forms_rows.c)
+        src/recomp_rt/win/season_cup_forms.c src/recomp_rt/win/season_cup_forms_rows.c
+        src/recomp_rt/win/season_cup_forms_clubs.c)
     target_include_directories(season_cup_forms_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_cup_forms COMMAND season_cup_forms_test)
     add_test(NAME season_cup_forms_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_new_cup_forms.py" --check)

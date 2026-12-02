@@ -1142,8 +1142,14 @@ static void new_before(const SeasonChange *c)
  * was played, had not been). */
 static void new_after(const SeasonChange *c)
 {
-    if (!season_game() || !new_file(c->file) || season_cup_form_is(c->file)) return;
-    int s = c->season, now = season_new_cup_held(c->file, s), before = season_new_cup_held(c->file, s - 1);
+    if (!season_game() || !new_file(c->file)) return;
+    int s = c->season, e = s;
+    /* 0.7.4 slice 26: a cup of a form starts on its own day, and its news goes with the change of its entry. */
+    if (season_cup_form_is(c->file)) {
+        if (season_cup_forms_starting()) return;
+        e = season_cup_forms_news_edition(c->file, s);
+    }
+    int now = season_new_cup_held(c->file, e), before = season_new_cup_held(c->file, e - 1);
     if (now < 0 || before < 0 || now == before) return;
     /* 0.6.2 item 135: the module made the object at this change and wrote its one sentence (first time, or again
      * for a cup with real editions before). The Conference Cup of 2004/05 got two. */
@@ -1154,7 +1160,7 @@ static void new_after(const SeasonChange *c)
     if (!*name) return;
     if (now)
         season_change_news("The %s is played again in the %d/%02d season.", name, s, (s + 1) % 100);
-    else if (season_new_cup_next(c->file, s) == SEASON_CUPS_NEVER)
+    else if (season_new_cup_next(c->file, e) == SEASON_CUPS_NEVER)
         season_change_news("The %s is no longer played.", name);
     else
         season_change_news("The %s is not played in the %d/%02d season.", name, s, (s + 1) % 100);

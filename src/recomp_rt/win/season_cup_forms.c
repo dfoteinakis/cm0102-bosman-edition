@@ -53,6 +53,21 @@ static int parse_days(const char *w, CupFormStep *s)
     return 0;
 }
 
+/* The end of a source: "n" (D O T), ".4" (F) and ":d" (F S N). */
+static int parse_tail(const char *end, CupFormSrc *x)
+{
+    if (strchr("DOT", x->kind) && *end == 'n') x->now = 1, end++;
+    if (x->kind == 'F' && *end == '.') {
+        if (end[1] < '1' || end[1] > '4') return 0;
+        x->level = (int8_t)(end[1] - '0'), end += 2;
+    }
+    if (strchr("FSN", x->kind) && *end == ':') {
+        if (end[1] < 'a' || end[1] > 'z') return 0;
+        x->label = end[1], end += 2;
+    }
+    return !*end;
+}
+
 static int parse_src(const char *w, int step, CupFormSrc *x)
 {
     memset(x, 0, sizeof *x);
@@ -84,12 +99,11 @@ static int parse_src(const char *w, int step, CupFormSrc *x)
     case 'T':
         x->step = (int8_t)strtol(w, &end, 10);
         if (x->step < 1 || x->step > 3) return 0;
-        if (!*end) return 1;
-        if (*end != '.') return 0;
+        if (*end != '.') return parse_tail(end, x);
         x->from = (int16_t)strtol(end + 1, &end, 10);
         if (*end != '-') return 0;
         x->to = (int16_t)strtol(end + 1, &end, 10);
-        return x->from >= 1 && x->to >= x->from && !*end;
+        return x->from >= 1 && x->to >= x->from && parse_tail(end, x);
     case 'S':
     case 'N':
         while (*w >= 'A' && *w <= 'Z') {
@@ -99,10 +113,10 @@ static int parse_src(const char *w, int step, CupFormSrc *x)
             w += 3;
         }
         x->count = (int16_t)strtol(w, &end, 10);
-        return x->count > 0 && x->state_count > 0 && !*end;
+        return x->count > 0 && x->state_count > 0 && parse_tail(end, x);
     case 'F':
         x->count = (int16_t)strtol(w, &end, 10);
-        return x->count > 0 && !*end;
+        return x->count > 0 && parse_tail(end, x);
     case 'H':
         return !*w;
     case 'C':
@@ -129,7 +143,7 @@ static int parse_first(const char *w, CupFormStep *s, char *err, size_t n)
     if (!strchr("KGCZS", *w)) return fail(err, n, "kind", w);
     if (*w == 'K') {
         s->clubs = (int16_t)strtol(w + 1, &end, 10);
-        if (*end || s->clubs < 2 || s->clubs % 2 || s->clubs > CUP_FORM_CLUBS) return fail(err, n, "clubs", w);
+        if (*end || s->clubs < 2 || s->clubs % 2 || s->clubs > CUP_FORM_ROUND) return fail(err, n, "clubs", w);
         s->stages = 1;
         return 1;
     }
@@ -169,7 +183,7 @@ static int parse_word(const char *w, int i, CupFormStep *s)
     else if (!strcmp(w, "A")) s->level = CUP_LEVEL_A;
     else if (!strcmp(w, "AE")) s->level = CUP_LEVEL_AE;
     else if (!strcmp(w, "B")) s->level = CUP_LEVEL_B;
-    else if (*w == 'p' && w[1] && strchr("sdorwqtf", w[1]) && !w[2]) s->pair = w[1];
+    else if (*w == 'p' && w[1] && strchr("sdorwqtfgn", w[1]) && !w[2]) s->pair = w[1];
     else if (!strcmp(w, "hn") || !strcmp(w, "hs") || !strcmp(w, "ha") || !strcmp(w, "hl")) s->home = w[1];
     else return 0;
     return 1;
@@ -225,25 +239,91 @@ int season_cup_form_parse(const char *text, CupForm *out, char *err, size_t n)
     return 1;
 }
 
-const CupForm *season_cup_form(const char *file, int edition)
+const CupForm *season_cup_form_at(const char *file, int edition, int late)
 {
-    static CupForm *forms[256];
+    static CupForm *forms[256][2];
     const CupFormRow *r = season_cup_form_row(file, edition);
     if (!r || !r->form) return NULL;
     int i = (int)(r - season_cup_form_rows);
+    late = late && r->late;
     if (i >= 256) return NULL;
-    if (!forms[i]) {
+    if (!forms[i][late]) {
         char err[120] = "";
         CupForm *f = malloc(sizeof *f);
         if (!f) return NULL;
-        if (!season_cup_form_parse(r->form, f, err, sizeof err)) {
+        if (!season_cup_form_parse(late ? r->late : r->form, f, err, sizeof err)) {
             fprintf(stderr, "recomp: cup forms: %s %d: %s\n", r->file, r->from, err);
             free(f);
             return NULL;
         }
-        forms[i] = f;
+        forms[i][late] = f;
     }
-    return forms[i];
+    return forms[i][late];
+}
+
+const CupForm *season_cup_form(const char *file, int edition) { return season_cup_form_at(file, edition, 0); }
+
+/* ---- The real clubs by name ---- */
+
+char season_cup_form_nation(const char *file)
+{
+    static const struct { const char *prefix; char nation; } t[] = {
+        {"new_arg_", 'A'}, {"new_aus_", 'U'}, {"new_bra_", 'B'}, {"new_fin_", 'F'}};
+    for (size_t i = 0; file && i < sizeof t / sizeof t[0]; i++)
+        if (!strncmp(file, t[i].prefix, strlen(t[i].prefix))) return t[i].nation;
+    return 0;
+}
+
+int season_cup_form_club(char nation, const char *name)
+{
+    size_t n = name ? strlen(name) : 0;
+    for (int i = 0; n && i < season_cup_form_club_count; i++) {
+        if (season_cup_form_clubs[i].nation != nation) continue;
+        for (const char *p = season_cup_form_clubs[i].names; p; p = strchr(p, ';')) {
+            p += *p == ';';
+            if (!strncmp(p, name, n) && (!p[n] || p[n] == ';')) return i;
+        }
+    }
+    return -1;
+}
+
+int season_cup_form_names(const char *file, int edition, char label, int club)
+{
+    for (int i = 0; club >= 0 && i < season_cup_form_entry_count; i++) {
+        const CupFormEntry *e = &season_cup_form_entries[i];
+        if (e->edition != edition || (label && e->label != label) || strcmp(e->file, file)) continue;
+        for (int k = 0; k < e->count; k++)
+            if (e->clubs[k] == club) return 1;
+    }
+    return 0;
+}
+
+int season_cup_form_named(const char *file, int edition, char label, int *out, int max)
+{
+    int n = 0;
+    for (int i = 0; i < season_cup_form_entry_count; i++) {
+        const CupFormEntry *e = &season_cup_form_entries[i];
+        if (e->edition != edition || (label && e->label != label) || strcmp(e->file, file)) continue;
+        for (int k = 0; k < e->count && n < max; k++) {
+            int in = 0;
+            for (int j = 0; j < n && !in; j++) in = out[j] == e->clubs[k];
+            if (!in) out[n++] = e->clubs[k];
+        }
+    }
+    return n;
+}
+
+int season_cup_form_together(const char *file, int a, int b)
+{
+    int n = 0;
+    for (int i = 0; a >= 0 && b >= 0 && i < season_cup_form_entry_count; i++) {
+        const CupFormEntry *e = &season_cup_form_entries[i];
+        int in = 0;
+        if (strcmp(e->file, file)) continue;
+        for (int k = 0; k < e->count; k++) in |= e->clubs[k] == a ? 1 : e->clubs[k] == b ? 2 : 0;
+        n += in == 3;
+    }
+    return n;
 }
 
 void season_cup_form_step_key(const CupFormStep *s, char *out, size_t n)

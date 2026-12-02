@@ -57,11 +57,12 @@ int main(void)
 {
     static CupForm f;
     char err[120];
-    for (int i = 0; i < season_cup_form_row_count; i++) {
-        const CupFormRow *r = &season_cup_form_rows[i];
-        if (!r->form) continue;
+    for (int i = 0; i < 2 * season_cup_form_row_count; i++) {
+        const CupFormRow *r = &season_cup_form_rows[i / 2];
+        const char *form = i % 2 ? r->late : r->form;       /* the late form of a row too */
+        if (!form) continue;
         char what[200];
-        int ok = season_cup_form_parse(r->form, &f, err, sizeof err);
+        int ok = season_cup_form_parse(form, &f, err, sizeof err);
         snprintf(what, sizeof what, "%s %d: %s", r->file, r->from, ok ? "" : err);
         check(ok, what);
         if (!ok) continue;
@@ -82,6 +83,17 @@ int main(void)
                 else if (c->kind == 'b' || c->kind == 'S' || c->kind == 'N' || c->kind == 'F') in += c->count;
                 else if (strchr("DOURT", c->kind)) in += c->from ? c->to - c->from + 1 : 1000;
                 else in++;
+                /* A label of a source is one of the real clubs of the edition (L33), and the page gives no more of them than
+                 * the places of the sources with that label, or a few more (a page that counts itself otherwise). */
+                if (c->label) {
+                    int real = -1;
+                    for (int n = 0; n < season_cup_form_entry_count; n++) {
+                        const CupFormEntry *e = &season_cup_form_entries[n];
+                        if (!strcmp(e->file, r->file) && e->edition == r->from && e->label == c->label) real = e->real;
+                    }
+                    snprintf(what, sizeof what, "%s %d: no real clubs with the label %c", r->file, r->from, c->label);
+                    check(real > 0 || (c->kind == 'F' && c->count <= 2), what);
+                }
                 if (c->kind == 'w' || c->kind == 'l') check(f.step[c->step].kind == 'K', r->file);
                 if (c->kind == 'g' || c->kind == 'b') check(f.step[c->step].kind != 'K', r->file);
             }
@@ -119,6 +131,25 @@ int main(void)
             season_cup_form_date(season_cup_form_abs(&d, y), &yy, &mm, &dd);
             check(yy == y && mm == m && dd == 28, "dates");
         }
+    /* The real clubs by name (L33): HJK and IFK Mariehamn are in group A of the Liigacup of 2024, AC Oulu in B; a name of a
+     * database finds the club, a part of a name does not. */
+    int hjk = season_cup_form_club('F', "HJK Helsinki"), ifk = season_cup_form_club('F', "IFK Mariehamn");
+    int oulu = season_cup_form_club('F', "AC Oulu"), list[300];
+    check(hjk >= 0 && hjk == season_cup_form_club('F', "Helsingin Jalkapalloklubi") && ifk >= 0 && oulu >= 0, "names");
+    check(season_cup_form_club('F', "HJK") < 0 && season_cup_form_club('A', "HJK Helsinki") < 0, "a part of a name");
+    check(season_cup_form_names("new_fin_lge_cup", 2024, 'a', hjk) && season_cup_form_names("new_fin_lge_cup", 2024, 0, ifk) &&
+              !season_cup_form_names("new_fin_lge_cup", 2024, 'a', oulu), "the groups of 2024");
+    check(season_cup_form_together("new_fin_lge_cup", hjk, ifk) > season_cup_form_together("new_fin_lge_cup", hjk, oulu), "together");
+    int named = season_cup_form_named("new_bra_nordeste", 2002, 0, list, 300);
+    check(named == 16, "the 16 clubs of the Copa do Nordeste of 2002 are in the databases");
+    check(season_cup_form_nation("new_aus_cup") == 'U' && !season_cup_form_nation("new_por_lge_cup"), "nations");
+    /* The Australia Cup of 2015: 8 preliminary rounds, 639 clubs in them (the page: 648 with 9 of the A-League). */
+    const CupForm *aus = season_cup_form("new_aus_cup", 2015), *late = season_cup_form_at("new_aus_cup", 2015, 1);
+    int in = 0;
+    for (int k = 0; aus && k < aus->steps; k++)
+        for (int x = 0; x < aus->step[k].srcs; x++)
+            if (aus->step[k].src[x].kind == 'F' && k < 8) in += aus->step[k].src[x].count;
+    check(aus && aus->steps == 13 && in == 638 && late && late->steps == 5, "the Australia Cup of 2015");
     CupFormDay d = {1, 0, 0};
     check(season_cup_form_abs(&d, 2000) == 0 && season_cup_form_abs(&d, 2001) == 366, "1 January 2000 is day 0");
     char key[40];

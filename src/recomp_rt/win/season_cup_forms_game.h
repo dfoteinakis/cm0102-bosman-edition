@@ -24,5 +24,8 @@ int season_cup_forms_void(uint32_t cup);
 void season_cup_forms_slots(uint32_t vtable);
 /* Each day. */
 void season_cup_forms_day(void);
+/* The edition of the news of season s of the cup's entry (Q258), and 1 while a cup starts on its own day. */
+int season_cup_forms_news_edition(const char *file, int s);
+int season_cup_forms_starting(void);
 
 #endif

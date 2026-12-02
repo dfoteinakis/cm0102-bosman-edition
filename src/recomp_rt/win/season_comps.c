@@ -670,6 +670,15 @@ void season_comps_before_comp_table(void)
  * `like` outgrow it, and a game logs every def that finds no room (wanted). */
 #define MAX_NEW 56
 
+/* 56 is a size of this module's own name arrays (names in grow and season_comps_records_stale, 52 bytes a name on the
+ * host's stack). The original has no table of a fixed size behind it (0.7.4 slice 26b, read again): the records are the
+ * block that grow makes, build_comp_object_table 0x8386f0 allocates [0xadadfc] with [0xae2378] * 4 bytes (0x8386f0..
+ * 0x838706) and grow adds the new records to that count, Club_History::get_league_comp_ids 0x443770 and get_cup_comp_ids
+ * 0x443a20 allocate count * 4 (0x4437a3..0x4437b0, 0x443a53..0x443a60), and the other readers of the count are bounds
+ * tests (0x447625, 0x59cd29, 0x7645e9, 0x7836dd, 0x79d423, 0x7aebac, 0x84a396, 0x88c76e). The 32 before was a guess of
+ * this module. Two limits of ours stay: MAX_DEFS defs, and 4096 competitions (season_change.c, season_report.c). */
+_Static_assert(sizeof season_comp_defs / sizeof season_comp_defs[0] <= MAX_DEFS, "more defs than MAX_DEFS: no state");
+
 static uint32_t call_cdecl(uint32_t fn, int nargs, const uint32_t *args)
 {
     Cpu saved = cpu;

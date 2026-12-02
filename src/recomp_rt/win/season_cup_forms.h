@@ -21,7 +21,9 @@
  *              (points a match, goal difference; with no group stage by strength), pw in the order of the sources, the
  *              better by those results first, pq the best seed against the last (a later entry, then the order of the
  *              list), pt four pots by strength, the first against the third and the second against the fourth; none: by chance. A group stage with po takes its pots in this order,
- *              one with pf puts the clubs in the groups in turn with no draw
+ *              one with pf puts the clubs in the groups in turn with no draw, one with pn puts the clubs in their real
+ *              groups by the names of the edition (label a is group 1), a club that the edition does not name with the
+ *              clubs that it was grouped with in other editions. A round with pg pairs clubs of one federation
  *   win        the step whose winner wins the cup, when it is not the last (a match for a lower place comes after it)
  *   c120       the round code (the name), when it is not the one of the clubs
  *   hn hs ha   the ground of one match: hn neutral, hs the first club of the pair, ha the second, hl the
@@ -34,6 +36,12 @@
  *              division 2, <O1 the clubs of the nation in division 1 (an A-League without those of New Zealand), <T1.1-6 places 1 to 6 of the table of division 1 now, <SPE.2 two clubs
  *              of the state of Pernambuco, <NPA.AM.RR.8 8 clubs of these states, <F12 the 12 strongest clubs of the
  *              nation left, <H the holder, <Cnew_x the winner of another new cup of this season.
+ *              A D, O or T source with an "n" at its end (<T1.1-8n) is taken again at the draw of its step: the table or
+ *              the last season of that day. F, S and N take the real clubs of the edition first (new_cup_entrants.tsv,
+ *              L33), those of a label when the source ends with one (<F18.4:d, <SBA.2:g), then fill: F the clubs of the
+ *              nation from the divisions nearest to level 4 (F18.4; 1 to 3 the divisions, 4 the others), the strongest
+ *              first; S and N as the words say. S takes the champion and the runner-up of the state's championship of
+ *              this game first in an edition that comes after one (the second edition of a game and later).
  * A step takes the winners of the step before when it names no source. */
 #ifndef RECOMP_SEASON_CUP_FORMS_H
 #define RECOMP_SEASON_CUP_FORMS_H
@@ -45,7 +53,8 @@
 #define CUP_FORM_SRC 24
 #define CUP_FORM_DAYS 32
 #define CUP_FORM_STAGES 48
-#define CUP_FORM_CLUBS 300
+#define CUP_FORM_CLUBS 300              /* the clubs that an edition can hold (the databases: 292 of one nation at most) */
+#define CUP_FORM_ROUND 800              /* the real clubs of a round (the Australia Cup of 2019: 532) */
 #define CUP_FORM_GROUPS 16
 #define CUP_FORM_STATES 14
 #define CUP_FORM_TABLE_CLUBS 32
@@ -61,6 +70,9 @@ typedef struct {
     int8_t group;                           /* g: the group, from 0, or -1 all */
     int16_t from, to;                       /* g b: the place; D O U R T: the places from..to (0: all left) */
     int16_t count;                          /* b S N F: the clubs */
+    char label;                             /* S N F: the label of the real clubs, 0 any */
+    int8_t level;                           /* F: the entry level of a fill, 0 by strength alone */
+    int8_t now;                             /* D O T: taken again at the draw of the step */
     char states[CUP_FORM_STATES][3];        /* S N */
     int8_t state_count;
     char file[24];                          /* C */
@@ -73,7 +85,7 @@ typedef struct {
     int16_t code;                           /* the round code, 0: by the clubs */
     int8_t groups, size, meetings, level;
     int8_t title;                           /* win */
-    char pair, home;                        /* pair 0 s d o r w q t f; home 0 n s a l */
+    char pair, home;                        /* pair 0 s d o r w q t f g n; home 0 n s a l */
     CupFormDay day[CUP_FORM_DAYS];
     int8_t days;
     CupFormSrc src[CUP_FORM_SRC];
@@ -91,6 +103,7 @@ typedef struct {
     int from;                               /* the first edition (the object's year +0x40) of the form */
     int row_shift;                          /* edition E is in the rules row of season E - row_shift */
     const char *form;                       /* NULL: not played from this edition */
+    const char *late;                       /* the form of a game that starts after its first rounds, or NULL */
 } CupFormRow;
 
 extern const CupFormRow season_cup_form_rows[];
@@ -102,8 +115,41 @@ int season_cup_form_is(const char *file);
 const CupFormRow *season_cup_form_row(const char *file, int edition);
 /* Parses a form. Returns 1, or 0 with the reason in err. */
 int season_cup_form_parse(const char *text, CupForm *out, char *err, size_t n);
-/* The parsed form of an edition, or NULL (none, or not played). Kept for the run. */
+/* The parsed form of an edition, or NULL (none, or not played). Kept for the run. late: the form of a game that starts
+ * after the first rounds of the edition, when the row has one. */
 const CupForm *season_cup_form(const char *file, int edition);
+const CupForm *season_cup_form_at(const char *file, int edition, int late);
+
+/* ---- The real clubs by name (L33) ----
+ * Made by make_new_cup_forms.py from new_cup_clubs.tsv and new_cup_entrants.tsv. A club's names are its names in the
+ * season databases, in code page 1252, with ";" between them. */
+typedef struct {
+    char nation;                            /* A Argentina, U Australia, B Brazil, F Finland */
+    const char *group;                      /* the state or the federation, "" none */
+    const char *names;
+} CupFormClub;
+typedef struct {
+    const char *file;
+    int edition;
+    char label;                             /* 0 none */
+    int16_t real, count;                    /* the clubs on the page, and those of them in a season database */
+    const int16_t *clubs;
+} CupFormEntry;
+extern const CupFormClub season_cup_form_clubs[];
+extern const int season_cup_form_club_count;
+extern const CupFormEntry season_cup_form_entries[];
+extern const int season_cup_form_entry_count;
+
+/* The index of a club by its long name in the data, or -1. */
+int season_cup_form_club(char nation, const char *name);
+/* The nation of a cup's file: A U B F, 0 a cup with no names. */
+char season_cup_form_nation(const char *file);
+/* 1 when the edition names the club (label 0: under any label). */
+int season_cup_form_names(const char *file, int edition, char label, int club);
+/* The clubs that the edition names, in the order of the page, at most max (each once). */
+int season_cup_form_named(const char *file, int edition, char label, int *out, int max);
+/* In how many editions of the cup one label names both clubs. */
+int season_cup_form_together(const char *file, int a, int b);
 
 /* 1 for a source of new clubs of the entrant list (D O U R T S N F H; C is drawn with its step). */
 int season_cup_form_fresh(const CupFormSrc *s);
