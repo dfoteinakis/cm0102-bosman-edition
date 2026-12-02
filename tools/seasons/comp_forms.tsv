@@ -1,0 +1,14 @@
+file	first	last	form	source
+new:UEFA Nations League	2018	2018	sf2|f1+third:ep	https://en.wikipedia.org/wiki/2021_UEFA_Nations_League_Finals (extra time in the third place play-off of 2019 only)
+new:UEFA Nations League	2020	2020	sf2|f1+third:p	https://en.wikipedia.org/wiki/2021_UEFA_Nations_League_Finals
+new:UEFA Nations League	2021	2021	late:C4#1-C4#4,C4#2-C4#3:2epn	https://en.wikipedia.org/wiki/2020–21_UEFA_Nations_League_C (Relegation play-outs)
+new:UEFA Nations League	2022	2022	sf2|f1+third:p	https://en.wikipedia.org/wiki/2023_UEFA_Nations_League_Finals
+new:UEFA Nations League	2023	2023	late:C4#3-C4#4:2epn	https://en.wikipedia.org/wiki/2022–23_UEFA_Nations_League_C (Relegation play-outs)
+new:UEFA Nations League	2024	2024	qf:A1#1-A2,A1#2-A2,A1#3-A2,A1#4-A2:2epn|po:A3#1-B2,A3#2-B2,A3#3-B2,A3#4-B2,B3#1-C2,B3#2-C2,B3#3-C2,B3#4-C2:2epn|sf2|f1+third:p	https://en.wikipedia.org/wiki/2024–25_UEFA_Nations_League and its promotion/relegation play-offs page
+new:UEFA Nations League	2025	2025	late:C4#1-D2,C4#2-D2:2epn	https://en.wikipedia.org/wiki/2024–25_UEFA_Nations_League_promotion/relegation_play-offs
+new:UEFA Nations League	2026	2026	qf:A1#1-A2,A1#2-A2,A1#3-A2,A1#4-A2:2epn|po:A3#3-B2,A3#4-B2,A4#1-B2,A4#2-B2,B4#1-C2,B4#2-C2,B4#3-C2,B4#4-C2:2epn|sf2|f1+third:p	https://en.wikipedia.org/wiki/2026–27_UEFA_Nations_League (Format)
+asia_nations	2004	2004	g4+4+4+4|1A2C,1B2D,1D2B,1C2A|k3+third	https://en.wikipedia.org/wiki/2004_AFC_Asian_Cup (knockout bracket)
+asia_nations	2007	2007	g4+4+4+4|1A2B,1C2D,1B2A,1D2C|k3+third	https://en.wikipedia.org/wiki/2007_AFC_Asian_Cup (knockout bracket)
+asia_nations	2010	2010	g4+4+4+4|1A2B,1C2D,1B2A,1D2C|k3+third	https://en.wikipedia.org/wiki/2011_AFC_Asian_Cup (knockout bracket)
+asia_nations	2014	2014	g4+4+4+4|1A2B,1C2D,1B2A,1D2C|k3+third	https://en.wikipedia.org/wiki/2015_AFC_Asian_Cup (knockout bracket)
+goldcup	2019	2019	g6+6|d5|top4|1A4B,2A3B,2B3A,1B4A	https://en.wikipedia.org/wiki/2021_Copa_América revision 944012462 and 2021_Copa_América_knockout_stage revision 943988557

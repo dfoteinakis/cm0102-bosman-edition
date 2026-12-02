@@ -685,6 +685,8 @@ void rt_intl_cup_asian_pick(uint32_t self, uint32_t list, uint32_t count, uint32
  * new stage array after the step of start_new_season. Each gives the original's value for an edition of 12
  * teams and in the base game. */
 uint32_t rt_intl_copa_ko(uint32_t self, uint32_t original);
+uint32_t rt_intl_copa_ko_ctor(uint32_t self, uint32_t original);
+uint32_t rt_intl_copa_size(uint32_t self);
 uint32_t rt_intl_copa_groups(uint32_t self, uint32_t original);
 void rt_intl_copa_stages(uint32_t self);
 /* The OFC Nations Cup of 8 teams (win/season_intl_ofc.c): the size of a group (3), 4 when the draw holds 8 teams or

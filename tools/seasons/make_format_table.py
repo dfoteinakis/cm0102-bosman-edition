@@ -157,6 +157,9 @@ def read_forms(path=FORMS):
 
 
 PLAY_OFF_FORMS = read_forms()
+# 0.7.4 slice 29: the form of an international competition by file ("new:" and the comp of a new one) and season, from the
+# sources (the columns of play_off_forms.tsv). The game notes the form that it built (season_shape_form).
+COMP_FORMS = read_forms(os.path.join(HERE, "comp_forms.tsv"))
 
 
 def league_shape(e, r=None):
@@ -217,6 +220,9 @@ def shape_of(r, encoded):
         return league_shape(e, r)
     if r["tier"] in ("cup", "super_cup"):
         return cup_shape(r)
+    form = COMP_FORMS.get((r["comp_file"] if r["comp_file"] != "new" else "new:" + r["comp"], int(r["season"])))
+    if form:
+        return "comp form:" + form
     return "comp"
 
 
