@@ -109,8 +109,7 @@ void season_ties_round(uint32_t cup, int round)
     uint32_t r = table + ROUND_SIZE * (uint32_t)round;
     int last = (int16_t)rd16(g_mem, r + ROUND_CODE) == FINAL_CODE && g_mem[r + ROUND_LEGS] == 2
                    ? season_tie_final(file, season) : SEASON_TIE_FINAL_AS_ROUNDS;
-    if (last != SEASON_TIE_FINAL_AS_ROUNDS) away = SEASON_TIE_AWAY_NO;      /* a final of two legs (M8) */
-    if (golden == SEASON_TIE_KEEP && away == SEASON_TIE_KEEP) return;
+    if (golden == SEASON_TIE_KEEP && last == SEASON_TIE_FINAL_AS_ROUNDS && away == SEASON_TIE_KEEP) return;
     uint16_t first = (uint16_t)rd16(g_mem, r + ROUND_FIRST), deciding = (uint16_t)rd16(g_mem, r + ROUND_DECIDING);
     uint16_t second = (uint16_t)rd16(g_mem, r + ROUND_SECOND);
     uint16_t f = first, d = deciding, s = second;
@@ -119,7 +118,7 @@ void season_ties_round(uint32_t cup, int round)
      * whose deciding match has no penalties (0x51ac80, 0x51ae44). Else it can hold heap bytes (the record is not
      * zeroed), so it stays as it is. */
     int second_used = g_mem[r + ROUND_REPLAYS] > 1 || (legs == 2 && !(deciding & 0x1u));
-    if (last == SEASON_TIE_FINAL_NO_AWAY_ET) d |= SEASON_TIE_FLAG_EXTRA_TIME;
+    season_tie_final_rule(last, &away, &d);         /* a final of two legs (M8) */
     if (!season_tie_round(golden, away, legs, second_used, &f, &d, &s) && d == deciding) {
         /* Test log, RECOMP_SEASON_TIES_LOG=1: a round whose words already hold the rules, once per round and season. */
         static struct { uint32_t r; int season; } seen[512];

@@ -78,6 +78,10 @@ int season_tie_counts(const char *file, int season, int *used, int *bench, int *
 int season_tie_round(int golden, int away, int legs, int second_used, uint16_t *first, uint16_t *deciding,
                      uint16_t *second);
 
+/* The rule of a final on the round's away goals rule and its deciding word: with an exception *away is
+ * SEASON_TIE_AWAY_NO, and NO_AWAY_ET sets extra time in *deciding. */
+void season_tie_final_rule(int final, int *away, uint16_t *deciding);
+
 /* The game part (season_ties.c). The competition whose rules a cup object plays, with its class file in *file: the
  * object itself, or for a knockout stage (Cup_Stage) the object of its record in the competition table. 0 (and
  * "?") when none is known. */

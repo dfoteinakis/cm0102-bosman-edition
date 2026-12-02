@@ -53,6 +53,13 @@ int season_tie_final(const char *file, int season)
     return r ? r->final : SEASON_TIE_FINAL_AS_ROUNDS;
 }
 
+void season_tie_final_rule(int final, int *away, uint16_t *deciding)
+{
+    if (final == SEASON_TIE_FINAL_AS_ROUNDS) return;
+    *away = SEASON_TIE_AWAY_NO;
+    if (final == SEASON_TIE_FINAL_NO_AWAY_ET) *deciding |= SEASON_TIE_FLAG_EXTRA_TIME;
+}
+
 int season_tie_counts(const char *file, int season, int *used, int *bench, int *used_from, int *bench_from)
 {
     if (!file || season_tie_rules_off()) return 0;
