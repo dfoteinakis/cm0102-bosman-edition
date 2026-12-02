@@ -261,10 +261,10 @@ static int club_place(uint32_t club, int *place)
     return -1;
 }
 
-/* The Coppa Italia Serie C final of the season that began in `year`: the honours row of the cup's record for that year
- * (k 0 the winner, 1 the runner-up). No row (the final is not played yet, or the cup is not held, as in 2020/21): group
- * -1. Not the cup object's own year (+0x40): a season with no cup leaves it at the edition before
- * (season_kind_cup_breaks.c, "year stays 2019"), and last season's winner would take the place. */
+/* The Coppa Italia Serie C final of the season that ends in `year`: the honours row of the cup's record for `year`, its spring
+ * (k 0 the winner, 1 the runner-up). An honours row holds the year when its final was played, the year where the season
+ * ends (comp_util_add_history_record 0x4afce0; docs/research/2026-10-17-season-date-shifts.md), and that final is in the
+ * spring. No row (the final is not played yet, or the cup is not held, as in 2020/21): group -1. */
 static ItaCCupClub cup_club(int k, int year)
 {
     ItaCCupClub c = {-1, 0};
@@ -283,6 +283,23 @@ static ItaCCupClub cup_club(int k, int year)
     return c;
 }
 
+/* The log of the cup's honours rows of the season that ends in `year`. */
+static void log_cup(int year)
+{
+    int32_t id = (int32_t)rd32(g_mem, KEY_C_CUP);
+    uint32_t recs = rd32(g_mem, COMP_RECORDS), hist = rd32(g_mem, HISTORY);
+    int count = (int)rd32(g_mem, HISTORY_COUNT), found = 0;
+    if (id < 0 || !readable(recs) || !readable(hist) || count <= 0 || count > 100000) return;
+    for (int i = 0; i < count; i++) {
+        uint32_t h = hist + 0x1au * (uint32_t)i, w = rd32(g_mem, h + 0xau), ru = rd32(g_mem, h + 0xeu);
+        if (rd32(g_mem, h + 4) != recs + COMP_RECORD_SIZE * (uint32_t)id || (int16_t)rd16(g_mem, h + 8) != year) continue;
+        fprintf(stderr, "recomp: serie c play-off: the cup final of %d: %.40s beat %.40s\n", year,
+                readable(w) ? win_str(w + 4) : "?", readable(ru) ? win_str(ru + 4) : "?");
+        found = 1;
+    }
+    if (!found) fprintf(stderr, "recomp: serie c play-off: no cup final in %d\n", year);
+}
+
 /* The plan of obj's season: GROUP8 from obj's table, the others from the three groups. tables[] gets the objects of
  * the plan's groups. no_cup 1: as if the cup had no result (a stage built before the cup's final, read again after it:
  * season_ita_c_draw_round tries both). */
@@ -298,7 +315,7 @@ static int plan_of(uint32_t obj, ItaCPlan *p, uint32_t *tables, int no_cup)
     }
     ItaCCupClub none = {-1, 0}, w = none, ru = none;
     int cup_year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
-    if (form != ITA_C_GROUP8 && !no_cup) w = cup_club(0, cup_year), ru = cup_club(1, cup_year);
+    if (form != ITA_C_GROUP8 && !no_cup) w = cup_club(0, cup_year + 1), ru = cup_club(1, cup_year + 1);
     if (rt_unwinding) return 0;
     return ita_c_plan(year, playoffs_text(obj), g, groups, w, ru, p);
 }
@@ -590,6 +607,7 @@ int season_ita_c_build(uint32_t obj)
     if (form == ITA_C_GROUP8 || g == 0) {
         ItaCPlan p;
         uint32_t tables[ITA_C_GROUPS] = {0, 0, 0};
+        if (form != ITA_C_GROUP8 && form != ITA_C_CROSS8) log_cup((int)y + 1);
         int held = plan_of(obj, &p, tables, 0), left = season_playoffs_days_left(obj);
         uint32_t eng = held ? eng_rounds(obj) : 0;
         if (rt_unwinding) return 1;

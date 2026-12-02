@@ -120,8 +120,8 @@ void season_ita_tiebreak_schedule(uint32_t obj, int stage, uint32_t count_at)
             wr32(g_mem, a + 4, hi);
         }
     season_shape_tiebreak(obj, season);
-    fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: %d tie%s%s, %s, penalties after 90 minutes\n", season,
-            ties, ties > 1 ? "s" : "", title ? " (the title)" : "",
+    fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: %d listed, %d tie%s%s, %s, penalties after 90 minutes\n", season,
+            listed, ties, ties > 1 ? "s" : "", title ? " (the title)" : "",
             f.legs == 2 ? "two legs, the club ahead at home second" : f.venue ? "one match, a neutral ground"
                                                                              : "one match at the club ahead");
 }
@@ -183,6 +183,8 @@ static void second_stage(uint32_t obj)
         fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: a second stage of %d relegation tie%s, two legs, the club "
                 "ahead at home second\n", season, ties, ties > 1 ? "s" : "");
     } else {
+        fprintf(stderr, "recomp: ita tie-break: ita_ser_a %d: no second stage (rounds %d)\n", season,
+                (int16_t)rd16(g_mem, outs));
         season_sizes_game_free(grown);
         if (rt_unwinding) return;
     }
