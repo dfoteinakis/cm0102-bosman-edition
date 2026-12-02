@@ -48,6 +48,7 @@
 #define COMP_MATCHES 0xa7u          /* s16 the matches of each club (season_sizes.c, season_split.c) */
 #define GAME_DATE 0xae2c90u         /* s16 day of the year, s16 year */
 #define MOVES_MAX 8
+#define SHORT_LATE 28               /* the days that the change of a short season can wait */
 #define SHORT_MATCHES 20            /* the most matches of a short transition season */
 #define LAST_EDITION 2099           /* the seasons of a rules table row (SEASON_RULE_FIRST to 2099) */
 
@@ -111,11 +112,34 @@ int season_move_names_season(const char *file, int season)
     return l && (season == l || season == l - 1) ? season_league_edition(file, season) : season;
 }
 
+/* The competitions that start again in edition L now (move_before). */
+#define REPEATS_MAX 32
+static uint32_t repeated[REPEATS_MAX];
+
+static int starts_again(uint32_t obj)
+{
+    for (int i = 0; i < REPEATS_MAX; i++)
+        if (repeated[i] == obj) return 1;
+    return 0;
+}
+
+/* A short move: the league holds the transition season's matches (18 in Japan, 14 in the MLS) in edition L, against the
+ * class's 34 or more (a 0.7.3 save, or the first season of the new calendar) or -1 (no room for the template). */
+static int short_made(const SeasonMove *m, uint32_t obj)
+{
+    int matches = (int16_t)rd16(g_mem, obj + COMP_MATCHES), l = season_move_long_edition(m);
+    return m->short_kind && l && season_sizes_on() && season_changing_rules() && season_start_year() < l &&
+           (int16_t)rd16(g_mem, obj + COMP_YEAR) == l && matches > 0 && matches <= SHORT_MATCHES;
+}
+
 int season_move_state_of(uint32_t obj, const char *file)
 {
     const SeasonMove *m = season_move_of(file);
     if (!m || !readable(obj)) return SEASON_MOVE_BEFORE;
-    return state_at(m, (int16_t)rd16(g_mem, obj + COMP_YEAR));
+    int edition = (int16_t)rd16(g_mem, obj + COMP_YEAR), state = state_at(m, edition);
+    /* A short season that runs past its change day stays what it is until its start_new_season. */
+    if (state == SEASON_MOVE_AFTER && short_made(m, obj) && !starts_again(obj)) return SEASON_MOVE_LONG;
+    return state;
 }
 
 int season_move_split_allowed(uint32_t obj, const char *file, int row_calendar)
@@ -131,9 +155,8 @@ int season_move_split_allowed(uint32_t obj, const char *file, int row_calendar)
  * at the change of 27 December (L10: a save from before the move loads and plays on). */
 static int long_made(uint32_t obj, const char *file)
 {
-    /* A short move: the transition season's matches (18 in Japan, 14 in the MLS) against the class's 34 or more. */
     const SeasonMove *m = season_move_of(file);
-    if (m && m->short_kind) return (int16_t)rd16(g_mem, obj + COMP_MATCHES) <= SHORT_MATCHES;
+    if (m && m->short_kind) return short_made(m, obj);
     SeasonSplit sp;
     int n = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
     if (!season_split_of(obj, file, n, season_split_meetings(obj), &sp)) return 1;
@@ -168,7 +191,7 @@ static void write_parts(uint32_t at, SeasonMoveDate d)
 /* The state of the entry of a move whose top league is top (season_move_state, and long_made). */
 static int entry_state(const SeasonMove *m, uint32_t top)
 {
-    int state = state_at(m, (int16_t)rd16(g_mem, top + COMP_YEAR));
+    int state = season_move_state_of(top, m->files[0]);
     return state == SEASON_MOVE_LONG && !long_made(top, m->files[0]) ? SEASON_MOVE_BEFORE : state;
 }
 
@@ -231,7 +254,7 @@ int season_move_template(uint32_t obj, const char *file, int base, const int *da
     *count = 0;
     const SeasonMove *m = season_move_of(file);
     if (!m || !readable(obj)) return 0;
-    int state = state_at(m, base);
+    int state = m->short_kind ? season_move_state_of(obj, file) : state_at(m, base);
     if (m->short_kind && state != SEASON_MOVE_BEFORE) {
         if (state == SEASON_MOVE_LONG && !probe) note_transition(obj, file, base);
         *count = season_move_weekly_days(m, file, state, base, days, n, out_days, out_from);
@@ -282,9 +305,11 @@ static void write_all(const char *why)
     }
 }
 
+void season_move_register(void) { season_league_set_move_row(transition_row); }
+
 void season_move_comps_made(void)
 {
-    season_league_set_move_row(transition_row);
+    memset(repeated, 0, sizeof repeated);
     write_all("the competitions made");
 }
 
@@ -293,7 +318,6 @@ static int start_kept[MOVES_MAX];
 
 void season_move_start_date_before(int start_year)
 {
-    season_league_set_move_row(transition_row);
     for (int i = 0; i < season_move_count && i < MOVES_MAX; i++) {
         const SeasonMove *m = &season_moves[i];
         int state = state_at(m, start_year);
@@ -316,9 +340,6 @@ void season_move_start_date_after(void)
 /* The change of a short move that starts the new calendar in the transition season's own year: each competition of the
  * entry that starts again keeps its edition (its start_new_season adds 1, JapJ1 0x6637cb, JapJ2 0x66522e, UsaMls
  * 0x908e68). One that a before hook skips (a cup that is not held) gets its edition back in the after hook. */
-#define REPEATS_MAX 32
-static uint32_t repeated[REPEATS_MAX];
-
 static const SeasonMove *entry_move(int entry)
 {
     for (int i = 0; i < season_move_count; i++)
@@ -383,8 +404,18 @@ void season_move_daily(void)
     for (int i = 0; i < season_move_count; i++) {
         const SeasonMove *m = &season_moves[i];
         uint32_t at = ENTRIES + (uint32_t)m->entry * ENTRY_SIZE;
-        if (rd16(g_mem, at + E_UPDATE) != SEASON_MOVE_NO_UPDATE) continue;
         uint32_t top = top_league(m);
+        int change = season_calendar_doy(2001, m->update_month, m->update_day), l = season_move_long_edition(m);
+        if (m->short_kind && top && l && (int16_t)rd16(g_mem, top + COMP_YEAR) == l && game_year() == l &&
+            game_doy() > change && rd16(g_mem, at + E_UPDATE) != SEASON_MOVE_NO_UPDATE && season_start_year() < l &&
+            season_changing_rules() && season_sizes_on()) {
+            /* A transition season with a match open on its change day: each day is an update day until the league is
+             * complete (at most four weeks). Any other edition L (a 0.7.3 save of that year) takes the new calendar's
+             * entry, as after a load. */
+            if (short_made(m, top) && game_doy() <= change + SHORT_LATE) wr16(g_mem, at + E_UPDATE, (uint16_t)game_doy());
+            else write_entry(m, SEASON_MOVE_AFTER, l, "after the change day");
+        }
+        if (rd16(g_mem, at + E_UPDATE) != SEASON_MOVE_NO_UPDATE) continue;
         int edition = top ? (int16_t)rd16(g_mem, top + COMP_YEAR) : 0;
         /* The state alone: the entry got no update day in the long state (an edition without the long template,
          * long_made, keeps the original's), and a split that fell back to one table later must still change. */

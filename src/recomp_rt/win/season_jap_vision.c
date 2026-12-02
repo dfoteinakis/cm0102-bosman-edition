@@ -23,6 +23,7 @@
  * (0x684dc0); the final's winner gets the champion status and the record (0x868c50), the loser the finalist's record
  * (0x86c000, as 0x664077..0x66408f). The final places (club +0x5f, 0x68aa30) come from the ties. */
 #include "win.h"
+#include "season.h"
 #include "season_calendar_move.h"
 #include "season_change.h"
 #include "season_jap_vision.h"
@@ -199,8 +200,7 @@ void season_jap_vision_loaded(uint32_t obj)
 void season_jap_vision_reset(uint32_t obj)
 {
     const char *f = file_of(obj);
-    if (!f || is_j1(obj) || !season_sizes_on() || now(obj) || (rd16(g_mem, obj + RULE_FLAGS) & FLAG_CHAMPION) ||
-        (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) < LEAST_TIES)
+    if (!f || is_j1(obj) || !season_sizes_on() || now(obj) || (rd16(g_mem, obj + RULE_FLAGS) & FLAG_CHAMPION))
         return;
     wr32(g_mem, obj + COMP_STAGE_COUNT, 0);
     wr32(g_mem, obj + COMP_STAGE_LAST, 0xffffffffu);
@@ -320,7 +320,8 @@ int season_jap_vision_advance(uint32_t obj)
     if (!ok) {
         fprintf(stderr, "recomp: jap vision: %s %d: FAULT: the table does not hold two regions of %d\n", file_of(obj),
                 edition(obj), ties);
-        wr32(g_mem, obj + COMP_STAGE_COUNT, 0);     /* the season closes on its table */
+        wr32(g_mem, obj + COMP_STAGE_COUNT, 0);     /* the season closes on its table, with its champion */
+        wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(rd16(g_mem, obj + RULE_FLAGS) | FLAG_CHAMPION));
         return 1;
     }
     for (int s = 0; s < ties; s++) {
@@ -331,6 +332,7 @@ int season_jap_vision_advance(uint32_t obj)
             if (!rt_unwinding) {
                 fprintf(stderr, "recomp: jap vision: %s %d: FAULT: tie %d not made\n", file_of(obj), edition(obj), s);
                 wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1));
+                wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(rd16(g_mem, obj + RULE_FLAGS) | FLAG_CHAMPION));
             }
             return 1;
         }

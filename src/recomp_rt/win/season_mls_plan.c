@@ -411,8 +411,13 @@ int season_mls_plan(const MlsSchedule *s, int n, const int *conf, int turn, MlsP
     p->own = own;
     p->other = other;
     orient(p, ord);
+    /* One meeting a pair of a conference is the least (the sprint season of 2027): a conference of more clubs than the
+     * real one then plays as many games as its round robin has. */
+    int least = 0;
+    for (int c = 0; c < 2 && own <= 1 && other <= 0; c++)
+        if (count[c] - 1 > least) least = count[c] - 1;
     for (int i = 0; i < n; i++)
-        if (p->games[i] > s->games) {
+        if (p->games[i] > s->games && p->games[i] > least) {
             snprintf(why, (size_t)why_size, "club %d has %d games of %d", i, p->games[i], s->games);
             return 0;
         }

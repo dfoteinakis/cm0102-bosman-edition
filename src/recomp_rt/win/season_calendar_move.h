@@ -78,7 +78,7 @@ int season_move_state(int long_edition, int start_year, int changing_rules, int 
 int season_move_state_on(const SeasonMove *m, int long_edition, int start_year, int changing_rules, int edition,
                          int game_year, int doy);
 
-/* 1 when the change of this day starts the second season of edition long_edition of a short move (the first of the new
+/* 1 when a change of this day (from the update day of year long_edition on) starts the second season of edition long_edition of a short move (the first of the new
  * calendar): the leagues keep their edition. */
 int season_move_repeats(const SeasonMove *m, int long_edition, int start_year, int changing_rules, int edition,
                         int game_year, int doy);
@@ -127,6 +127,9 @@ int season_move_entry(const SeasonMove *m, int state, int y, int game_year, int 
 /* The season whose names row a league of a short move takes at the change of `season` (season_names.c): the row of its
  * edition in the transition season's years, else `season`. */
 int season_move_names_season(const char *file, int season);
+
+/* Before the competitions of a game are made or loaded: the lookups of season_league.c ask the moves. */
+void season_move_register(void);
 
 /* The long season's edition of a move from the rules table (0 for none). */
 int season_move_long_edition(const SeasonMove *m);

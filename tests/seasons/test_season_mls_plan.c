@@ -144,6 +144,11 @@ static void check_plan(const MlsSchedule *s, int n, const int *conf, int season,
     }
     int low = s->games, high = s->games;
     if (!exact) low = s->games - 1;
+    /* 2027: a conference of 16 plays its round robin of 15. */
+    int in[2] = {0, 0};
+    for (int i = 0; i < n; i++) in[p.conf[i]]++;
+    for (int c = 0; c < 2 && p.own == 1 && p.other == 0 && !exact; c++)
+        if (in[c] - 1 > high) high = in[c] - 1;
     if (exact) CHECK(p.own == s->own && p.other == s->other, "%d: the real season keeps its base meetings", season);
     for (int i = 0; i < n; i++) {
         CHECK(played[i] >= low && played[i] <= high, "%d: %d clubs: club %d plays %d of %d", season, n, i, played[i],

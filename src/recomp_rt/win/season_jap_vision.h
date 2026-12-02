@@ -9,7 +9,7 @@ int season_jap_vision_regions(uint32_t obj, int n, int *east, int *west);
 
 /* Before the rules of a new edition (season_sizes_rules): a J2 that the transition season left takes its one table back
  * (JapJ2::start_new_season 0x6651f0 keeps the stage count; JapJ1's 0x6636d0 writes 3). The ties' stages stay in the heap,
- * as the K League's. A J2 of the transition season is the only one with no champion row (+0xd9 0x1) and 4 stages or more. */
+ * as the K League's. A J2 of the transition season is the only one with no champion row (+0xd9 0x1). */
 void season_jap_vision_reset(uint32_t obj);
 
 /* After set_up_rules (season_sizes_asia_rules): 1 when the edition is the transition season (its rules are set). */

@@ -84,7 +84,7 @@ int season_move_repeats(const SeasonMove *m, int long_edition, int start_year, i
 {
     return m && m->short_kind && long_edition > 0 && changing_rules && start_year < long_edition &&
            edition == long_edition && game_year == long_edition &&
-           doy == season_calendar_doy(2001, m->update_month, m->update_day);
+           doy >= season_calendar_doy(2001, m->update_month, m->update_day);
 }
 
 int season_move_weekly_days(const SeasonMove *m, const char *file, int state, int base, const int *days, int n,

@@ -179,8 +179,9 @@ static void test_short(void)
     CHECK(season_move_state_on(u, 2027, 2025, 1, 2027, 2027, 149) == SEASON_MOVE_LONG &&
           season_move_state_on(u, 2027, 2025, 1, 2027, 2027, 150) == SEASON_MOVE_AFTER, "the MLS changes on 31 May 2027");
     CHECK(season_move_repeats(j, 2026, 2025, 1, 2026, 2026, 170) && !season_move_repeats(j, 2026, 2025, 1, 2026, 2026, 24) &&
+          season_move_repeats(j, 2026, 2025, 1, 2026, 2026, 180) &&
           !season_move_repeats(j, 2026, 2025, 1, 2026, 2027, 170) && !season_move_repeats(j, 2026, 2026, 1, 2026, 2026, 170) &&
-          !season_move_repeats(j, 2026, 2025, 0, 2026, 2026, 170), "only the change of 20 June 2026 repeats the edition");
+          !season_move_repeats(j, 2026, 2025, 0, 2026, 2026, 170), "a change from 20 June 2026 on repeats the edition");
     CHECK(!season_move_repeats(season_move_of("rus_prm"), 2011, 2010, 1, 2011, 2011, 170), "Russia repeats nothing");
 
     int days[64], out[SEASON_TEMPLATE_MAX], from[SEASON_TEMPLATE_MAX];
