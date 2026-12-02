@@ -52,6 +52,7 @@ sys.path.insert(0, HERE)
 import make_rules  # noqa: E402
 import encode_leagues  # noqa: E402
 import make_cups_table  # noqa: E402
+import make_new_cup_forms  # noqa: E402
 
 CUP_ROWS = make_cups_table.engine_rows()      # {file: [(season, rounds, entry, groups)]} of the cup table
 
@@ -218,9 +219,20 @@ def shape_of(r, encoded):
     e = encoded.get(r["id"])
     if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
         return league_shape(e, r)
+    if is_new_cup(r):
+        pieces = make_new_cup_forms.shape_of(r["nation"], r["comp"], int(r["season"]))
+        return f"cup {pieces}" if pieces else "cup"
     if r["tier"] in ("cup", "super_cup") or any(f in CUP_ROWS for f in r["comp_file"].split(";")):
         return cup_shape(r)
     return "comp"
+
+
+NEW_CUPS = set(make_new_cup_forms.KEYS.values())
+
+
+def is_new_cup(r):
+    """A row of a new cup of 0.7.4 slice 26 (tools/seasons/new_cup_forms.tsv): its shape is the form of the cup's row."""
+    return r["comp_file"] == "new" and (r["nation"], r["comp"]) in NEW_CUPS
 
 
 def cup_shape(r, cups=None):
@@ -243,7 +255,7 @@ def kind_of(r, encoded):
     e = encoded.get(r["id"])
     if e is not None and e["comp_file"] not in encode_leagues.LEAGUE_NOT:
         return "league"
-    return "cup" if r["tier"] in ("cup", "super_cup") else "comp"
+    return "cup" if r["tier"] in ("cup", "super_cup") or is_new_cup(r) else "comp"
 
 
 def is_format_row(r):

@@ -440,8 +440,15 @@ if(NOT WIN32)
     # The rest of the domestic cups (0.6.0 slice 21c): four-club super cups, group stages and new cups.
     add_executable(season_cups_more_test tests/seasons/test_season_cups_more.c
         src/recomp_rt/win/season_cups_more.c src/recomp_rt/win/season_rules.c src/recomp_rt/host/posix.c
-        src/recomp_rt/win/season_cups.c src/recomp_rt/win/season_cups_table.c)
+        src/recomp_rt/win/season_cups.c src/recomp_rt/win/season_cups_table.c
+        src/recomp_rt/win/season_cup_forms.c src/recomp_rt/win/season_cup_forms_rows.c)
     target_include_directories(season_cups_more_test PRIVATE src/recomp_rt/win)
+    # The new league and regional cups (0.7.4 slice 26): every form parses and its matches can be planned.
+    add_executable(season_cup_forms_test tests/seasons/test_season_cup_forms.c
+        src/recomp_rt/win/season_cup_forms.c src/recomp_rt/win/season_cup_forms_rows.c)
+    target_include_directories(season_cup_forms_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_cup_forms COMMAND season_cup_forms_test)
+    add_test(NAME season_cup_forms_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_new_cup_forms.py" --check)
     add_test(NAME season_cups_more COMMAND season_cups_more_test "${CMAKE_BINARY_DIR}/seasons/rules-test.tsv")
     set_tests_properties(season_cups_more PROPERTIES FIXTURES_REQUIRED rules_table)
     # Titles taken away after the season (0.6.2 item 108): the holder of a start season before the ruling.

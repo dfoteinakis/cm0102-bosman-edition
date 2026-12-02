@@ -212,6 +212,8 @@ static int club_state(uint32_t club, char out[3])
     return season_bra_state_from(name, city, out);
 }
 
+int season_bra_states_club(uint32_t club, char code[3]) { return club_state(club, code); }
+
 /* Brazil's nation: that of a club of a region record, or 0. */
 static uint32_t brazil_nation(void)
 {

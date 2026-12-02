@@ -11,7 +11,7 @@
 
 #define NOTES_MAX 4096
 #define WORD_MAX 24
-#define PIECE_MAX 240            /* form:<text> (slice 19b) */
+#define PIECE_MAX 840            /* form:<text> (slices 19b, 26 and 27) */
 #define PIECES_MAX 16
 
 typedef struct {

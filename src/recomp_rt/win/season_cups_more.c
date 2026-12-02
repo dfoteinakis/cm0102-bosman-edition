@@ -1,5 +1,6 @@
 /* The part of slice 21c that does not touch the game's memory (season_cups.h): the four-club super cups. */
 #include "season_cups.h"
+#include "season_cup_forms.h"
 #include "season_rules.h"
 
 #include <stddef.h>
@@ -28,6 +29,18 @@ static const NewKey new_keys[] = {
     {"new_arg_super", "Argentina", "Supercopa Argentina"},
     {"new_arg_trofeo", "Argentina", "Trofeo de Campeones"},
     {"new_arg_intl", "Argentina", "Supercopa Internacional"},
+    /* 0.7.4 slice 26 */
+    {"new_arg_cup", "Argentina", "cup"},
+    {"new_arg_lge_cup", "Argentina", "league cup"},
+    {"new_aus_cup", "Australia", "Australia Cup"},
+    {"new_bra_nordeste", "Brazil", "Copa do Nordeste"},
+    {"new_bra_verde", "Brazil", "Copa Verde"},
+    {"new_bra_norte", "Brazil", "Copa Norte"},
+    {"new_bra_centro", "Brazil", "Copa Centro-Oeste"},
+    {"new_bra_sul", "Brazil", "Copa Sul-Sudeste"},
+    {"new_bra_liga", "Brazil", "Primeira Liga"},
+    {"new_por_lge_cup", "Portugal", "Ta\xc3\xa7""a da Liga"},
+    {"new_fin_lge_cup", "Finland", "Finnish League Cup"},
 };
 
 static int matches(const SeasonRule *r, const char *file)
@@ -230,9 +243,36 @@ static const SeasonNewCup new_cups[] = {
 };
 #define NEW_CUP_COUNT ((int)(sizeof new_cups / sizeof new_cups[0]))
 
+/* 0.7.4 slice 26: a cup of season_cup_forms.h as a new cup: its row's shift, clubs 0 (the form gives them) or -1 (not
+ * played), and the year of its final. */
+static const SeasonNewCup *form_cup(const char *file, int edition)
+{
+    static SeasonNewCup made[256];
+    const CupFormRow *r = season_cup_form_row(file, edition);
+    int i = r ? (int)(r - season_cup_form_rows) : -1;
+    if (i < 0 || i >= 256) return NULL;
+    SeasonNewCup *c = &made[i];
+    if (!c->file) {
+        const CupForm *f = r->form ? season_cup_form(file, edition) : NULL;
+        c->from = r->from;
+        c->row_shift = r->row_shift;
+        c->clubs = f ? 0 : -1;
+        if (f) {
+            const CupFormStep *last = &f->step[f->steps - 1];
+            c->round[0].legs = 1;
+            c->round[0].day = last->day[last->days - 1].day;
+            c->round[0].month = last->day[last->days - 1].month;
+            c->round[0].year = last->day[last->days - 1].year;
+        }
+        c->file = r->file;
+    }
+    return c;
+}
+
 const SeasonNewCup *season_new_cup(const char *file, int edition)
 {
     const SeasonNewCup *best = NULL;
+    if (season_cup_form_is(file)) return form_cup(file, edition);
     for (int i = 0; file && i < NEW_CUP_COUNT; i++) {
         const SeasonNewCup *f = &new_cups[i];
         if (strcmp(f->file, file) || f->from > edition) continue;
@@ -246,6 +286,10 @@ static int shift_of(const char *file, int edition)
 {
     const SeasonNewCup *f = season_new_cup(file, edition);
     if (f) return f->row_shift;
+    if (season_cup_form_is(file)) {
+        for (int i = 0; i < season_cup_form_row_count; i++)
+            if (!strcmp(season_cup_form_rows[i].file, file)) return season_cup_form_rows[i].row_shift;
+    }
     for (int i = 0; i < NEW_CUP_COUNT; i++)
         if (!strcmp(new_cups[i].file, file)) return new_cups[i].row_shift;
     return 0;
