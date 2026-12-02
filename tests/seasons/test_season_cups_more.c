@@ -11,6 +11,7 @@
 #include "season_rules.h"
 
 #include <stdio.h>
+#include <string.h>
 
 static int failures;
 
@@ -383,6 +384,25 @@ static void super_cups(void)
                 CHECK(f->round[r].day >= 1 && f->round[r].day <= 31 && f->round[r].month >= 0 && f->round[r].month <= 11,
                       "%s: a round with no date", files[i]);
         }
+    /* The names kind finds a def's rows by nation and comp with no comp_file test (season_comps.c table_name): every
+     * row of these pairs must be a row of the new cup (a Svenska Supercupen with comp "cup" took the name of the
+     * Svenska Cupen). */
+    static const char *const pairs[][2] = {
+        {"Germany", "Supercup"}, {"Brazil", "Supercopa do Brasil"}, {"Sweden", "super cup"}, {"Croatia", "super cup"},
+        {"Denmark", "super cup"}, {"Italy", "Supercoppa di Lega di Seconda Divisione"},
+        {"Argentina", "Supercopa Argentina"}, {"Argentina", "Trofeo de Campeones"},
+        {"Argentina", "Supercopa Internacional"}};
+    for (size_t p = 0; p < sizeof pairs / sizeof pairs[0]; p++) {
+        int rows = 0;
+        for (int i = 0; i < season_rules_count(); i++) {
+            const SeasonRule *r = season_rules_row(i);
+            if (strcmp(r->nation, pairs[p][0]) || strcmp(r->comp, pairs[p][1])) continue;
+            rows++;
+            CHECK(!strcmp(r->comp_file, "new"), "%s %s: a row of another file (%s)", pairs[p][0], pairs[p][1],
+                  r->comp_file);
+        }
+        CHECK(rows >= 9, "%s %s: %d rows", pairs[p][0], pairs[p][1], rows);
+    }
     /* The pick of two clubs (season_super_two_pick). */
     uint32_t out[2] = {0, 0};
     CHECK(season_super_two_pick(1, 2, 3, 4, 0, out) == 2 && out[0] == 1 && out[1] == 3, "champion v cup winner");
