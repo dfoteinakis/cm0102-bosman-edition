@@ -51,8 +51,15 @@
  * level aggregate (0x51f64c..0x51f670, before the extra time test at 0x51f696); one match, +0x0d 0x800, which
  * Cup::create_tie_fixtures turns into 0x800 (the home side through) when the home slot's list byte +4 is below the away
  * slot's, else 0x1000 (the away side through) (0x51cd87..0x51cdce): the draw writes each slot's table place there.
- * Extra time, then the higher place: the same with 0x2 added; for one match season_ladder_fixture puts the 0x2 back on
- * the fixture, which create_tie_fixtures drops.
+ * Extra time, then the higher place, one match: +0x0d 0x800 | 0x2; create_tie_fixtures drops the 0x2 and
+ * season_ladder_fixture puts it back on the fixture. The engine plays extra time on 0x2 (0x6bd930) and the one-match
+ * code tests extra time (0x51c10f..0x51c174) before 0x800 (0x51c323). Two legs: the tie code tests 0x800 on the
+ * 90-minute aggregate (0x51f4a0..0x51f4be, 0x51f621..0x51f670) before extra time (0x51f696), so 0x800 cannot be in the
+ * second leg. +0x0f is 0x2 | 0x4 (extra time, no away goals, no penalties): a tie level after extra time comes back
+ * undecided (4, 0x51f74c..0x51f875), and season_ladder_tie_result (the wrap of 0x51f2f0) sends the second leg's home
+ * side, the higher place, through as 0x800 does (+0x3d 8, result 1, 0x51f65d..0x51f664). The round's +0x11 0x800 marks
+ * such a round (+0x11 is read only for the extra match after such a tie, 0x51ac80, which this hook replaces). The flags
+ * come from season_ladder_round_flags (season_ladder_plan.c, unit-tested).
  *
  * Re-seeding (a row's reseed): each round pairs its clubs by their own places, the highest left v the lowest left (the
  * Championship's semi-finals from 2026/27). Else a preliminary winner takes the seed of its tie (a fixed bracket).
@@ -124,15 +131,10 @@
 #define WAIT_DAYS 60                    /* season_playoffs.c: the longest wait of a season change */
 #define PLAYOUT_STAGE_ID 1
 
-#define FLAG_PEN 0x0001u
 #define FLAG_ET 0x0002u
-#define FLAG_NO_AWAY 0x0004u
-#define FLAG_PEN2 0x0020u
-#define FLAG_GOLDEN 0x0080u
 #define FLAG_FIXED 0x0200u
 #define FLAG_HOME_THROUGH 0x0800u
 #define FLAG_AWAY_THROUGH 0x1000u
-#define DECIDE_BITS (FLAG_PEN | FLAG_ET | FLAG_PEN2 | FLAG_GOLDEN | FLAG_HOME_THROUGH | FLAG_AWAY_THROUGH)
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
 
@@ -340,18 +342,12 @@ static void write_round(uint32_t t, uint32_t eng, int r, int id, int clubs, int 
     wr16(g_mem, t + 0x1a, (uint16_t)ties);
     wr16(g_mem, t + 0x1c, (uint16_t)add);
     wr16(g_mem, t + 0x1e, (uint16_t)from);
-    uint16_t first = rd16(g_mem, t + 0x0d) & (uint16_t)~FLAG_FIXED, decide = rd16(g_mem, t + 0x0f);
-    /* The higher place through: 0x800 (with extra time first, 0x2: the engine plays it, 0x6bd930, and the tie codes
-     * test 0x800 after it, 0x51c10f..0x51c174 and 0x51c323 for one match; for two legs 0x51f64c comes on the aggregate
-     * after the second leg). One match: Cup::create_tie_fixtures keeps only 0x800 or 0x1000 of the word, so the 0x2
-     * here is a mark for season_ladder_fixture, which puts it back on the fixture. */
-    if (level == LADDER_HIGHER_PLACE || level == LADDER_ET_HIGHER) {
-        uint16_t et = level == LADDER_ET_HIGHER ? FLAG_ET : 0;
-        if (legs == 2) decide = (uint16_t)((decide & ~DECIDE_BITS) | FLAG_HOME_THROUGH | FLAG_NO_AWAY | et);
-        else first = (uint16_t)((first & ~DECIDE_BITS) | FLAG_HOME_THROUGH | et);
-    }
-    wr16(g_mem, t + 0x0d, fixed ? (uint16_t)(first | FLAG_FIXED) : first);
-    wr16(g_mem, t + 0x0f, decide);
+    unsigned first, decide, extra;
+    season_ladder_round_flags(level, legs, rd16(g_mem, t + 0x0d) & ~FLAG_FIXED, rd16(g_mem, t + 0x0f), &first, &decide,
+                              &extra);
+    wr16(g_mem, t + 0x0d, (uint16_t)(fixed ? first | FLAG_FIXED : first));
+    wr16(g_mem, t + 0x0f, (uint16_t)decide);
+    wr16(g_mem, t + 0x11, (uint16_t)extra);      /* the template's +0x11 can hold heap bytes (season_ties.c) */
     if (fixed) g_mem[t + 0x0b] &= (uint8_t)~0x09u;
 }
 
@@ -688,7 +684,41 @@ int season_ladder_draw_round(uint32_t cup, int round)
     return 1;
 }
 
-/* ---- Extra time, then the higher place, in one match ---- */
+/* ---- Extra time, then the higher place ---- */
+
+/* The fixture of a stage of a ladder (its competition record +0x14 is the league's), or 0. */
+static uint32_t fixture_league(uint32_t f)
+{
+    uint32_t rec = rd32(g_mem, f + 0x14), objects = rd32(g_mem, COMP_OBJECTS);
+    if (!readable(rec) || !readable(objects)) return 0;
+    int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, COMP_SLOTS);
+    uint32_t league = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    return readable(league) && season_ladder_marked(league) ? league : 0;
+}
+
+/* The round record of the ladder stage (stages[0]) that a fixture of the league plays (round index +0x34), or 0. */
+static uint32_t fixture_round(uint32_t league, uint32_t f)
+{
+    uint32_t arr = rd32(g_mem, league + COMP_STAGES), stage = readable(arr) ? rd32(g_mem, arr) : 0;
+    if (!readable(stage) || (int32_t)rd32(g_mem, league + COMP_STAGE_NOW) < 0) return 0;
+    int round = (int16_t)rd16(g_mem, f + 0x34), nr = (int16_t)rd16(g_mem, stage + CUP_ROUND_COUNT);
+    uint32_t rounds = rd32(g_mem, stage + CUP_ROUNDS);
+    if (round < 0 || round >= nr || nr > 3 || !readable(rounds)) return 0;
+    return rounds + (uint32_t)round * ROUND_SIZE;
+}
+
+int season_ladder_tie_result(uint32_t f)
+{
+    if (!season_playoffs_on() || !readable(f) || cpu.eax != 4) return 0;
+    uint32_t league = fixture_league(f), rt = league ? fixture_round(league, f) : 0;
+    if (!rt || g_mem[rt + 0x21] != 2 || !(rd16(g_mem, rt + 0x11) & FLAG_HOME_THROUGH) || !(rd16(g_mem, rt + 0x0f) & FLAG_ET))
+        return 0;
+    g_mem[f + 0x3d] = 8;
+    cpu.eax = 1;
+    fprintf(stderr, "recomp: ladder: %s %d: level after extra time, the higher place goes through\n",
+            season_change_file(league), (int16_t)rd16(g_mem, league + COMP_YEAR));
+    return 1;
+}
 
 /* A fixture (0x5aa680's argument, the struct that Cup::create_tie_fixtures 0x51cb90 fills: the competition record +0x14
  * from the Cup's +4 at 0x51ccaa, the round index +0x34 from the round's +0x09 at 0x51cd08, the match flags +0x38 at
@@ -700,18 +730,10 @@ void season_ladder_fixture(uint32_t f)
     if (!season_playoffs_on() || !readable(f)) return;
     uint16_t flags = rd16(g_mem, f + 0x38);
     if (!(flags & (FLAG_HOME_THROUGH | FLAG_AWAY_THROUGH)) || (flags & FLAG_ET)) return;
-    uint32_t rec = rd32(g_mem, f + 0x14), objects = rd32(g_mem, COMP_OBJECTS);
-    if (!readable(rec) || !readable(objects)) return;
-    int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, COMP_SLOTS);
-    uint32_t league = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
-    if (!readable(league) || !season_ladder_marked(league)) return;
-    uint32_t arr = rd32(g_mem, league + COMP_STAGES), stage = readable(arr) ? rd32(g_mem, arr) : 0;
-    if (!readable(stage) || (int32_t)rd32(g_mem, league + COMP_STAGE_NOW) < 0) return;
-    int round = (int16_t)rd16(g_mem, f + 0x34), nr = (int16_t)rd16(g_mem, stage + CUP_ROUND_COUNT);
-    uint32_t rounds = rd32(g_mem, stage + CUP_ROUNDS);
-    if (round < 0 || round >= nr || nr > 3 || !readable(rounds)) return;
-    uint32_t rt = rounds + (uint32_t)round * ROUND_SIZE;
-    if (g_mem[rt + 0x21] == 2 || (rd16(g_mem, rt + 0x0d) & (FLAG_HOME_THROUGH | FLAG_ET)) != (FLAG_HOME_THROUGH | FLAG_ET))
+    uint32_t league = fixture_league(f), rt = league ? fixture_round(league, f) : 0;
+    /* A play-out fixture has round index 0 too, but its words never hold 0x800 or 0x1000 (two legs, write_round). */
+    if (!rt || g_mem[rt + 0x21] == 2 ||
+        (rd16(g_mem, rt + 0x0d) & (FLAG_HOME_THROUGH | FLAG_ET)) != (FLAG_HOME_THROUGH | FLAG_ET))
         return;
     wr16(g_mem, f + 0x38, (uint16_t)(flags | FLAG_ET));
 }

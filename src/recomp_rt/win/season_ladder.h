@@ -75,6 +75,16 @@ int season_ladder_plan(int n, SeasonLadderPlan *p);
  * tie they won). Tie i is seed i v seed 2k - 1 - i, so that the highest seed meets the lowest. */
 void season_ladder_pair(int k, int tie, int *high, int *low);
 
+/* The match flags of a round of `legs` legs for a level rule, from the template's words (EngFirst's rows): first is
+ * +0x0d (each match), decide +0x0f (OR'd into a second leg after the first, 0x521d76), extra +0x11. Penalties keep the
+ * template's words (extra time and penalties, 3). The higher place: two legs 0x800 | 0x4 in decide (the tie code sends
+ * the second leg's home side through on a level aggregate, 0x51f64c), one match 0x800 in first. Extra time, then the
+ * higher place: two legs 0x2 | 0x4 in decide and 0x800 in extra (the mark of season_ladder_tie_result); one match
+ * 0x800 | 0x2 in first (season_ladder_fixture keeps the 0x2 on the fixture). The other decide bits (penalties 0x1 and
+ * 0x20, golden goal 0x80, 0x800, 0x1000) are cleared. */
+void season_ladder_round_flags(int level, int legs, unsigned first_in, unsigned decide_in, unsigned *first,
+                               unsigned *decide, unsigned *extra);
+
 /* Game code (season_ladder.c). */
 /* After set_up_rules of a league (season_playoffs_rules calls it first): 1 when the division plays a ladder this
  * season and its places, stage count and stages are set for it. */
@@ -96,6 +106,10 @@ int season_ladder_to_english(uint32_t obj, int stage);
  * of the rule LADDER_ET_HIGHER gets its extra time back (Cup::create_tie_fixtures keeps only 0x800 or 0x1000 of such a
  * round's flags, 0x51cd87..0x51cdce). */
 void season_ladder_fixture(uint32_t fixture);
+/* From the wrap of Cup::decide_tie_winner 0x51f2f0 (season_uefa.c), after the original, with its result in cpu.eax: a
+ * two-leg tie of a LADDER_ET_HIGHER round that is level after extra time (result 4) goes to the second leg's home
+ * side, the higher place (+0x3d 8, result 1, as 0x51f65d). 1 when it did. */
+int season_ladder_tie_result(uint32_t fixture);
 /* Before Cup::draw_round 0x51c410 (season_playoffs_draw_round): the ties of a round of a ladder or play-out stage.
  * 1 when cup is such a stage. */
 int season_ladder_draw_round(uint32_t cup, int round);

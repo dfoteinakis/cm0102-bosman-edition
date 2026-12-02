@@ -44,6 +44,32 @@ int season_ladder_plan(int n, SeasonLadderPlan *p)
     return p->rounds = k + 1;
 }
 
+#define FLAG_PEN 0x0001u
+#define FLAG_ET 0x0002u
+#define FLAG_NO_AWAY 0x0004u
+#define FLAG_PEN2 0x0020u
+#define FLAG_GOLDEN 0x0080u
+#define FLAG_HOME_THROUGH 0x0800u
+#define FLAG_AWAY_THROUGH 0x1000u
+#define DECIDE_BITS (FLAG_PEN | FLAG_ET | FLAG_PEN2 | FLAG_GOLDEN | FLAG_HOME_THROUGH | FLAG_AWAY_THROUGH)
+
+void season_ladder_round_flags(int level, int legs, unsigned first_in, unsigned decide_in, unsigned *first,
+                               unsigned *decide, unsigned *extra)
+{
+    *first = first_in, *decide = decide_in, *extra = 0;
+    if (level == LADDER_HIGHER_PLACE) {
+        if (legs == 2) *decide = (decide_in & ~DECIDE_BITS) | FLAG_HOME_THROUGH | FLAG_NO_AWAY;
+        else *first = (first_in & ~DECIDE_BITS) | FLAG_HOME_THROUGH;
+    } else if (level == LADDER_ET_HIGHER) {
+        if (legs == 2) {
+            *decide = (decide_in & ~DECIDE_BITS) | FLAG_ET | FLAG_NO_AWAY;
+            *extra = FLAG_HOME_THROUGH;
+        } else {
+            *first = (first_in & ~DECIDE_BITS) | FLAG_HOME_THROUGH | FLAG_ET;
+        }
+    }
+}
+
 void season_ladder_pair(int k, int tie, int *high, int *low)
 {
     *high = tie;

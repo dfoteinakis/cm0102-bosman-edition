@@ -66,6 +66,61 @@ static void play(int n)
     CHECK(p.type[rounds - 1] == LADDER_ROUND_FINAL, "n %d: the last round is no final", n);
 }
 
+/* The decision of a tie as the original makes it from the flags, with the hooks of season_ladder.c. Two legs
+ * (Cup::decide_tie_winner 0x51f2f0): the 90-minute aggregate (0x51f621), then 0x800 or 0x1000 (0x51f64c, 0x51f673),
+ * then extra time when the second leg's flags hold 0x2 (0x51f696), then penalties on 0x1 or 0x20 (0x51f79e), else
+ * undecided (4, 0x51f875), which season_ladder_tie_result turns into the home side when the round's +0x11 holds 0x800
+ * and its flags 0x2; still undecided an extra match ('R', 0x51ac80). One match (0x51c020): the score, extra time on 0x2
+ * (0x51c10f), penalties on 0x21 (0x51c1c9), then 0x800 or 0x1000 (0x51c323, 0x51c349), else a replay ('R'). The
+ * fixture of one match keeps only 0x800 of the round's 0x800 word when the home side is the higher place (0x51cdc1),
+ * and season_ladder_fixture adds 0x2 back for a round with 0x800 | 0x2. Away goals: none of these rounds counts them
+ * (0x4, or no second leg). et < 0: no extra time played. Gives 'H', 'A', 'P' (penalties) or 'R'. */
+static char decide(int legs, unsigned first, unsigned dec, unsigned extra, int h, int a, int eth, int eta)
+{
+    if (legs == 2) {
+        unsigned f = first | dec;
+        if (h != a) return h > a ? 'H' : 'A';
+        if (f & 0x800u) return 'H';
+        if (f & 0x1000u) return 'A';
+        if ((f & 0x2u) && eth >= 0 && eth != eta) return eth > eta ? 'H' : 'A';
+        if (f & 0x21u) return 'P';
+        if ((extra & 0x800u) && (f & 0x2u)) return 'H';
+        return 'R';
+    }
+    unsigned f = first;
+    if (f & 0x800u) f = 0x800u | ((first & 0x802u) == 0x802u ? 0x2u : 0u);     /* create_tie_fixtures, then the hook */
+    if (h != a) return h > a ? 'H' : 'A';
+    if ((f & 0x2u) && eth >= 0 && eth != eta) return eth > eta ? 'H' : 'A';
+    if (f & 0x21u) return 'P';
+    if (f & 0x800u) return 'H';
+    if (f & 0x1000u) return 'A';
+    return 'R';
+}
+
+/* The flags of each level rule decide a level tie as the rule says. The template words are EngFirst's: two-leg
+ * semi-finals +0x0d 0x200 (fixed pairs, removed by the caller) and +0x0f 3, a one-match final +0x0d 3. The home side of
+ * a one-match tie and of a second leg is the higher place (season_ladder_draw_round). */
+static void flags_test(void)
+{
+    unsigned f, d, x;
+    for (int legs = 1; legs <= 2; legs++) {
+        unsigned tf = legs == 2 ? 0u : 3u, td = legs == 2 ? 3u : 0u;
+        season_ladder_round_flags(LADDER_PENALTIES, legs, tf, td, &f, &d, &x);
+        CHECK(decide(legs, f, d, x, 1, 1, 0, 0) == 'P' && decide(legs, f, d, x, 1, 1, 0, 1) == 'A',
+              "penalties, %d legs: extra time and penalties", legs);
+        season_ladder_round_flags(LADDER_HIGHER_PLACE, legs, tf, td, &f, &d, &x);
+        CHECK(decide(legs, f, d, x, 1, 1, -1, -1) == 'H' && !(f & 0x2u) && !((f | d) & 0x21u),
+              "higher place, %d legs: no extra time, the higher place through", legs);
+        CHECK(decide(legs, f, d, x, 1, 2, -1, -1) == 'A', "higher place, %d legs: the score first", legs);
+        season_ladder_round_flags(LADDER_ET_HIGHER, legs, tf, td, &f, &d, &x);
+        CHECK(decide(legs, f, d, x, 1, 1, 0, 1) == 'A', "extra time then higher, %d legs: a goal in extra time counts",
+              legs);
+        CHECK(decide(legs, f, d, x, 1, 1, 1, 1) == 'H', "extra time then higher, %d legs: level, the higher place",
+              legs);
+        CHECK(!((f | d) & 0x21u), "extra time then higher, %d legs: no penalties", legs);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2 || season_rules_load(argv[1]) <= 0) {
@@ -105,6 +160,7 @@ int main(int argc, char **argv)
           !ita->reseed && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
     CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
+    flags_test();
 
     if (failures) {
         fprintf(stderr, "season_ladder_test: %d failures\n", failures);
