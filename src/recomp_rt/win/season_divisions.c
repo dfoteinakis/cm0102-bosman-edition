@@ -787,8 +787,9 @@ static int real_club_of(uint32_t club, int season)
 {
     for (int k = 0; k < season_por_series_club_count; k++)
         if (season_por_series_clubs[k].season == season &&
-            (series_real(club, k) || season_clubs_same_plain(win_str(club + 4u), season_por_series_clubs[k].name)))
-            return 1;
+            (!strcmp(win_str(club + 4u), season_por_series_clubs[k].name) ||
+             season_clubs_same_plain(win_str(club + 4u), season_por_series_clubs[k].name)))
+            return 1;       /* names alone: the new game's list names are not saved */
     return 0;
 }
 
@@ -871,7 +872,7 @@ static void series_table(uint32_t self, int n, const int *sizes)
             }
     }
     season_esp_second_moves();      /* the names of group_pool_club's reserve side rule */
-    int have = series_clubs(rec, list), in = 0, cut = 0, target[SERIES_MAX];
+    int have = series_clubs(rec, list), in = 0, cut = 0, target[SERIES_MAX], real[SERIES_MAX];
     memcpy(target, sizes, sizeof target);
     if (lists && !rt_unwinding) {
         /* L28: the real clubs that the database holds, without a stand-in. A series with fewer clubs than its form can be
@@ -880,6 +881,7 @@ static void series_table(uint32_t self, int n, const int *sizes)
         const SeasonRule *r = row_in(PORTUGAL.file, season_of(self), 0);
         int least = season_por_third_least(r ? season_por_third_form(season_of(self), r->playoffs_text, r->split_text,
                                                                      r->up_text) : POR_NONE);
+        memcpy(real, built, sizeof real);
         want = 0;
         for (int s = 0; s < n; s++) {
             target[s] = built[s] >= least ? built[s] : least < sizes[s] ? least : sizes[s];
@@ -893,9 +895,9 @@ static void series_table(uint32_t self, int n, const int *sizes)
             if (group_pool_club(&PORTUGAL, club, flag_at)) wr32(g_mem, pool + 4u * (uint32_t)npool++, club);
         }
         int need = want - have < npool ? want - have : npool;
-        int real = real_first(pool, npool, need, season_of(self));
-        uint32_t a[3] = {pool + 4u * (uint32_t)real, (uint32_t)(npool - real), (uint32_t)(need - real)};
-        if (need > real) call_cdecl(F_PICK, 3, a);
+        int known = real_first(pool, npool, need, season_of(self));
+        uint32_t a[3] = {pool + 4u * (uint32_t)known, (uint32_t)(npool - known), (uint32_t)(need - known)};
+        if (need > known) call_cdecl(F_PICK, 3, a);
         for (int i = 0; i < need && !rt_unwinding; i++, in++)
             wr32(g_mem, rd32(g_mem, pool + 4u * (uint32_t)i) + CLUB_DIVISION, rec);
     }
@@ -904,6 +906,12 @@ static void series_table(uint32_t self, int n, const int *sizes)
     have = series_clubs(rec, list);
     if (rt_unwinding) return;
     if (!lists && have < want) season_por_third_short(n, target, have);     /* the whole pool is too small */
+    for (int k = want; lists && k > have; k--) {    /* as that: the series with the most places left gives one */
+        int most = 0;
+        for (int s = 1; s < n; s++)
+            if (target[s] - real[s] >= target[most] - real[most]) most = s;
+        target[most]--;
+    }
     series_order(list, have, n, target, zone, first, season_of(self));
     int at = 0, all = 0;
     for (int s = 0; s < n; s++) all += sizes[s];
@@ -1916,6 +1924,10 @@ int season_divisions_list_on(const char *division, int season)
         int sizes[SERIES_MAX];
         const SeasonRule *r = row_in(PORTUGAL.file, season, 0);
         if (r && season_por_third_series(r->clubs_text, sizes) > 3) return series_of(season, sizes) != 0;
+    }
+    if (season == 2004 && !strncmp(division, "Portuguese Second Division B ", 29)) {  /* 12d: with changing rules off, as before */
+        int sizes[SERIES_MAX];
+        return series_of(season, sizes) != 0;
     }
     if (season == 2020 && !strncmp(division, "Spanish Second Division B", 25))      /* 0.7.4 S14: the five groups */
         return divisions_on() && nation_flag(SPAIN.nation_key) && season_spa_groups_class_size(division, season) > 0;

@@ -58,11 +58,11 @@ A stand-in came from two places. The club moves of a new game filled the divisio
 
 The clubs that a list leaves out of the three zones go to the Third Division at the club moves, as `series_table` sends them, so the Portuguese Cup still counts them (0x7ce220: the zones and the tier in pass 1, the Third Division and A Lower Division in pass 2, 164 places at 0x7ce234; a club with no division is passed over at 0x7ce37d).
 
-The second stage with a short series: the promotion groups take the places of the form (top 6 in 2007/08 and 2008/09, top 2 in 2013/14 to 2016/17, the first five in 2020/21), and the relegation groups hold the other clubs. In a relegation group at least one club stays up. The last places of a group go down as in real life, and the play-out place is the one above them. Direct places are at most half of a series. A round robin of an odd count rests one club a round, as Série B of 2007/08 (13) and the zones of 19 and 15.
+The second stage with a short series: the promotion groups take the places of the form (top 6 in 2007/08 and 2008/09, top 2 in 2013/14 to 2016/17, the first five in 2020/21), and the relegation groups hold the other clubs. In a relegation group at least one club does not go down directly. The last places of a group go down as in real life, and the play-out place is the one above them. Direct places are at most half of a series. A round robin of an odd count rests one club a round, as Série B of 2007/08 (13) and the zones of 19 and 15.
 
 Least counts: 10 clubs a series in 2007/08 (a promotion group of 6 and two relegation groups of 2), 8 in 2008/09 (one relegation group of 2), 6 in the other forms, 8 in Liga 3. Every season database gives every series at least that many. A start on a database of another season can give fewer (3.9.68 in 2020/21: 0 to 5 a series). There the places up to the least count take clubs of the pool, because the second stage cannot be played without them.
 
-Next seasons: the season change fills the tier to the next row's count, the real clubs of that season in the pool first (best reputation first), then the pool (`real_first`).
+Next seasons: the season change fills the tier to the next row's count, the real clubs of that season in the pool first (by their names, best reputation first), then the pool (`real_first`).
 
 Too few clubs in the whole pool: the series get smaller one club at a time, the largest first (`season_por_third_short`), so the class builds the clubs that there are and its box (por_second_b.cpp line 0x264, 0x7d2a2c) does not come.
 
@@ -85,7 +85,7 @@ The check by name: the long and short names of every Portuguese club of the seas
 | 2020/21 | November 2020 | 96 | 86 | A: Águia Vimioso, Vidago; B: Brito, Rio Ave B; D: Vila Cortez; E: GRAP; G: Belenenses SAD B, Estrela da Amadora, Oriental Dragon, Sporting CP B |
 | 2021/22 | October 2021 | 24 | 23 | B: União de Santarém |
 
-2020/21: November 2020 holds a record "CF Estrela Amadora" (11465) with no nation, no city, no division and no squad. The club moves take clubs of the nation alone, so it does not play.
+Four of these clubs are in the club.dat as a record with no nation, no squad and no division of Portugal: "Clube Sport Marítimo B" (7112, September 2011 ODB), "Sporting Clube de Portugal B" (10920) and "CF Estrela Amadora" (11465, both November 2020), and "UD Santarém" (958, October 2021). They do not play: the original's top-up gives virtual players only to a club with a nation (0x90db33), and the lead's reading of L28 and L29 is that a club with no nation stays out.
 
 Clubs that slice 12c called missing and the database holds under another name: RSC Queluz (2005/06) and Real SC (2008/09, 2010/11) are "Real Sport Club Massamá" (en.wikipedia.org: RSC Queluz redirects to Real S.C., of Queluz). Atlético SC (2011/12), Atl. Reguengos (2014/15) and Atlético de Reguengos (2015/16) are "Atlético Sport Clube" (pt.wikipedia.org: Reguengos de Monsaraz; the record's short name is "Atl. Reguengos"). Oliveirense in Série C of 2016/17 is União Desportiva Oliveirense (the page's link), not a second AD Oliveirense. CD Santo António (2003/04), Mirandês (2018/19) and Estrela da Amadora (2020/21) matched a club of another nation, or of none, in the old check. The lists of 2004/05 (59 clubs) and 2006/07 (56) are from en.wikipedia.org, 2004–05 Segunda Divisão B and 2006–07 Segunda Divisão (read 2 December 2026).
 
