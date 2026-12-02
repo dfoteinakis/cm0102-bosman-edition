@@ -593,6 +593,25 @@ static void split(uint32_t obj, const SeasonSplit *sp)
             fprintf(stderr, "recomp: league sizes: %s split %d: made on day %d, after its first section date (day "
                             "%d): the section dates move on %d days (%.50s)\n", file, year, today, first, shift,
                     record_name(obj));
+        } else if (first_year < last_year && (first_year < this_year || (first_year == this_year && first <= today))) {
+            /* A block over the winter (the Russian second stage of 2011/12: two rounds in November, the rest from
+             * March): its dates up to today move on, 3 days apart, also into the next year. The later dates stay. */
+            int at = season_template_day(first_year, this_year - first_year, today) - 2, moved = 0;
+            for (int k = 0; k < days; k++) {
+                uint32_t d = dates + (uint32_t)k * DATE_SIZE;
+                int day = season_template_day(first_year, (int16_t)rd16(g_mem, d + 2u) - first_year,
+                                              (int16_t)rd16(g_mem, d));
+                if (moved ? day > at : day > at + 2) break;
+                int yoff, doy;
+                at += 3;
+                season_template_split(first_year, at, &yoff, &doy);
+                wr16(g_mem, d, (uint16_t)doy);
+                wr16(g_mem, d + 2u, (uint16_t)(first_year + yoff));
+                moved++;
+            }
+            fprintf(stderr, "recomp: league sizes: %s split %d: made on day %d of %d, after its first section date (day "
+                            "%d of %d): %d section dates move on (%.50s)\n", file, year, today, this_year, first,
+                    first_year, moved, record_name(obj));
         }
     }
     for (int k = 0; k < sp->parts; k++) {

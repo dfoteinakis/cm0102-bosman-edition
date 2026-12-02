@@ -129,7 +129,7 @@ C35	28,29	open	goldcup;oceania_nations	2001/02 to 2027/28	Copa América 2020 and
 C36	29	open	african_nations;asia_nations	2001/02 to 2027/28	Africa Cup of Nations and Asian Cup qualifying
 O01	26	open	new	2011/12 to 2027/28	Copa Argentina
 O02	26	open	new	2019/20 to 2024/25	Copa de la Liga Profesional
-O03	25	done	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
+O03	26	open	new (Argentina Supercopa Argentina);new (Argentina Trofeo de Campeones);new (Argentina Supercopa Internacional)	2011/12 to 2027/28	Supercopa Argentina, Trofeo de Campeones, Supercopa Internacional
 O04	26	open	new	2014/15 to 2027/28	Australia Cup (FFA Cup)
 O05	26	open	new	2001/02 to 2027/28	Copa do Nordeste, Copa Verde, Copa Norte, Copa Centro-Oeste, Copa Sul-Sudeste
 O06	26	open	new	2015/16 to 2016/17	Primeira Liga (Copa Sul-Minas-Rio)
