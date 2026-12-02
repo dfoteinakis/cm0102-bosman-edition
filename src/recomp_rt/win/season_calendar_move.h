@@ -83,6 +83,7 @@ int season_move_long_days(const SeasonMove *m, int base, const int *days, int n,
  * game day (movsx) with the u16 update day (movzx, 0x5d5bbc..0x5d5bd7), so 0xffff never comes; key_nation_format_
  * comp_season 0x6697c0 then takes the year before (0x669839..0x669850), as before an update day of 27 December. */
 #define SEASON_MOVE_NO_UPDATE 0xffff
+#define SEASON_MOVE_KEEP_UPDATE (-1)    /* the long season in a new game: the update day stays the original's */
 typedef struct { int day, month, year; } SeasonMoveDate;
 int season_move_entry(const SeasonMove *m, int state, int y, int game_year, int creating, int *update_doy,
                       SeasonMoveDate *start, SeasonMoveDate *end);

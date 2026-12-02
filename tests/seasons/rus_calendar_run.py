@@ -21,8 +21,8 @@ RECOMP_SEASON_CHANGE_LOG and RECOMP_SIZE_LOG write the lines that the checks rea
     save      the load gives the Russian entry of its save (edition, update day, start, end, years);
     news      one news item a season;
     soak      no box, no season change net (soak_run.py).
---old-save makes the save of May 2011 with the 0.7.3 build (L10: a save from before the move loads and plays on; give
---last 2013). Its edition 2011 holds the class's 30 rounds, so it plays to November 2011 and keeps the original's
+--old-save makes the save of May 2011 with the 0.7.3 build (L10: a save from before the move loads and plays on; --last
+is then 2013 unless given). Its edition 2011 holds the class's 30 rounds, so it plays to November 2011 and keeps the original's
 update day: entry 27 changes on 27 December 2011 (the edition of 2012, July 2012 to May 2013), not in 2012, and on 20
 June 2013. The long-season checks then do not apply.
 --reuse checks the logs in --keep again. Exit code 1 on a failure.
@@ -123,7 +123,8 @@ def main(argv):
         print(__doc__)
         return 2
     keep = os.path.abspath(soak_run.arg(argv, "--keep"))
-    start, last = int(soak_run.arg(argv, "--start", "2010")), int(soak_run.arg(argv, "--last", "2012"))
+    start = int(soak_run.arg(argv, "--start", "2010"))
+    last = int(soak_run.arg(argv, "--last", "2013" if "--old-save" in argv else "2012"))
     env = ["--env", "RECOMP_TIER_A=1", "--env", "RECOMP_CALENDAR_LOG=1", "--env", "RECOMP_SEASON_CHANGE_LOG=1",
            "--env", "RECOMP_SIZE_LOG=1"]
     code = 0

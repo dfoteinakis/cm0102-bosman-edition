@@ -112,10 +112,16 @@ int season_move_entry(const SeasonMove *m, int state, int y, int game_year, int 
     /* An edition of the long season or of the new calendar ends in the year after its own, so it has no update day up
      * to the end of its own year: the update day of that year would come in the middle of the long season, or before
      * an edition that began at a change of the year before (27 December) had played, and the pass would run the
-     * entry's hooks and start its complete competitions (0x5d5ccb). A new game keeps the update day: the run to the
-     * start date (0x5cc850) gives the entry its start season's hooks on it, and the edition is not complete then. */
-    *update_doy = !creating && game_year <= y ? SEASON_MOVE_NO_UPDATE
-                                              : season_calendar_doy(2001, m->update_month, m->update_day);
+     * entry's hooks and start its complete competitions (0x5d5ccb). In a new game the new calendar has its update
+     * day: the run to the start date (0x5cc850) gives the entry its start season's hooks on it, and the edition is not
+     * complete then. A new game in the long season keeps the original's update day (27 December): the run to the
+     * start date does not reach it, and season_change_new_game gives the entry its start season's hooks at the end
+     * of the new game, after which the entry gets SEASON_MOVE_NO_UPDATE. */
+    if (creating && state == SEASON_MOVE_LONG)
+        *update_doy = SEASON_MOVE_KEEP_UPDATE;
+    else
+        *update_doy = !creating && game_year <= y ? SEASON_MOVE_NO_UPDATE
+                                                  : season_calendar_doy(2001, m->update_month, m->update_day);
     if (state == SEASON_MOVE_LONG)
         *start = (SeasonMoveDate){m->long_start_day, m->long_start_month, y};
     else

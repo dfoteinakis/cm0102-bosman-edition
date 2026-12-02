@@ -142,6 +142,10 @@ static void test_entry(void)
     /* A new game keeps the update day for the start season's hooks of its run to the start date. */
     CHECK(season_move_entry(m, SEASON_MOVE_AFTER, 2025, 2025, 1, &update, &start, &end) && update == 170,
           "a new game of 2025: update day 170");
+    /* A new game in the long season keeps the original's update day (27 December) until the end of the new game. */
+    CHECK(season_move_entry(m, SEASON_MOVE_LONG, 2011, 2011, 1, &update, &start, &end) &&
+          update == SEASON_MOVE_KEEP_UPDATE && start.year == 2011 && end.year == 2012,
+          "a new game of 2011: the update day stays");
 }
 
 int main(void)

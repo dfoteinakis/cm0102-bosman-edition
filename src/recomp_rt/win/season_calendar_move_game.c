@@ -142,16 +142,16 @@ static int entry_state(const SeasonMove *m, uint32_t top)
     return state == SEASON_MOVE_LONG && !long_made(top, m->files[0]) ? SEASON_MOVE_BEFORE : state;
 }
 
-/* Writes the entry of a move in a state for the season of edition y (BEFORE leaves the original's). */
-static void write_entry(const SeasonMove *m, int state, int y, const char *why)
+/* Writes the entry of a move in a state for the season of edition y (BEFORE leaves the original's). creating: in a
+ * new game, before its end (season_move_entry). */
+static void write_entry_as(const SeasonMove *m, int state, int y, int creating, const char *why)
 {
     int update;
     SeasonMoveDate start, end;
-    if (!season_move_entry(m, state, y, (int16_t)rd16(g_mem, GAME_DATE + 2), season_change_is_creating(), &update,
-                           &start, &end))
-        return;
+    if (!season_move_entry(m, state, y, (int16_t)rd16(g_mem, GAME_DATE + 2), creating, &update, &start, &end)) return;
     uint32_t at = ENTRIES + (uint32_t)m->entry * ENTRY_SIZE;
-    wr16(g_mem, at + E_UPDATE, (uint16_t)update);
+    if (update == SEASON_MOVE_KEEP_UPDATE) update = (int16_t)rd16(g_mem, at + E_UPDATE);
+    else wr16(g_mem, at + E_UPDATE, (uint16_t)update);
     write_parts(at + E_START_PARTS, start);
     write_parts(at + E_END_PARTS, end);
     write_date(at + E_START, start);
@@ -159,6 +159,11 @@ static void write_entry(const SeasonMove *m, int state, int y, const char *why)
     if (logging())
         fprintf(stderr, "recomp: calendar: %s %d: %s (%s), %d-%02d-%02d to %d-%02d-%02d, update day %d\n", m->nation, y,
                 STATE_NAMES[state], why, start.year, start.month, start.day, end.year, end.month, end.day, update);
+}
+
+static void write_entry(const SeasonMove *m, int state, int y, const char *why)
+{
+    write_entry_as(m, state, y, season_change_is_creating(), why);
 }
 
 /* The format-row check (season_shape.h): a long season notes "transition" for each transition row that it holds, the
@@ -264,9 +269,17 @@ void season_move_start_date_after(void)
  * parts; the entry of the new edition's state replaces them. The change that starts the long season gives the news. */
 static void move_after(const SeasonChange *c)
 {
-    if (!c->started || !c->comp) return;
+    if (!c->comp) return;
     const SeasonMove *m = season_move_of(c->file);
     if (!m || c->entry != m->entry || strcmp(c->file, m->files[0])) return;
+    /* The end of a new game in the long season (season_change_new_game: the start season's hooks of an entry whose
+     * update day is from 1 October, c->started 0): the entry of the game, with no update day in the long season's
+     * first year. */
+    if (!c->started) {
+        if (c->creating && c->start)
+            write_entry_as(m, entry_state(m, c->comp), (int16_t)rd16(g_mem, c->comp + COMP_YEAR), 0, "the new game made");
+        return;
+    }
     int edition = (int16_t)rd16(g_mem, c->comp + COMP_YEAR), state = entry_state(m, c->comp);
     write_entry(m, state, edition, "the season change");
     if (state == SEASON_MOVE_LONG && !c->start && m->news) season_change_news(m->news, edition, (edition + 1) % 100);
