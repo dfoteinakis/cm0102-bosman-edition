@@ -13,8 +13,11 @@ int season_spa_po_group_places(int season, int *up, int *playoff);
  * play-off's stages in a P21 season. */
 int season_spa_po_stage_count(uint32_t obj, int season);
 
-/* After set_up_rules of the third tier (season_divisions.c group_rules): the shape notes of the season's play-off. */
-void season_spa_po_note(uint32_t obj);
+/* From the wrap of Cup::decide_tie_winner 0x51f2f0 (season_uefa.c), after the original, with its result in cpu.eax: a
+ * two-leg tie of a round of this file's play-off whose rule is extra time, then the higher place (P21 from 2025/26),
+ * level after extra time (result 4), goes to the second leg's home side, the higher place (+0x3d 8, result 1, as
+ * season_ladder_tie_result does for a ladder). 1 when it did. */
+int season_spa_po_tie_result(uint32_t fixture);
 
 /* The original reads stage slots 0 to 2 of the third tier as group tables (SpaFirst::resolve_b_team_clashes 0x850970
  * at 0x8509a3..0x8509ca, SpaSecondB::get_club_array 0x8581a0). In the form with two groups slots 1 and 2 hold this

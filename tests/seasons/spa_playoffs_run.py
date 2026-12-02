@@ -1,0 +1,102 @@
+#!/usr/bin/env python3
+"""Spain's third tier play-offs across a save (0.7.4 slice 11, items P20 and P21; season_spa_playoffs.c).
+
+Usage:
+    python3 tests/seasons/spa_playoffs_run.py <cm0102_recomp> <game folder> [--keep <folder>] [--only p20,p21]
+        [--p21-days n]
+
+Each case starts a game with Spain and its third tier (RECOMP_TEST_EXTRA) and changing rules on, and saves in the
+middle of the play-off: after its first round is drawn and before the round whose clubs come later is drawn. A second
+program loads that save and plays on past the season change.
+    p20  2010 (September 2010 database), save 310 game days after the start (May 2011). Before the save: the line of
+         the group winners' ties and the route. After the load: round 2 and the title final drawn, round 3 drawn, two
+         more clubs go up (four in all)
+    p21  2025 (December 2025 database), save 311 game days after the start (May 2026). Before the save: the line of
+         the cross-group play-off. After the load: the finals drawn, two clubs go up
+The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
+about 40 minutes.
+"""
+import os
+import re
+import shutil
+import sys
+import tempfile
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "..", "smoke"))
+sys.path.insert(0, os.path.join(HERE, "..", "fixtures"))
+
+CASES = {
+    "p20": dict(year=2010, save=310, play=70,
+                first=[r"spa playoffs: 2010: group winners' ties and the route \(P20\)"],
+                after=[r"spa playoffs: 2010: round 2 drawn", r"spa playoffs: 2010: the title final drawn",
+                       r"spa playoffs: 2010: round 3 drawn"],
+                up=4),
+    "p21": dict(year=2025, save=0, play=70,
+                first=[r"spa playoffs: 2025: cross-group play-off of the 2nd to 5th \(P21\)"],
+                after=[r"spa playoffs: 2025: the finals drawn"],
+                up=2),
+}
+
+
+def read(work):
+    path = os.path.join(work, "stderr.txt")
+    return open(path, encoding="latin-1").read() if os.path.exists(path) else ""
+
+
+def checks(log, where, wanted):
+    fails = [f"{where}: {x.strip()}" for x in log.split("\n") if "recomp: message box from" in x or "FAULT" in x]
+    fails += [f"{where}: no line '{w}'" for w in wanted if not re.search(w, log)]
+    return fails
+
+
+def case(name, c, program, game, work):
+    import rules_report_check as rrc
+    import club_world_check as cwc
+    again = os.path.join(work, "again")
+    db = rrc.run_database([], c["year"], os.path.join(work, "owndb"))
+    code, _ = rrc.run(program, game, c["year"] + 1, c["year"], db, ["spain"], ["spain"], work, 7200,
+                      {"changing_rules": "on"}, {"RECOMP_SAVE_AFTER_DAYS": str(c["save"])})
+    save = os.path.join(work, "user", "samesave.sav")
+    first = read(work)
+    fails = checks(first, f"{name} first", c["first"])
+    if not os.path.exists(save):
+        return fails + [f"{name} first: no save (code {code}, {work})"]
+    for w in c["after"]:
+        if re.search(w, first):
+            fails.append(f"{name} first: '{w}' came before the save, so the save is not in the middle of the play-off")
+    os.makedirs(again, exist_ok=True)
+    shutil.copyfile(save, os.path.join(again, "spa.sav"))
+    r, saved = cwc.load_and_play(program, game, os.path.join(again, "spa.sav"), again, c["play"], timeout=5400)
+    log = read(again)
+    if (r.returncode if saved else (r.returncode or 1)) != 0:
+        fails.append(f"{name} load: the second run ended with code {r.returncode} ({again})")
+    fails += checks(log, f"{name} load", c["after"])
+    up = len(re.findall(r"spa playoffs: %d: .* goes up" % c["year"], first + log))
+    if up != c["up"]:
+        fails.append(f"{name}: {up} clubs went up through the play-off, not {c['up']}")
+    return fails
+
+
+def main(argv):
+    if len(argv) < 2:
+        print(__doc__)
+        return 2
+    import rules_report_check as rrc
+    program, game = os.path.abspath(argv[0]), os.path.abspath(argv[1])
+    keep = rrc.arg(argv, "--keep", None)
+    only = rrc.arg(argv, "--only", "p20,p21").split(",")
+    CASES["p21"]["save"] = int(rrc.arg(argv, "--p21-days", "311"))
+    root = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="cm0102-spa-playoffs-")
+    fails = []
+    for name in only:
+        fails += case(name, CASES[name], program, game, os.path.join(root, name))
+    for f in fails:
+        print("FAIL", f)
+    print(("FAIL" if fails else "PASS") + f" Spain's third tier play-offs across a save ({root})")
+    return 1 if fails else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

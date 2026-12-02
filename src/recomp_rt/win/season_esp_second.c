@@ -704,7 +704,7 @@ static void season_change(Nation *n, void (*original)(void))
     uint32_t hidden[2] = {0, 0};
     if (n == &SPAIN) season_spa_po_hide(0, hidden);
     original();
-    if (n == &SPAIN && !rt_unwinding) season_spa_po_show(0, hidden);
+    if (n == &SPAIN) season_spa_po_show(0, hidden);    /* also while unwinding: the slots stay live */
     if (rt_unwinding || !on) return;
     old_save_down(n, self, 1);
     old_save_down(n, league_of(n->second), 2);

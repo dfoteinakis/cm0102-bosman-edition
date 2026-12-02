@@ -773,9 +773,7 @@ static void group_rules(void (*original)(void))
 {
     uint32_t self = cpu.ecx;
     original();
-    if (rt_unwinding) return;
-    season_spa_po_note(self);                   /* 0.7.4 slice 11: the shape notes of Spain's third tier */
-    if (!group_new_form(self)) return;
+    if (rt_unwinding || !group_new_form(self)) return;
     const GroupTier *g = group_tier(self);
     int up, down, playoff;
     group_places(g, group_row(g, season_of(self)), &up, &down, &playoff);
