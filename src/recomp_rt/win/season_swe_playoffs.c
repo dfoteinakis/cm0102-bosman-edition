@@ -4,12 +4,15 @@
  * - P39 (rows den-swe-189 to -322, seasons 2005/06 and from 2007/08): the 13th and the 14th of Superettan play the two
  *   Division 1 (Ettan) runners-up over two legs, the Division 1 club at home first (en.wikipedia "2016 Superettan" to
  *   "2022 Superettan", section play-offs: "with the teams from Superettan finishing at home"; the matches of 2012, 2016
- *   and 2018 to 2025 were read). The pairs: in 2016 the 13th met the runner-up of Norra and the 14th that of Sodra
- *   (sv.wikipedia "Division 1 i fotboll for herrar 2016", Kvalspel). No source gives a rule for the pairs, so every
- *   season has those (inference).
+ *   and 2018 to 2025 were read). The pairs are by season: season_swe_po_group13
+ *   (season_swe_groups_plan.c).
  * - P74 (2015/16 and from 2017/18): the 11th (the 13th from the groups of 16) of each group plays a club of Division 2
  *   over two legs, the Division 1 club at home second (en.wikipedia "2016 Division 1 (Swedish football)", "2018 ...",
- *   "2019 ...", "2020 Ettan", "2025 Ettan"; the matches were read). No such play-off in 2017 (sv.wikipedia
+ *   "2019 ...", "2025 Ettan"; sv.wikipedia "Ettan i fotboll for herrar 2022" to "2024"; the matches were read). In 2020 the
+ *   13ths of the two groups met, Sodra's at home first (Lund v Karlslund), and two Division 2 runners-up met outside the
+ *   game (en.wikipedia "2020 Ettan"; sv.wikipedia "Division 2 i fotboll for herrar 2020", Ettan 2021). In 2021 the
+ *   federation cancelled it and the 13ths stayed (svenskfotboll.se, "Hostens kvalspel samt upp- och nedflyttning",
+ *   October 2021). No such play-off in 2017 (sv.wikipedia
  *   "Division 1 i fotboll for herrar 2017": the tier grew to 2 x 16). The two opponents come from a first round of the
  *   six Division 2 runners-up in two groups of 3 (sv.wikipedia "Division 1 i fotboll for herrar 2016", Kvalomgang 1).
  *   The game has no Division 2 table, so it has no runners-up (L5 for that first round): the opponents are Lower
@@ -45,6 +48,7 @@
 #include "season_po_shapes.h"
 #include "season_rules.h"
 #include "season_second_teams.h"
+#include "season_shape.h"
 #include "season_sizes.h"
 #include "season_swe_groups_plan.h"
 #include "season_swe_playoffs.h"
@@ -127,15 +131,20 @@ static int new_slots(uint32_t obj, int n)
 
 /* ---- The third tier ---- */
 
-void season_swe_po_table(uint32_t second, const char *text)
+/* The ties of an edition's row (season_swe_groups_playoffs). */
+static int tie_count(int up, int down) { return (up ? 2 : 0) + (down == SWE_PO_EACH_OTHER ? 1 : down ? 2 : 0); }
+
+void season_swe_po_table(uint32_t second, int season, const char *text)
 {
     int up, down;
+    char form[SWE_PO_TEXT];
     season_swe_groups_playoffs(text, &up, &down);
-    int ties = (up ? 2 : 0) + (down ? 2 : 0);
+    int ties = tie_count(up, down);
+    season_shape_form(second, season, season_swe_po_text(season, text, form) ? form : NULL);
     if (!new_slots(second, 1 + SWE_PO_MAX_TIES)) return;
     wr32(g_mem, second + COMP_STAGE_COUNT, (uint32_t)(1 + ties));
     g_mem[second + UP_PLAYOFF] = (uint8_t)up;
-    g_mem[second + DOWN_PLAYOFF] = (uint8_t)down;
+    g_mem[second + DOWN_PLAYOFF] = (uint8_t)(down != 0);
     uint32_t first = st_league_of(KEY_FIRST);
     if (up && st_readable(first)) {
         g_mem[first + DOWN_PLAYOFF] = 2;
@@ -262,7 +271,12 @@ RT_WRAP(008925d0, swe_po_second_advance)
         return;
     }
     uint32_t first = st_league_of(KEY_FIRST), sodra = season_po_stage_at(self, 0);
-    int up = g_mem[self + UP_PLAYOFF] != 0, down = g_mem[self + DOWN_PLAYOFF] != 0, at = 1;
+    const SeasonRule *r = season_league_edition_row("swe_second", (int16_t)rd16(g_mem, self + COMP_YEAR));
+    int up, down, at = 1, all = 0;
+    season_swe_groups_playoffs(r ? r->playoffs_text : NULL, &up, &down);
+    /* The places that the edition was made with (a save of an older build can have none). */
+    if (!g_mem[self + UP_PLAYOFF]) up = 0;
+    if (!g_mem[self + DOWN_PLAYOFF]) down = SWE_PO_NO_DOWN;
     if (stage_now(self) != 0 || !sodra) {
         end_stages(self, "the play-offs are not made (stages)");
     } else if (!has_room(self, TWO_LEG_DAYS)) {
@@ -270,14 +284,24 @@ RT_WRAP(008925d0, swe_po_second_advance)
     } else if (!up || done(first)) {            /* else the next day again: Superettan still plays */
         uint32_t groups[2] = {self, sodra};
         if (up && !rt_unwinding) virt(first, 0x94, 0, NULL);       /* its statuses, as 0x88f3ba for the Premier */
-        for (int g = 0; up && g < 2 && !rt_unwinding; g++)
-            if (tie(self, at, of_status(groups[g], ST_PLAYOFF, 0), of_status(first, STATUS_PLAYOFF_DOWN, g))) at++;
+        int g13 = r ? season_swe_po_group13(r->season) : 0;     /* the group of the 13th's opponent */
+        for (int k = 0; up && k < 2 && !rt_unwinding; k++)
+            if (tie(self, at, of_status(groups[k ? !g13 : g13], ST_PLAYOFF, 0), of_status(first, STATUS_PLAYOFF_DOWN, k)))
+                at++;
         uint32_t lower[TIE_MAX_PICKS];
-        int n = down && !rt_unwinding ? picks(lower) : 0;
+        int n = down == SWE_PO_LOWER && !rt_unwinding ? picks(lower) : 0;
+        if (down == SWE_PO_EACH_OTHER && !rt_unwinding &&
+            tie(self, at, of_status(sodra, STATUS_PLAYOFF_DOWN, 0), of_status(self, STATUS_PLAYOFF_DOWN, 0)))
+            at++;
         for (int g = 0; g < n && !rt_unwinding; g++)
             if (tie(self, at, lower[g], of_status(groups[g], STATUS_PLAYOFF_DOWN, 0))) at++;
-        if (!rt_unwinding) end_stages(self, at - 1 == (up ? 2 : 0) + (down ? 2 : 0) ? NULL : "a tie was not made");
+        all = at - 1 == tie_count(up, down);
+        if (!rt_unwinding) end_stages(self, all ? NULL : "a tie was not made");
+    } else {
+        all = 1;                                /* not yet */
     }
+    /* The format-row check sees the ties that are not played. */
+    if (!all && r && !rt_unwinding) season_shape_form(self, r->season, NULL);
     if (!rt_unwinding) rt_ret_stdcall(0, 0);
 }
 

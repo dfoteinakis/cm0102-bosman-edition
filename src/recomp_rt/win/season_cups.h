@@ -256,7 +256,6 @@ void season_cup_phases_end(uint32_t cup);
  * knockout, 0 of a group, -1 not an engine season. */
 void season_cup_engine_after_constructor(uint32_t self);
 /* 0.7.4 slice 24: the honours of KorLeagueCup in the wrap of 0x595160 (season_cup_groups.c); 1 when it ran them. */
-int season_cup_engine_ita_c_schedule(uint32_t self);
 int season_cup_engine_kor_honours(void (*original)(void));
 int season_cup_engine_ko_fixture(uint32_t comp, uint32_t fixture);
 

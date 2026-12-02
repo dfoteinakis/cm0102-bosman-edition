@@ -97,6 +97,10 @@ int season_tie_round(int golden, int away, int legs, int second_used, uint16_t *
         d &= (uint16_t)~SEASON_TIE_FLAG_GOLDEN;
         if (second_used) s &= (uint16_t)~SEASON_TIE_FLAG_GOLDEN;
     }
+    if (golden == SEASON_TIE_SET) {     /* the match that decides: the first of one match, the second leg of two */
+        uint16_t *w = legs == 2 ? &d : &f;
+        if (*w & SEASON_TIE_FLAG_EXTRA_TIME) *w |= SEASON_TIE_FLAG_GOLDEN;
+    }
     if (legs == 2 && away == SEASON_TIE_AWAY_NO) {
         f &= (uint16_t)~SEASON_TIE_FLAG_AWAY_AFTER_ET;
         d = (uint16_t)((d & ~SEASON_TIE_FLAG_AWAY_AFTER_ET) | SEASON_TIE_FLAG_NO_AWAY);

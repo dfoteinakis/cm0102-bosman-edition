@@ -267,7 +267,7 @@ RT_WRAP(008921b0, swe_groups_table)
         rt_ret_stdcall(0, 0);
         return;
     }
-    season_swe_po_table(self, rule->playoffs_text);
+    season_swe_po_table(self, rule->season, rule->playoffs_text);
     if (rt_unwinding) return;
     wr16(g_mem, self + COMP_CLUBS, (uint16_t)n);
     wr32(g_mem, self + COMP_TABLE, rows);

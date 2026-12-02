@@ -26,6 +26,8 @@
 #include <stdlib.h>
 #include <string.h>
 
+void season_calendar_move_cup_dates(uint32_t self, uint32_t count_at);      /* season_calendar_move_game.c */
+
 #define CUP_ROUND_COUNT 0x3cu       /* s16 */
 #define CUP_YEAR 0x40u              /* s16 season year */
 #define CUP_ROUND_TABLE 0xa3u       /* pointer to the rounds */
@@ -278,7 +280,14 @@ RT_WRAP(00661ff0, cups_jap_emp_cup)
     if (!rt_unwinding) table_made(self, stage, count);
 }
 
-/* JapJCup 0x665640: its wrap is in season_calendar_move_game.c, which calls season_kind_cups_table. */
+void o_00665640(void);
+RT_WRAP(00665640, cups_jap_j_cup)
+{
+    uint32_t self = cpu.ecx, stage = rt_arg(0) & 0xffu, count = rt_arg(1);
+    o_00665640();
+    if (!rt_unwinding) table_made(self, stage, count);
+    if (!rt_unwinding) season_calendar_move_cup_dates(self, count);    /* 0.7.4 slice 22: the short season of 2026 */
+}
 
 /* 0.7.4 slice 24: NirCup 0x78a870 (vtable 0x96dac4), PolLgeCup 0x7ca7a0 (0x96e414), FinCup 0x592510 (0x96a360) and
  * ScoChalCup 0x7ecc40 (0x96f374). Each returns no table for a stage other than 0xff (0x78a881, 0x7ca7b2, 0x592521,

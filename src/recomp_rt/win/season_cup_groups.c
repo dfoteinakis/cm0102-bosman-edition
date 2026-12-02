@@ -900,8 +900,7 @@ void season_cup_groups_mapped(uint32_t self)
 RT_WRAP(00519890, groups_staff_records)
 {
     uint32_t self = cpu.ecx;
-    /* 0.7.4 slice 23: the cup engine's phases too */
-    if (!layout(self) && !season_cup_phases_owns(self) && !season_con_champ_playing(self)) {
+    if (!layout(self) && !season_con_champ_playing(self) && !season_cup_phases_owns(self)) {   /* 0.7.4 slices 23 and 28 */
         o_00519890();
         return;
     }

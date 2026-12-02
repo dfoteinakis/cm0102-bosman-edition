@@ -37,7 +37,6 @@
 #include "season_bra_states.h"
 #include "season_bra_third.h"
 #include "season_change.h"
-#include "season_cups.h"
 #include "season_clubs.h"
 #include "season_league.h"
 #include "season_po_shapes.h"
@@ -49,6 +48,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
+void season_cup_engine_gre_honours(void (*original)(void));   /* season_cup_engine.c */
 
 #define FILE_C "bra_nat_third"
 
@@ -945,7 +946,7 @@ RT_WRAP(005e93e0, bra_third_honours)
     const char *file = readable(self) ? season_change_file(self) : NULL;
     const BraThirdForm *f = file && !strcmp(file, FILE_C) ? form_of(self) : NULL;
     if (!f) {
-        if (!season_cup_engine_kor_honours(o_005e93e0)) o_005e93e0();     /* 0.7.4 slice 23: GreCup in the cup engine */
+        season_cup_engine_gre_honours(o_005e93e0);      /* 0.7.4 slice 23: the Greek Cup of an engine season, else the original */
         return;
     }
     int now = stage_now(self);

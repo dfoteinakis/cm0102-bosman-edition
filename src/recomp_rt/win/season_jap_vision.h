@@ -4,7 +4,7 @@
 
 #include <stdint.h>
 
-/* season_sizes.c: 1 when a J1 or J2 of n clubs plays the two regions of the transition season, with their sizes. */
+/* season_sizes.c: 1 when a J1 or J2 of n clubs plays the regions (J2 with J3: the groups) of the transition season, with the sizes of two. */
 int season_jap_vision_regions(uint32_t obj, int n, int *east, int *west);
 
 /* Before the rules of a new edition (season_sizes_rules): a J2 that the transition season left takes its one table back
@@ -38,6 +38,11 @@ int season_jap_vision_rows(uint32_t league, uint32_t *saved, int max);
 
 /* After League::record_final_positions 0x68aa30: places by the ties. */
 void season_jap_vision_places(uint32_t league);
+
+/* The rows of the table of a J2 of n clubs with the J3 clubs (season_sizes.c allocates them), or 0; and the J3 clubs that
+ * its table holds (season_report.c: the rules row counts J2's). */
+int season_jap_vision_rows_of(uint32_t league, int n);
+int season_jap_vision_joined(uint32_t league);
 
 /* 1 for a J1 of the transition season: one table (season_sizes_asia.c). */
 int season_jap_vision_live(uint32_t league);

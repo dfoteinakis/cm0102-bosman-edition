@@ -194,8 +194,8 @@ The real paths meet as a double-elimination bracket (the 1st and 2nd of each gro
 | 2005 | rus-tur-248 to 251 | E E G L L E | 36 14 4 8 0 0 | g=4 m=1 p=2 | 54 clubs (Turkish Wikipedia: round 1 of 36, round 2 of 32 with 14 Super Lig clubs, four groups of five with the top four seeded); English Wikipedia gives 72, its rounds do not add up to it |
 | 2009 | rus-tur-252, 253 | E E E G L L E | 36 18 14 4 8 0 0 | g=4 m=1 p=2 | 72 clubs with a play-off round |
 | 2011 | rus-tur-254 | E E E E E E E | 22 17 18 0 0 0 0 | - | X17: 57 clubs, the real 22, 17 and 18 |
-| 2024 | rus-tur-267 | E E E E E G E E E | 32 48 38 23 9 5 8 0 0 | g=4 m=1 p=2 | 155 clubs: rounds of 32, 64, 70, 58 and 38, four groups of six (each club plays 3 matches in real life, 5 here: X18-s23, slice 24), the holders and four European clubs at the groups |
-| 2025 | rus-tur-268 | E E E E G E E E | 90 33 17 10 5 8 0 0 | g=3 m=1 p=2 x=2 | 155 clubs: rounds of 90, 78, 56 and 38, three groups of eight (4 matches each in real life, 7 here: X18-s23), the top two and the two best thirds |
+| 2024 | rus-tur-267 | E E E E E G E E E | 32 48 38 23 9 5 8 0 0 | g=4 m=1 p=2 | 155 clubs: rounds of 32, 64, 70, 58 and 38, four groups of six (each club plays 3 matches in real life, 5 here: X27, slice 24), the holders and four European clubs at the groups |
+| 2025 | rus-tur-268 | E E E E G E E E | 90 33 17 10 5 8 0 0 | g=3 m=1 p=2 x=2 | 155 clubs: rounds of 90, 78, 56 and 38, three groups of eight (4 matches each in real life, 7 here: X27), the top two and the two best thirds |
 
 The 0.6.0 group rows of 2005 and 2024 (`season_cups_more.c`) end: the engine plays those seasons. 2012/13 to 2016/17 stay on the 0.6.0 group code.
 
@@ -226,9 +226,9 @@ The 2024 and 2025 editions play their first round in brackets of 5 to 8 clubs (s
 ## What stays open
 
 - The league phases (one table, each club plays some of the others) of the Turkish Cup of 2024/25 and 2025/26 and the Greek Cup from 2025/26 play as groups; the bonus point of a level group match won on penalties (the Russian Cup of 2020/21 and 2021/22) is not played. Slice 24 adds both (shapes doc, "What slice 24 adds").
-- The double-elimination bracket of the Russian Cup from 2022/23 plays as a straight knockout of the same 16 clubs (a choice of this slice that nobody approved; X20-s23).
-- New items for slice 24 (open): X18-s23 the Turkish Cup's league-phase groups of 2024/25 and 2025/26, X19-s23 the Greek Cup's league phase from 2025/26, X20-s23 the Russian Cup's bonus point (2020/21, 2021/22) and double-elimination bracket (2022/23 on). The lead renumbers them at the merge.
-- The season 2001/02 keeps the class form of every cup (the cup table has no row before 2002, Q152). The real J.League Cup of that season (aus-jap-kor-163: 16 J1 clubs in four groups) and the real Russian Cup (rus-tur-55: nine rounds) differ from it, and no division outside the game explains that, so L5 does not cover them: item X21-s23 (open, the lead decides between Q152 and L1).
+- The double-elimination bracket of the Russian Cup from 2022/23 plays as a straight knockout of the same 16 clubs (a choice of this slice that nobody approved; X29).
+- New items for slice 24 (open): X27 the Turkish Cup's league-phase groups of 2024/25 and 2025/26, X28 the Greek Cup's league phase from 2025/26, X29 the Russian Cup's bonus point (2020/21, 2021/22) and double-elimination bracket (2022/23 on). The lead renumbers them at the merge.
+- The season 2001/02 keeps the class form of every cup (the cup table has no row before 2002, Q152). The real J.League Cup of that season (aus-jap-kor-163: 16 J1 clubs in four groups) and the real Russian Cup (rus-tur-55: nine rounds) differ from it, and no division outside the game explains that, so L5 does not cover them: item X30 (open, the lead decides between Q152 and L1).
 
 ## Not settled (L27 and "no cuts", 2 December 2026)
 
@@ -238,7 +238,7 @@ No field of this file was checked against a start's database by club name, so th
 - The list takes the strongest clubs of the nation, not the clubs that entered. The Emperor's Cup of 2020 (52 clubs: 48 amateur clubs, the J2 and J3 champions and two J1 clubs) needs a rule for which clubs enter: 52 of the strongest clubs would be J1 and J2 clubs that did not play. It still plays 80 clubs.
 - The Russian rows of 2002 to 2019 (three early rounds of one tie each) are not compared with the real rounds.
 - Every split marked inference, and the Greek splits, are arithmetic from a total and a round count, not read on a season page.
-- `season_cup_phases_advance` cannot play a league phase, a bonus point or a second bracket: X18-s23 to X20-s23.
+- `season_cup_phases_advance` cannot play a league phase, a bonus point or a second bracket: X27 to X29.
 
 ## The third part: real entries, byes and short squads
 

@@ -37,6 +37,7 @@ jap_j2	2011	2014	3-6,semi1r,finalNr	rules rows aus-jap-kor-227 to -230
 jap_j2	2015	2016	3-6,semi1r,finalHr	rules rows aus-jap-kor-231 and -232
 jap_j2	2022	2022	3-6,semi1r,finalNr	rules row aus-jap-kor-238
 jap_j2	2023	2024	3-6,semi1r,finalHr	rules rows aus-jap-kor-239 and -240
+jap_j2	2025	2025	4g10.2m.pk>EAvEB.1a+WAvWB.1a>W.1b+L.1b	https://en.wikipedia.org/wiki/J2/J3_100_Year_Vision_League (Format; Round 2: the better regional record hosts)
 jap_j2	2026	2026	3-6,semi1r,finalHr	rules row aus-jap-kor-242
 usa_mls	2001	2001	1+1+6.0330.fixed.top.pts.n	https://en.wikipedia.org/wiki/2002_Major_League_Soccer_season (1 v 8, 4 v 5, 2 v 7, 3 v 6; first to 5 points)
 usa_mls	2002	2005	4+4+0.0021.reseed.n	https://en.wikipedia.org/wiki/2003_Major_League_Soccer_season
@@ -96,12 +97,10 @@ cro_a2a	2001	2001	N1vA11.2f,S1vA12.2f	https://en.wikipedia.org/wiki/2001–02_Cr
 cro_a2a	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2002–03_Croatian_First_Football_League
 cro_a2a	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
 cro_a2a	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
-cro_a2a	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)
 cro_a2b	2001	2001	N1vA11.2f,S1vA12.2f	https://en.wikipedia.org/wiki/2001–02_Croatian_First_Football_League
 cro_a2b	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2002–03_Croatian_First_Football_League
 cro_a2b	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
 cro_a2b	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
-cro_a2b	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)
 bel_second	2005	2006	P3+T17,g4x2	https://www.rsssf.org/tablesb/belg06.html ; https://www.rsssf.org/tablesb/belg07.html
 bel_second	2007	2007	2-5,g4x2	https://www.rsssf.org/tablesb/belg08.html
 bel_second	2008	2008	4v2.2,5v3.2,W1+W2+T15+T16,g4x2	https://www.rsssf.org/tablesb/belg09.html ; https://nl.wikipedia.org/wiki/Tweede_klasse_2008-09_(voetbal_België)
@@ -160,3 +159,25 @@ bel_third	2022	2022	17+L3.sf1.f1n	https://en.wikipedia.org/wiki/2022–23_Belgia
 bel_third	2024	2024	B1-6g6x2half.up1,B7-12g6x2half.down2	https://en.wikipedia.org/wiki/2024–25_Belgian_Division_1
 bel_third	2025	2025	B1-6g6x2half.up1,B7-12g6x2half.down3	https://en.wikipedia.org/wiki/2025–26_Belgian_Division_1
 bel_third	2026	2027	B1-6g6x2half.up1,B7-12g6x2half.down2	https://en.wikipedia.org/wiki/2026–27_Belgian_Division_1 (the relegation places: the rule of 2024/25)
+swe_second	2005	2005	S2vA13.2,N2vA14.2	https://en.wikipedia.org/wiki/2006_Superettan ; https://sv.wikipedia.org/wiki/Division_1_i_fotboll_för_herrar_2006
+swe_second	2007	2007	N2vA13.2,S2vA14.2	https://en.wikipedia.org/wiki/2008_Superettan ; https://sv.wikipedia.org/wiki/Division_1_i_fotboll_för_herrar_2008
+swe_second	2008	2008	S2vA13.2,N2vA14.2	https://en.wikipedia.org/wiki/2009_Superettan ; https://sv.wikipedia.org/wiki/Superettan_2010 ; https://sv.wikipedia.org/wiki/Division_1_i_fotboll_för_herrar_2009
+swe_second	2009	2009	N2vA13.2,S2vA14.2	https://en.wikipedia.org/wiki/2010_Superettan ; https://sv.wikipedia.org/wiki/Superettan_2011
+swe_second	2010	2010	N2vA13.2,S2vA14.2	https://en.wikipedia.org/wiki/2011_Superettan ; https://sv.wikipedia.org/wiki/Superettan_2012
+swe_second	2011	2011	N2vA13.2,S2vA14.2	https://en.wikipedia.org/wiki/2012_Superettan
+swe_second	2012	2012	S2vA13.2,N2vA14.2	https://en.wikipedia.org/wiki/2013_Superettan ; https://sv.wikipedia.org/wiki/Superettan_2014
+swe_second	2013	2013	N2vA13.2,S2vA14.2	https://en.wikipedia.org/wiki/2014_Superettan
+swe_second	2014	2014	S2vA13.2,N2vA14.2	https://en.wikipedia.org/wiki/2015_Superettan
+swe_second	2015	2015	N2vA13.2,S2vA14.2,D2vN11.2,D2vS11.2	https://en.wikipedia.org/wiki/2016_Superettan ; https://en.wikipedia.org/wiki/2016_Division_1_(Swedish_football)
+swe_second	2016	2016	S2vA13.2,N2vA14.2	https://en.wikipedia.org/wiki/2017_Superettan
+swe_second	2017	2017	N2vA13.2,S2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2018_Superettan ; https://en.wikipedia.org/wiki/2018_Division_1_(Swedish_football)
+swe_second	2018	2018	S2vA13.2,N2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2019_Superettan ; https://en.wikipedia.org/wiki/2019_Division_1_(Swedish_football)
+swe_second	2019	2019	N2vA13.2,S2vA14.2,S13vN13.2	https://en.wikipedia.org/wiki/2020_Superettan ; https://en.wikipedia.org/wiki/2020_Ettan
+swe_second	2020	2020	S2vA13.2,N2vA14.2	https://en.wikipedia.org/wiki/2021_Superettan ; https://www.svenskfotboll.se/nyheter/serier/2021/10/hostens-kval/ (no play-off of the 13ths)
+swe_second	2021	2021	N2vA13.2,S2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2022_Superettan ; https://sv.wikipedia.org/wiki/Ettan_i_fotboll_för_herrar_2022
+swe_second	2022	2022	S2vA13.2,N2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2023_Superettan ; https://sv.wikipedia.org/wiki/Ettan_i_fotboll_för_herrar_2023
+swe_second	2023	2023	N2vA13.2,S2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2024_Superettan ; https://sv.wikipedia.org/wiki/Ettan_i_fotboll_för_herrar_2024
+swe_second	2024	2024	S2vA13.2,N2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2025_Superettan ; https://sv.wikipedia.org/wiki/Ettan_i_fotboll_för_herrar_2025
+swe_second	2025	2025	N2vA13.2,S2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2026_Superettan (in progress: the pairs take turns, inference)
+swe_second	2026	2026	S2vA13.2,N2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2026_Superettan (in progress: the pairs take turns, inference)
+swe_second	2027	2027	N2vA13.2,S2vA14.2,D2vN13.2,D2vS13.2	https://en.wikipedia.org/wiki/2026_Superettan (in progress: the pairs take turns, inference)
