@@ -168,7 +168,13 @@ def league_shape(e, r=None):
         elif r is not None and not structure.startswith("split") and TEXT_PLAYOFF.search(r.get(text) or ""):
             pieces.append(word)
     if e["po_other"] != "-":
-        pieces += e["po_other"].split("+")
+        other = e["po_other"].split("+")
+        # A promotion play-off group (slice 4): the promotion play-off places play a group, so the ladder piece of
+        # those places is a group piece of the same count.
+        if "group" in other:
+            other.remove("group")
+            pieces = [("group" + p[len("ladder"):]) if p.split(":")[0] == "ladder" else p for p in pieces]
+        pieces += other
     if e["calendar"] == "transition":
         pieces.append("transition")
     return " ".join([structure] + sorted(pieces))

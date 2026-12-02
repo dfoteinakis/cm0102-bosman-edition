@@ -47,7 +47,7 @@ P45	17	open	pol_second	2003/04 to 2006/07, 2008/09	II liga / I liga relegation p
 P46	17	open	pol_second	2014/15 to 2017/18	I liga relegation play-off
 P47	14	open	cro_a2a;cro_a2b;cro_a1	2001/02 to 2005/06	Druga HNL North v South and Prva HNL
 P48	14	open	cro_a2a;cro_a2b	2001/02 to 2004/05, 2017/18, 2019/20, 2022/23 to 2023/24, 2026/27 to 2027/28	Druga HNL / Prva NL relegation play-offs
-P49	4,14	open	gre_second	2009/10 to 2012/13	Football League play-off groups
+P49	4,14	done	gre_second	2009/10 to 2012/13	Football League play-off groups
 P50	14	open	gre_second;gre_prm	2013/14 to 2014/15	Football League play-off rounds of two groups
 P51	14	open	gre_second;gre_prm	2021/22 to 2025/26	Football League / Super League 2 play-off rounds
 P52	14	open	gre_second	2002/03 to 2003/04, 2009/10	Beta Ethniki relegation play-off
@@ -73,7 +73,7 @@ P71	21	open	bra_nat_first	2001/02	Série A knockout
 P72	19	open	usa_mls	2001/02, 2022/23 to 2026/27	MLS Cup play-off series
 P73	19	open	aus_nsl	2005/06 to 2026/27	A-League finals series
 S01	16	open	fin_first	2002/03 to 2027/28	Ykkönen
-S02	4,19	open	kor_league	2003/04 to 2005/06	K League stages and championship
+S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship
 S03	19	open	kor_league	2006/07 to 2010/11	K League championship play-off
 S04	19	open	jap_j1	2014/15 to 2015/16	J1 championship stage
 S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season

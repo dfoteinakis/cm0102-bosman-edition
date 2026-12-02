@@ -23,7 +23,8 @@ The structured values (the same words in the TSV and in the C table):
     po_down      the places of the division in a play-off to keep its place (relegation play-off), "-" for none.
     po_other     the play-offs that move no club between tiers: "title" (a title play-off, a finals series or a
                  championship of stage winners), "europe" (a play-off for a European place), "tiebreak" (a
-                 match only when clubs are level), joined by "+", or "-".
+                 match only when clubs are level), joined by "+", or "-". Also "group" (0.7.4 slice 4): the
+                 promotion play-off places of po_up play a group after the season ("promotion play-off group").
     po_status    ok, or the reason the text is only partly encoded (the gaps file lists it too).
     split        "-" for one table; "after N: A+B[+C], points P" for a split after N matches into groups of A, B
                  (and C) clubs with the points kept, halved or unknown (P is kept, halved or unknown, or the
@@ -348,7 +349,7 @@ BY_HAND = {
     "top 4 of each group: play-off round; 5th-10th: play-out round": ("-", "-", "-",
                                                                        "partial: split rounds (needs the split kind)"),
     "3rd-6th: promotion play-off group (one place); 13th-16th: relegation play-out group (one place)":
-        ("3-6", "13-16", "-", "ok"),
+        ("3-6", "13-16", "group", "ok"),
     # Holland: the period winners are not table places.
     "six clubs (period winners) join the Eredivisie 16th and 17th in two groups of four; group winners promoted":
         ("-", "-", "-", "partial: the period winners, not table places"),
@@ -518,6 +519,10 @@ SPLIT_GAPS = {
 NONE_TEXTS = {"none", "n/a", "see split", "see format"}
 
 
+# The words of a promotion play-off group in a playoffs text (season_po_plan.c season_po_group_text reads the same).
+GROUP_PLAYOFF = re.compile(r"promotion play-off group")
+
+
 def ordinals(s):
     return [int(x) for x in re.findall(ORD, s)]
 
@@ -630,6 +635,10 @@ def encode_playoffs(r, last_clubs=None):
         if kind == "up" and r["tier"] == 1:
             other.append("title")
             continue
+        # A promotion play-off group (0.7.4 slice 4): the places play a mini-league after the season, not a ladder.
+        # The places stay in po_up (the game sets the play-off places from them); "group" tells the format table.
+        if kind == "up" and GROUP_PLAYOFF.search(low):
+            other.append("group")
         (up if kind == "up" else down).extend(places)
     if not (up or down or other):
         return None
