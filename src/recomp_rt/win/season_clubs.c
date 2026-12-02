@@ -5,13 +5,17 @@
 #include "season_mls.h"
 #include "season_closed.h"
 #include "season_clubs.h"
+#include "season_den_groups.h"
 #include "season_second_teams.h"
+#include "season_fin_first.h"
 #include "season_fin_second.h"
 #include "season_bel_second.h"
+#include "season_bel_third.h"
 #include "season_esp_second.h"
 #include "season_tur_groups.h"
 #include "season_pol_first.h"
 #include "season_arg_zones.h"
+#include "season_bra_third.h"
 #include "season_names.h"
 #include "season_records.h"
 #include "season_rules.h"
@@ -295,6 +299,10 @@ static int class_size(const char *name, int season)
 {
     int new_division = season_divisions_class_size(name, season);   /* slice 20 */
     if (new_division >= 0) return new_division;
+    int fin = season_fin_first_class_size(name, season);             /* 0.7.4 slice 16: the Ykkonen in one table */
+    if (fin >= 0) return fin;
+    int bel = season_bel_third_class_size(name, season);              /* 0.7.4 slice 13b */
+    if (bel >= 0) return bel;
     int mls = season_mls_division_size(name, season);                /* gap row 7: the MLS of real life */
     if (mls >= 0) return mls;
     if (!strncmp(name, "Polish First Division", 52)) {                 /* issue 92: one table of 14, 16 or 18 */
@@ -313,6 +321,8 @@ static int class_size(const char *name, int season)
     /* Item 260: the Irish Premier Division too (IrePrm takes 10 or 12). Without a count the division kept the
      * database's 12 after its list of 10, in a 2003 or 2004 start. */
     if (!strncmp(name, "Irish Premier Division", 52)) return season_sizes_data_clubs("ire_prm", season);
+    /* 0.7.4 slice 21b (S16): the Série C at the count of its row. */
+    if (!strncmp(name, BRA_THIRD_RECORD, 52)) return season_bra_third_clubs(season);
     return -1;
 }
 
@@ -327,6 +337,18 @@ int season_clubs_list_season(const char *division, int season)
     if (!season_sizes_on()) return season;
     if (!strncmp(division, "Irish Premier Division", 52)) return season_sizes_edition("ire_prm", season);
     if (!strncmp(division, "Irish First Division", 52)) return season_sizes_edition("ire_first", season);
+    /* 0.7.4 slice 22b: the same for Argentina from its calendar years (edition 2022 plays row 2021, the real 2022). */
+    if (!strncmp(division, "Argentine Premier Division", 52)) return season_sizes_edition("arg_prm", season);
+    if (!strncmp(division, "Argentine Second Division", 52)) return season_sizes_edition("arg_second", season);
+    /* 0.7.4 slice 21b: the same for Brazil, whose edition 2008 plays row 2007 (the real 2008). With the list of row 2008
+     * the Serie C of a 2008 start held the 20 clubs of 2009 for the form of 63 clubs. The lists of the three divisions go
+     * together, and only when the research has the Serie C list of the edition's row (it has none of 2004 and 2006). */
+    if (!strncmp(division, "Brazilian National First Division", 52) ||
+        !strncmp(division, "Brazilian National Second Division", 52) || !strncmp(division, BRA_THIRD_RECORD, 52)) {
+        int row = season_sizes_edition("bra_nat_third", season);
+        for (int i = 0; i < nrows; i++)
+            if (rows[i].season == row && !strcmp(rows[i].division, BRA_THIRD_RECORD)) return row;
+    }
     return season;
 }
 
@@ -462,6 +484,14 @@ static const struct { const char *list, *data; } NAME_EXCEPTIONS[] = {
      * starts in 2013/14 keeps the record club in 2014/15. */
     {"Galway", "Galway United"},
     {"Galway FC", "Galway United"},
+    /* 0.7.4 slice 21b: Série C clubs of a list that a database of the next season writes another way (read in the
+     * databases of September 2008, September 2012, October 2018, October 2019 and October 2023). */
+    {"Esporte Clube Primeiro Passo Vit\xf3ria da Conquista", "ECPP Vit\xf3ria da Conquista"},
+    {"Associa\xe7\xe3o Esportiva Recreativa Engenheiro Beltr\xe3o", "AER Engenheiro Beltr\xe3o"},
+    {"Betim Esporte Clube", "Betim EC"},
+    {"Joinville Esporte Clube", "Joinville EC (SC)"},
+    {"Globo Futebol Clube", "Globo Futebol Clube RN"},
+    {"Associa\xe7\xe3o Atl\xe9tica de Altos", "AA Altos"},
 };
 
 static const char *name_exception(const char *list)
@@ -514,6 +544,28 @@ int season_clubs_reserve_name(const char *name)
         if ((p == plain || p[-1] == ' ') && p[0] == 'u' && p[1] >= '1' && p[1] <= '2' && p[2] >= '0' && p[2] <= '9')
             return 1;
     return 0;
+}
+
+/* L28: the clubs of the lists that take real clubs only (season_divisions.c puts each in its real series). */
+#define REAL_MAX 128
+static struct { char record[53]; const char *list; } real_club[REAL_MAX];
+static int real_clubs;
+
+int season_clubs_real_lists(void) { return real_clubs > 0; }
+
+const char *season_clubs_list_name(const char *record)
+{
+    for (int i = 0; i < real_clubs; i++)
+        if (!strcmp(real_club[i].record, record)) return real_club[i].list;
+    return NULL;
+}
+
+int season_clubs_same_plain(const char *a, const char *b)
+{
+    char x[128], y[128];
+    plain_name(a, x, sizeof x);
+    plain_name(b, y, sizeof y);
+    return *x && !strcmp(x, y);
 }
 
 static int find_division(const Division *div, int ncomps, const char *name)
@@ -703,6 +755,7 @@ static void move_clubs(int season)
     moves_table = table;
     moves_count = count;
     moves_season = season;
+    real_clubs = 0;
     season_esp_second_moves();
     /* The divisions: every club_comp record, its club count in the database and the count it keeps. */
     for (int i = 0; i < ncomps; i++) {
@@ -744,6 +797,7 @@ static void move_clubs(int season)
         to_div[r - first] = -1;
         if (rows[r].season != season_clubs_list_season(rows[r].division, season)) continue;
         if (!season_divisions_list_on(rows[r].division, season)) continue;     /* slice 20 */
+        if (!season_fin_first_list_on(rows[r].division, season)) continue;     /* 0.7.4 slice 16 */
         int t = find_division(div, ncomps, rows[r].division);
         if (t < 0) {
             unknown_division++;
@@ -841,6 +895,18 @@ static void move_clubs(int season)
                                  (season + 1) % 100, rows[r].division, rows[r].club, other, club[k].id);
             }
         }
+        /* 0.7.4 slice 21b: a list of the season before (Brazil, season_clubs_list_season) holds the names of another
+         * database. The other lists hold the same real club by the name of this one: the nearest season first. */
+        for (int away = 0; k < 0 && rows[r].season != season && away < SEASON_RULE_LAST - SEASON_RULE_FIRST; away++)
+            for (int j = 0; j < nrows && k < 0; j++) {
+                if (abs(rows[j].season - season) != away || strcmp(rows[j].real, rows[r].real) ||
+                    strncmp(rows[j].division, "Brazilian National ", 19))
+                    continue;
+                for (int i = 0; i < count && k < 0; i++)
+                    if (!club[i].national && club[i].nation == div[t].nation &&
+                        same_name(club[i].at + CLUB_NAME, rows[j].club))
+                        k = i, by_plain++;
+            }
         if (k < 0) {
             unmatched++;
             div[t].missing++;
@@ -873,6 +939,39 @@ static void move_clubs(int season)
             club[k].kept = 1;
             club[k].div = div[t].at;
             div[t].kept++;
+        }
+    /* L28: a division that takes real clubs only plays with the listed clubs that the database holds, no stand-in in the
+     * place of a club that it lacks. */
+    for (int t = 0; t < ncomps; t++) {
+        int least = div[t].target ? season_divisions_real_least(div[t].name, season) : -1;
+        /* 0.7.4 slice 15b: the Danish 2nd Divisions too, from their first list (2005/06). */
+        if (div[t].target && !strncmp(div[t].name, "Danish Second Division", 52) && season_den2_sized()) least = 2;
+        if (least < 0) continue;
+        int real = div[t].kept > least ? div[t].kept : least;
+        if (real >= div[t].want) continue;
+        fprintf(stderr, "recomp: club moves: %s plays with %d clubs: %d of the list's %d are in this database (missing: "
+                        "%s)\n", div[t].name, real, div[t].kept, div[t].listed, div[t].missing_names);
+        div[t].want = real;
+    }
+    int real_division = 0, real_total = 0;
+    for (int t = 0; t < ncomps; t++)
+        if (div[t].target && season_divisions_real_least(div[t].name, season) >= 0) real_division = 1, real_total += div[t].kept;
+    for (int r = first; r <= last; r++) {
+        int k = by_list[r - first], t = to_div[r - first];
+        if (k < 0 || t < 0 || club[k].div != div[t].at || !club[k].kept || real_clubs == REAL_MAX) continue;
+        if (season_divisions_real_least(div[t].name, season) < 0) continue;
+        snprintf(real_club[real_clubs].record, sizeof real_club[0].record, "%s", win_str(club[k].at + CLUB_NAME));
+        real_club[real_clubs++].list = rows[r].club;
+    }
+    if (real_division) season_divisions_real_total(season, real_total);
+    /* 0.7.4 slice 21b (S16, L28): the Série C of a listed season holds the listed clubs that the database has and no
+     * other club. season_bra_third.c makes its groups of them. */
+    for (int t = 0; t < ncomps; t++)
+        if (div[t].target && !strncmp(div[t].name, BRA_THIRD_RECORD, 52) && season_bra_third_clubs(season) > 0 &&
+            div[t].kept < div[t].want) {
+            fprintf(stderr, "recomp: club moves: %s of %d/%02d: %d of %d clubs, the database lacks the others by name\n",
+                    div[t].name, season, (season + 1) % 100, div[t].kept, div[t].want);
+            div[t].want = div[t].kept;
         }
     /* Leave: a club in a target that no list keeps there. */
     int left = 0;
@@ -1043,6 +1142,7 @@ static void move_clubs(int season)
         Club *c = &club[i];
         if (c->div || !c->db_div || c->national || !c->nation) continue;
         uint32_t d = season_divisions_leaver_division(c->db_div, season);
+        if (!d) d = season_fin_first_leaver(c->db_div, season);         /* 0.7.4 slice 16: to the Second Division */
         if (!d) continue;
         c->div = d;
         to_lower++;

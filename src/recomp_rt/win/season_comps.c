@@ -5,6 +5,7 @@
 #include "season_comps.h"
 #include "season_rules.h"
 #include "season_uefa.h"
+#include "season_divisions.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -28,6 +29,11 @@
  * Finalissima. */
 extern const SeasonCompDef season_nl_comp, season_nl_concacaf_comp, season_gold_cup_comp, season_finalissima_comp;
 
+/* 0.7.4 slice 28c (season_nat_qual.c): the qualifying of the Gold Cup and of the OFC Nations Cup. */
+extern const SeasonCompDef season_goldcup_qual_comp, season_ofc_qual_comp;
+/* 0.7.4 slice 29c: the qualifying of the Africa Cup of Nations and of the Asian Cup. */
+extern const SeasonCompDef season_acn_qual_comp, season_asian_qual_comp;
+
 /* Test only (RECOMP_SEASON_COMPS_TEST=1, tests/seasons/season_comps_check.py): a new record "Test New Cup" with an
  * object of the Inter-American Cup class (Inter_Amer_Cup 0x632080, thiscall (year, record), ret 8, new 0xb2,
  * sweep-europe 2.1) in entry 2. It takes the rows of the Intercontinental Cup, so it is made in 2001/02 to
@@ -46,7 +52,7 @@ extern const SeasonCompDef season_def_ger_super, season_def_bra_super, season_de
 
 /* Slice 26c: the new club cups (season_club_cups.c). */
 extern const SeasonCompDef season_cup_sudamericana, season_cup_recopa, season_cup_suruga_bank,
-    season_cup_intercontinental, season_cup_acl_two;
+    season_cup_intercontinental, season_cup_acl_two, season_cup_liber_qual;
 
 /* Slice 20d (season_divisions.c): the second group of the Greek second tier, a GreSecond object. */
 extern const SeasonCompDef season_div_gre_group;
@@ -75,12 +81,14 @@ const SeasonCompDef *const season_comp_defs[] = {
     &test_new_cup,                      /* test only, see above */
     /* slice 26c */
     &season_cup_sudamericana, &season_cup_recopa, &season_cup_suruga_bank, &season_cup_intercontinental,
-    &season_cup_acl_two,
+    &season_cup_acl_two, &season_cup_liber_qual,
     &conference_league,                 /* slice 24 */
     &season_nl_comp,                    /* slice 28 */
     &season_nl_concacaf_comp,           /* slice 28 part b */
     &season_gold_cup_comp,              /* slice 28 part b */
     &season_finalissima_comp,           /* slice 28 part b */
+    &season_goldcup_qual_comp, &season_ofc_qual_comp,   /* 0.7.4 slice 28c */
+    &season_acn_qual_comp, &season_asian_qual_comp,     /* 0.7.4 slice 29c */
     &season_div_gre_group,              /* slice 20d: the second group of the Greek second tier */
     /* slice 20e */
     &season_bra_state_ma, &season_bra_state_am, &season_bra_state_pi, &season_bra_state_ac, &season_bra_state_rn,
@@ -471,7 +479,7 @@ static uint32_t make(const SeasonCompDef *d, int i, int s, int loading)
  * there (item 145; before, the game first made the cup in 2010/11 and the list held it). */
 static const char *const played_before_table[] = {
     "new_recopa", "new_concacaf_gold_cup", "new_finalissima", "new_tur_super", "new_conf_cup", "gre_second",
-    "ita_ser_c2a", "new_ger_super", "new_bra_super", "new_cro_super", "new_den_super",
+    "new_goldcup_qual", "new_acn_qual", "new_asian_qual", "ita_ser_c2a", "new_ger_super", "new_bra_super", "new_cro_super", "new_den_super",
 };
 
 /* 1 when the competition of def `d` had a real edition before season s. */
@@ -494,17 +502,34 @@ static void comps_entry(const SeasonChange *c)
             !(d->early && season_changing_rules() && season_comps_def_held(d, c->season + 1) == 1))
             continue;   /* slice 28: `early`, only with changing rules on (Q398: with them off a cup that the start
                          * season does not hold stays off); slice 21c: the def's own `held` */
-        uint32_t obj = make(d, i, c->season, 0);
-        if (!obj) continue;
-        made_season[i] = c->season;
         char name[64];
         table_name(d, c->season, name, sizeof name);
-        if (*name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
+        uint32_t obj = make(d, i, c->season, 0);
+        if (rt_unwinding) return;
+        /* 0.7.4 slice 14: the Greek group that gre_swap makes later in this pass has its sentence here, where a hook runs. */
+        if (!obj && !season_divisions_gre_waits(d)) continue;
+        if (obj) made_season[i] = c->season;
+        if (obj && *name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
         /* One sentence per competition (0.6.2 item 135): new_after says nothing for an object made at this change. */
         if (*name)
             season_change_news(played_before(d, c->season) ? "The %s is played again."
                                                             : "The %s is played for the first time.", name);
     }
+}
+
+uint32_t season_comps_make_late(const SeasonCompDef *d, int season)
+{
+    for (int i = 0; i < season_comp_def_count && i < MAX_DEFS; i++) {
+        if (def_at(i) != d || objects[i]) continue;
+        uint32_t obj = make(d, i, season, 0);
+        if (!obj || rt_unwinding) return 0;
+        made_season[i] = season;
+        char name[64];
+        table_name(d, season, name, sizeof name);
+        if (*name) season_change_rename(rd32(g_mem, obj + NAME_AT), name);
+        return obj;
+    }
+    return 0;
 }
 
 int season_comps_made_in(uint32_t comp)
@@ -534,8 +559,9 @@ static void comps_after(const SeasonChange *c)
 
 const SeasonRuleKind season_kind_comps = {"comps", NULL, NULL, NULL, comps_entry, NULL, comps_after};
 
+void season_bra_champ_reset(void);     /* 0.7.4 slice 21c */
 void season_bra_states_reset(void);    /* slice 20e: season_bra_states.h */
-void season_comps_reset(void) { reset(); season_bra_states_reset(); }
+void season_comps_reset(void) { reset(); season_bra_states_reset(); season_bra_champ_reset(); }
 
 /* ---- The load: build_comp_object_table 0x8386f0 ---- */
 

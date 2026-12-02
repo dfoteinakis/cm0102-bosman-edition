@@ -42,6 +42,7 @@
  * slice 21). */
 #include "win.h"
 #include "season_records.h"
+#include "season_spa_playoffs.h"
 #include "season.h"
 #include "season_change.h"
 #include "season_cups.h"
@@ -337,11 +338,14 @@ static void log_fixture_years(const char *when)
  * or any fixture while a constructor runs with SEASON_CUPS_NEVER, gives a line "fixture added", which
  * tests/seasons/cup_breaks_run.py does not allow. The call runs the original through fixture_season_end.c (O288). */
 void season_playoffs_fixture_log(uint32_t f);
+void season_mls_fixture(uint32_t f);
 void season_split_add_fixture(void);    /* item 288: a section match never on the day of the split */
 void o_005aa680(void);
 RT_WRAP(005aa680, cup_breaks_add_fixture)
 {
+    season_mls_fixture(rt_arg(0));          /* 0.7.4 slice 19b: a drawn game of a points series */
     season_ladder_fixture(rt_arg(0));       /* 0.7.4 slice 2: extra time, then the higher place (season_ladder.c) */
+    season_spa_po_fixture(rt_arg(0));       /* 0.7.4 S14: the same, Spain's play-off of 2020/21 */
     season_records_fixture_log(rt_arg(0), rd32(g_mem, cpu.esp));     /* test log of slice 15b's fix */
     season_fifa_snap_fixture(rt_arg(0), rd32(g_mem, cpu.esp));        /* row A18: qualifiers on FIFA days */
     if (rt_unwinding) return;

@@ -228,7 +228,12 @@ int season_ladder_rules(uint32_t obj)
     int direct = l ? l->first_place - 1 : 0;
     /* A ladder: the division above relegates the direct places and one more. One tie with the division above: the
      * tie's rows and the league sizes (season_playoffs_upper_tie_shape). */
-    int fits = l && (l->upper_tie ? season_playoffs_upper_tie_shape(obj) : season_playoffs_balanced(obj, direct));
+    /* X19: J1 of 2023 sends 1 down and takes 3 up, as it grows from 18 to 20 clubs (season_places_jap_grows, the same
+     * exception as the play-off of four in season_playoffs_rules; the size step moves each club on its own). */
+    int fits = l && (l->upper_tie ? season_playoffs_upper_tie_shape(obj) :
+                     season_playoffs_balanced(obj, direct) ||
+                         (!strcmp(file, "jap_j2") && season_changing_rules() &&
+                          season_places_jap_grows(season_playoffs_season_now(obj, file), direct)));
     if (rt_unwinding) return 0;
     if (!fits) {
         /* At a new game the constructors run before the object table is filled, so no division above is found;
@@ -293,6 +298,13 @@ int season_ladder_rules(uint32_t obj)
     }
     int season = season_sizes_row_season(obj, file);
     season_shape_ladder(obj, season, l->clubs);
+    if (!strcmp(file, "jap_j2")) {      /* slice 19b: the form of Japan's rows (tools/seasons/play_off_forms.tsv) */
+        char form[40];
+        snprintf(form, sizeof form, "%d-%d,semi%d%c,final%s%c", l->first_place, l->first_place + l->clubs - 1, l->semi_legs,
+                 "pre"[l->level_semi], l->final_at == LADDER_NEUTRAL ? "N" : l->final_at == LADDER_AT_HIGHER ? "H" :
+                 l->final_at == LADDER_AT_LOWER ? "L" : "2", "pre"[l->level_final]);
+        season_shape_form(obj, season, form);
+    }
     if (l->playout_direct > 0) season_shape_playout(obj, season, 2);
     if (l->upper_tie)
         fprintf(stderr, "recomp: ladder: %s %d: place %d plays one tie with the division above%s\n", file,
@@ -387,16 +399,22 @@ static void write_round(uint32_t t, uint32_t eng, int r, int id, int clubs, int 
 }
 
 /* The days of a stage: the first draw on day 1 and the first match on day 3 after the table, each later round drawn the
- * day after the last match before it and played 3 days after that draw; a second leg `gap` days after the first. Gives
- * the day of the last match. With table, writes the dates. */
+ * day after the last match before it and played 3 days after that draw; a second leg season_ladder_leg_gap days after
+ * the first (`gap`, EngFirst's, or the row's final_gap for a two-leg final). Gives the day of the last match. With
+ * table, writes the dates and the gap of each round of two legs (+0x22, the days from the first leg to the second:
+ * Cup::create_tie_fixtures dates the second leg so, 0x51d13c..0x51d175). */
 static int stage_days(uint32_t table, const SeasonLadderPlan *p, const SeasonLadder *l, int gap, uint32_t year)
 {
     int last = 0;
     for (int r = 0; r < p->rounds && !rt_unwinding; r++) {
         int draw = last + 1, match = r == 0 ? 3 : last + 4, legs = round_legs(l, p->type[r]);
         int final = p->type[r] == LADDER_ROUND_FINAL, neutral = final && l->final_at == LADDER_NEUTRAL;
-        if (table) season_playoffs_round_dates(table, r, draw, match, final ? 2 : 1, neutral ? 4 : 0, year);
-        last = match + (legs == 2 ? gap : 0);
+        int days = legs == 2 ? season_ladder_leg_gap(l, p->type[r], gap) : 0;
+        if (table) {
+            season_playoffs_round_dates(table, r, draw, match, final ? 2 : 1, neutral ? 4 : 0, year);
+            if (legs == 2 && !rt_unwinding) g_mem[table + (uint32_t)r * ROUND_SIZE + 0x22] = (uint8_t)days;
+        }
+        last = match + days;
     }
     return last;
 }
@@ -816,8 +834,12 @@ int season_ladder_draw_round(uint32_t cup, int round)
                         season_change_file(league), (int16_t)rd16(g_mem, league + COMP_YEAR),
                         playout ? "play-out" : "final");
         }
-        /* The higher place through after one match: list byte +4 below the other side's (0x51cdb6..0x51cdc1). */
-        if (one_high) {
+        /* The higher place through after one match: list byte +4 below the other side's (0x51cdb6..0x51cdc1). Over two
+         * legs too (+0x0f 0x800): apply_round_rules 0x521d60 compares the same bytes when it ORs +0x0f into the second
+         * leg. It keeps 0x800 (the second leg's home side through) only when that side's byte is the lower one
+         * (0x521ddf), and with equal bytes (Cup_Stage::Cup_Stage 0x522e00 leaves them 0 here, 0x522fe3) it takes 0x800
+         * out and puts penalties 0x1 in (0x521deb..0x521df1). */
+        if (one_high || (legs == 2 && (rd16(g_mem, rt + 0x0f) & FLAG_HOME_THROUGH))) {
             g_mem[list + 6u * (uint32_t)better.slot + 4] = (uint8_t)better.place;
             g_mem[list + 6u * (uint32_t)worse.slot + 4] = (uint8_t)worse.place;
         }

@@ -53,10 +53,13 @@
 #include "win.h"
 #include "season_change.h"
 #include "season_finals.h"
+#include "season_jap_vision.h"
 #include "season_kor_stages.h"
+#include "season_den_groups.h"
 #include "season_names.h"
 #include "season_po_plan.h"
 #include "season_po_shapes.h"
+#include "season_arg_po.h"
 #include "season_rules.h"
 #include "season_shape.h"
 #include "season_sizes.h"
@@ -166,6 +169,9 @@ static void title_rules(uint32_t obj, int season, uint16_t flags)
     wr32(g_mem, obj + COMP_STAGE_LAST, 0xffffffffu);
     wr16(g_mem, obj + RULE_FLAGS, (uint16_t)(flags & ~(FLAG_IN_ORDER | FLAG_CHAMPION)));
     season_shape_title(obj, season, 6);
+    FinPlan p;
+    fin_plan_kor_six(&p);
+    season_finals_form(obj, season, &p);
     fprintf(stderr, "recomp: kor title: row %d (edition %d): one table and the championship play-off of six\n", season,
             (int16_t)rd16(g_mem, obj + COMP_YEAR));
 }
@@ -178,6 +184,23 @@ static int played(uint32_t obj)
     for (int i = 0; readable(table) && i < n && i < TABLE_MAX; i++)
         if ((int16_t)rd16(g_mem, table + (uint32_t)i * ROW_SIZE + ROW_PLAYED) > 0) return 1;
     return 0;
+}
+
+/* The form note of a stage season (play_off_forms.tsv), from season_po_stage_four for both orders of the stage winners
+ * in the overall table (the end line of the rules report comes before the championship is drawn): A the first stage's
+ * winner and B the other at home, each with its rank of the two, v the better (X1) or the lower (X2) of the others. */
+static void stage_form(uint32_t obj, int season)
+{
+    char form[80] = "";
+    int at = 0;
+    for (int first = 0; first < 2; first++) {
+        int order[6] = {0, 1, 2, 3, 4, 5}, tree[4];
+        if (!season_po_stage_four(order, 6, first ? 3 : 1, first ? 1 : 3, tree)) return;
+        at += snprintf(form + at, sizeof form - (size_t)at, "%sA%dvX%d.1a,B%dvX%d.1a,W1vW2.2f", first ? "|" : "",
+                       tree[0] < tree[2] ? 1 : 2, tree[1] < tree[3] ? 1 : 2, tree[2] < tree[0] ? 1 : 2,
+                       tree[3] < tree[1] ? 1 : 2);
+    }
+    season_shape_form(obj, season, form);
 }
 
 void season_kor_stages_rules(uint32_t obj)
@@ -230,6 +253,7 @@ void season_kor_stages_rules(uint32_t obj)
     wr16(g_mem, obj + RULE_FLAGS, (uint16_t)((flags | FLAG_IN_ORDER) & ~FLAG_CHAMPION));
     season_shape_structure(obj, season, "stages");
     season_shape_title(obj, season, 4);
+    stage_form(obj, season);
     fprintf(stderr, "recomp: kor stages: row %d (edition %d): two stages and a championship of 4\n", season,
             (int16_t)rd16(g_mem, obj + COMP_YEAR));
 }
@@ -245,8 +269,15 @@ void o_00685d30(void);
 RT_WRAP(00685d30, league_add_result)
 {
     uint32_t self = cpu.ecx, match = rt_arg(0);
+    if (readable(self) && rd32(g_mem, self) == 0x009673d8u) {   /* 0.7.4 slice 20: ArgSecond (0x406e5e), its halves */
+        o_00685d30();
+        if (!rt_unwinding) season_arg_halves_result(self, match);
+        return;
+    }
     if (!live(self) || !readable(match) || g_mem[match + MATCH_STAGE] != 0xff) {
         o_00685d30();
+        if (!rt_unwinding) season_jap_vision_result(self, match);   /* 0.7.4 slice 22: the shoot-outs of Japan 2026 */
+        if (!rt_unwinding) season_den2_result(self, match);     /* 0.7.4 slice 15b: the Danish 2nd Divisions */
         return;
     }
     o_00685d30();
@@ -285,6 +316,7 @@ static void no_championship(uint32_t obj, const char *why)
     uint32_t top[TABLE_MAX];
     /* The format-row check sees the nearest form: no championship of 4. */
     season_shape_title(obj, season_sizes_row_season(obj, "kor_league"), 0);
+    season_shape_form(obj, season_sizes_row_season(obj, "kor_league"), NULL);
     int n = season_po_order(obj, top, TABLE_MAX);
     wr32(g_mem, obj + COMP_STAGE_COUNT, (uint32_t)((int32_t)rd32(g_mem, obj + COMP_STAGE_LAST) + 1));
     if (rt_unwinding || !n) return;
@@ -339,6 +371,7 @@ static int title_finalists(uint32_t obj, uint32_t *win, uint32_t *second)
 
 int season_kor_stages_advance(uint32_t obj)
 {
+    if (season_jap_vision_advance(obj)) return 1;   /* 0.7.4 slice 22: J2's ties of 2026 (its advance_stage is empty) */
     if (title_live(obj)) return title_advance(obj);
     if (!live(obj)) return 0;
     int last = (int32_t)rd32(g_mem, obj + COMP_STAGE_LAST), year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
@@ -382,6 +415,7 @@ int season_kor_stages_advance(uint32_t obj)
 int season_kor_stages_result(uint32_t obj, int stage, int code, uint32_t club)
 {
     if (stage < 0 || stage == 0xff) return 0;
+    if (season_jap_vision_status(obj, stage, code, club)) return 1;     /* 0.7.4 slice 22 */
     if (title_live(obj)) {
         /* Only the final gives a title; the ties before it move nothing. */
         if (stage == KOR_TITLE_STAGES - 1 && code == 1 && readable(club)) {
@@ -418,6 +452,8 @@ static int finalists(uint32_t obj, uint32_t *win, uint32_t *second)
 int season_kor_stages_honours(uint32_t obj, uint32_t *saved, int max)
 {
     uint32_t win, second;
+    int vision = season_jap_vision_rows(obj, saved, max);       /* 0.7.4 slice 22: J2's final of 2026 */
+    if (vision) return vision;
     if (!finalists(obj, &win, &second)) return 0;
     return season_po_rows_swap(obj, win, second, saved, max);
 }
@@ -425,5 +461,6 @@ int season_kor_stages_honours(uint32_t obj, uint32_t *saved, int max)
 void season_kor_stages_final_places(uint32_t obj)
 {
     uint32_t win, second;
+    season_jap_vision_places(obj);                              /* 0.7.4 slice 22: the ties of Japan 2026 */
     if (finalists(obj, &win, &second)) season_po_final_places(obj, win, second);
 }

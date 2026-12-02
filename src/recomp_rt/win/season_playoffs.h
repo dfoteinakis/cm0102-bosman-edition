@@ -64,6 +64,12 @@ int season_playoffs_tie_moves(uint32_t league, int up);
  * of the season, or none. */
 void season_playoffs_rules(uint32_t obj);
 
+/* 1 when a league's own table is complete (0.7.4 slice 14). */
+int season_playoffs_table_done(uint32_t league);
+
+/* The longest wait of a season change for a play-off, in days after the update day. */
+#define SEASON_PLAYOFFS_WAIT_DAYS 60
+
 /* The tie between two divisions for a lower division whose set_up_rules season_sizes_rules does not see (the 3. Liga
  * in GerRegional, season_divisions.c; 0.7.4 slice 8): its play-off place and stage count of the season. 1 when it
  * plays the tie this season. */

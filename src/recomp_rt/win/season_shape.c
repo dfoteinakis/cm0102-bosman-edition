@@ -11,13 +11,14 @@
 
 #define NOTES_MAX 4096
 #define WORD_MAX 24
+#define PIECE_MAX 840              /* "form:" and a text: slice 19b, and the form of a club cup chain (27b) */
 #define PIECES_MAX 16
 
 typedef struct {
     uint32_t comp;
     int season;
     char word[WORD_MAX];        /* the word of the piece, without ":N" */
-    char piece[WORD_MAX];       /* the piece as the key writes it */
+    char piece[PIECE_MAX];      /* the piece as the key writes it */
     int structure;              /* 1: replaces the structure word */
 } ShapeNote;
 
@@ -31,12 +32,20 @@ int season_shape_lost(void) { return lost; }
 int season_shape_on(void) { return shape_on; }
 void season_shape_set_on(int on) { shape_on = on; }
 
+static void note_text(uint32_t comp, int season, const char *word, const char *piece, int structure);
+
 static void note(uint32_t comp, int season, const char *word, int n, int structure)
 {
-    if (!shape_on || !comp || !word || !*word) return;
     char piece[WORD_MAX];
+    if (!word || !*word) return;
     if (n >= 0) snprintf(piece, sizeof piece, "%s:%d", word, n);
     else snprintf(piece, sizeof piece, "%s", word);
+    note_text(comp, season, word, piece, structure);
+}
+
+static void note_text(uint32_t comp, int season, const char *word, const char *piece, int structure)
+{
+    if (!shape_on || !comp) return;
     char base[WORD_MAX];
     snprintf(base, sizeof base, "%s", structure ? "structure" : word);
     /* A second note of the same word for the same object and season replaces the first (a set-up that runs twice). */
@@ -60,6 +69,18 @@ static void note(uint32_t comp, int season, const char *word, int n, int structu
     snprintf(s->piece, sizeof s->piece, "%s", piece);
 }
 
+void season_shape_form(uint32_t comp, int season, const char *form)
+{
+    if (form && strlen(form) + sizeof "form:" > PIECE_MAX) {
+        lost++;
+        return;
+    }
+    note(comp, season, "form", -1, 0);
+    for (int i = 0; i < note_count; i++)
+        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form"))
+            snprintf(notes[i].piece, sizeof notes[i].piece, "%s%s", form ? "form:" : "", form ? form : "");
+}
+
 void season_shape_structure(uint32_t comp, int season, const char *word) { note(comp, season, word, -1, 1); }
 void season_shape_ladder(uint32_t comp, int season, int clubs) { note(comp, season, "ladder", clubs, 0); }
 void season_shape_playout(uint32_t comp, int season, int clubs) { note(comp, season, "playout", clubs, 0); }
@@ -74,6 +95,16 @@ void season_shape_cup(uint32_t comp, int season, int rounds, int groups)
 {
     note(comp, season, "rounds", rounds, 0);
     if (groups > 0) note(comp, season, "cupgroups", groups, 0);
+}
+
+void season_shape_fail(void) { lost += shape_on; }
+
+const char *season_shape_form_of(uint32_t comp, int season)
+{
+    for (int i = 0; i < note_count; i++)
+        if (notes[i].comp == comp && notes[i].season == season && !strcmp(notes[i].word, "form"))
+            return strncmp(notes[i].piece, "form:", 5) ? "" : notes[i].piece + 5;   /* "" when the form was dropped */
+    return "";
 }
 
 static int cmp_piece(const void *a, const void *b) { return strcmp(*(const char *const *)a, *(const char *const *)b); }
@@ -107,14 +138,14 @@ void season_shape_key(uint32_t comp, const char *file, int kind, int season, cha
         if (po_down > 0) snprintf(places[1], WORD_MAX, "playout:%d", po_down);
     } else
         snprintf(structure, sizeof structure, "%s", kind == SEASON_KIND_CUP ? "cup" : "comp");
-    if (s) snprintf(structure, sizeof structure, "%s", s->piece);
+    if (s) snprintf(structure, sizeof structure, "%.23s", s->piece);
     const char *pieces[PIECES_MAX];
     int np = 0;
     /* A group note (slice 4): the promotion play-off places play a group, so they give no ladder piece. */
     if (*places[0] && !find(comp, season, "ladder") && !find(comp, season, "group")) pieces[np++] = places[0];
     if (*places[1] && !find(comp, season, "playout")) pieces[np++] = places[1];
     for (int i = 0; i < note_count; i++)
-        if (notes[i].comp == comp && notes[i].season == season && !notes[i].structure) {
+        if (notes[i].comp == comp && notes[i].season == season && !notes[i].structure && *notes[i].piece) {
             if (np < PIECES_MAX) pieces[np++] = notes[i].piece;
             else lost++;
         }

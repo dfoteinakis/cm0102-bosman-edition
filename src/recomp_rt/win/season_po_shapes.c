@@ -4,6 +4,7 @@
 #include "season_po_plan.h"
 #include "season_po_shapes.h"
 #include "season_playoffs.h"
+#include "season_arg_cal.h"
 #include "season_sizes.h"
 #include "season_template.h"
 
@@ -121,6 +122,7 @@ int season_po_days_to_change(uint32_t league)
             if (buf[i] != league) continue;
             int upd = (int16_t)rd16(g_mem, ENTRIES + (uint32_t)e * ENTRY_SIZE + ENTRY_UPDATE_DAY);
             int today = (int16_t)rd16(g_mem, GAME_DATE), y = (int16_t)rd16(g_mem, GAME_DATE + 2);
+            upd = season_arg_cal_change_day(league, upd);      /* 0.7.4 slice 22b */
             if (upd < 0) return -1;
             int left = upd - today;
             if (left < 0) left += season_template_year_days(y);
@@ -299,6 +301,42 @@ uint32_t season_po_knockout_make(uint32_t league, int index, const uint32_t *clu
 uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
                                     int final_legs, int name, int final_venue)
 {
+    return season_po_knockout_make_level(league, index, club, n, semi_legs, final_legs, name, final_venue,
+                                         SEASON_PO_LEVEL_PENALTIES);
+}
+
+#define COMP_OBJECTS 0x00adadfcu        /* the competition objects by record id, [0xadadf8] of them */
+#define COMP_SLOTS 0x00adadf8u
+#define FLAG_HOME_THROUGH 0x800u
+#define CUP_ROUNDS 0xa3u
+#define CUP_ROUND_COUNT 0x3cu
+
+int season_po_tie_result(uint32_t f)
+{
+    if (cpu.eax != 4 || !readable(f)) return 0;
+    uint32_t rec = rd32(g_mem, f + 0x14), objects = rd32(g_mem, COMP_OBJECTS);
+    if (!readable(rec) || !readable(objects)) return 0;
+    int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, COMP_SLOTS);
+    uint32_t league = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    /* Only a league of the size engine (a season game): no class round has 0x800 in +0x11 with nothing in +0x0f. */
+    if (!season_sizes_on() || !readable(league)) return 0;
+    uint32_t stage = season_po_stage_at(league, (int8_t)g_mem[f + MATCH_STAGE]);
+    if (!stage || g_mem[stage + STAGE_TYPE] != 1) return 0;
+    int round = (int16_t)rd16(g_mem, f + 0x34), nr = (int16_t)rd16(g_mem, stage + CUP_ROUND_COUNT);
+    uint32_t rt = rd32(g_mem, stage + CUP_ROUNDS);
+    if (round < 0 || round >= nr || nr > 2 || !readable(rt)) return 0;
+    rt += (uint32_t)round * ROUND_SIZE;
+    if (g_mem[rt + 0x21] != 2 || rd16(g_mem, rt + 0x11) != FLAG_HOME_THROUGH || rd16(g_mem, rt + 0x0f)) return 0;
+    g_mem[f + 0x3d] = 8;
+    cpu.eax = 1;
+    fprintf(stderr, "recomp: po shapes: %d: level on away goals, the home side of the second leg goes through\n",
+            (int16_t)rd16(g_mem, league + COMP_YEAR));
+    return 1;
+}
+
+uint32_t season_po_knockout_make_level(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
+                                       int final_legs, int name, int final_venue, int level)
+{
     if (!readable(league) || (n != 2 && n != 4)) return 0;
     int rounds = n == 4 ? 2 : 1;
     uint32_t year = (uint32_t)(int16_t)rd16(g_mem, league + COMP_YEAR);
@@ -312,9 +350,12 @@ uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *
         wr16(g_mem, t + 9, (uint16_t)r);
         wr16(g_mem, t + 0xb, 0);                    /* no home rule: the tree order (0x51e8b2) */
         /* The fixed bracket (0x200). One match: extra time and penalties on the day (3). Two legs: both in the
-         * second leg (+0xf 3, OR'd in after the first leg, 0x51a6b3). */
-        wr16(g_mem, t + 0xd, (uint16_t)(0x200 | (legs == 2 ? 0 : 3)));
-        wr16(g_mem, t + 0xf, (uint16_t)(legs == 2 ? 3 : 0));
+         * second leg (+0xf 3, OR'd in after the first leg, 0x51a6b3); SEASON_PO_LEVEL_AWAY_OFF adds the bit 0x4 there (no
+         * away goals, read at 0x51f751). */
+        int home = legs != 2 && level == SEASON_PO_LEVEL_HOME, away = legs == 2 && level == SEASON_PO_LEVEL_AWAY_HOST;
+        wr16(g_mem, t + 0xd, (uint16_t)(0x200 | (legs == 2 ? 0 : home ? FLAG_HOME_THROUGH : 3)));
+        wr16(g_mem, t + 0xf, (uint16_t)(legs == 2 && !away ? (level == SEASON_PO_LEVEL_AWAY_OFF ? 7 : 3) : 0));
+        if (away) wr16(g_mem, t + 0x11, FLAG_HOME_THROUGH);
         g_mem[t + 0x17] = 6;
         wr16(g_mem, t + 0x18, (uint16_t)teams);
         wr16(g_mem, t + 0x1a, (uint16_t)(teams / 2));
@@ -355,6 +396,13 @@ uint32_t season_po_knockout_make_at(uint32_t league, int index, const uint32_t *
     if (rt_unwinding) return 0;
     wr32(g_mem, league + COMP_STAGE_LAST, (uint32_t)index);   /* only now: the save reads stages[0..+0x30] */
     return stage;
+}
+
+uint32_t season_po_knockout_make_rules(uint32_t league, int index, const uint32_t *club, int n, int semi_legs,
+                                       int final_legs, int name, int final_venue, int away_off)
+{
+    return season_po_knockout_make_level(league, index, club, n, semi_legs, final_legs, name, final_venue,
+                                         away_off ? SEASON_PO_LEVEL_AWAY_OFF : SEASON_PO_LEVEL_PENALTIES);
 }
 
 int season_po_knockout_winners(uint32_t stage, uint32_t *win, uint32_t *second)
