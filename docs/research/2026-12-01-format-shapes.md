@@ -105,7 +105,7 @@ Item P12 is split: slice 2 brings the Serie B play-out of 2004/05 to 2012/13 wit
 
 Limits: a ladder of two or more divisions is the cross play-off of `season_playoffs.c` (Scotland, J2), not this shape.
 
-The days between the legs (slice 11, approved shape change). Every two-leg round takes the gap of EngFirst's semi-finals (4 days, +0x22 of its round table, 0x572b20). A row can give its two-leg final another gap with the named field `.final_gap` (days from the first leg to the second; 0 or none: 4). `season_ladder_leg_gap` gives the gap of each round, and `stage_days` writes it to +0x22 of the round. The Segunda's rows (P18) use it: 3 days to 2019/20, then 7, 8, 6, 7 and 6.
+The days between the legs (slice 11, approved shape change). Every two-leg round takes the gap of EngFirst's semi-finals (4 days, +0x22 of its round table, 0x572b20). A row can give its two-leg final another gap with the named field `.final_gap` (days from the first leg to the second; 0 or none: 4). `season_ladder_leg_gap` gives the gap of each round, and `stage_days` writes it to +0x22 of the round. The Segunda's rows (P18) use it: 3 days to 2019/20 (4 in 2014/15), then 7, 8, 6, 7 and 6.
 
 ## The subgroups (slice 11)
 

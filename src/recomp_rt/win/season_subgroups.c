@@ -54,6 +54,7 @@
 #define TODAY 0x00ae2c90u               /* s16 day of the year, s16 year */
 #define SORTED_LEAGUE 0x00b679fcu       /* the league that the table sort sorts (0x68281e) */
 #define F_CREATE_FIXTURES 0x006835c0u   /* League::create_fixtures, thiscall () */
+#define F_SORT_TABLE 0x006827d0u        /* League::sort_table, thiscall (rows or 0) */
 #define F_BY_LATITUDE 0x0053fd40u       /* the compare of the group deals, cdecl (&club a, &club b) (0x85067f) */
 #define F_NEW 0x00944cf1u               /* operator new, cdecl (size) */
 #define VT_LEAGUE_STAGE 0x0096d0f0u     /* League_Stage::League_Stage 0x68b196 */
@@ -79,6 +80,7 @@
 #define FIX_AWAY_ID 0x10u
 #define MARK1 0x60                      /* the last byte of a row's positions: phase 1 of this file */
 #define MARK 0x70                       /* the last byte of a row's positions: MARK + the section (phase 2) */
+#define NO2 0x78                        /* NO2 + the section: no phase 2 (no days for it), the table ends after phase 1 */
 #define CACHE 8
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
@@ -148,7 +150,8 @@ static uint32_t row_at(uint32_t obj, int i) { return rd32(g_mem, obj + OBJ_TABLE
 
 typedef struct {
     uint32_t obj;
-    int year, n, made1, made;           /* made1: phase 1 is this file's (each row marked); made: phase 2 too */
+    int year, n, made1, made, no2;      /* made1: phase 1 is this file's (each row marked); made: the sections are
+                                         * known; no2: with no phase 2 */
     uint32_t club[SUBGROUPS_CLUBS_MAX];
     int sub[SUBGROUPS_CLUBS_MAX], sec[SUBGROUPS_CLUBS_MAX];
 } Group;
@@ -208,11 +211,14 @@ static int fill(uint32_t obj, Group *g)
     int marked = 0, one = 0;
     for (int i = 0; i < n; i++) {
         int m = mark_at(obj, row_at(obj, i));
-        g->sec[i] = m >= MARK && m < MARK + SUBGROUPS_SECTIONS_MAX ? m - MARK : -1;
+        g->sec[i] = m >= MARK && m < MARK + SUBGROUPS_SECTIONS_MAX ? m - MARK
+                  : m >= NO2 && m < NO2 + SUBGROUPS_SECTIONS_MAX ? m - NO2 : -1;
         marked += g->sec[i] >= 0;
+        g->no2 += m >= NO2 && m < NO2 + SUBGROUPS_SECTIONS_MAX;
         one += m == MARK1 || g->sec[i] >= 0;
     }
     g->made = marked == n;
+    g->no2 = g->made && g->no2 == n;
     g->made1 = one == n;
     g->obj = obj;
     g->n = n;
@@ -258,7 +264,7 @@ static int target(const SeasonSubgroups *s, const Group *g, int i)
     int size[2], other = 0;
     season_subgroups_sizes(g->n, size);
     int m = s->meetings1 * (size[g->sub[i]] - 1);
-    if (!g->made) return m;
+    if (!g->made || g->no2) return m;
     for (int j = 0; j < g->n; j++) other += g->sec[j] == g->sec[i] && g->sub[j] != g->sub[i];
     return m + s->meetings2 * other;
 }
@@ -326,7 +332,11 @@ void season_subgroups_loaded(uint32_t league)
     int now = (int32_t)rd32(g_mem, league + OBJ_STAGE_NOW);
     for (int i = 0; readable(arr) && i <= now && i < 16 && !rt_unwinding; i++) {
         uint32_t st = rd32(g_mem, arr + 4u * (uint32_t)i);
-        if (readable(st) && g_mem[st + 0x43] == 2 && owner_of(st) == league) set_order(st);
+        if (!readable(st) || g_mem[st + 0x43] != 2 || rd32(g_mem, st + OBJ_RECORD) != rd32(g_mem, league + OBJ_RECORD))
+            continue;
+        hint = league;                          /* the competition table may not hold the league yet at a load */
+        set_order(st);
+        hint = 0;
     }
 }
 
@@ -410,6 +420,68 @@ uint32_t season_subgroups_fixtures(uint32_t league)
     return list;
 }
 
+/* The fixtures of phase 2: create_fixtures once more with the list on the last rr days of a copy of the round table.
+ * The call also runs League::draw_team_order 0x686a70 (0x683703), which reorders the table rows and seeds the random
+ * numbers (0x686b34), as at the start of every season; the table is sorted again after it. 1 when the list was played. */
+static int fixtures2(uint32_t obj, const Group *g, const int *sec, const SubgroupsPlan *p, int r1, int rr,
+                     const char *file, int year)
+{
+    int dates = (int16_t)rd16(g_mem, obj + OBJ_DATES), day1[SUBGROUPS_ROUNDS_MAX], day2[SUBGROUPS_ROUNDS_MAX];
+    uint32_t tmpl = rd32(g_mem, obj + OBJ_TEMPLATE);
+    if (!readable(tmpl) || !season_subgroups_days(dates, r1, rr, day1, day2)) {
+        fprintf(stderr, "recomp: subgroups: %s %d: no days for phase 2 (%d days, round table %s)\n", file, year, dates,
+                readable(tmpl) ? "kept" : "lost");
+        return 0;
+    }
+    /* A copy of the round table: no TV moves on the days of phase 1, and phase 2 from tomorrow at the earliest. */
+    uint32_t copy = season_sizes_game_malloc((uint32_t)dates * DATE_SIZE);
+    if (!copy) return 0;
+    memcpy(g_mem + copy, g_mem + tmpl, (size_t)dates * DATE_SIZE);
+    for (int d = 0; d < day2[0]; d++)
+        if (g_mem[copy + (uint32_t)d * DATE_SIZE + DATE_TYPE] == 3) g_mem[copy + (uint32_t)d * DATE_SIZE + DATE_TYPE] = 0;
+    /* +0 s16 the day of the year, +2 s16 the year after the edition's (create_fixtures adds +0x40, 0x683a00..0x683a04). */
+    int today = (int16_t)rd16(g_mem, TODAY), this_year = (int16_t)rd16(g_mem, TODAY + 2u);
+    uint32_t f = copy + (uint32_t)day2[0] * DATE_SIZE, l = copy + (uint32_t)(dates - 1) * DATE_SIZE;
+    int first = (int16_t)rd16(g_mem, f), first_year = year + (int16_t)rd16(g_mem, f + 2);
+    int last = (int16_t)rd16(g_mem, l), last_year = year + (int16_t)rd16(g_mem, l + 2);
+    int shift = first_year == this_year && last_year == this_year && first <= today ? today + 1 - first : 0;
+    if (first_year < this_year || (shift > 0 && last + shift >= 365)) {
+        fprintf(stderr, "recomp: subgroups: %s %d: the days of phase 2 are past (day %d of %d, today %d of %d)\n", file,
+                year, first, first_year, today, this_year);
+        season_sizes_game_free(copy);
+        return 0;
+    }
+    for (int d = day2[0]; shift > 0 && d < dates; d++) {
+        uint32_t e = copy + (uint32_t)d * DATE_SIZE;
+        wr16(g_mem, e, (uint16_t)((int16_t)rd16(g_mem, e) + shift));
+    }
+    if (shift > 0)
+        fprintf(stderr, "recomp: subgroups: %s %d: phase 2 made on day %d, after its first day %d: its days move on %d\n",
+                file, year, today, first, shift);
+    Group tmp = *g;
+    for (int i = 0; i < g->n; i++) tmp.sec[i] = sec[i];
+    uint32_t list = make_list(obj, &tmp, p, day2, dates);
+    if (!list) {
+        season_sizes_game_free(copy);
+        return 0;
+    }
+    wr32(g_mem, obj + OBJ_TEMPLATE, copy);
+    wr32(g_mem, obj + OBJ_FIXED, list);
+    list_on = 1;
+    call_this(F_CREATE_FIXTURES, obj, 0, NULL);
+    list_on = 0;
+    wr32(g_mem, obj + OBJ_TEMPLATE, tmpl);      /* before any return: the copy is freed below */
+    if (rt_unwinding) return 0;
+    season_sizes_game_free(copy);
+    if (rd32(g_mem, obj + OBJ_FIXED) == list) {
+        fprintf(stderr, "recomp: subgroups: %s %d: the list of phase 2 was not played\n", file, year);
+        return 0;
+    }
+    uint32_t z[1] = {0};
+    call_this(F_SORT_TABLE, obj, 1, z);         /* draw_team_order left the rows in its own order */
+    return !rt_unwinding;
+}
+
 /* Phase 2 of a group once every club has played its phase 1. */
 static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
 {
@@ -435,73 +507,23 @@ static void make_phase2(uint32_t obj, const SeasonSubgroups *s, Group *g)
     int r1 = season_subgroups_plan1(g->n, g->sub, s->meetings1, &p1);
     int r2 = season_subgroups_plan2(g->n, g->sub, sec, s->meetings2, &p);
     int rr = rounds2(s, g->n);                  /* the days that phase 1 left (season_subgroups_fixtures) */
-    if (r2 > rr) r2 = 0;
-    int dates = (int16_t)rd16(g_mem, obj + OBJ_DATES), day1[SUBGROUPS_ROUNDS_MAX], day2[SUBGROUPS_ROUNDS_MAX];
-    uint32_t tmpl = rd32(g_mem, obj + OBJ_TEMPLATE);
-    if (!r2 || !readable(tmpl) || !season_subgroups_days(dates, r1, rr, day1, day2)) {
-        fprintf(stderr, "recomp: subgroups: %s %d: FAULT: no days for phase 2 (%d days, round table %s)\n", file, year,
-                dates, readable(tmpl) ? "kept" : "lost");
-        return;
-    }
-    /* A copy of the round table: no TV moves on the days of phase 1, and phase 2 from tomorrow at the earliest. */
-    uint32_t copy = season_sizes_game_malloc((uint32_t)dates * DATE_SIZE);
-    if (!copy) return;
-    memcpy(g_mem + copy, g_mem + tmpl, (size_t)dates * DATE_SIZE);
-    for (int d = 0; d < day2[0]; d++)
-        if (g_mem[copy + (uint32_t)d * DATE_SIZE + DATE_TYPE] == 3) g_mem[copy + (uint32_t)d * DATE_SIZE + DATE_TYPE] = 0;
-    {
-        /* +0 s16 the day of the year, +2 s16 the year after the edition's (the round table is relative to +0x40). */
-        int today = (int16_t)rd16(g_mem, TODAY), this_year = (int16_t)rd16(g_mem, TODAY + 2u);
-        uint32_t f = copy + (uint32_t)day2[0] * DATE_SIZE, l = copy + (uint32_t)(dates - 1) * DATE_SIZE;
-        int first = (int16_t)rd16(g_mem, f), first_year = year + (int16_t)rd16(g_mem, f + 2);
-        int last = (int16_t)rd16(g_mem, l), last_year = year + (int16_t)rd16(g_mem, l + 2);
-        int shift = first_year == this_year && last_year == this_year && first <= today ? today + 1 - first : 0;
-        if (first_year < this_year || (shift > 0 && last + shift >= 365)) {
-            fprintf(stderr, "recomp: subgroups: %s %d: FAULT: phase 2 days are past (day %d of %d, today %d of %d)\n",
-                    file, year, first, first_year, today, this_year);
-            season_sizes_game_free(copy);
-            return;
-        }
-        for (int d = day2[0]; shift > 0 && d < dates; d++) {
-            uint32_t e = copy + (uint32_t)d * DATE_SIZE;
-            wr16(g_mem, e, (uint16_t)((int16_t)rd16(g_mem, e) + shift));
-        }
-        if (shift > 0)
-            fprintf(stderr, "recomp: subgroups: %s %d: phase 2 made on day %d, after its first day %d: its days move on %d\n",
-                    file, year, today, first, shift);
-    }
-    Group tmp = *g;
-    for (int i = 0; i < g->n; i++) tmp.sec[i] = sec[i];
-    uint32_t list = make_list(obj, &tmp, &p, day2, dates);
-    if (!list) {
-        season_sizes_game_free(copy);
-        return;
-    }
-    wr32(g_mem, obj + OBJ_TEMPLATE, copy);
-    wr32(g_mem, obj + OBJ_FIXED, list);
-    list_on = 1;
-    call_this(F_CREATE_FIXTURES, obj, 0, NULL);
-    list_on = 0;
+    int made = r2 > 0 && r2 <= rr && fixtures2(obj, g, sec, &p, r1, rr, file, year);
     if (rt_unwinding) return;
-    wr32(g_mem, obj + OBJ_TEMPLATE, tmpl);
-    season_sizes_game_free(copy);
-    if (rd32(g_mem, obj + OBJ_FIXED) == list) {
-        fprintf(stderr, "recomp: subgroups: %s %d: FAULT: the list of phase 2 was not played\n", file, year);
-        return;
-    }
-    /* The state: each row's last position byte. */
+    /* The state: each row's last position byte. With no phase 2 (no days left, or the list not played) the sections
+     * stand on phase 1 alone and the table ends there (NO2), so the season still closes. */
     for (int i = 0; i < g->n; i++) {
         uint32_t row = row_at(obj, i), at = rd32(g_mem, row + ROW_POSITIONS);
         int k = index_of(g, rd32(g_mem, row)), len = (int16_t)rd16(g_mem, obj + OBJ_MATCHES);
-        if (k >= 0 && readable(at) && len >= 1) g_mem[at + (uint32_t)(len - 1)] = (uint8_t)(MARK + sec[k]);
+        if (k >= 0 && readable(at) && len >= 1) g_mem[at + (uint32_t)(len - 1)] = (uint8_t)((made ? MARK : NO2) + sec[k]);
     }
     group_of(obj, 1);
     int cnt[SUBGROUPS_SECTIONS_MAX] = {0};
     for (int i = 0; i < g->n; i++) cnt[sec[i]]++;
-    fprintf(stderr, "recomp: subgroups: %s %d (%.40s): phase 2 made on day %d, sections", file, year,
-            win_str(rd32(g_mem, obj + OBJ_RECORD) + 4), (int16_t)rd16(g_mem, TODAY));
+    fprintf(stderr, "recomp: subgroups: %s %d (%.40s): phase 2 %s on day %d, sections", file, year,
+            win_str(rd32(g_mem, obj + OBJ_RECORD) + 4), made ? "made" : "not made, the table ends after phase 1",
+            (int16_t)rd16(g_mem, TODAY));
     for (int k = 0; k < s->sections; k++) fprintf(stderr, "%s%d", k ? "+" : " ", cnt[k]);
-    fprintf(stderr, ", %d match days\n", r2);
+    fprintf(stderr, ", %d match days\n", made ? r2 : 0);
 }
 
 static void update_one(uint32_t league)

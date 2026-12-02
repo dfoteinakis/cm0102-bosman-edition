@@ -19,6 +19,9 @@ program loads that save and plays on past the season change.
          save: phase 1 of each group (subgroups of 10) and phase 2 made (sections of 6, 6 and 8). After the load: the
          play-off of the promotion groups and its round 2 drawn, four clubs go up. A save in phase 2 must keep the
          sections (the state bytes of the rows) and the table order
+    p18old  2016 (October 2016 database), a save of the 0.7.3 build (RECOMP_REF073) during the Segunda's play-off of
+         four (June 2017), loaded by this build, which plays that season on the ladder of P18: the play-off ends, its
+         winner goes up and 2017/18 sets up the ladder
 The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
 about 40 minutes.
 """
@@ -32,6 +35,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "..", "smoke"))
 sys.path.insert(0, os.path.join(HERE, "..", "fixtures"))
+
+# The 0.7.3 reference build (tag v0.7.3), for the save of an earlier build (p18old).
+REF073 = os.environ.get("RECOMP_REF073", "/Users/max/Projects/cm0102/run-logs/0.7.4-lead/ref073/build/cm0102_recomp")
 
 CASES = {
     "p20": dict(year=2010, save=314, play=70,
@@ -49,6 +55,11 @@ CASES = {
                 after=[r"spa playoffs: 2020: the play-off of the promotion groups \(S14\), 16 clubs",
                        r"spa playoffs: 2020: round 2 of the play-off of the promotion groups drawn"],
                 up=4),
+    "p18old": dict(year=2016, save=340, play=70, first_program=REF073,
+                   first=[r"playoffs: spa_second 2016: play-off of places 3, 4, 5 and 6 drawn on day \d+"],
+                   after=[r"ladder: spa_second 2016: play-off won by|playoffs: spa_second 2016: .* goes up",
+                          r"ladder: spa_second 2017: places 3 to 6"],
+                   up=None),
     "p21": dict(year=2025, save=0, play=70,
                 first=[r"spa playoffs: 2025: cross-group play-off of the 2nd to 5th \(P21\)"],
                 after=[r"spa playoffs: 2025: the finals drawn"],
@@ -72,7 +83,10 @@ def case(name, c, program, game, work):
     import club_world_check as cwc
     again = os.path.join(work, "again")
     db = rrc.run_database([], c["year"], os.path.join(work, "owndb"))
-    code, _ = rrc.run(program, game, c["year"] + 1, c["year"], db, ["England", "Spain"], ["spain"], work, 7200,
+    first_program = c.get("first_program") or program
+    if not os.path.exists(first_program):
+        return [f"{name}: no program {first_program} for the save"]
+    code, _ = rrc.run(first_program, game, c["year"] + 1, c["year"], db, ["England", "Spain"], ["spain"], work, 7200,
                       {"changing_rules": "on"}, {"RECOMP_SAVE_AFTER_DAYS": str(c["save"])})
     save = os.path.join(work, "user", "samesave.sav")
     first = read(work)
@@ -90,7 +104,7 @@ def case(name, c, program, game, work):
         fails.append(f"{name} load: the second run ended with code {r.returncode} ({again})")
     fails += checks(log, f"{name} load", c["after"])
     up = len(re.findall(r"spa playoffs: %d: .* goes up" % c["year"], first + log))
-    if up != c["up"]:
+    if c["up"] is not None and up != c["up"]:
         fails.append(f"{name}: {up} clubs went up through the play-off, not {c['up']}")
     return fails
 
