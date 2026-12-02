@@ -33,6 +33,10 @@ void season_den2_final_places(uint32_t obj);
 int season_den2_holds(uint32_t obj);
 int season_den2_unfinished(uint32_t obj);
 
+/* The row of place i (from 0) of the last table, after the final places: the groups' rows are not in the order of the
+ * places. i for any other league. */
+int season_den2_row_of_place(uint32_t league, int n, int i);
+
 /* 1 when a club that the season sent down sits in A Lower Division: the size step does not take it back. */
 int season_den2_just_down(uint32_t club, uint32_t division);
 

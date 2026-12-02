@@ -26,7 +26,7 @@
  *   0x68601d..0x686042). Each club keeps them in its row (below).
  * - The state is in the save: each row's position array (row +9, +0xa7 bytes, init_table_row 0x687570). Its last byte
  *   holds 0x60 + the group, then 0x70 + 4 x the section + the group (0x78: no second stage, the group is the end).
- *   The 32 bytes before it hold the goals, with a carried second stage, of the matches against each club of the group: home goals for and against, away
+ *   The 44 bytes before it hold the goals, with a carried second stage, of the matches against each club of the group: home goals for and against, away
  *   goals for and against, the clubs of the group in the order of their ids. The sort writes only index played - 1
  *   (0x682b0f), so +0xa7 is the matches played and those bytes.
  * - The places. League::update_positions_and_status 0x684cd0 reads +0xa7 as every club's matches (0x684f44), so with more
@@ -59,6 +59,7 @@
 #include "season_second_teams.h"
 #include "season_shape.h"
 #include "season_sizes.h"
+#include "season_template.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -78,6 +79,7 @@
 #define OBJ_STAGES 0xcu
 #define OBJ_STAGE_COUNT 0x2cu
 #define OBJ_STAGE_NOW 0x30u
+#define OBJ_MEETINGS 0x3cu
 #define OBJ_CLUBS 0x3eu
 #define OBJ_CLOSED 0x4cu                /* set when the season closes (0x684a9e) */
 #define OBJ_YEAR 0x40u
@@ -122,9 +124,13 @@
 #define MARK1 0x60
 #define MARK2 0x70                      /* + 4 x section + group */
 #define MARK_END 0x78
-#define KEPT 32                         /* the bytes of the results of the group: 8 clubs, 4 each */
-#define KEPT_CLUBS 8
+#define KEPT 44                         /* the bytes of the results of the group: 11 clubs, 4 each (3 groups of 32) */
+#define KEPT_CLUBS 11
 #define TABLE_MAX DEN2_CLUBS_MAX
+#define CLUB_LAST_PLACE 0x5fu           /* s8 (0x68aa6d) */
+#define DATE_TIME 4u
+#define DATE_SLOT 5u
+#define TIME_MIDWEEK 2                  /* as season_sizes.c */
 #define CLUBS_TABLE 0xae23b4u
 #define CLUB_COUNT 0xae235cu
 #define NATION_COUNT 0xae2350u
@@ -475,6 +481,16 @@ static uint32_t make_list(uint32_t obj, const State *s, const Den2Rounds *r, int
 
 static Den2Rounds plan_rounds;
 
+/* No groups this edition (no room for the dates, or no memory): the class's one table, with no ties and the matches of its
+ * round robin (never more than the rows' position arrays hold), so that the season closes. */
+static uint32_t one_table(uint32_t obj, int n)
+{
+    int all = (n - 1) * (int16_t)rd16(g_mem, obj + OBJ_MEETINGS), len = (int16_t)rd16(g_mem, obj + OBJ_MATCHES);
+    if (all > 0 && all < len) wr16(g_mem, obj + OBJ_MATCHES, (uint16_t)all);
+    if ((int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW) < 0) wr32(g_mem, obj + OBJ_STAGE_COUNT, 0);
+    return 0;
+}
+
 uint32_t season_den2_fixtures(uint32_t obj)
 {
     Den2Plan p;
@@ -491,10 +507,10 @@ uint32_t season_den2_fixtures(uint32_t obj)
         cache_next = (cache_next + 1) % 2;
     }
     memset(s, 0, sizeof *s);
-    if (n < 2 * p.groups) return 0;
+    if (n < 2 * p.groups) return one_table(obj, n);
     for (int i = 0; i < n; i++) {
         s->club[i] = rd32(g_mem, row_at(obj, i));
-        if (!readable(s->club[i])) return 0;
+        if (!readable(s->club[i])) return one_table(obj, n);
     }
     deal(&p, season, s->club, n, s->group);
     sizes_of(s->group, n, size);
@@ -502,14 +518,15 @@ uint32_t season_den2_fixtures(uint32_t obj)
     if (r1 + r2 > dates || len < positions(r1 + r2) || season_den2_first(&p, s->group, n, &plan_rounds) != r1) {
         fprintf(stderr, "recomp: den groups: %d: %d dates for %d and %d rounds, %d bytes: one table of %d clubs\n", season,
                 dates, r1, r2, len, n);
-        return 0;
+        return one_table(obj, n);
     }
     s->n = n;
     uint32_t list = make_list(obj, s, &plan_rounds, 0, dates);
-    if (!list) return 0;
+    if (rt_unwinding) return 0;
+    if (!list) return one_table(obj, n);
     for (int i = 0; i < n; i++) {
         uint32_t at = rd32(g_mem, row_at(obj, i) + ROW_POSITIONS);
-        if (!readable(at)) return 0;
+        if (!readable(at)) continue;        /* the row has no state: fill finds it and the groups are not live */
         if (p.stage == DEN2_CARRY_MUTUAL) memset(g_mem + at + (uint32_t)(len - 1 - KEPT), 0xff, KEPT);
         g_mem[at + (uint32_t)(len - 1)] = (uint8_t)(MARK1 + s->group[i]);
     }
@@ -594,8 +611,49 @@ static void carry(uint32_t obj, const State *s, const int *section)
 
 /* ---- The second stage ---- */
 
-/* The fixtures of the second stage on the last r2 dates (of a copy of the round table, moved on together when the first
- * is past), as season_subgroups.c fixtures2. 1 when the list was played. */
+/* The days of the dates from r1 on, from 1 January of the edition's year, in order and all after today. The second stages
+ * were played in the spring (en.wikipedia.org 2015-16 "in spring", da.wikipedia.org "Efter jul"; the tables of the groups
+ * of 2018/19 end on 13 April): a first date in the edition's own year, when the others are in the next (the class's round
+ * 15 is 8 November, 0x5544b8, and round 16 in the next year, 0x5544f6), goes 3 days after the first spring date, so
+ * between it and the next. A date of today or earlier (a match of the groups was put back) goes 3 days after the one before it, also over
+ * the year's end. */
+static void spring_dates(uint32_t copy, int r1, int dates, int year, int season)
+{
+    int day[SEASON_TEMPLATE_MAX], moved = 0, n = dates - r1;
+    int today = season_template_day(year, (int16_t)rd16(g_mem, TODAY + 2u) - year, (int16_t)rd16(g_mem, TODAY));
+    uint32_t rec = copy + (uint32_t)r1 * DATE_SIZE;
+    uint8_t keep[DATE_SIZE];
+    if (n < 1 || n > SEASON_TEMPLATE_MAX) return;
+    for (int k = 0; k < n; k++)
+        day[k] = season_template_day(year, (int16_t)rd16(g_mem, rec + (uint32_t)k * DATE_SIZE + 2),
+                                     (int16_t)rd16(g_mem, rec + (uint32_t)k * DATE_SIZE));
+    int new_year = season_template_year_days(year);
+    if (n > 2 && day[0] < new_year && day[1] >= new_year) {
+        memcpy(keep, g_mem + rec, DATE_SIZE);
+        day[0] = day[1];
+        memcpy(g_mem + rec, g_mem + rec + DATE_SIZE, DATE_SIZE);
+        day[1] = day[0] + 3 < day[2] ? day[0] + 3 : day[0] + 1;
+        memcpy(g_mem + rec + DATE_SIZE, keep, DATE_SIZE);
+        uint32_t e = rec + DATE_SIZE;
+        g_mem[e + DATE_TIME] = TIME_MIDWEEK;        /* slot 0 as the original's midweek rounds (season_sizes.c) */
+        wr32(g_mem, e + DATE_SLOT, 0);
+        g_mem[e + 9] = g_mem[e + 0xa] = g_mem[e + 0xb] = 0xff;
+    }
+    for (int k = 0, after = today; k < n; k++) {
+        if (day[k] <= after) day[k] = after + (after == today ? 1 : 3), moved++;
+        after = day[k];
+    }
+    for (int k = 0; k < n; k++) {
+        int y, d;
+        season_template_split(year, day[k], &y, &d);
+        wr16(g_mem, rec + (uint32_t)k * DATE_SIZE, (uint16_t)d);
+        wr16(g_mem, rec + (uint32_t)k * DATE_SIZE + 2, (uint16_t)y);
+    }
+    if (moved) fprintf(stderr, "recomp: den groups: %d: %d dates of the second stage move on\n", season, moved);
+}
+
+/* The fixtures of the second stage on the last dates of a copy of the round table, as season_subgroups.c fixtures2. 1 when
+ * the list was played. */
 static int second_fixtures(uint32_t obj, const State *s, const Den2Rounds *r, int r1, int season)
 {
     int dates = (int16_t)rd16(g_mem, obj + OBJ_DATES), year = year_of(obj);
@@ -606,39 +664,7 @@ static int second_fixtures(uint32_t obj, const State *s, const Den2Rounds *r, in
     memcpy(g_mem + copy, g_mem + tmpl, (size_t)dates * DATE_SIZE);
     for (int d = 0; d < r1; d++)        /* no TV moves on the days of the groups (0x683e73..0x683ea6) */
         if (g_mem[copy + (uint32_t)d * DATE_SIZE + DATE_TYPE] == 3) g_mem[copy + (uint32_t)d * DATE_SIZE + DATE_TYPE] = 0;
-    int today = (int16_t)rd16(g_mem, TODAY), this_year = (int16_t)rd16(g_mem, TODAY + 2u);
-    uint32_t f = copy + (uint32_t)r1 * DATE_SIZE, l = copy + (uint32_t)(dates - 1) * DATE_SIZE;
-    int first = (int16_t)rd16(g_mem, f), first_year = year + (int16_t)rd16(g_mem, f + 2);
-    int last = (int16_t)rd16(g_mem, l), last_year = year + (int16_t)rd16(g_mem, l + 2);
-    int shift = 0;
-    if (first_year < this_year || (first_year == this_year && first <= today)) {
-        if (first_year != last_year && last_year > this_year) {
-            /* The dates go over the winter: those up to today move on, 3 days apart, before the next that stays. */
-            int at = today, moved = 0;
-            for (int d = r1; d < dates; d++) {
-                uint32_t e = copy + (uint32_t)d * DATE_SIZE;
-                int y = year + (int16_t)rd16(g_mem, e + 2), day = (int16_t)rd16(g_mem, e);
-                if (y > this_year || day > at) break;
-                at += 3;
-                if (at >= 365) break;
-                wr16(g_mem, e, (uint16_t)at);
-                wr16(g_mem, e + 2, (uint16_t)(this_year - year));
-                moved++;
-            }
-            fprintf(stderr, "recomp: den groups: %d: %d dates of the second stage move on\n", season, moved);
-        } else {
-            shift = first_year == this_year ? today + 1 - first : 0;
-            if (first_year < this_year || last + shift >= 365) {
-                fprintf(stderr, "recomp: den groups: %d: the dates of the second stage are past\n", season);
-                season_sizes_game_free(copy);
-                return 0;
-            }
-        }
-    }
-    for (int d = r1; shift > 0 && d < dates; d++) {
-        uint32_t e = copy + (uint32_t)d * DATE_SIZE;
-        wr16(g_mem, e, (uint16_t)((int16_t)rd16(g_mem, e) + shift));
-    }
+    spring_dates(copy, r1, dates, year, season);
     uint32_t list = make_list(obj, s, r, r1, dates);
     if (rt_unwinding) return 0;
     if (!list) {
@@ -776,7 +802,7 @@ static void apply(uint32_t obj, const Den2Plan *p, const State *s, const Order *
         for (int k = 0; up > 0 && k < p->size; k++)
             for (int g = 0; g < p->groups && up > 0; g++, up--) {
                 uint32_t c = eligible(o, g, k, season);
-                if (c) put_status(&w, c, k ? ST_UP : ST_TITLE);
+                if (c) put_status(&w, c, c == o->club[g][0] ? ST_TITLE : ST_UP);
             }
         for (int k = 0; down > 0 && k < p->size; k++)
             for (int g = 0; g < p->groups && down > 0; g++, down--)
@@ -786,7 +812,7 @@ static void apply(uint32_t obj, const Den2Plan *p, const State *s, const Order *
             int low = p->stage ? 1 : g;
             for (int k = 0; k < p->up; k++) {
                 uint32_t c = eligible(o, g, k, season);
-                if (c) put_status(&w, c, k ? ST_UP : ST_TITLE);
+                if (c) put_status(&w, c, c == o->club[g][0] ? ST_TITLE : ST_UP);
             }
             for (int k = 0; k < p->down && k < o->n[low]; k++)
                 put_status(&w, o->club[low][o->n[low] - 1 - k], ST_DOWN);
@@ -816,27 +842,33 @@ static void apply(uint32_t obj, const Den2Plan *p, const State *s, const Order *
     }
 }
 
-/* The best and the worst place of each row, for the size step: the same place of every group stands together, the
- * promotion group above the relegation group. */
+/* One place of the season: the row's best and worst place (the size step, season_den_second.c) and the club's last place,
+ * which 0x68aa30 gave by the row (+0x5f, 0x68aa66..0x68aa6d). */
+static void put_place(uint32_t obj, uint32_t club, int place)
+{
+    int r = season_po_row_of(obj, club);
+    if (r < 0) return;
+    g_mem[row_at(obj, r) + ROW_BEST] = g_mem[row_at(obj, r) + ROW_WORST] = (uint8_t)place;
+    if (rd32(g_mem, club + ST_CLUB_DIVISION) == rd32(g_mem, obj + OBJ_RECORD)) g_mem[club + CLUB_LAST_PLACE] = (uint8_t)place;
+}
+
+/* The same place of every group stands together, the promotion group above the relegation group. */
 static void put_places(uint32_t obj, const Order *o, int sections)
 {
     int place = 0;
-    if (sections) {
-        for (int g = 0; g < 2; g++)
-            for (int k = 0; k < o->n[g]; k++) {
-                int r = season_po_row_of(obj, o->club[g][k]);
-                place++;
-                if (r >= 0) g_mem[row_at(obj, r) + ROW_BEST] = g_mem[row_at(obj, r) + ROW_WORST] = (uint8_t)place;
-            }
-        return;
-    }
-    for (int k = 0; k < TABLE_MAX; k++)
-        for (int g = 0; g < DEN2_GROUPS_MAX; g++) {
-            if (k >= o->n[g]) continue;
-            int r = season_po_row_of(obj, o->club[g][k]);
-            place++;
-            if (r >= 0) g_mem[row_at(obj, r) + ROW_BEST] = g_mem[row_at(obj, r) + ROW_WORST] = (uint8_t)place;
-        }
+    for (int g = 0; sections && g < 2; g++)
+        for (int k = 0; k < o->n[g]; k++) put_place(obj, o->club[g][k], ++place);
+    for (int k = 0; !sections && k < TABLE_MAX; k++)
+        for (int g = 0; g < DEN2_GROUPS_MAX; g++)
+            if (k < o->n[g]) put_place(obj, o->club[g][k], ++place);
+}
+
+int season_den2_row_of_place(uint32_t league, int n, int i)
+{
+    if (!season_den2_live(league)) return i;
+    for (int r = 0; r < n; r++)
+        if (g_mem[row_at(league, r) + ROW_BEST] == i + 1 && g_mem[row_at(league, r) + ROW_WORST] == i + 1) return r;
+    return i;
 }
 
 void season_den2_update(uint32_t obj)

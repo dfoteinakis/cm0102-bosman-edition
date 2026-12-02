@@ -305,7 +305,7 @@ static uint32_t next_up(uint32_t league, uint32_t div, int above, int y)
     int n, left = 0, down = 0, barred = 0;
     uint32_t table = st_table_of(league, &n);
     for (int i = 0; i < n; i++) {
-        uint32_t row = table + (uint32_t)i * ST_ROW_SIZE, club = rd32(g_mem, row);
+        uint32_t row = table + (uint32_t)season_den2_row_of_place(league, n, i) * ST_ROW_SIZE, club = rd32(g_mem, row);
         if (!st_readable(club) || division_of(club) != div) {
             left++;
             continue;
@@ -335,7 +335,7 @@ static int stay_up(uint32_t league, uint32_t div, int y)
     int n;
     uint32_t table = st_table_of(league, &n);
     for (int i = 0; i < n; i++) {
-        uint32_t row = table + (uint32_t)i * ST_ROW_SIZE, club = rd32(g_mem, row);
+        uint32_t row = table + (uint32_t)season_den2_row_of_place(league, n, i) * ST_ROW_SIZE, club = rd32(g_mem, row);
         if (g_mem[row + ST_ROW_STATUS] != ST_DOWN || !st_readable(club) || division_of(club) != div ||
             barred_in(club, 2, y))
             continue;
