@@ -5,7 +5,7 @@ Usage: python3 -I tests/seasons/bra_lists_check.py [--databases <folder>] [--pri
 
 Each start holds the list of the rules row that its edition plays (season_clubs_list_season): 2001 and 2002 the row
 2001, a later start the row of the season before (the real season of the start's year). The check finds each club of
-the list in the start's database as season_clubs.c does it (but for the initials step, which no list needs), with the exceptions of that file (NAME_EXCEPTIONS read from
+the list in the start's database as season_clubs.c does it (but for the initials step, which is not here), with the exceptions of that file (NAME_EXCEPTIONS read from
 its text), and asserts:
     - a list for each of the three divisions, with the club count of the rules row;
     - the clubs that the database lacks are exactly those of MISSING (the Série C table of
@@ -42,7 +42,7 @@ MISSING = {
     2005: {"Abaeté Futebol Clube", "Associação Atlética Coruripe", "Associação Desportiva Atlética do Paraná",
            "Associação Desportiva Recreativa Cultural Icasa", "Atlético de Ibirama", "Cianorte Futebol Clube",
            "Esporte Clube Ipitanga", "Grêmio Atlético Coariense", "Grêmio Esportivo Glória", "Luverdense Esporte Clube",
-           "Mineiros Esporte Clube", "Nacional Atlético Clube (Patos)", "Paranoá Esporte Clube", "Parnahyba Sport Club", "Serrano Futebol Clube (PE)",
+           "Mineiros Esporte Clube", "Nacional Atlético Clube (Patos, 2005)", "Paranoá Esporte Clube", "Parnahyba Sport Club", "Serrano Futebol Clube (PE)",
            "Sociedade Esportiva Vila Aurora", "Sport Clube Gaúcho"},
     2006: {"Associação Atlética Luziânia", "Associação Desportiva Senador Guiomard", "Coxim Atlético Clube",
            "Esporte Clube Ipitanga", "Olímpico Pirambu Futebol Clube", "Sociedade Esportiva e Recreativa Chapadão",
@@ -122,9 +122,8 @@ class Finder:
             return k
         if row[0] != season:
             for other in sorted((r for r in self.rows if r[4] == real), key=lambda r: abs(r[0] - season)):
-                for i in self.by_long.get(other[3], []):
-                    if other[2] in (-1, i):
-                        return i
+                if other[3] in self.by_long:
+                    return self.by_long[other[3]][0]
         return None
 
 
@@ -184,6 +183,21 @@ def main(argv):
                 print(f"{'FAIL' if a != b else 'ok'}  {start}: {division}: not in the database {len(a)}: "
                       f"{sorted(a - b)}; in it and listed as missing: {sorted(b - a)}")
             bad += a != b
+    # The old bases hold clubs under other ids: a listed club is found by each name that a list gives to it.
+    for name in ("Original 3.9.60", "Original 3.9.65"):
+        path = next((os.path.join(root, d) for d in sorted(os.listdir(root)) if d.startswith(name)), None)
+        if not path:
+            print(f"note  no database {name}")
+            continue
+        finder = Finder(club_ids_check.Database(path), rows, exc)
+        names = {}
+        for r in rows:
+            names.setdefault(r[4], set()).add(r[3])
+        for start in range(2002, 2027):
+            for r in rows:
+                if r[0] == start - 1 and names[r[4]] & set(finder.by_long) and finder.find(r, start) is None:
+                    print(f"FAIL  {name}, {start}: {r[4]!r} is in the data and not found")
+                    bad += 1
     print("PASS" if not bad else f"FAILED: {bad}")
     return 1 if bad else 0
 

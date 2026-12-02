@@ -931,9 +931,7 @@ static void move_clubs(int season)
             }
         }
         /* 0.7.4 slice 21b: a list of the season before (Brazil, season_clubs_list_season) holds the names of another
-         * database. The other lists hold the same real club by the name of this one: the nearest season first. The record
-         * has the id of that list too (slice j1): "Nacional Atlético Clube" of Patos (2711, 2006) is not the club of São
-         * Paulo of that name (7715, 2005). */
+         * database. The other lists hold the same real club by the name of this one: the nearest season first. */
         for (int away = 0; k < 0 && rows[r].season != season && away < SEASON_RULE_LAST - SEASON_RULE_FIRST; away++)
             for (int j = 0; j < nrows && k < 0; j++) {
                 if (abs(rows[j].season - season) != away || strcmp(rows[j].real, rows[r].real) ||
@@ -941,7 +939,6 @@ static void move_clubs(int season)
                     continue;
                 for (int i = 0; i < count && k < 0; i++)
                     if (!club[i].national && club[i].nation == div[t].nation &&
-                        (rows[j].club_id < 0 || club[i].id == rows[j].club_id) &&
                         same_name(club[i].at + CLUB_NAME, rows[j].club))
                         k = i, by_plain++;
             }

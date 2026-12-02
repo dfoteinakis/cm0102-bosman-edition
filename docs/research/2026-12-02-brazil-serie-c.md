@@ -63,7 +63,7 @@ Clubs that stand in a database under another name or that other clubs' records h
 - Série A and B: Grêmio Barueri as Grêmio Prudente (2010), Guaratinguetá as Americana (2011), Criciúma EC (October 2026).
 - Santa Cruz of Recife: in the starts of 2018 and 2026 the plain form found FC Santa Cruz (RS). The row of 2026 had the record of Santa Cruz (RN), 6124.
 - Five name exceptions of slice 21b had the real name as the key, and the game compares the name of the list's record: Vitória da Conquista and Engenheiro Beltrão (2008), Betim (2013), Globo (2019), Altos (2023) did not play. Itabuna (2008) had no exception.
-- Serrano of Serra Talhada (2005) is absent: record 10359 is Serrano of Petrópolis (RJ). Nacional of Patos (2005) is absent: record 7715 is Nacional of São Paulo. Sport Club Santa Cruz of the Série C of 2008 is the club of RN.
+- Serrano of Serra Talhada (2005) is absent: record 10359 is Serrano of Petrópolis (RJ). Nacional of Patos (2005) is absent: record 7715 is Nacional of São Paulo (the list of 2005 has a name of its own, "(Patos, 2005)", or the name of the list of 2007 would find it). Sport Club Santa Cruz of the Série C of 2008 is the club of RN.
 
 The list of the real Série B 2009 named CRB in place of Ipatinga. CRB played the Série C of 2009 (both pages), so the row is now Ipatinga.
 
