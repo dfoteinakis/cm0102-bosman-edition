@@ -9,7 +9,7 @@ Each edition is a chain of phases. A phase has one to three steps that are drawn
 - Pairs. Cup_Stage::map_fixture_tree 0x5241e0 keeps the pairs of the list (round flag 0x200) and puts the first club of a pair at home (`season_bel_playoffs.c` make_tie).
 - League stage. League::create_fixtures 0x6835c0 plays the fixed match list at +0xea when its year fits (0x68382e..0x68383d), as the UEFA league phase (`season_uefa_league.c`). The stage ends after 8 matches a club (argument 20, +0xa7).
 - Draw day. A phase is drawn when the phases before it are complete and its first match is at most 6 days away (10 for the first phase).
-- Late days. When a match day lies before the day of the draw plus 3 (a game that starts inside an edition, a tie that ended late), it moves to 3 days after that day, and the log says so.
+- Late days. When a match day lies on or before the day of the draw (a game that starts inside an edition, a tie that ended late), it moves to the day after it, the next ones 3 days apart, and the log says so.
 - Load. Cup::load_from_disk 0x51fc00 makes the stage array of the saved count when +0xc is null (0x520c69..0x520c92).
 
 The language of a row is in `season_club_chain.h`. Example, the AFC Champions League of 2014/15: three qualifying rounds, 4 groups of 4 in the West and 4 in the East, a two-legged round of 16 of group winners (second leg at home) against runners-up of other groups of their zone, quarter-finals and semi-finals in the zones, and a final of West against East.

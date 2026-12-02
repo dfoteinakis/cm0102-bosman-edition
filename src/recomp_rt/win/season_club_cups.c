@@ -661,9 +661,43 @@ static int liber_qual_held(const SeasonCompDef *d, int season)
 }
 
 /* The clubs with the Sudamericana's mark (club +0x1db = its record id), in club table order. */
+/* The holders of the first edition of a game, for the databases whose history has no row of the Sudamericana (the
+ * winner of the year before, the pages of the editions of 2004 to 2015): the club of the nation with the highest
+ * reputation whose long or short name starts with the text ("?" any letter). */
+static uint32_t holder_by_name(int year)
+{
+    static const struct { int year; const char *nation, *name[2]; } holders[] = {
+        {2005, "ARG", {"Boca Juniors", "Boca"}}, {2006, "ARG", {"Boca Juniors", "Boca"}},
+        {2008, "ARG", {"Arsenal de Sarand", "Arsenal"}}, {2009, "BRA", {"Sport Club Internacional", "Internacional"}},
+        {2010, "ECU", {"Liga Deportiva Universitaria de Quito", "LDU"}}, {2011, "ARG", {"Independiente", "Independiente"}},
+        {2012, "CHI", {"Universidad de Chile", "U. de Chile"}}, {2013, "BRA", {"S?o Paulo", "S?o Paulo"}},
+        {2014, "ARG", {"Lan?s", "Lan?s"}}, {2015, "ARG", {"River Plate", "River"}},
+        {2016, "COL", {"Independiente Santa F", "Santa F"}}};
+    for (size_t h = 0; h < sizeof holders / sizeof holders[0]; h++) {
+        if (holders[h].year != year) continue;
+        uint32_t nation = season_chain_nation(holders[h].nation), clubs = rd32(g_mem, CLUBS), best = 0;
+        int32_t count = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT) - 2 * (int32_t)rd32(g_mem, 0xae2350u);
+        for (int32_t i = 0; clubs && nation && i < count; i++) {
+            uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
+            int hit = 0;
+            if (rd32(g_mem, c + 0x53) != nation) continue;
+            for (int k = 0; k < 2; k++)
+                for (int at = 4; at <= 0x38; at += 0x34) {      /* long name +4, short name +0x38 */
+                    const char *n = win_str(c + (uint32_t)at), *p = holders[h].name[k];
+                    while (*p && *n && (*p == '?' || *p == *n)) p++, n++;
+                    hit |= !*p;
+                }
+            if (hit && (!best || (int16_t)rd16(g_mem, c + 0x80) > (int16_t)rd16(g_mem, best + 0x80))) best = c;
+        }
+        return best;
+    }
+    return 0;
+}
+
 static uint32_t chain_holder(uint32_t rec, int year)
 {
-    return rec ? history_club(rec, year - 1, year - 1, 0) : 0;
+    uint32_t c = rec ? history_club(rec, year - 1, year - 1, 0) : 0;
+    return c ? c : holder_by_name(year);
 }
 
 static int pick_sudamericana(const ClubCup *k, uint32_t obj, int year, uint32_t *out, int n)
@@ -923,7 +957,7 @@ int season_chain_outside(uint32_t cup, char kind, uint32_t *out, int max)
     if (kind == 'H' && max > 0) {
         uint32_t rec = rd32(g_mem, cup + RECORD_AT);
         /* The Sudamericana: the winner of the year before. The AFC Champions League: the last winner. */
-        uint32_t c = is_acl(cup) ? history_club(rec, 0, 9999, 0) : history_club(rec, year - 1, year - 1, 0);
+        uint32_t c = is_acl(cup) ? history_club(rec, 0, 9999, 0) : chain_holder(rec, year);
         if (c) out[n++] = c;
     } else if (kind == 'X') {
         n = liber_thirds(cup, out, max);
@@ -1147,10 +1181,18 @@ static int liber_qual(int y, int *places)
 /* Before the original: byte +8 of each seeding row (read at 0x4c66b7) from the row's places ("ARG 6+1, BRA 7+1":
  * the "+1" is the holder, which the original places first, 0x4c6458). With a qualifying, the bytes hold the clubs
  * that enter the groups: from 2005 to 2016 Argentina and Brazil have one club in it, every other nation (Mexico
- * too) one of three; from 2017 Argentina one, Brazil two and every other nation two of four (the pages of the
+ * too) one of three, and the holder's nation a second one (the holder takes a group place of its nation); from 2017 Argentina one, Brazil two and every other nation two of four (the pages of the
  * editions). Before: Mexico 1 place, the other nations share the rest of 31 in row order. Mexico left after 2015/16.
  * The edition of 2003: Mexico and Venezuela have the two places of the Pre-Libertadores only. */
 static int liber_pre(int y);
+
+/* The nation id of the holder of the Libertadores (the latest row of its history, as the original reads it), or
+ * 0xffffffff. */
+static uint32_t liber_holder_nation(void)
+{
+    uint32_t c = history_club(record_of_key(KEY_LIBERTADORES), 0, 9999, 0), nation = c ? rd32(g_mem, c + 0x53) : 0;
+    return nation ? rd32(g_mem, nation) : 0xffffffffu;
+}
 
 static void libertadores_places(uint32_t seeding, int y)
 {
@@ -1160,7 +1202,7 @@ static void libertadores_places(uint32_t seeding, int y)
     if (arg < 0 || bra < 0) return;
     int qual = liber_qual(y, &given), pre = liber_pre(y), late = season_rule_year(y) >= 2017;
     int rows = (int8_t)g_mem[seeding + SEEDING_ROWS], others = 0, mexico = r->season <= 2015;
-    uint32_t ven = season_chain_nation("VEN");
+    uint32_t ven = season_chain_nation("VEN"), held = qual && !late ? liber_holder_nation() : 0xffffffffu;
     for (int i = 0; i < rows && i < 11; i++) {
         uint32_t id = rd32(g_mem, seeding + 10u * (uint32_t)i);
         if (pre && ven && id == rd32(g_mem, ven)) continue;
@@ -1177,6 +1219,7 @@ static void libertadores_places(uint32_t seeding, int y)
         else if (pre && ven && id == rd32(g_mem, ven)) places = 0;
         else if (qual) places = 2;
         else places = others ? rest / others + (k++ < rest % others) : 0;
+        if (id == held) places--;                               /* the holder has one of the nation's group places */
         g_mem[seeding + 10u * (uint32_t)i + 8] = (uint8_t)(places < 0 ? 0 : places);
     }
 }
@@ -1257,15 +1300,31 @@ static void libertadores_top_up(uint32_t seeding, uint32_t list, uint32_t count,
     }
     top_up(seeding, list, count, id, LIBERTADORES_CLUBS - given);
     if (rt_unwinding) return;
+    /* Never more than 32 in all (collect_entrants takes the first 32 of the club table): the weakest go. */
+    for (int n = marked_count(id); qual && n > LIBERTADORES_CLUBS - given; n--) {
+        uint32_t clubs = rd32(g_mem, CLUBS), weak = 0;
+        int32_t total = (int32_t)rd32(g_mem, CLUB_TABLE_COUNT);
+        for (int32_t i = 0; clubs && i < total; i++) {
+            uint32_t c = clubs + (uint32_t)i * CLUB_ROW;
+            if (rd32(g_mem, c + CLUB_CONTINENTAL) == id &&
+                (!weak || (int16_t)rd16(g_mem, c + 0x80) < (int16_t)rd16(g_mem, weak + 0x80)))
+                weak = c;
+        }
+        if (!weak) break;
+        wr32(g_mem, weak + CLUB_CONTINENTAL, 0xffffffffu);
+        fprintf(stderr, "recomp: libertadores %d: %.50s gives its place up (one too many)\n", y, win_str(weak + 4));
+    }
+    if (rt_unwinding) return;
     if (qual) {
         uint32_t rec = season_comps_record_of(LIBER_QUAL->def), qid = rec ? rd32(g_mem, rec) : 0;
+        uint32_t held = liber_holder_nation();
         for (int i = 0; rec && i < rows && i < 11; i++) {
             uint32_t nation = rd32(g_mem, seeding + 10u * (uint32_t)i);
-            int n = season_rule_year(y) < 2017 ? 1 : is_key(nation, KEY_MEXICO) ? 0 : is_key(nation, KEY_ARGENTINA) ? 1 : 2;
+            int n = season_rule_year(y) < 2017 ? 1 + (nation == held) : is_key(nation, KEY_MEXICO) ? 0 : is_key(nation, KEY_ARGENTINA) ? 1 : 2;
             mark_next(seeding, list, count, nation, n, qid);
             if (rt_unwinding) return;
         }
-        if (rec) top_up(seeding, list, count, qid, qual);       /* 2005 to 2016: the twelfth, of the next nation */
+        if (rec) top_up(seeding, list, count, qid, qual);       /* a nation with too few clubs */
         if (rt_unwinding) return;
         fprintf(stderr, "recomp: libertadores qualifying %d: %d clubs marked for %d places\n", y, marked_count(qid), given);
     }

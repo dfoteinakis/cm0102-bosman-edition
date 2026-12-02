@@ -463,12 +463,12 @@ static GameDay game_day(long abs, int y)
 }
 
 /* The days of a step as days since 1970. A step that starts too late (a game that starts inside the edition, a tie
- * of the phase before that ended late) moves its first days: three days from today, the next ones after them. */
+ * of the phase before that ended late) moves its first days: the day after today, the next ones 3 days apart. */
 static int step_days(uint32_t cup, const ChainStep *s, int east, long *out)
 {
     int y = object_year(cup), n = east && s->days_e ? s->days_e : s->days;
     const ChainDay *d = east && s->days_e ? s->day_e : s->day;
-    long from = season_chain_today() + 3;
+    long from = season_chain_today() + 1;
     for (int i = 0; i < n; i++) {
         out[i] = season_chain_abs(&d[i], y);
         if (out[i] < from) {
