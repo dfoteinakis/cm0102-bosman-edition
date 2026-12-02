@@ -16,6 +16,7 @@
 #include "season_spa_groups.h"
 #include "season_spa_playoffs.h"
 #include "season_subgroups.h"
+#include "season_gre_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1264,11 +1265,55 @@ static int gre_fill(uint32_t rec, int n)
  * the record first, because the constructor calls create_table at once (0x5eb35e) and fails with fewer than its
  * count: the club moves of a new game put the list there, and a group that starts later in a game takes clubs
  * from the Lower Division. */
+/* 0.7.4 slice 14 (item S08): the two groups are regional, North (the National B Division) and South (the group). At a
+ * season change into a season of two groups the clubs of both are dealt by the latitude of their city (0x53fd40), as
+ * the original deals the Croatian second tier (0x515190) and the Spanish and Portuguese groups (0x850530, 0x7d0210):
+ * the first by latitude go to the South, as many as it has. Real: "based on geographical criteria" (en.wikipedia.org
+ * 2013-14 and 2014-15 Football League (Greece)). The clubs, with the size step done, are those of both records; each
+ * keeps its tier, so the store is the division alone (as 0x5152be). A new game takes the real clubs of each group
+ * (the club lists). */
+static int gre_deal_now;                /* 1 while the group starts its season: gre_rules deals after its size step */
+static int gre_waits;                   /* the season of a group that gre_make left to gre_swap, or 0 */
+
+int season_divisions_gre_waits(const SeasonCompDef *d) { return d == &season_div_gre_group && gre_waits; }
+
+static void gre_deal(uint32_t south)
+{
+    uint32_t north = record_of(KEY_GRE_SECOND), table = rd32(g_mem, CLUBS);
+    int count = (int)rd32(g_mem, CLUB_COUNT), n = 0, ns = clubs_in(south);
+    uint32_t list = readable(north) && readable(south) && readable(table) ? game_malloc(4u * POOL_MAX) : 0;
+    for (int i = 0; list && i < count && n < POOL_MAX; i++) {
+        uint32_t club = table + (uint32_t)i * CLUB_SIZE, d = rd32(g_mem, club + CLUB_DIVISION);
+        if (d == north || d == south) wr32(g_mem, list + 4u * (uint32_t)n++, club);
+    }
+    if (list && n > ns) {
+        uint32_t q[4] = {list, (uint32_t)n, 4u, F_BY_LATITUDE};
+        call_cdecl(F_QSORT, 4, q);
+        for (int i = 0; i < n && !rt_unwinding; i++)
+            wr32(g_mem, rd32(g_mem, list + 4u * (uint32_t)i) + CLUB_DIVISION, i < ns ? south : north);
+        if (!rt_unwinding)
+            fprintf(stderr, "recomp: new divisions: Greek second tier: %d clubs dealt by latitude, %d to the North and %d "
+                            "to the South\n", n, n - ns, ns);
+    }
+    game_free(list);
+}
+
 static uint32_t gre_make(const SeasonCompDef *d, uint32_t rec, int year, int loading)
 {
     (void)d;
     if (!loading) {
+        /* At a season change the entry hook comes before GrePrm's start, so before the clubs of the new season are
+         * known, and the constructor makes the table at once: the group waits for gre_swap. */
+        uint32_t prm = object_of(KEY_GRE_FIRST);
+        if (season_changing_rules() && !season_change_is_creating() && readable(prm) && gre_waits != year &&
+            (int16_t)rd16(g_mem, prm + OBJ_YEAR) == year - 1) {
+            gre_waits = year;
+            return 0;
+        }
+        int dealt = gre_waits == year;
+        gre_waits = 0;
         int n = gre_count(year), got = gre_fill(rec, n);
+        if (dealt && !rt_unwinding) gre_deal(rec);
         fprintf(stderr, "recomp: new divisions: Greek second group %d: %d clubs (%d from the Lower Division)\n", year,
                 clubs_in(rec), got);
         if (clubs_in(rec) < MIN_CLUBS) return 0;
@@ -1299,10 +1344,11 @@ RT_WRAP(005ebcb0, gre_second_table)
 /* The places of the group (after GreSecond::set_up_rules 0x5ebde0, through season_sizes_rules), and of the
  * National A Division above while the group plays: its relegation places are the promotions of both groups, so
  * the pairs of 0x689c80 stay even (0x689df4 and 0x689dff mark a moved pair, so the second call moves the rest). The
- * joint play-offs of 2013/14, 2014/15 and 2021/22 have no code: the group winner goes up (Q521). */
-/* A group's promotions in a season with two groups: its own row's up, at least 1 (the joint play-offs of 2013/14,
- * 2014/15 and 2021/22 have no code: the group winner goes up, Q521). Row 0 of gre_second is the National B Division,
- * row 1 the group (Q520). */
+ * joint play-offs of 2013/14, 2014/15 and 2021/22 (0.7.4 slice 14) write their own places after this
+ * (season_gre_po_places). */
+/* A group's promotions in a season with two groups: its own row's up, at least 1 (with changing rules off the joint
+ * play-offs are not played and the group winner goes up, Q521). Row 0 of gre_second is the National B Division, row 1
+ * the group (Q520). */
 static int gre_up(int season, int row)
 {
     const SeasonRule *r = season_rules_find(season, "gre_second", row);
@@ -1315,6 +1361,11 @@ static void gre_rules(uint32_t obj)
     if (!group) return;
     int s = season_of(obj);
     if (obj == group) {
+        if (gre_deal_now) {
+            gre_deal_now = 0;
+            gre_deal(rd32(g_mem, group + OBJ_RECORD));
+            if (rt_unwinding) return;
+        }
         const SeasonRule *r = season_rules_find(s, "gre_second", 1);
         if (!r) return;
         g_mem[obj + UP] = (uint8_t)gre_up(s, 1);
@@ -1346,7 +1397,16 @@ RT_WRAP(005eb120, gre_swap)
 {
     uint32_t self = cpu.ecx, group = divisions_on() ? gre_group() : 0;
     if (!group || rt_unwinding) {
+        /* Both groups' clubs: the original's exchange, then the size step to the rows of the new season (it would run at
+         * GrePrm's free_table, 0x5eaf72, right after this), then the group with its clubs dealt (gre_make). */
+        int season = gre_waits;
         o_005eb120();
+        if (season && divisions_on() && !rt_unwinding) {
+            season_sizes_step_now(self);
+            if (!rt_unwinding && !season_comps_make_late(&season_div_gre_group, season) && !rt_unwinding)
+                fprintf(stderr, "recomp: new divisions: Greek second group %d: not made\n", season);
+            gre_waits = 0;
+        }
         return;
     }
     int now = (int16_t)rd16(g_mem, self + OBJ_YEAR), next = next_season_of(self), held = gre_held(next);
@@ -1377,7 +1437,17 @@ RT_WRAP(005eb120, gre_swap)
             out++;
         }
     } else if (lower) {                     /* no group next season: every club to the Lower Division (Q522) */
-        uint32_t table = rd32(g_mem, CLUBS);
+        /* 0.7.4 slice 14: with changing rules on the group's safe clubs join the one table first, the best placed
+         * first, up to its row (2015/16: the Football League of 18 took the safe clubs of both groups). */
+        const SeasonRule *one = season_changing_rules() ? season_rules_find(next, "gre_second", 0) : NULL;
+        uint32_t north = record_of(KEY_GRE_SECOND), table = rd32(g_mem, CLUBS);
+        for (int i = 0; one && north && i < n && !rt_unwinding; i++) {
+            uint32_t row = rd32(g_mem, group + OBJ_TABLE) + (uint32_t)i * ROW_SIZE, club = rd32(g_mem, row);
+            if (g_mem[row + ROW_STATUS] == 3 || rd32(g_mem, club + CLUB_DIVISION) != rec) continue;
+            if (clubs_in(north) >= one->clubs) break;
+            wr32(g_mem, club + CLUB_DIVISION, north);
+            out++;
+        }
         int count = (int)rd32(g_mem, CLUB_COUNT);
         for (int i = 0; readable(table) && i < count && !rt_unwinding; i++) {
             uint32_t club = table + (uint32_t)i * CLUB_SIZE;
@@ -1406,7 +1476,11 @@ RT_WRAP(005eb120, gre_swap)
         /* A group behind the National B Division (a save of a game that the old rule left at 2021) takes the finished
          * year first, so its start makes the edition now + 1, as divisions_before does for a group that comes back. */
         if ((int16_t)rd16(g_mem, group + OBJ_YEAR) < now) wr16(g_mem, group + OBJ_YEAR, (uint16_t)now);
-        if ((int16_t)rd16(g_mem, group + OBJ_YEAR) < now + 1) vcall(group, 0x8);
+        if ((int16_t)rd16(g_mem, group + OBJ_YEAR) < now + 1) {
+            gre_deal_now = season_changing_rules();
+            vcall(group, 0x8);
+            gre_deal_now = 0;
+        }
     } else {
         /* No group next season: it stays idle with its finished season and waits with the year before its next
          * edition (2998 when none comes), as the rule kind's before hook does (review 2: its start_new_season would
@@ -1462,6 +1536,7 @@ void season_divisions_rules(uint32_t obj)
         }
     }
     gre_rules(obj);
+    if (!rt_unwinding) season_gre_po_places(obj);       /* 0.7.4 slice 14: the joint play-offs of the two groups */
     if (!strcmp(season_change_file(obj), "spa_second")) group_above_rules(obj, &SPAIN);
     if (!strcmp(season_change_file(obj), "por_second")) group_above_rules(obj, &PORTUGAL);
 }

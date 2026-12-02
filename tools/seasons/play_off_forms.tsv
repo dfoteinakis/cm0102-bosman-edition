@@ -32,3 +32,19 @@ usa_mls	2020	2021	7+7+0.0111.fixed	https://en.wikipedia.org/wiki/2021_MLS_Cup_pl
 usa_mls	2022	2025	9+9+0.1311.fixed	https://en.wikipedia.org/wiki/2023_MLS_Cup_playoffs ; MLS_Cup_playoffs (no re-seeding in any round)
 usa_mls	2026	2026	8+8+0.0111.fixed	https://en.wikipedia.org/wiki/2027_Major_League_Soccer_season
 usa_mls	2027	2027	9+9+0.1311.fixed	no source (row arg-usa-243: size unknown): the form of 2026 stays (Q248)
+gre_prm	2007	2007	2-5.group2.div3	https://en.wikipedia.org/wiki/2007–08_Super_League_Greece (lead over the 5th divided by three)
+gre_prm	2008	2016	2-5.group2.div5	https://en.wikipedia.org/wiki/2008–09_Super_League_Greece ; https://en.wikipedia.org/wiki/2009–10_Super_League_Greece ; https://en.wikipedia.org/wiki/2010–11_Super_League_Greece ; https://en.wikipedia.org/wiki/2011–12_Super_League_Greece ; https://en.wikipedia.org/wiki/2012–13_Super_League_Greece ; https://en.wikipedia.org/wiki/2013–14_Super_League_Greece ; https://en.wikipedia.org/wiki/2014–15_Super_League_Greece ; https://en.wikipedia.org/wiki/2015–16_Super_League_Greece ; https://en.wikipedia.org/wiki/2016–17_Super_League_Greece (lead over the 5th divided by five and rounded)
+gre_second	2009	2009	3-6.group2.div4.up1,13-16.group2.div4.down1	https://en.wikipedia.org/wiki/2009–10_Beta_Ethniki
+gre_second	2013	2013	1-4x2.group2.lead3div3+3.up2,3rd.v16.1n	https://en.wikipedia.org/wiki/2013–14_Football_League_(Greece) ; https://en.wikipedia.org/wiki/2013–14_Super_League_Greece (one match at Kleanthis Vikelidis Stadium) ; the start points of the table fit the rule of 2014/15
+gre_second	2014	2014	1-3x2.group2.lead3div3+3.up2,5-10x2.group2.down3	https://en.wikipedia.org/wiki/2014–15_Football_League_(Greece) ; https://el.wikipedia.org/wiki/Β΄_Εθνική_ποδοσφαίρου_ανδρών_2014-15 (the lead over the 3rd divided by 3, 3 more for the first)
+gre_second	2021	2021	1x2.title.2N,loser.v13.2l	https://en.wikipedia.org/wiki/2021–22_Super_League_Greece_2 ; https://en.wikipedia.org/wiki/2021–22_Super_League_Greece (first legs at Veria, North winner and loser of the title tie)
+cro_a2a	2001	2001	N1vA11.2f,S1vA12.2f	https://en.wikipedia.org/wiki/2001–02_Croatian_First_Football_League
+cro_a2a	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2002–03_Croatian_First_Football_League
+cro_a2a	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
+cro_a2a	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
+cro_a2a	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)
+cro_a2b	2001	2001	N1vA11.2f,S1vA12.2f	https://en.wikipedia.org/wiki/2001–02_Croatian_First_Football_League
+cro_a2b	2002	2002	N1vS1.2a,LvA11.2a	https://en.wikipedia.org/wiki/2002–03_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2002–03_Croatian_First_Football_League
+cro_a2b	2003	2003	N1vS1.2f,LvA11.2f	https://en.wikipedia.org/wiki/2003–04_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2003–04_Croatian_First_Football_League
+cro_a2b	2004	2004	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2004–05_Croatian_Second_Football_League ; https://en.wikipedia.org/wiki/2004–05_Croatian_First_Football_League
+cro_a2b	2005	2005	N1vS1.2f,LvA11.2a	https://en.wikipedia.org/wiki/2005–06_Croatian_Second_Football_League ; https://www.rsssf.org/tablesk/kroa06.html (the same ties, cancelled when Belišće had no licence; no source gives the hosts, so those of 2004/05)

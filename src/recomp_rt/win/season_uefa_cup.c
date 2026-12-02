@@ -40,6 +40,7 @@
 #include "season_playoffs.h"
 #include "season_europe_po.h"
 #include "season_load.h"
+#include "season_gre_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1047,6 +1048,10 @@ RT_WRAP(005a8f60, empty_or_uc_advance)
         return;
     }
     if (season_por_third_advance(uc)) {              /* 0.7.4 slice 12: Portugal's third tier after its series */
+        if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
+        return;
+    }
+    if (season_gre_po_advance(uc)) {                 /* 0.7.4 slice 14: the Greek play-offs (season_gre_po.c) */
         if (!rt_unwinding) rt_ret_cdecl(cpu.eax);
         return;
     }

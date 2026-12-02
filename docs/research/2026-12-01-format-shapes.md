@@ -192,6 +192,8 @@ The game side, for a nation slice:
 
 The note is written at the set-up from the plan that the game builds its ties from (the end line of a calendar-year league comes before its play-off is drawn). A season whose finals are not played drops it, so the check fails.
 
+Slice 14 adds the Greek and Croatian play-offs: `gre_prm` 2007 to 2016, `gre_second` 2009, 2013, 2014 and 2021 (`season_gre_po_plan.c`) and `cro_a2a` and `cro_a2b` 2001 to 2005 (`season_cro_po_plan.c`). The terms are in `2026-12-02-greece-croatia.md`.
+
 ## A split with fewer clubs (slice 19b, X20, L28)
 
 A K League with fewer clubs than its row splits in the row's proportions (`season_split_share`), after the row's meetings of its clubs. The check accepts it only in a start, and with a club count, that the item's status names (`2001 start: 11 clubs, 2005 start: 13 clubs`). An accepted status no longer accepts another structure than the row's split: P54 accepts the missing play-off against K League 2, and not a missing split.

@@ -25,7 +25,7 @@ P23	12	done	por_second;por_second_b	2021/22 to 2027/28	Liga Portugal 2 and Liga 
 P24	12	done	por_second_b	2001/02 to 2003/04	Segunda Divisão B relegation
 P25	12	accepted: outside the game: Terceira Divisão, Açores series (the Açores champion of the tier below)	por_second_b	2004/05	Segunda Divisão B Açores tie
 P26	3,13	done	hol_prm	2005/06 to 2018/19, 2020/21 to 2026/27	Eredivisie European play-offs
-P27	14	open	gre_prm	2007/08 to 2016/17	Super League European play-offs
+P27	14	done	gre_prm	2007/08 to 2016/17	Super League European play-offs
 P28	15	open	den_prm	2016/17 to 2027/28	Superliga European play-off
 P29	18	open	wel_first	2010/11 to 2018/19, 2020/21 to 2027/28	Cymru Premier European play-off
 P30	18	open	nir_prm	2015/16 to 2026/27	Premiership European play-off
@@ -45,12 +45,12 @@ P43	17	open	tur_second	2009/10	TFF 1. Lig play-off
 P44	17	open	pol_first	2001/02	Ekstraklasa relegation play-offs
 P45	17	open	pol_second	2003/04 to 2006/07, 2008/09	II liga / I liga relegation play-offs
 P46	17	open	pol_second	2014/15 to 2017/18	I liga relegation play-off
-P47	14	open	cro_a2a;cro_a2b;cro_a1	2001/02 to 2005/06	Druga HNL North v South and Prva HNL
-P48	14	open	cro_a2a;cro_a2b	2001/02 to 2004/05, 2017/18, 2019/20, 2022/23 to 2023/24, 2026/27 to 2027/28	Druga HNL / Prva NL relegation play-offs
+P47	14	done	cro_a2a;cro_a2b;cro_a1	2001/02 to 2005/06	Druga HNL North v South and Prva HNL
+P48	14	accepted: outside the game: 3. HNL and 2. NL	cro_a2a;cro_a2b	2001/02 to 2004/05, 2017/18, 2019/20, 2022/23 to 2023/24, 2026/27 to 2027/28	Druga HNL / Prva NL relegation play-offs
 P49	4,14	done	gre_second	2009/10 to 2012/13	Football League play-off groups
-P50	14	open	gre_second;gre_prm	2013/14 to 2014/15	Football League play-off rounds of two groups
-P51	14	open	gre_second;gre_prm	2021/22 to 2025/26	Football League / Super League 2 play-off rounds
-P52	14	open	gre_second	2002/03 to 2003/04, 2009/10	Beta Ethniki relegation play-off
+P50	14	done	gre_second;gre_prm	2013/14 to 2014/15	Football League play-off rounds of two groups
+P51	14	done	gre_second;gre_prm	2021/22 to 2025/26	Football League / Super League 2 play-off rounds
+P52	14	accepted: outside the game: Gamma Ethniki	gre_second	2002/03 to 2003/04	Beta Ethniki relegation play-off
 P53	19	done	jap_j2	2011/12 to 2016/17, 2023/24 to 2024/25, 2026/27	J2 promotion play-off
 P54	19	accepted: outside the game: K League 2	kor_league	2012/13 to 2018/19, 2020/21 to 2025/26	K League 1 relegation play-off
 P55	18	open	nir_first	2016/17 to 2018/19	Championship promotion play-off
@@ -78,8 +78,8 @@ S03	19	done	kor_league	2006/07 to 2010/11	K League championship play-off (a 2005
 S04	19	done	jap_j1	2014/15 to 2015/16	J1 championship stage
 S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season
 S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
-S07	14	open	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
-S08	14	open	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League regional groups
+S07	14	done	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
+S08	14	done	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League regional groups
 S09	15	open	den_second	2005/06 to 2027/28	2nd Divisions groups
 S10	17	open	tur_first	2011/12	Süper Lig play-off groups
 S11	17	open	tur_second_b	2002/03 to 2026/27	TFF 2. Lig groups and play-offs
