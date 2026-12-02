@@ -75,6 +75,8 @@
 #define CLUB_NAME 4u
 #define CLUB_NATION 0x53u
 #define CLUB_LAST_PLACE 0x5fu           /* s8, stored by 0x68aa30 at 0x68aa6d */
+#define CLUB_LAST_DIVISION 0x5bu        /* the record of the division of the last season (read at 0x904174) */
+#define SEEDING 0x00de1f58u             /* the Uefa_Seeding object (this of 0x9035a0) */
 #define CLUB_UEFA_COMP 0x1dbu           /* the record id of the club's UEFA competition, -1 for none (Uefa_Seeding) */
 #define CLUB_UEFA_CODE 0x1dfu           /* its entry code */
 
@@ -359,7 +361,7 @@ static void build(uint32_t obj, const SeasonEuropeForm *f, int season)
     if (rt_unwinding) return;
     int cup_row = row_of(obj, cup), direct = -1, places = -1, seeding = -1;
     if (f->first == 0) {
-        places = season_uefa_league_places(nation, &seeding);
+        places = season_uefa_league_places(nation, 0, &seeding);
         if (rt_unwinding) return;
         direct = places - 1;
         /* The club that takes the cup place when the cup winner holds a league place: the runner-up to 2014/15 when it
@@ -459,17 +461,45 @@ int season_europe_po_result(uint32_t obj, int stage, uint32_t club, int code)
 
 /* ---- The places ---- */
 
-static struct { uint32_t club; int year; char file[24]; } winners[MAX_WINNERS];
+/* The winners of the editions that ended, until the seeding of the year. They are not in the save: a game loaded
+ * between the play-off and the seeding keeps the places of final_places for the seeding, with no step at the seeding
+ * and no test line. */
+static struct {
+    uint32_t club, league, entrants[SEASON_EUROPE_PO_MAX_CLUBS];
+    int year, entrant_count, last_place;        /* last_place: the bracket decides the last league place (first 0) */
+    char file[24];
+} winners[MAX_WINNERS];
 static int winner_count;
 
-static void remember(uint32_t club, int year, const char *file)
+static void remember(uint32_t club, uint32_t league, int year, const char *file, int last_place, const uint32_t *entrants,
+                     int n)
 {
     for (int i = 0; i < winner_count; i++)
         if (winners[i].club == club && winners[i].year == year) return;
     if (winner_count == MAX_WINNERS) winner_count = 0;
     winners[winner_count].club = club;
+    winners[winner_count].league = league;
     winners[winner_count].year = year;
+    winners[winner_count].last_place = last_place;
+    winners[winner_count].entrant_count = n;
+    for (int k = 0; k < n && k < SEASON_EUROPE_PO_MAX_CLUBS; k++) winners[winner_count].entrants[k] = entrants[k];
     snprintf(winners[winner_count++].file, sizeof winners[0].file, "%s", file);
+}
+
+/* A test line: the European competition (record id, -1 for none) and entry code of the league's clubs of places 1 to
+ * PLACES_SHOWN for Europe (club +0x5f), in that order. */
+#define PLACES_SHOWN 12
+static void log_places(uint32_t league, const char *file, int year)
+{
+    fprintf(stderr, "recomp: europe po: %s %d: places for Europe:", file, year);
+    for (int p = 1; p <= PLACES_SHOWN; p++)
+        for (int i = 0; i < row_count(league); i++) {
+            uint32_t club = row_club(league, i);
+            if (!readable(club) || (int8_t)g_mem[club + CLUB_LAST_PLACE] != p) continue;
+            fprintf(stderr, " %d %.20s %d/%d;", p, club_name(club), (int32_t)rd32(g_mem, club + CLUB_UEFA_COMP),
+                    (int8_t)g_mem[club + CLUB_UEFA_CODE]);
+        }
+    fputc('\n', stderr);
 }
 
 void season_europe_po_final_places(uint32_t obj)
@@ -485,17 +515,18 @@ void season_europe_po_final_places(uint32_t obj)
             !readable(list))
             continue;
         /* The best placed entrant by its place for Europe now: a bracket before this one may have moved it. */
-        uint32_t win = 0, best = 0;
-        int best_place = 0x7f;
+        uint32_t win = 0, best = 0, entrants[SEASON_EUROPE_PO_MAX_CLUBS];
+        int best_place = 0x7f, n = 0;
         for (int i = 0; i < f.b[b].clubs; i++) {
             uint32_t club = rd32(g_mem, list + 6u * (uint32_t)i);
             if (!readable(club) || row_of(obj, club) < 0) continue;
+            entrants[n++] = club;
             int place = (int8_t)g_mem[club + CLUB_LAST_PLACE];
             if (g_mem[list + 6u * (uint32_t)i + 5] == 1) win = club;
             if (place < best_place) best = club, best_place = place;
         }
         if (!readable(win) || !readable(best)) continue;
-        remember(win, (int16_t)rd16(g_mem, obj + COMP_YEAR), season_change_file(obj));
+        remember(win, obj, (int16_t)rd16(g_mem, obj + COMP_YEAR), season_change_file(obj), f.first == 0, entrants, n);
         if (win == best) {
             fprintf(stderr, "recomp: europe po: %s %d: bracket %d: %.40s keeps its place %d\n", season_change_file(obj),
                     season, b, club_name(win), (int8_t)g_mem[win + CLUB_LAST_PLACE]);
@@ -507,6 +538,55 @@ void season_europe_po_final_places(uint32_t obj)
         fprintf(stderr, "recomp: europe po: %s %d: bracket %d: %.40s takes place %d for Europe, %.40s place %d\n",
                 season_change_file(obj), season, b, club_name(win), (int8_t)g_mem[win + CLUB_LAST_PLACE],
                 club_name(best), (int8_t)g_mem[best + CLUB_LAST_PLACE]);
+    }
+}
+
+/* The place (club +0x5f) of a club that played in the same division as the winner (club +0x5b, as collect_european_clubs
+ * reads it at 0x904174), else 0. */
+static int place_beside(uint32_t club, uint32_t win)
+{
+    if (!readable(club) || rd32(g_mem, club + CLUB_LAST_DIVISION) != rd32(g_mem, win + CLUB_LAST_DIVISION)) return 0;
+    return (int8_t)g_mem[club + CLUB_LAST_PLACE];
+}
+
+void season_europe_po_seeding(void)
+{
+    uint32_t self = rd32(g_mem, SEEDING);
+    if (!readable(self)) return;
+    int year = (int16_t)rd16(g_mem, self + 0x439);
+    for (int i = 0; i < winner_count && !rt_unwinding; i++) {
+        uint32_t win = winners[i].club, nation = readable(win) ? rd32(g_mem, win + CLUB_NATION) : 0;
+        int season = -1, places = winners[i].last_place && readable(nation) ? season_uefa_league_places(nation, year, &season)
+                                                                            : -1;
+        if (places <= 0 || rt_unwinding) continue;
+        /* The club that takes the cup place, as season_europe_po_pick's cup row: the cup winner, or the runner-up to
+         * 2014/15 when the winner holds a league place and the runner-up none. It holds no league place. */
+        uint32_t cup = season_uefa_cup_winner(nation);
+        int cup_place = rt_unwinding ? 0 : place_beside(cup, win);
+        if (cup_place > 0 && cup_place <= places) {
+            uint32_t ru = season_uefa_cup_runner_up(nation, season);
+            int ru_place = rt_unwinding ? 0 : place_beside(ru, win);
+            if (ru && (ru_place == 0 || ru_place > places)) cup_place = ru_place;
+        }
+        int target = 0;
+        for (int p = 1, n = 0; p < SEASON_EUROPE_PO_MAX_ROWS && !target; p++)
+            if (p != cup_place && ++n == places) target = p;
+        uint32_t holder = 0;
+        for (int k = 0; k < winners[i].entrant_count; k++)
+            if (place_beside(winners[i].entrants[k], win) == target) holder = winners[i].entrants[k];
+        int won = (int8_t)g_mem[win + CLUB_LAST_PLACE];
+        if (!holder || holder == win || won < target) {
+            fprintf(stderr, "recomp: europe po: %s %d: seeding %d: %d league places, the last at place %d (cup place %d, "
+                            "cup winner %.40s); %.40s at place %d%s\n", winners[i].file, winners[i].year, season, places,
+                    target, cup_place, club_name(cup), club_name(win), won,
+                    holder == win ? "" : " (no entrant holds the last league place)");
+            continue;
+        }
+        g_mem[win + CLUB_LAST_PLACE] = (uint8_t)target;
+        g_mem[holder + CLUB_LAST_PLACE] = (uint8_t)won;
+        fprintf(stderr, "recomp: europe po: %s %d: seeding %d: %d league places by the rank of the seeding: %.40s takes the "
+                        "last at place %d, %.40s place %d\n", winners[i].file, winners[i].year, season, places,
+                club_name(win), target, club_name(holder), won);
     }
 }
 
@@ -527,6 +607,9 @@ RT_WRAP(009035a0, europe_po_seeding)
         fprintf(stderr, "recomp: europe po: %s %d: winner %.40s: %s%.50s, entry code %d\n", winners[i].file,
                 winners[i].year, club_name(club), id < 0 ? "no European place" : "",
                 id >= 0 && readable(recs) ? win_str(recs + 0x6bu * (uint32_t)id + 4) : "", (int8_t)g_mem[club + CLUB_UEFA_CODE]);
+        int seen = 0;
+        for (int j = 0; j < i; j++) seen |= winners[j].league == winners[i].league;
+        if (!seen && readable(winners[i].league)) log_places(winners[i].league, winners[i].file, winners[i].year);
     }
     winner_count = 0;
 }

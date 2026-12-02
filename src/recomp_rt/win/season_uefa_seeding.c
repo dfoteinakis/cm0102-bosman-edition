@@ -69,6 +69,7 @@
 #include "season_uefa.h"
 #include "season_nation.h"
 #include "season_playoffs.h"
+#include "season_europe_po.h"
 #include "season_intl.h"
 
 #include <stdio.h>
@@ -273,13 +274,17 @@ static int count_tokens(const char *s);
  * Europa League and Conference League places of the access list, less the domestic cup's place (the first Europa
  * League place, or the first Conference League place with none) and the league cup's (England and France). The
  * European Performance Spots, the fair play places and the title holders are not counted. -1 when the next seeding
- * has no access list (the original's places) or the nation is not ranked; *season gets the seeding season. */
-int season_uefa_league_places(uint32_t nation, int *season)
+ * has no access list (the original's places) or the nation is not ranked; *season gets the seeding season. A year
+ * above 0 names the seeding year instead (this+0x439 while the seeding runs: update_season writes it at 0x9036cb,
+ * before roll_coefficients 0x903b50 at 0x9036d2 sorts the ranks and collect_european_clubs 0x904040 at 0x9036e5). */
+int season_uefa_league_places(uint32_t nation, int year, int *season)
 {
     uint32_t self = rd32(g_mem, SEEDING);
-    int year = (int16_t)rd16(g_mem, 0x00ae2c90u + 2);
     if (!readable(self) || !readable(nation)) return -1;
-    if ((int16_t)rd16(g_mem, self + 0x439) >= year) year++;
+    if (year <= 0) {
+        year = (int16_t)rd16(g_mem, 0x00ae2c90u + 2);
+        if ((int16_t)rd16(g_mem, self + 0x439) >= year) year++;
+    }
     const SeasonUefa *r = season_uefa_row(year);
     if (season) *season = year;
     if (!r || !season_uefa_access_places(r->season, 'c', 1)) return -1;
@@ -945,6 +950,8 @@ void o_00904040(void);
 RT_WRAP(00904040, uefa_collect)
 {
     season_playoffs_final_places();
+    if (rt_unwinding) return;
+    season_europe_po_seeding();         /* 0.7.4 slice 3: the European play-off winner by the rank of this seeding */
     if (rt_unwinding) return;
     o_00904040();
 }
