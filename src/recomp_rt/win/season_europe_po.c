@@ -30,7 +30,7 @@
  *   before it), and that club the winner's. The original writes every club's +0x5f again before, so a second call
  *   gives the same places. The seeding then gives the winner that place: the nation's last league place when the
  *   form's first is 0 (season_uefa_league_places counts the places by the rank that the seeding's roll will give, and
- *   the draw takes this season's cup winner from the final, season_uefa_cup_final_club), else the place of the form's
+ *   the draw takes this season's cup winner from the final, season_uefa_cup_final_clubs), else the place of the form's
  *   first entrant.
  * - The season change of the league's entry waits for the brackets (season_playoffs_hold calls
  *   season_europe_po_unfinished).
@@ -325,11 +325,13 @@ static int days_to_change(uint32_t obj)
     return -1;
 }
 
-/* The draw waits for this season's cup final while more than CUP_WAIT days are left to the season change. */
-static int cup_ready(uint32_t obj, uint32_t nation)
+/* The draw waits for this season's cup final while more than CUP_WAIT days are left to the season change. 1 when it
+ * goes on; *cup and *runner_up get the final's clubs (0 when not known). */
+static int cup_ready(uint32_t obj, uint32_t nation, uint32_t *cup, uint32_t *runner_up)
 {
-    if (season_uefa_cup_final_played(nation) || rt_unwinding) return 1;
-    return days_to_change(obj) <= CUP_WAIT;
+    int final = season_uefa_cup_final_clubs(nation, cup, runner_up);
+    if (rt_unwinding) return 0;
+    return final != 0 || days_to_change(obj) <= CUP_WAIT;
 }
 
 /* No play-off this season: the season closes with the table (0x6849d1). */
@@ -369,11 +371,10 @@ static void build(uint32_t obj, const SeasonEuropeForm *f, int season)
         none(obj, "no table");
         return;
     }
-    if (!cup_ready(obj, nation) || rt_unwinding) return;
     /* This season's cup winner from the final itself: the history row that the seeding reads later still holds last
-     * season's winner now (season_uefa_cup_final_club). */
-    uint32_t cup = season_uefa_cup_final_club(nation, 1);
-    if (rt_unwinding) return;
+     * season's winner now (season_uefa_cup_final_clubs). */
+    uint32_t cup = 0, ru = 0;
+    if (!cup_ready(obj, nation, &cup, &ru) || rt_unwinding) return;
     int cup_row = row_of(obj, cup), direct = -1, places = -1, seeding = -1;
     if (f->first == 0) {
         places = season_uefa_league_places(nation, &seeding);
@@ -383,8 +384,7 @@ static void build(uint32_t obj, const SeasonEuropeForm *f, int season)
          * holds none (season_uefa_seeding.c, assign_all step 4: a runner-up of another division holds none), else the
          * best club with no place, a place lower. */
         if (cup_row >= 0 && cup_row < direct && season_uefa_cup_runner_up_takes(seeding)) {
-            uint32_t ru = season_uefa_cup_final_club(nation, 2);
-            int ru_row = rt_unwinding ? -1 : row_of(obj, ru);
+            int ru_row = row_of(obj, ru);
             if (ru && (ru_row < 0 || ru_row >= direct)) cup_row = ru_row;
         }
     }

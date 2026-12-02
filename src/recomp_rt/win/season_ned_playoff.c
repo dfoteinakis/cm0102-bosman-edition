@@ -95,12 +95,16 @@ static void game_free(uint32_t p)
 
 static int season_of(uint32_t self) { return season_sizes_row_season(self, "hol_first"); }
 
-static NedPoForm form_now(uint32_t self)
+static int knockout_on(void)
 {
     static int off = -1;
     if (off < 0) off = st_env_is("RECOMP_NED_PLAYOFF", "off");
-    if (off || !season_sizes_on() || !season_game_changes() || !season_changing_rules()) return NED_PO_GROUPS;
-    int season = season_of(self);
+    return !off && season_sizes_on() && season_game_changes() && season_changing_rules();
+}
+
+static NedPoForm form_now(uint32_t self)
+{
+    int season = knockout_on() ? season_of(self) : -1;
     return season < 0 ? NED_PO_GROUPS : ned_po_form(season);
 }
 
@@ -497,7 +501,12 @@ void season_ned_playoff_rules(uint32_t obj)
 {
     uint32_t first = st_league_of(KEY_FIRST);
     if (!st_readable(obj) || !first || obj != st_league_of(KEY_PREMIER)) return;
-    NedPoForm form = form_now(first);
+    /* The form of the edition that the Eredivisie sets up, by its own row (0.7.4 slice 3, item P26). The Eerste Divisie's
+     * edition is a season behind here, as HolPrm::start_new_season 0x5f8610 sets up its rules (0x5f8660) before the division
+     * below moves on: in 2020/21 it read 2019/20 (no play-off) and kept the class's two play-off places (run-logs/0.7.4-s03/
+     * f4/2016/stderr.txt, "format 2020/21 hol_prm ... playout:2"). */
+    int season = knockout_on() ? season_sizes_row_season(obj, "hol_prm") : -1;
+    NedPoForm form = season < 0 ? NED_PO_GROUPS : ned_po_form(season);
     if (form != NED_PO_SEVEN && form != NED_PO_LADDER) return;
     g_mem[obj + PLACES_DOWN] = 2;
     g_mem[obj + PLACES_DOWN_PLAYOFF] = 1;

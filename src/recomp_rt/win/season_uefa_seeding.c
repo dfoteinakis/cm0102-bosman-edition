@@ -264,24 +264,43 @@ static int rank_of_nation(uint32_t self, int entries, uint32_t nation)
 
 int season_uefa_cup_runner_up_takes(int season) { return season <= CUP_RUNNER_UP_LAST; }
 
-/* The club of this season's final of the nation's cup with a fate (1 the winner, 2 the runner-up: +5 of its entry in
- * the cup's list +0xa7, 6 bytes an entry, count +0x3e), once the final is played (+0xb1), else 0. The history row
- * that cup_club reads (0x4afd80) holds this season's winner only later: in a 2025 start it still gave the winner of
- * 2024/25 in May 2026 (run-logs/0.7.4-s03/f3/2025/stderr.txt, "cup place" at the draw against the seeding's). */
-uint32_t season_uefa_cup_final_club(uint32_t nation, int fate)
+/* This season's final of the nation's cup: 1 and its winner and runner-up (fates 1 and 2 at +5 of their entries in the
+ * final stage's list +0xa7, 6 bytes an entry, count +0x3e; the fates that Cup_Stage's slot 12 0x519a90 reads at
+ * 0x519aca..0x519af2) once the final stage is complete (+0xb1, Cup::check_complete 0x521e00); 0 before; -1 when the
+ * game has no such cup. A cup of the League kind (HolCup, vtable 0x96b7b8, check_complete 0x689ad0) holds its rounds
+ * as Cup_Stages in its stage array (+0xc), the last made at +0x30; its slot 12 0x5f3f00 hands on to a stage of that
+ * array. The history row that cup_club reads (0x4afd80) gets this season's winner only when the next edition starts: in
+ * May 2026 of a 2025 start it still gave the winner of 2024/25 (run-logs/0.7.4-s03/f3-old-seeding-step/2025/stderr.txt,
+ * the "cup place" of the draw against the cup winner at the seeding). The object of a record is g_comp_object_table
+ * [0xadadfc] at the record's id (record +0, below the slot count [0xadadf8]). */
+#define CUP_STAGE_VTABLE 0x00969468u
+int season_uefa_cup_final_clubs(uint32_t nation, uint32_t *winner, uint32_t *runner_up)
 {
     uint32_t a[1] = {nation};
+    *winner = *runner_up = 0;
     int idx = (int8_t)call_cdecl(F_NATION_INDEX, 1, a);
-    if (rt_unwinding || idx < 0 || idx >= 35) return 0;
-    uint32_t entry = LEAGUE_TABLE + 0x48u * (uint32_t)idx, rec = rd32(g_mem, entry + 0x1e), recs = rd32(g_mem, 0xae23d0u);
-    uint32_t objects = rd32(g_mem, 0xadadfcu);
-    if (rd32(g_mem, entry) != nation || !readable(rec) || !readable(recs) || !readable(objects) || rec < recs) return 0;
-    uint32_t obj = rd32(g_mem, objects + 4u * ((rec - recs) / 0x6bu)), list = readable(obj) ? rd32(g_mem, obj + 0xa7u) : 0;
-    int n = readable(obj) ? (int16_t)rd16(g_mem, obj + 0x3eu) : 0;
-    if (!readable(list) || !g_mem[obj + 0xb1u]) return 0;
-    for (int i = 0; i < n && i < 512; i++)
-        if (g_mem[list + 6u * (uint32_t)i + 5] == fate) return rd32(g_mem, list + 6u * (uint32_t)i);
-    return 0;
+    if (rt_unwinding || idx < 0 || idx >= 35) return -1;
+    uint32_t entry = LEAGUE_TABLE + 0x48u * (uint32_t)idx, rec = rd32(g_mem, entry + 0x1e), objects = rd32(g_mem, 0xadadfcu);
+    int32_t id = readable(rec) ? (int32_t)rd32(g_mem, rec) : -1, slots = (int32_t)rd32(g_mem, 0xadadf8u);
+    if (rd32(g_mem, entry) != nation || id < 0 || id >= slots || !readable(objects)) return -1;
+    uint32_t cup = rd32(g_mem, objects + 4u * (uint32_t)id), stage = cup;
+    if (!readable(cup)) return -1;
+    if (rd32(g_mem, cup) != CUP_STAGE_VTABLE) {
+        /* Only the last stage of the edition (+0x30 at +0x2c - 1) holds the final. */
+        int32_t now = (int32_t)rd32(g_mem, cup + 0x30u), count = (int32_t)rd32(g_mem, cup + 0x2cu);
+        uint32_t arr = rd32(g_mem, cup + 0x0cu);
+        stage = now >= 0 && now < 64 && now == count - 1 && readable(arr) ? rd32(g_mem, arr + 4u * (uint32_t)now) : 0;
+        if (!readable(stage) || rd32(g_mem, stage) != CUP_STAGE_VTABLE) return 0;
+    }
+    uint32_t list = rd32(g_mem, stage + 0xa7u);
+    int n = (int16_t)rd16(g_mem, stage + 0x3eu);
+    if (!g_mem[stage + 0xb1u] || !readable(list)) return 0;
+    for (int i = 0; i < n && i < 512; i++) {
+        int fate = g_mem[list + 6u * (uint32_t)i + 5];
+        if (fate == 1) *winner = rd32(g_mem, list + 6u * (uint32_t)i);
+        if (fate == 2) *runner_up = rd32(g_mem, list + 6u * (uint32_t)i);
+    }
+    return readable(*winner) ? 1 : 0;
 }
 
 static int nation_suspended(const SeasonUefa *r, uint32_t nation);
