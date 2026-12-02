@@ -297,6 +297,20 @@ typedef struct {
 /* Item 148: each tie of the first round drawn pairs a club of the first division with a club of the second
  * (season_new_cups.c, paired_draw). */
 #define NEW_CUP_PAIRED 4u
+/* 0.7.4 slice 25, a super cup of two clubs (clubs 2) whose champion also won the cup (or whose second source names
+ * the champion): NEW_CUP_DOUBLE_CUP_RU the runner-up of the second source plays (the Danish Super Cup, the
+ * T-Home Supercup of 2008); NEW_CUP_DOUBLE_NOT_PLAYED the edition is not played (the Croatian Super Cup). With
+ * neither, the runner-up of the first source plays. */
+#define NEW_CUP_DOUBLE_CUP_RU 8u
+#define NEW_CUP_DOUBLE_NOT_PLAYED 16u
+
+/* 0.7.4 slice 25: the two clubs of a super cup of two sources. a and a_ru: the winner and runner-up of the first
+ * source (the league), b and b_ru of the second (the cup, another super cup, or the title before; 0 when the game
+ * has no winner of it, such as a cup that the game does not hold). extra: the row's NEW_CUP_DOUBLE_ flags. A
+ * missing or double second place goes to the runner-up of the first source, or with NEW_CUP_DOUBLE_CUP_RU to the
+ * runner-up of the second (else the first's). out[0] the first club, out[1] the second. Returns 2, or 0 when the
+ * edition is not played (no first club, no second club, or a double with NEW_CUP_DOUBLE_NOT_PLAYED). */
+int season_super_two_pick(uint32_t a, uint32_t a_ru, uint32_t b, uint32_t b_ru, unsigned extra, uint32_t out[2]);
 
 /* The format of an edition, or NULL (no format: before the first, or a file that is not a new cup). */
 const SeasonNewCup *season_new_cup(const char *file, int edition);

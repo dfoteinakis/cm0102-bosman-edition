@@ -355,6 +355,10 @@ if(NOT WIN32)
     add_executable(season_ita_rules_test tests/seasons/test_season_ita_rules.c src/recomp_rt/win/season_ita_rules.c)
     target_include_directories(season_ita_rules_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_ita_rules COMMAND season_ita_rules_test)
+    # The Serie C promotion play-offs (0.7.4 slice 10, items P13 to P15).
+    add_executable(season_ita_c_plan_test tests/seasons/test_season_ita_c_plan.c src/recomp_rt/win/season_ita_c_plan.c)
+    target_include_directories(season_ita_c_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_ita_c_plan COMMAND season_ita_c_plan_test)
     # The MLS of real life: conferences, unbalanced schedule, play-off (0.7.2 gap row 7).
     add_executable(season_mls_plan_test tests/seasons/test_season_mls_plan.c src/recomp_rt/win/season_mls_plan.c)
     target_include_directories(season_mls_plan_test PRIVATE src/recomp_rt/win)
@@ -379,6 +383,19 @@ if(NOT WIN32)
     add_executable(season_po_plan_test tests/seasons/test_season_po_plan.c src/recomp_rt/win/season_po_plan.c)
     target_include_directories(season_po_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_po_plan COMMAND season_po_plan_test)
+    # Portugal's third tier after its series (0.7.4 slice 12).
+    add_executable(season_por_third_plan_test tests/seasons/test_season_por_third_plan.c
+                   src/recomp_rt/win/season_por_third_plan.c src/recomp_rt/win/season_po_plan.c
+                   src/recomp_rt/win/season_template.c)
+    target_include_directories(season_por_third_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_por_third_plan COMMAND season_por_third_plan_test
+             ${CMAKE_SOURCE_DIR}/docs/research/rules-0.6.0/por.tsv)
+    # Finals series and title play-offs of Korea, Japan and Australia (0.7.4 slice 19).
+    add_executable(season_finals_plan_test tests/seasons/test_season_finals_plan.c src/recomp_rt/win/season_finals_plan.c)
+    target_include_directories(season_finals_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_finals_plan COMMAND season_finals_plan_test)
+    add_test(NAME season_por_third_run_self COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tests/seasons/por_third_run.py"
+             --self-test)
     # The cups of eastern Europe and Asia follow the divisions (0.7.2 league sizes, slice 6).
     add_executable(season_cup_sizes_east_test tests/seasons/test_season_cup_sizes_east.c)
     target_include_directories(season_cup_sizes_east_test PRIVATE src/recomp_rt/win)

@@ -24,7 +24,8 @@ The structured values (the same words in the TSV and in the C table):
     po_other     the play-offs that move no club between tiers: "title" (a title play-off, a finals series or a
                  championship of stage winners), "europe" (a play-off for a European place), "tiebreak" (a
                  match only when clubs are level), joined by "+", or "-". Also "group" (0.7.4 slice 4): the
-                 promotion play-off places of po_up play a group after the season ("promotion play-off group").
+                 promotion play-off places of po_up play a group after the season ("promotion play-off group"); and
+                 "group:N" (0.7.4 slice 12b): promotion series of N clubs after the season.
     po_status    ok, or the reason the text is only partly encoded (the gaps file lists it too).
     split        "-" for one table; "after N: A+B[+C], points P" for a split after N matches into groups of A, B
                  (and C) clubs with the points kept, halved or unknown (P is kept, halved or unknown, or the
@@ -519,6 +520,11 @@ NONE_TEXTS = {"none", "n/a", "see split", "see format"}
 
 # The words of a promotion play-off group in a playoffs text (season_po_plan.c season_po_group_text reads the same).
 GROUP_PLAYOFF = re.compile(r"promotion play-off group")
+# Promotion series of a size after the season (0.7.4 slice 12b, row por-174: "series winners to 2 promotion series of
+# 4"): the clubs play groups of that size, home and away; po_other "group:N" (N the size of a group). A qualification
+# series for another division of the same tier ("2nd to 5th to Liga 3 qualification series") is no promotion play-off.
+PROMOTION_SERIES = re.compile(r"\bpromotion series of (\d+)")
+QUALIFICATION_SERIES = re.compile(r"\bqualification series\b")
 
 
 def ordinals(s):
@@ -604,6 +610,12 @@ def encode_playoffs(r, last_clubs=None):
         if not clause:
             continue
         low = clause.lower()
+        m = PROMOTION_SERIES.search(low)
+        if m:
+            other.append("group:" + m.group(1))
+            continue
+        if QUALIFICATION_SERIES.search(low):
+            continue
         if re.search(r"of each (group|zone|series|subgroup)|of the (play-off|relegation|play-out) group", low):
             status = "partial: the places of each group or zone"
         kind = kind_of(clause)

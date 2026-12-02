@@ -93,17 +93,21 @@ A ladder is a promotion play-off of 2 to 8 clubs in places in a row. The lower p
 
 A play-out is a two-leg tie of the two places just above the direct relegation places. Its loser goes down, and the higher place stays on a level aggregate. It can have a gap rule too: when the higher place leads by more than N points, the lower place goes down with no tie.
 
+The rule of level points (slice 9b, Serie B from 2015/16): a two-leg final or play-out whose two clubs ended level on points goes to extra time and penalties, with no away goals. Two clubs apart on points keep the row's level rule. The game decides it at the draw of the final or the play-out, from the table's points.
+
+One tie with the division above (slice 9b, Serie B 2003/04, item P08): a row can hold one club in place of a ladder. That club plays one tie of two legs with the play-off club of the division above, as the ties of `season_playoffs.c` (TIE_PAIRS) do, and the row can still hold a play-out. The division above gets its relegation play-off place (+0xc0 1) from `season_playoffs.c`. The tie waits for the division above to end its table and its own tie-break. Its winner is in the division above next season, and a tie that is not held moves no club. The game builds it only with the league sizes on, because Serie A grows from 18 to 20 clubs that season.
+
 How a nation slice calls it:
 
-1. Add one row to `season_ladder_rows` in `season_ladder_table.c`, on a line of its own. The row gives the file, the first and last season of the rules rows (0 for every later row), a part of the row's playoffs text, the clubs, the first place, the semi-final legs, the final (`LADDER_NEUTRAL`, `LADDER_AT_HIGHER`, `LADDER_AT_LOWER`, `LADDER_TWO_LEGS`), the level rule of the preliminary ties, semi-finals and final, the gap and window in points (0 for none), the direct relegation places below a play-out (0 for none), a part of the down text, the play-out gap (-1 for none), and 1 for re-seeding or 0 for a fixed bracket. A rules row whose text no longer holds the part plays no ladder, so the format-row check shows a changed row.
+1. Add one row to `season_ladder_rows` in `season_ladder_table.c`, on a line of its own. The row gives the file, the first and last season of the rules rows (0 for every later row), a part of the row's playoffs text, the clubs, the first place, the semi-final legs, the final (`LADDER_NEUTRAL`, `LADDER_AT_HIGHER`, `LADDER_AT_LOWER`, `LADDER_TWO_LEGS`), the level rule of the preliminary ties, semi-finals and final, the gap and window in points (0 for none), the direct relegation places below a play-out (0 for none), a part of the down text, the play-out gap (-1 for none), 1 for re-seeding or 0 for a fixed bracket, 1 for one tie with the division above in place of a ladder (clubs 1; the lower and upper files go in TIE_PAIRS of `season_playoffs.c` with the flag TIE_BY_LADDER, so that the code there gives only the upper place and leaves the lower division to the ladder), and 1 for the rule of level points. A rules row whose text no longer holds the part plays no ladder, so the format-row check shows a changed row.
 2. A plain league (advance_stage 0x5a8f60, result 0x686940) needs nothing more. A class with its own play-off code needs two wraps, as `season_ladder.c` does for EngFirst and ItaSerB: its stage builder calls `season_ladder_build(obj)` and returns when it gives 1, and its result handler jumps to 0x576c50 when `season_ladder_to_english(obj, stage)` gives 1. Its vtable goes into `ladder_class` of `season_ladder.c`. That is a change of the shape, so tell the lead.
 3. Set the item to done in the items file and run the format-row check over the nation.
 
-The game sets the places at set_up_rules: +0xbe the places above the ladder, +0xbf its clubs, and with a play-out +0xc0 2 and +0xc1 the direct places. It calls `season_shape_ladder` and `season_shape_playout` there. It acts only when the division above relegates the direct places and one more. Otherwise the class keeps its own form, as the play-off of four does.
+The game sets the places at set_up_rules: +0xbe the places above the ladder, +0xbf its clubs (1 for one tie with the division above), and with a play-out +0xc0 2 and +0xc1 the direct places. It calls `season_shape_ladder` and `season_shape_playout` there. A ladder acts only when the division above relegates the direct places and one more, and one tie with the division above only when the rows of both divisions give it (po_up 1 below, po_down 1 above) and the league sizes are on. Otherwise the class keeps its own form, as the play-off of four does.
 
-Item P12 is split: slice 2 brings the Serie B play-out of 2004/05 to 2012/13 with P09, because those format rows hold both. P12 keeps 2003/04 and 2013/14 on for slice 9.
+Item P12: slice 2 brought the Serie B play-out of 2004/05 to 2012/13 with P09, slice 9 the seasons from 2013/14, and slice 9b the play-out of 2003/04 with P08 (the 20th v the 21st of 24, not held over 5 points).
 
-Limits: a ladder of two or more divisions is the cross play-off of `season_playoffs.c` (Scotland, J2), not this shape.
+Limits: a ladder of two or more divisions is the cross play-off of `season_playoffs.c` (Scotland, J2), not this shape. The one tie with the division above is the only form between divisions in a ladder row.
 
 ## The shapes of slice 4: group, final and title
 
@@ -120,11 +124,21 @@ The game side, for a nation slice:
 | What the league plays | What to call |
 |---|---|
 | A promotion play-off group of the 4 places below the direct places, in a plain league (advance_stage 0x5a8f60, result 0x686940) | Nothing but the row's text: `season_playoffs.c` plays a row whose text has "promotion play-off group" as a group (two meetings, weekly from the table's end), notes `group:4`, and sends the winner up. Start points by season: a line in `divisors` of `season_po_plan.c`. |
-| Any other group after the season (other places, other counts, a play-out group) | `season_po_group_make(league, index, clubs, n, start, &days)` in the league's advance_stage step, `season_po_order(stage, ...)` when it is complete, then the note: `season_shape_group` for a promotion group, `season_shape_playout` for a play-out group. |
+| Any other group after the season (other places, other counts, a play-out group) | `season_po_group_make(league, index, clubs, n, start, &days)` (two meetings at the clubs' grounds), or `season_po_group_make_at(..., meetings, venue, &days)` for one meeting or a neutral venue (`SEASON_PO_VENUE_NEUTRAL`, slice 12b), in the league's advance_stage step, `season_po_order(stage, ...)` when it is complete, then the note: `season_shape_group` for a promotion group, `season_shape_playout` for a play-out group. |
 | Stages with a table each, fed by the league's own matches | `season_po_table_make(league, index, name, matches)` at the first result of the stage, `season_po_table_add(league, match, index)` for each result. |
-| A final or a knockout of 2 or 4 clubs after the stages | `season_po_knockout_make(league, index, clubs, n, semi_legs, final_legs, name)`, `season_po_knockout_winners(stage, ...)`; the honours and the continental places with `season_po_rows_swap` and `season_po_final_places`. Note `season_shape_structure(..., "stages")` and `season_shape_title(league, season, n)`. |
+| A final or a knockout of 2 or 4 clubs after the stages | `season_po_knockout_make(league, index, clubs, n, semi_legs, final_legs, name)` (or `season_po_knockout_make_at(..., final_venue)` for a final at a neutral ground; the final is drawn the day after the semi-finals' last match, `season_po_knockout_round_days`, and `season_po_knockout_days` gives the total), `season_po_knockout_winners(stage, ...)`; the honours and the continental places with `season_po_rows_swap` and `season_po_final_places`. Note `season_shape_structure(..., "stages")` and `season_shape_title(league, season, n)`. |
 
 `season_kor_stages.c` is the worked example of the last three rows (S02): the stage count +0x2c, the stage tables, the championship in the last slot, the result codes, the honours and the AFC places. Every builder puts its stage in the stage array before +0x30 counts it, so the save holds it.
+
+## The Serie C play-offs (slice 10, Italy only)
+
+A shape that only Italy plays stays in Italy's files (L7): `season_ita_c_plan.c` (the forms and the ties, ctest `season_ita_c_plan`) and `season_ita_c_playoff.c` (the game). It calls no other shape and changes none. Items P13 to P16:
+
+- 2013/14 (P13): each Serie C1 group plays its 2nd to 9th, one-match quarter-finals and two-leg semi-finals and final, extra time and penalties. Its note is `ladder:8`.
+- 2014/15 and 2015/16 (P14): the 2nd and 3rd of the three groups and the two best 4th in one bracket of 8. The national play-off of 28 clubs from 2016/17 (P15): a group phase in each group, a national phase and a final four. Group A hosts one stage of all rounds and its clubs come from the three tables. Each group notes `ladder:N` with its places in it (3, or 9 for the 2nd to the 10th).
+- 2018/19 (P16): the play-out winners of groups A and C play one tie of two legs in group C, and its loser goes down.
+
+The places come from a call after set_up_rules (`season_ita_c_rules`), and the stages from the class's builder wrap (`season_divisions_ita.c`). In these seasons each group also builds its own play-out. The wraps are of the classes' result handler 0x654180 and of ItaSerC2a::advance_stage 0x653e00. `season_playoffs.c` has two hooks: the draw of a round, and the wait of the season change.
 
 ## The calendar move (slice 6)
 

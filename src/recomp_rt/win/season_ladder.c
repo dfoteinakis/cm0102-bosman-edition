@@ -74,6 +74,21 @@
  * (season_playoffs_hold, 60 days), the first club goes up (status 0) and the play-out loser down (status 3), with no
  * stage, as the nearest form of the play-off of four.
  *
+ * One tie with the division above (a row with upper_tie; Serie B 2003/04, item P08 of 0.7.4 slice 9b). In place of a
+ * ladder the club of first_place (+0xbf 1) plays one tie of two legs with the play-off club of the division above
+ * (season_playoffs.c, TIE_PAIRS: the division above gets +0xc0 1 there). Its stage is slot 0, the play-out slot 1. The
+ * tie waits for the division above (its table and its own tie-break stage, season_playoffs_upper_tie): until then
+ * build gives no stage and puts +0x30 back to -1, so League::update_for_date calls advance_stage again the next day
+ * (0x6849d1..0x6849e3: while +0x30 < +0x2c - 1). The list is the upper club, then the lower club: a fixed pair (0x200)
+ * is list slot 0 at home first, the Serie A club as in 2004. Its winner gets code 1 in the English handler: a club of
+ * this division goes up (status 0 at 0x576d9e), and then the upper club goes down (season_playoffs_upper_tie_won). A
+ * tie that is not held (no time, no club) moves nobody: the direct places alone move. Only with the league sizes on
+ * (the tie's condition in season_playoffs.c): Serie A grows from 18 to 20 that season.
+ *
+ * The rule of level points (a row's level_points, Serie B from 2015/16): at the draw of a two-leg final or play-out,
+ * when its two clubs ended level on points, the round's deciding flags (+0x0f, which 0x51a6b3 ORs into the second leg
+ * when it is made, 0x521d76) become extra time and penalties with no away goals (season_ladder_points_decide).
+ *
  * The base game and RECOMP_SEASON_CODE=off: season_playoffs_on is 0, so no division is marked and every wrap passes to
  * the original. */
 #include "win.h"
@@ -211,14 +226,29 @@ int season_ladder_rules(uint32_t obj)
     const char *file = season_change_file(obj);
     const SeasonLadder *l = ladder_now(obj);
     int direct = l ? l->first_place - 1 : 0;
-    if (!l || !season_playoffs_balanced(obj, direct)) {
+    /* A ladder: the division above relegates the direct places and one more. One tie with the division above: the
+     * tie's rows and the league sizes (season_playoffs_upper_tie_shape). */
+    int fits = l && (l->upper_tie ? season_playoffs_upper_tie_shape(obj) : season_playoffs_balanced(obj, direct));
+    if (rt_unwinding) return 0;
+    if (!fits) {
         /* At a new game the constructors run before the object table is filled, so no division above is found;
          * the new_game pass of season_sizes.c runs the rules again. */
         if (l && !season_change_is_creating())
-            fprintf(stderr, "recomp: ladder: %s %d: the division above does not relegate %d, no ladder\n", file,
-                    (int16_t)rd16(g_mem, obj + COMP_YEAR), direct + 1);
-        /* A plain league after a season of a ladder and a play-out: two stages that no other kind uses. */
-        if (cls == 1 && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 2) {
+            fprintf(stderr, l->upper_tie ? "recomp: ladder: %s %d: no tie with the division above (its rows or the "
+                                           "league sizes), place %d stays\n"
+                                         : "recomp: ladder: %s %d: the division above does not relegate %d, no ladder\n",
+                    file, (int16_t)rd16(g_mem, obj + COMP_YEAR), direct + 1);
+        /* A plain league after a season of a ladder and a play-out (the row of the season before; with changing rules
+         * off the row stays): its two stages go. The row decides, not the count: other leagues of this class test hold
+         * two stages of their own. ArgPrm (vtable 0x967324: +0x28 0x5a8f60, +0x44 0x686940) has the Clausura and the
+         * aggregate table (+0x2c 2 at 0x4042c1, +0x30 1 at 0x405c24 in create_stages 0x405950). With +0x30 -1 its
+         * add_result 0x405c50, which gives each result to the aggregate table too (match +0x42 1 at 0x405c7a), stops on
+         * the box of league.cpp 3214 (1 past +0x30: 0x685ddb..0x685de3; open item 309). No plain league has a row with a
+         * play-out yet. */
+        const SeasonLadder *before = !season_changing_rules() ? l :
+                                     season_ladder_find(file, season_playoffs_season_now(obj, file) - 1);
+        if (cls == 1 && !season_change_is_creating() && before && before->playout_direct > 0 &&
+            (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 2) {
             uint32_t a = rd32(g_mem, obj + COMP_STAGES);
             if (readable(a)) wr32(g_mem, a, 0), wr32(g_mem, a + 4, 0);
             wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);
@@ -264,8 +294,12 @@ int season_ladder_rules(uint32_t obj)
     int season = season_sizes_row_season(obj, file);
     season_shape_ladder(obj, season, l->clubs);
     if (l->playout_direct > 0) season_shape_playout(obj, season, 2);
-    fprintf(stderr, "recomp: ladder: %s %d: places %d to %d%s\n", file, (int16_t)rd16(g_mem, obj + COMP_YEAR),
-            l->first_place, l->first_place + l->clubs - 1, l->playout_direct > 0 ? ", a play-out" : "");
+    if (l->upper_tie)
+        fprintf(stderr, "recomp: ladder: %s %d: place %d plays one tie with the division above%s\n", file,
+                (int16_t)rd16(g_mem, obj + COMP_YEAR), l->first_place, l->playout_direct > 0 ? ", a play-out" : "");
+    else
+        fprintf(stderr, "recomp: ladder: %s %d: places %d to %d%s\n", file, (int16_t)rd16(g_mem, obj + COMP_YEAR),
+                l->first_place, l->first_place + l->clubs - 1, l->playout_direct > 0 ? ", a play-out" : "");
     return 1;
 }
 
@@ -428,6 +462,28 @@ static uint32_t make_playout(uint32_t obj, int high, int low, uint32_t eng, uint
     return stage;
 }
 
+/* The tie with the division above: one round of two legs, list slot 0 (the club of the division above) at home first
+ * (fixed pairs), the round's id 150 so that the winner gets code 1 (as build_tie of season_playoffs.c). */
+static uint32_t make_tie(uint32_t obj, const SeasonLadder *l, uint32_t upper_club, int row, uint32_t eng,
+                         uint32_t year)
+{
+    uint32_t table = game_malloc(ROUND_SIZE);
+    if (!table) return 0;
+    write_round(table, eng, 0, 150, 2, 1, 2, 0, 2, l->level_final, 1);
+    season_playoffs_round_dates(table, 0, 1, 3, 2, 0, year);
+    uint32_t list = rt_unwinding ? 0 : game_malloc(8);
+    if (!list) {
+        game_free(table);
+        return 0;
+    }
+    wr32(g_mem, list, upper_club);
+    wr32(g_mem, list + 4, row_club(obj, row));
+    uint32_t stage = new_stage(obj, 2, list, 1, table, year, 0);
+    game_free(list);
+    game_free(table);
+    return stage;
+}
+
 /* Builds the stages of a marked league on the day its table is complete. The caller is advance_stage: a plain league
  * comes with +0x30 -1, EngFirst and ItaSerB with +0x30 0 (their advance_stage moved it, 0x57306b, 0x646b20). */
 static void build(uint32_t obj)
@@ -446,6 +502,20 @@ static void build(uint32_t obj)
         return;
     }
     if (n < 2) held = 0;
+    /* One tie with the division above in place of a ladder: wait while the division above plays and the tie can still
+     * end in time (as build_tie of season_playoffs.c, 10 days). */
+    uint32_t upper_club = 0;
+    int tie = 0, left = season_playoffs_days_left(obj);
+    if (l->upper_tie) {
+        held = 0;
+        tie = season_playoffs_upper_tie(obj, &upper_club);
+        if (rt_unwinding) return;
+        if (tie < 0 && left >= 0 && 10 <= left + WAIT_DAYS) {
+            if (ladder_class(obj) != 1) wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);
+            return;
+        }
+        tie = tie > 0;
+    }
     if (held && l->gap > 0 && row_points(obj, rows[0]) - row_points(obj, rows[1]) > l->gap) {
         fprintf(stderr, "recomp: ladder: %s %u: place %d leads place %d by %d points (over %d), no play-off\n", file,
                 year, rows[0] + 1, rows[1] + 1, row_points(obj, rows[0]) - row_points(obj, rows[1]), l->gap);
@@ -470,17 +540,18 @@ static void build(uint32_t obj)
         set_status(obj, low, STATUS_DOWN);
         po = 0;
     }
-    uint32_t eng = held || po ? eng_rounds(obj) : 0;
+    uint32_t eng = held || po || tie ? eng_rounds(obj) : 0;
     if (rt_unwinding) return;
     int gap = eng ? g_mem[eng + 0x22] : 0;     /* the days between the legs of EngFirst's semi-finals */
     SeasonLadderPlan p;
     season_ladder_plan(n, &p);
-    int span = held ? stage_days(0, &p, l, gap, year) : 0, left = season_playoffs_days_left(obj);
-    if (po && span < 3 + gap) span = 3 + gap;
-    if ((held || po) && (!eng || left < 0 || span > left + WAIT_DAYS)) {
+    int span = held ? stage_days(0, &p, l, gap, year) : 0;
+    if ((po || tie) && span < 3 + gap) span = 3 + gap;
+    if ((held || po || tie) && (!eng || left < 0 || span > left + WAIT_DAYS)) {
         fprintf(stderr, "recomp: ladder: %s %u: %d days to the season change, %d needed (or no round table), no "
                         "play-off\n", file, year, left, span);
         held = 0;
+        tie = 0;
         if (po) set_status(obj, low, STATUS_DOWN);
         po = 0;
     }
@@ -490,7 +561,16 @@ static void build(uint32_t obj)
         if (s) wr32(g_mem, arr + 4u * (uint32_t)k++, s);
         else held = 0;
     }
-    if (!held) {
+    if (tie) {
+        uint32_t s = make_tie(obj, l, upper_club, rows[0], eng, year);
+        if (rt_unwinding) return;
+        if (s) wr32(g_mem, arr + 4u * (uint32_t)k++, s);
+        else tie = 0;
+    }
+    if (l->upper_tie && !tie)
+        fprintf(stderr, "recomp: ladder: %s %u: no tie with the division above, place %d stays\n", file, year,
+                rows[0] + 1);
+    if (!held && !l->upper_tie) {
         fprintf(stderr, "recomp: ladder: %s %u: place %d goes up\n", file, year, rows[0] + 1);
         set_status(obj, rows[0], STATUS_UP);
     }
@@ -513,6 +593,10 @@ static void build(uint32_t obj)
         fprintf(stderr, "recomp: ladder: %s %u: play-off of places %d to %d drawn on day %d, %d rounds, the last match "
                         "on day %d after the table\n", file, year, rows[0] + 1, rows[n - 1] + 1,
                 (int16_t)rd16(g_mem, GAME_DATE), p.rounds, span);
+    if (tie)
+        fprintf(stderr, "recomp: ladder: %s %u: tie of place %d (%.40s) with %.40s of the division above drawn on day "
+                        "%d, two legs\n", file, year, rows[0] + 1, win_str(row_club(obj, rows[0]) + 4),
+                win_str(upper_club + 4), (int16_t)rd16(g_mem, GAME_DATE));
     if (po)
         fprintf(stderr, "recomp: ladder: %s %u: play-out of places %d and %d drawn on day %d\n", file, year, high + 1,
                 low + 1, (int16_t)rd16(g_mem, GAME_DATE));
@@ -595,6 +679,18 @@ static int playout_stage(uint32_t obj, int stage)
     return 1;
 }
 
+/* 1 when the stage of id `stage` is the tie with the division above: slot 0 of a row with upper_tie, one round whose
+ * list holds a club that is not in the league's table (the play-out's two clubs both are). */
+static int tie_stage(uint32_t obj, int stage)
+{
+    const SeasonLadder *l = ladder_now(obj);
+    uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
+    if (!l || !l->upper_tie || stage != 0 || !readable(arr)) return 0;
+    uint32_t cup = rd32(g_mem, arr), list = readable(cup) ? rd32(g_mem, cup + CUP_LIST) : 0;
+    if (!readable(list) || (int16_t)rd16(g_mem, cup + CUP_ROUND_COUNT) != 1) return 0;
+    return !place_of(obj, rd32(g_mem, list)) || !place_of(obj, rd32(g_mem, list + 6));
+}
+
 /* EngFirst +0x44 0x576c50 (club, code, stage, &status, fixture, arg) ret 0x18, also the handler of the ladder of a plain
  * league and of ItaSerB: a stage result (stage not 0xff) of a club of the play-out's two places is a play-out result.
  * Code 1 is the winner of the last round, 0 the loser of the final and 2 a loser before it (0x576d23..0x576d52). The
@@ -618,6 +714,19 @@ RT_WRAP(00576c50, ladder_result)
             rt_ret_stdcall(0, 6);
             return;
         }
+    }
+    /* The tie with the division above: a winner of this division goes up (the English handler gives its row status 0),
+     * and the club of the division above goes down. */
+    if (stage != 0xff && season_ladder_marked(obj) && tie_stage(obj, stage)) {
+        if (code == 1) {
+            int place = place_of(obj, club);
+            if (place) season_playoffs_upper_tie_won(obj);
+            fprintf(stderr, "recomp: ladder: %s %d: tie with the division above won by %.40s (%s)\n",
+                    season_change_file(obj), (int16_t)rd16(g_mem, obj + COMP_YEAR),
+                    readable(club) ? win_str(club + 4) : "?", place ? "goes up" : "stays up");
+        }
+        o_00576c50();
+        return;
     }
     if (stage != 0xff && season_ladder_marked(obj) && code == 1)
         fprintf(stderr, "recomp: ladder: %s %d: play-off won by %.40s (place %d)\n", season_change_file(obj),
@@ -695,6 +804,18 @@ int season_ladder_draw_round(uint32_t cup, int round)
         uint32_t tie = t0 + (uint32_t)t * TIE_SIZE;
         side_set(tie, 0, home_worse ? &worse : &better);
         side_set(tie, 1, home_worse ? &better : &worse);
+        /* The rule of level points: a two-leg final or play-out of two clubs level on points gets extra time and
+         * penalties (+0x0f, read when the second leg is made). */
+        if (l->level_points && final && legs == 2 && k == 1) {
+            int level = row_points(league, better.place - 1) == row_points(league, worse.place - 1);
+            wr16(g_mem, rt + 0x0f, (uint16_t)season_ladder_points_decide(rd16(g_mem, rt + 0x0f), level));
+            /* No mark of extra time, then the higher place (season_ladder_tie_result): penalties decide. */
+            if (level) wr16(g_mem, rt + 0x11, 0);
+            if (level)
+                fprintf(stderr, "recomp: ladder: %s %d: %s of two clubs level on points: extra time and penalties\n",
+                        season_change_file(league), (int16_t)rd16(g_mem, league + COMP_YEAR),
+                        playout ? "play-out" : "final");
+        }
         /* The higher place through after one match: list byte +4 below the other side's (0x51cdb6..0x51cdc1). */
         if (one_high) {
             g_mem[list + 6u * (uint32_t)better.slot + 4] = (uint8_t)better.place;

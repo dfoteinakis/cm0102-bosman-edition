@@ -22,6 +22,16 @@ void season_po_group_start(const int *points, int n, int divisor, int *start);
 /* The rounds of a group of n clubs that meet `meetings` times: meetings x (n - 1), n rounded up to even. */
 int season_po_group_rounds(int n, int meetings);
 
+/* The days of round `round` (0 first) of a knockout of n clubs (2 or 4) from today: the draw on *draw and the first
+ * match on *play. The first round is drawn tomorrow and played on day 4. A final after semi-finals is drawn the day
+ * after the semi-finals' last match (day 4, or day 4 + SEASON_PO_LEG_GAP with two legs) and played 3 days after its
+ * draw. Returns 1, or 0 for no such round. */
+#define SEASON_PO_LEG_GAP 4             /* days between two legs, as the English semi-finals (0x572b20) */
+int season_po_knockout_round_days(int n, int semi_legs, int final_legs, int round, int *draw, int *play);
+
+/* The days from today to the last match of a knockout of n clubs (2 or 4), or 0. */
+int season_po_knockout_days(int n, int semi_legs, int final_legs);
+
 /* The championship of two stage winners and the best clubs of the aggregate table (the K League 2004 to 2006):
  * order holds the clubs of the aggregate table, best first (n of them); w1 and w2 are the winners of the first and the
  * second stage. A club that wins both stages takes the first stage's place, and the best club of the aggregate table
