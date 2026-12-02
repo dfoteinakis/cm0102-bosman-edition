@@ -30,6 +30,7 @@
 #include "season_divisions_ita.h"
 #include "season_subgroups.h"
 #include "season_jap_vision.h"
+#include "season_den_groups.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -159,6 +160,7 @@ RT_WRAP(006835c0, league_create_fixtures)
         if (!arg) arg = season_subgroups_fixtures(league);          /* 0.7.4 S14: phase 1 of a subgroups season */
         if (rt_unwinding) return;
         if (!arg) arg = season_jap_vision_fixtures(league);         /* 0.7.4 slice 22: the regions of Japan 2026 */
+        if (!arg) arg = season_den2_fixtures(league);               /* 0.7.4 slice 15b: the Danish 2nd Divisions */
         if (rt_unwinding) return;
         if (arg) wr32(g_mem, league + 0xea, arg);
     }
@@ -167,6 +169,7 @@ RT_WRAP(006835c0, league_create_fixtures)
     season_arg_second_zone_fixtures_end();
     season_subgroups_fixtures_end();
     season_jap_vision_fixtures_end();
+    season_den2_fixtures_end();
     season_fifa_stage_end();
     /* The original frees the list it plays (0x683aa1) and clears +0xea; one it did not play is a fault (test log). */
     if (!rt_unwinding && arg && rd32(g_mem, league + 0xea) == arg)

@@ -5,6 +5,7 @@
 #include "season_mls.h"
 #include "season_closed.h"
 #include "season_clubs.h"
+#include "season_den_groups.h"
 #include "season_second_teams.h"
 #include "season_fin_first.h"
 #include "season_fin_second.h"
@@ -940,6 +941,8 @@ static void move_clubs(int season)
      * place of a club that it lacks. */
     for (int t = 0; t < ncomps; t++) {
         int least = div[t].target ? season_divisions_real_least(div[t].name, season) : -1;
+        /* 0.7.4 slice 15b: the Danish 2nd Divisions too, from their first list (2005/06). */
+        if (div[t].target && !strncmp(div[t].name, "Danish Second Division", 52) && season_den2_sized()) least = 2;
         if (least < 0) continue;
         int real = div[t].kept > least ? div[t].kept : least;
         if (real >= div[t].want) continue;

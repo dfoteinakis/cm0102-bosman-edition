@@ -419,6 +419,12 @@ if(NOT WIN32)
                    src/recomp_rt/win/season_nor_plan.c)
     target_include_directories(season_den_plan_test PRIVATE src/recomp_rt/win)
     add_test(NAME season_den_plan COMMAND season_den_plan_test)
+    # The Danish 2nd Divisions: the groups, the second stage and the ties of each season (0.7.4 slice 15b).
+    add_executable(season_den_second_plan_test tests/seasons/test_season_den_second_plan.c
+                   src/recomp_rt/win/season_den_second_plan.c src/recomp_rt/win/season_den_groups_table.c)
+    target_include_directories(season_den_second_plan_test PRIVATE src/recomp_rt/win)
+    add_test(NAME season_den_second_plan COMMAND season_den_second_plan_test)
+    add_test(NAME season_den_groups_table COMMAND python3 -I "${CMAKE_SOURCE_DIR}/tools/seasons/make_den_groups.py" --check)
     # The play-off group and the stage final (0.7.4 slice 4).
     add_executable(season_po_plan_test tests/seasons/test_season_po_plan.c src/recomp_rt/win/season_po_plan.c)
     target_include_directories(season_po_plan_test PRIVATE src/recomp_rt/win)

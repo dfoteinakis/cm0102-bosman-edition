@@ -34,7 +34,7 @@ P32	13	done	bel_first	2020/21 to 2025/26	Pro League European test match
 P33	20	done	arg_prm	2014/15	Primera continental play-offs
 P34	15	done	den_prm;den_first	2016/17 to 2018/19	Superliga and 1st Division relegation play-offs
 P35	15	done	den_prm	2019/20	Superliga relegation round play-off
-P36	15	open	den_second	2005/06 to 2012/13, 2014/15	2nd Divisions promotion and relegation games
+P36	15	done	den_second	2005/06 to 2012/13, 2014/15	2nd Divisions promotion and relegation games
 P37	15	done	nor_first;nor_prm	2008/09 to 2009/10	1. divisjon play-off
 P38	15	accepted: outside the game: Norwegian 2. divisjon (the 14th plays the winner of its play-off)	nor_first	2016/17 to 2027/28	1. divisjon relegation play-off
 P39	16	done	swe_first;swe_second	2005/06, 2007/08 to 2027/28	Superettan and Division 1 relegation play-off
@@ -80,7 +80,7 @@ S05	22	done	jap_j1	2025/26	J1 special season of 2026 (two regions and ties of th
 S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
 S07	14	done	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
 S08	14	done	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League regional groups
-S09	15	open	den_second	2005/06 to 2027/28	2nd Divisions groups
+S09	15	done	den_second	2005/06 to 2027/28	2nd Divisions groups
 S10	17	done	tur_first	2011/12	Süper Lig play-off groups
 S11	17	done	tur_second_b	2002/03 to 2005/06, 2008/09 to 2026/27	TFF 2. Lig groups and play-offs (season_tur_b_plan.c; 2006/07 and 2007/08 are X09; built by slice 17b, no game run yet)
 S12	12	done	por_second_b	2007/08 to 2008/09, 2013/14 to 2016/17, 2021/22 to 2027/28	Third tier second stages

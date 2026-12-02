@@ -182,6 +182,9 @@ def split_by_hand(r):
 # The section meetings of split rows whose texts do not give them (0.7.2 league sizes, slice 11): {(comp_file, first
 # season, last season): (split_meet, evidence)}. Checked against the matches per club of the section tables.
 SPLIT_MEET_BY_HAND = {
+    # 0.7.4 slice 15b (S09): the 2nd Division from 2021/22.
+    ("den_second", 2021, 2027): ("2+2", "en.wikipedia.org 2021-22 Danish 2nd Division: 22 matches, then 32 in the "
+                                          "tables of the promotion group and the relegation group (10 more in sixes)"),
     ("cro_a1", 2003, 2005): ("2+2", "format cell: 22 rounds then split (32 matches), so 10 more in sections of 6, as "
                                     "the 2002/03 row (championship and relegation groups of 6, 10 more matches)"),
     ("gre_prm", 2019, 2021): ("2+1", "en.wikipedia.org 2019-20, 2020-21 and 2021-22 Super League Greece: top 6 meet "
