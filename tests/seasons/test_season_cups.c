@@ -142,6 +142,11 @@ int main(void)
     row = season_cups_row("eng_fa_cup", 2099);
     CHECK(row && row->season == 2024 && !strcmp(row->types, "REEEEEEEE"), "FA Cup 2099 row (the rule stays)");
     CHECK(!season_cups_row("eng_no_such_cup", 2020), "a cup that is not in the table has a row");
+    /* 0.7.4 slice 24 (C22): the Supercopa is one match from 2018/19; the class's two legs before. */
+    CHECK(!season_cups_row("spa_super", 2017), "Supercopa 2017 has a row");
+    row = season_cups_row("spa_super", 2018);
+    CHECK(row && row->season == 2018 && row->rounds == 1 && !strcmp(row->types, "E") && !season_cup_engine_row(row),
+          "Supercopa 2018 row");
     for (int i = 0; i < season_cup_row_count; i++) {
         const SeasonCupRow *x = &season_cup_rows[i];
         CHECK(x->season >= 2002 && (int)strlen(x->types) == x->rounds, "row %d (%s %d) is bad", i, x->file, x->season);

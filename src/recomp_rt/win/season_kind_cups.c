@@ -113,6 +113,13 @@ static void table_made(uint32_t self, uint32_t stage, uint32_t count_ptr)
     table_made_stage(self, stage, count_ptr, 0xffu);
 }
 
+/* 0.7.4 slice 24: the same for a class whose create_round_table another file wraps (SpaSuper 0x858960, wrapped in
+ * season_super_cups.c for the four-club seasons). */
+void season_kind_cups_table(uint32_t self, uint32_t stage, uint32_t count_ptr)
+{
+    table_made(self, stage, count_ptr);
+}
+
 /* The news of a row: with changing rules on, the cup that starts the season of a row says so. A row is a change by
  * design (the table holds only seasons in which a format changes), so the sentence does not check the rounds. */
 static void cups_after(const SeasonChange *c)

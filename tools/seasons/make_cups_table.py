@@ -52,9 +52,10 @@ ROOT = os.path.normpath(os.path.join(HERE, "..", ".."))
 SRC = os.path.join(HERE, "cup_formats")     # one file per nation (0.7.4 slice 1, L18)
 OUT = os.path.join(ROOT, "src", "recomp_rt", "win", "season_cups_table.c")
 WORDS = {".": ".", "E": "E", "P": "P", "R": "R", "RP": "S", "L": "L", "LN": "N", "LP": "Q", "LH": "H"}
-# The cup classes whose create_round_table the game wraps (src/recomp_rt/win/season_kind_cups.c).
+# The cup classes whose create_round_table the game wraps (src/recomp_rt/win/season_kind_cups.c; spa_super in
+# season_super_cups.c, 0.7.4 slice 24).
 CLASSES = {"eng_fa_cup", "eng_cc_cup", "eng_fa_trophy", "sco_fa_cup", "bel_fa_cup", "fra_cup", "fra_lge_cup", "nor_cup",
-           "spa_cup", "tur_cup", "rus_cup", "ita_cup", "hol_cup"}   # word to the letter in C
+           "spa_cup", "spa_super", "tur_cup", "rus_cup", "ita_cup", "hol_cup"}   # word to the letter in C
 FIRST, LAST = 2002, 2099
 HEADER = ["file", "season", "rounds", "types", "sentence"]
 HEADER_ENTRY = ["file", "season", "rounds", "types", "entry", "sentence"]

@@ -59,6 +59,7 @@ const SeasonCupRow season_cup_rows[] = {
     {"spa_cup", 2006, 7, "EELLLLE", {0}, "Copa del Rey ties from the round of 32 to the semi-finals are now over two legs."},
     {"spa_cup", 2019, 7, "EEEEELE", {0}, "Copa del Rey ties are now single matches up to the quarter-finals. Only the semi-finals have two legs."},
     {"spa_cup", 2021, 7, "EEEEENE", {0}, "The Copa del Rey semi-finals no longer use the away goals rule."},
+    {"spa_super", 2018, 1, "E", {0}, "The Supercopa de Espana is now a single match, not two legs. A level match goes to extra time and penalties."},
     {"tur_cup", 2005, 7, "EEEELLE", {0}, "The Turkish Cup quarter-finals and semi-finals are now over two legs."},
     {"tur_cup", 2011, 7, "EEEEEEE", {0}, "Turkish Cup ties are all single matches again."},
     {"tur_cup", 2012, 7, "EEEEELE", {0}, "The Turkish Cup semi-finals are now over two legs."},
@@ -69,4 +70,4 @@ const SeasonCupRow season_cup_rows[] = {
     {"tur_cup", 2024, 7, "EEEEEEE", {0}, "Turkish Cup ties are all single matches again."},
     {"tur_cup", 2026, 7, "EEEEELE", {0}, "The Turkish Cup semi-finals are over two legs again."},
 };
-const int season_cup_row_count = 65;
+const int season_cup_row_count = 66;
