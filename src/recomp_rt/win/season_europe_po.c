@@ -25,8 +25,9 @@
  * - A result of a bracket reaches +0x44 with its stage number (the wrap of 0x686940, season_playoffs.c): no news of
  *   promotion or relegation, as the Belgian stages.
  * - record_final_positions 0x68aa30 stores each club's place in club +0x5f (0x68aa6d), which collect_european_clubs
- *   0x904040 sorts by (0x905ce0). After it (the wrap in season_bel_playoffs.c), the winner of each complete bracket with
- *   a prize takes the +0x5f of the bracket's best placed entrant (the lowest +0x5f, after the swaps of the brackets
+ *   0x904040 sorts by (0x905ce0). After it (the wrap in season_bel_playoffs.c), a form with prizes
+ *   gives its prize clubs the places in the form's order (prize_places, item 306); else the winner of each complete
+ *   bracket with a prize takes the +0x5f of the bracket's best placed entrant (the lowest +0x5f, after the swaps of the brackets
  *   before it), and that club the winner's. The original writes every club's +0x5f again before, so a second call
  *   gives the same places. The seeding then gives the winner that place: the nation's last league place when the
  *   form's first is 0 (season_uefa_league_places counts the places by the rank that the seeding's roll will give, and
@@ -35,6 +36,8 @@
  * - The season change of the league's entry waits for the brackets (season_playoffs_hold calls
  *   season_europe_po_unfinished).
  * - After Uefa_Seeding::update_season 0x9035a0 a line gives each winner's European competition and entry code.
+ * - A form with a real rank (a seeding with the original's place counts, item 306): after roll_coefficients 0x903b50
+ *   the nation takes that rank in the seeding (real_ranks).
  *
  * The base game, RECOMP_LEAGUE_SIZES=off and RECOMP_EUROPE_PO=off (tests): no form, no stage, and the wraps pass on. */
 #include "win.h"
@@ -78,6 +81,7 @@
 #define ROUND_SIZE 0x68u
 #define CLUB_NAME 4u
 #define CLUB_NATION 0x53u
+#define CLUB_DIVISION 0x57u             /* the record of the club's division (0x68aa58) */
 #define CLUB_LAST_PLACE 0x5fu           /* s8, stored by 0x68aa30 at 0x68aa6d */
 #define CLUB_UEFA_COMP 0x1dbu           /* the record id of the club's UEFA competition, -1 for none (Uefa_Seeding) */
 #define CLUB_UEFA_CODE 0x1dfu           /* its entry code */
@@ -546,11 +550,59 @@ static int seeded_already(uint32_t obj)
            (int16_t)rd16(g_mem, obj + COMP_YEAR) < year;
 }
 
+/* The club of a prize, or 0 (its bracket is not complete). */
+static uint32_t prize_club(uint32_t obj, const SeasonEuropeForm *f, const SeasonEuropeFrom *s)
+{
+    uint32_t got[2] = {0, 0}, lost[SEASON_EUROPE_PO_MAX_CLUBS];
+    if (s->what == SEASON_EUROPE_WINNER) return fate_clubs(obj, f, s->n, 1, got) ? got[0] : 0;
+    if (s->what == SEASON_EUROPE_FINALIST) return fate_clubs(obj, f, s->n, 2, got) ? got[0] : 0;
+    /* The k-th best placed loser of the bracket. */
+    int b = s->n / 8, k = s->n % 8, n = 0, m = fate_clubs(obj, f, b, 2, got);
+    for (int i = 0; i < m && n < SEASON_EUROPE_PO_MAX_CLUBS; i++) lost[n++] = got[i];
+    m = fate_clubs(obj, f, b, 0, got);
+    for (int i = 0; i < m && n < SEASON_EUROPE_PO_MAX_CLUBS; i++) lost[n++] = got[i];
+    for (int i = 0; i < n; i++) {
+        int better = 0;
+        for (int j = 0; j < n; j++) better += row_of(obj, lost[j]) < row_of(obj, lost[i]);
+        if (better == k) return lost[i];
+    }
+    return 0;
+}
+
+/* The places of a form with prizes: the prize clubs take the final places from the form's first on, in the order of the
+ * form, and the other clubs of the table follow in the order that they had (season_europe_po_prize_places). */
+static void prize_places(uint32_t obj, const SeasonEuropeForm *f, int season)
+{
+    int n = row_count(obj), order[SEASON_EUROPE_PO_MAX_PRIZES], places[SEASON_EUROPE_PO_MAX_ROWS + 1], m = 0;
+    if (n < f->first || n > SEASON_EUROPE_PO_MAX_ROWS) return;
+    for (int i = 0; i < n; i++)
+        if (!readable(row_club(obj, i))) return;
+    for (int k = 0; k < f->prizes; k++) {
+        uint32_t club = prize_club(obj, f, &f->prize[k]);
+        int row = readable(club) ? row_of(obj, club) : -1;
+        if (row < 0) continue;
+        order[m++] = row + 1;
+        remember(club, obj, (int16_t)rd16(g_mem, obj + COMP_YEAR), season_change_file(obj));
+    }
+    season_europe_po_prize_places(f->first, n, order, m, places);
+    uint32_t rec = rd32(g_mem, obj + COMP_RECORD);
+    for (int i = 0; i < n; i++)             /* only a club of the division still, as the original (0x68aa58) */
+        if (rd32(g_mem, row_club(obj, i) + CLUB_DIVISION) == rec)
+            g_mem[row_club(obj, i) + CLUB_LAST_PLACE] = (uint8_t)places[i + 1];
+    fprintf(stderr, "recomp: europe po: %s %d: the clubs of places", season_change_file(obj), season);
+    for (int k = 0; k < m; k++) fprintf(stderr, " %d", order[k]);
+    fprintf(stderr, " take the places for Europe from %d on\n", f->first);
+}
+
 void season_europe_po_final_places(uint32_t obj)
 {
     SeasonEuropeForm f;
     int season;
     if (!live(obj, &f, &season) || seeded_already(obj)) return;
+    if (f.prizes) {
+        prize_places(obj, &f, season);
+        return;
+    }
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
     int now = (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW), tables = season_europe_po_tables(&f);
     for (int b = 0; b <= now && b < f.brackets; b++) {
@@ -623,6 +675,66 @@ RT_WRAP(009035a0, europe_po_seeding)
         if (!seen && readable(winners[i].league)) log_places(winners[i].league, winners[i].file, winners[i].year);
     }
     winner_count = 0;
+}
+
+/* ---- The real rank (item 306) ---- */
+
+#define NATIONAL_TEAM 0x0053b3d0u       /* national_team, cdecl (nation record): the nation's senior side */
+#define SEED_ENTRY 0x12u                /* Uefa_Seeding's nation entries at this+0: +4 the nation record (0x903b7e) */
+#define SEED_COUNT 0x438u               /* s8, the entries */
+#define CLUB_RANK 0x1dfu                /* the national team's rank, written by roll_coefficients at 0x903ca3 */
+
+/* The nation (league table entry +0) of the entry that holds a league of this file, or 0. */
+static uint32_t nation_of_file(const char *file)
+{
+    uint32_t buf[256];
+    for (int e = 0; e < ENTRY_COUNT; e++) {
+        int n = season_change_entry_comps(e, buf, 256);
+        for (int i = 0; i < n; i++) {
+            const char *f = season_change_file(buf[i]);
+            if (f && !strcmp(f, file)) return rd32(g_mem, ENTRIES + 0x48u * (uint32_t)e);
+        }
+    }
+    return 0;
+}
+
+/* After roll_coefficients 0x903b50 (the entries sorted by total, 0x945333 with 0x905cb0, the rank of each nation in its
+ * national team +0x1df, 0x903c90..0x903cb3): a nation whose form of the season that ended has a real rank moves to that
+ * rank, the nations between one place, before set_place_counts 0x903cc0 and the three place functions read the rank as
+ * the entry index (0x9046fb..0x904758). Only for a seeding with the original's place counts (no access list). The order
+ * stays in the seeding (uefa_seeding.tmp) until the next roll sorts the entries again. */
+static void real_ranks(uint32_t self)
+{
+    int year = (int16_t)rd16(g_mem, GAME_DATE + 2), count = (int8_t)g_mem[self + SEED_COUNT];
+    const SeasonUefa *r = season_uefa_row(year);
+    if (!on() || !readable(self) || count < 2 || (r && season_uefa_access_places(r->season, 'c', 1))) return;
+    for (int k = 0; k < form_count && !rt_unwinding; k++) {
+        SeasonEuropeForm f;
+        if (!forms[k].fn(year - 1, &f) || !season_europe_po_valid(&f) || !f.real_rank) continue;
+        uint32_t nation = nation_of_file(forms[k].file);
+        int from = -1, to = f.real_rank - 1;
+        for (int i = 0; readable(nation) && i < count; i++)
+            if (rd32(g_mem, self + SEED_ENTRY * (uint32_t)i + 4u) == nation) from = i;
+        if (from < 0 || to >= count) continue;
+        if (from != to) {
+            season_europe_po_move_entry(g_mem + self, (int)SEED_ENTRY, count, from, to);
+            for (int i = from < to ? from : to; i <= (from < to ? to : from) && !rt_unwinding; i++) {
+                uint32_t a[1] = {rd32(g_mem, self + SEED_ENTRY * (uint32_t)i + 4u)};
+                uint32_t side = call_cdecl(NATIONAL_TEAM, 1, a);
+                if (!rt_unwinding && readable(side)) g_mem[side + CLUB_RANK] = (uint8_t)i;
+            }
+        }
+        fprintf(stderr, "recomp: europe po: %s %d: the seeding of %d ranks the nation %d (the coefficients gave %d)\n",
+                forms[k].file, year - 1, year, to + 1, from + 1);
+    }
+}
+
+void o_00903b50(void);
+RT_WRAP(00903b50, europe_po_roll)
+{
+    uint32_t self = cpu.ecx;
+    o_00903b50();
+    if (!rt_unwinding) real_ranks(self);
 }
 
 /* ---- The season change ---- */

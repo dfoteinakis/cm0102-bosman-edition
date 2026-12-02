@@ -2,6 +2,8 @@
  * memory, so the ctest season_europe_po links it alone (tests/seasons/test_season_europe_po.c). */
 #include "season_europe_po.h"
 
+#include <string.h>
+
 static int is_table(const SeasonEuropeBracket *k) { return k->from[0].what == SEASON_EUROPE_TABLE; }
 
 /* 1 when a source of bracket b names an earlier bracket of the right size, or a table place. */
@@ -15,8 +17,17 @@ static int source_ok(const SeasonEuropeForm *f, int b, const SeasonEuropeFrom *s
 int season_europe_po_valid(const SeasonEuropeForm *f)
 {
     if (!f || f->brackets < 1 || f->brackets > SEASON_EUROPE_PO_MAX_BRACKETS || f->first < 0) return 0;
+    if (f->real_rank < 0 || f->real_rank > SEASON_EUROPE_PO_MAX_RANK || (f->real_rank && !f->first)) return 0;
     int tables = season_europe_po_tables(f);
     if (tables < 1) return 0;
+    if (f->prizes < 0 || f->prizes > SEASON_EUROPE_PO_MAX_PRIZES || (f->prizes && !f->first)) return 0;
+    for (int k = 0; k < f->prizes; k++) {
+        const SeasonEuropeFrom *s = &f->prize[k];
+        int b = s->what == SEASON_EUROPE_LOSERS ? s->n / 8 : s->n;
+        if (s->what != SEASON_EUROPE_WINNER && s->what != SEASON_EUROPE_FINALIST && s->what != SEASON_EUROPE_LOSERS)
+            return 0;
+        if (s->n < 0 || b >= f->brackets || (s->what == SEASON_EUROPE_LOSERS && s->n % 8 >= f->b[b].clubs - 1)) return 0;
+    }
     for (int b = 0; b < f->brackets; b++) {
         const SeasonEuropeBracket *k = &f->b[b];
         if (k->clubs != 2 && k->clubs != 4) return 0;
@@ -88,4 +99,28 @@ void season_europe_po_order(int clubs, int legs, int order[SEASON_EUROPE_PO_MAX_
     static const int final_two[2] = {1, 0}, final_one[2] = {0, 1};
     const int *o = clubs == 2 ? (legs == 2 ? final_two : final_one) : (legs == 2 ? two_legs : one_match);
     for (int i = 0; i < clubs && i < SEASON_EUROPE_PO_MAX_CLUBS; i++) order[i] = o[i];
+}
+
+void season_europe_po_prize_places(int first, int n, const int *order, int m, int *places)
+{
+    int next = first;
+    for (int p = 1; p <= n; p++) places[p] = p < first ? p : 0;
+    for (int k = 0; k < m; k++)
+        if (order[k] >= first && order[k] <= n && !places[order[k]]) places[order[k]] = next++;
+    for (int p = first; p <= n; p++)
+        if (!places[p]) places[p] = next++;
+}
+
+int season_europe_po_move_entry(uint8_t *a, int size, int n, int from, int to)
+{
+    enum { MAX_ENTRY = 64 };
+    uint8_t keep[MAX_ENTRY];
+    if (!a || size < 1 || size > MAX_ENTRY || from < 0 || from >= n || to < 0 || to >= n) return 0;
+    memcpy(keep, a + (size_t)from * (size_t)size, (size_t)size);
+    if (from < to)
+        memmove(a + (size_t)from * (size_t)size, a + (size_t)(from + 1) * (size_t)size, (size_t)(to - from) * (size_t)size);
+    else if (from > to)
+        memmove(a + (size_t)(to + 1) * (size_t)size, a + (size_t)to * (size_t)size, (size_t)(from - to) * (size_t)size);
+    memcpy(a + (size_t)to * (size_t)size, keep, (size_t)size);
+    return 1;
 }

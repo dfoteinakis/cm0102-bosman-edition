@@ -3,6 +3,7 @@
  * KNVB rules of 1 August 2026, art. 2. */
 #include "season_europe_po.h"
 
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -57,6 +58,14 @@ static void check_forms(void)
     CHECK(ned(2020, &f) && f.b[0].legs == 1 && f.b[0].final_legs == 1);
     CHECK(ned(2021, &f) && f.b[0].legs == 2 && ned(2022, &f) && f.b[0].final_legs == 2);
     CHECK(ned(2023, &f) && f.b[0].legs == 1 && ned(2026, &f) && f.b[0].legs == 1 && ned(2030, &f));
+    /* Item 306: the Netherlands' association rank in the seeding after each season with the original's place counts
+     * (kassiesa.net crank2005, crank2006, crank2007: 7th, 7th, 8th), so it has the real places of the brackets: two
+     * Champions League places and four UEFA Cup places, the cup winner's among them (ranks 7 and 8 of the access lists
+     * of 2006/07 to 2008/09). From 2008/09 the access list gives the places (first 0), with no fixed rank. */
+    CHECK(ned(2005, &f) && f.real_rank == 7);
+    CHECK(ned(2006, &f) && f.real_rank == 7);
+    CHECK(ned(2007, &f) && f.real_rank == 8);
+    CHECK(ned(2008, &f) && f.real_rank == 0);
     for (int s = 2005; s <= 2030; s++)
         if (ned(s, &f)) {
             CHECK(season_europe_po_valid(&f));
@@ -150,6 +159,69 @@ static void check_valid(void)
     f.brackets = 3;
     f.b[2] = (SeasonEuropeBracket){4, 2, 2, 0, {{0, 0}, {0, 0}}};      /* a table bracket after a later one */
     CHECK(!season_europe_po_valid(&f));
+    /* A real rank: 0 (none) or 1 to SEASON_EUROPE_PO_MAX_RANK, and only with a fixed first place (the seasons with no
+     * access list). */
+    f.brackets = 1;
+    f.first = 2;
+    f.real_rank = 7;
+    CHECK(season_europe_po_valid(&f));
+    f.real_rank = SEASON_EUROPE_PO_MAX_RANK + 1;
+    CHECK(!season_europe_po_valid(&f));
+    f.real_rank = -1;
+    CHECK(!season_europe_po_valid(&f));
+    f.real_rank = 7;
+    f.first = 0;
+    CHECK(!season_europe_po_valid(&f));
+}
+
+/* Item 306: the seeding entry of a nation moves to its real rank, the entries between move one place, the others keep
+ * theirs. */
+static void check_move(void)
+{
+    uint8_t a[10 * 3];
+    for (int i = 0; i < 30; i++) a[i] = (uint8_t)(i / 3);              /* entry i holds i, 3 bytes each */
+    CHECK(season_europe_po_move_entry(a, 3, 10, 8, 6));                /* rank 9 to rank 7 */
+    const uint8_t up[10] = {0, 1, 2, 3, 4, 5, 8, 6, 7, 9};
+    for (int i = 0; i < 10; i++) CHECK(a[3 * i] == up[i] && a[3 * i + 1] == up[i] && a[3 * i + 2] == up[i]);
+    CHECK(season_europe_po_move_entry(a, 3, 10, 6, 8));                /* and back */
+    for (int i = 0; i < 10; i++) CHECK(a[3 * i] == i);
+    CHECK(season_europe_po_move_entry(a, 3, 10, 2, 6));                /* rank 3 down to rank 7 */
+    const uint8_t down[10] = {0, 1, 3, 4, 5, 6, 2, 7, 8, 9};
+    for (int i = 0; i < 10; i++) CHECK(a[3 * i] == down[i]);
+    CHECK(season_europe_po_move_entry(a, 3, 10, 4, 4));                /* in place: nothing moves */
+    for (int i = 0; i < 10; i++) CHECK(a[3 * i] == down[i]);
+    CHECK(!season_europe_po_move_entry(a, 3, 10, 10, 6) && !season_europe_po_move_entry(a, 3, 10, 2, -1));
+    for (int i = 0; i < 10; i++) CHECK(a[3 * i] == down[i]);
+}
+
+/* Item 306: the prizes of 2005/06 to 2007/08 in order. The clubs of the order take the places from 2 on, the others
+ * follow in table order. */
+static void check_prizes(void)
+{
+    SeasonEuropeForm f;
+    /* 2005/06, real: Ajax (4th) the Champions League place; AZ, Feyenoord and Groningen lost; Heerenveen (7th) won 6 to
+     * 9; Twente (9th) won the Intertoto tie. The prize clubs: Ajax, AZ, Feyenoord, Heerenveen, Groningen, Twente. */
+    CHECK(ned(2005, &f) && f.prizes == 6);
+    CHECK(f.prize[0].what == SEASON_EUROPE_WINNER && f.prize[0].n == 0);
+    CHECK(f.prize[1].what == SEASON_EUROPE_LOSERS && f.prize[1].n == SEASON_EUROPE_LOSER(0, 0));
+    CHECK(f.prize[2].what == SEASON_EUROPE_LOSERS && f.prize[2].n == SEASON_EUROPE_LOSER(0, 1));
+    CHECK(f.prize[3].what == SEASON_EUROPE_WINNER && f.prize[3].n == 1);
+    CHECK(f.prize[4].what == SEASON_EUROPE_LOSERS && f.prize[4].n == SEASON_EUROPE_LOSER(0, 2));
+    CHECK(f.prize[5].what == SEASON_EUROPE_WINNER && f.prize[5].n == 3);
+    /* 2007/08: the Champions League place, the final's loser, the semi-finalists' tie, the last tie's winner (UEFA Cup)
+     * and its loser (Intertoto Cup). */
+    CHECK(ned(2007, &f) && f.prizes == 5);
+    CHECK(f.prize[1].what == SEASON_EUROPE_FINALIST && f.prize[1].n == 0 && f.prize[2].n == 2 && f.prize[3].n == 3);
+    CHECK(f.prize[4].what == SEASON_EUROPE_FINALIST && f.prize[4].n == 3);
+    CHECK(ned(2008, &f) && f.prizes == 0);
+    f.prizes = SEASON_EUROPE_PO_MAX_PRIZES + 1;
+    CHECK(!season_europe_po_valid(&f));
+    /* Clubs by place 1 to 10; the order 4, 2, 3, 7, 5, 9 takes 2 to 7; 6, 8 and 10 follow. */
+    const int order[6] = {4, 2, 3, 7, 5, 9};
+    int places[11];
+    season_europe_po_prize_places(2, 10, order, 6, places);
+    const int want[11] = {0, 1, 3, 4, 2, 6, 8, 5, 9, 7, 10};
+    for (int p = 1; p <= 10; p++) CHECK(places[p] == want[p]);
 }
 
 int main(void)
@@ -158,6 +230,8 @@ int main(void)
     check_forms();
     check_places();
     check_order();
+    check_move();
+    check_prizes();
     printf("%s (%d failures)\n", failures ? "FAIL" : "ok", failures);
     return failures != 0;
 }

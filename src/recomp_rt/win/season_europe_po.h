@@ -34,8 +34,11 @@ enum {
     SEASON_EUROPE_WINNER,               /* the winner of bracket n */
     SEASON_EUROPE_FINALIST,             /* the loser of the last tie of bracket n */
     SEASON_EUROPE_SEMI_LOSERS,          /* both losing semi-finalists of bracket n (a bracket of 4): both clubs */
-    SEASON_EUROPE_PLACE                 /* the club of table place n (from 1) */
+    SEASON_EUROPE_PLACE,                /* the club of table place n (from 1) */
+    SEASON_EUROPE_LOSERS                /* a prize only: a loser of a bracket, n = SEASON_EUROPE_LOSER(bracket, k) */
 };
+#define SEASON_EUROPE_LOSER(bracket, k) ((bracket) * 8 + (k))   /* the k-th best placed loser (from 0) of the bracket */
+#define SEASON_EUROPE_PO_MAX_PRIZES 8
 
 typedef struct {
     int what;                   /* SEASON_EUROPE_* */
@@ -59,7 +62,20 @@ typedef struct {
     int first;
     int skip_cup_winner;        /* the domestic cup winner (it has its own place) does not play (except in a bracket with
                                  * cup_plays): the next club plays */
+    /* A season whose next seeding has no access list (UEFA seasons to 2008/09: the original's place counts by rank,
+     * assign_champions_league_places 0x904210 and assign_uefa_cup_places 0x904580) and whose brackets play for places
+     * of the real counts: the nation's real association rank in that seeding (from 1), with a fixed first place. The
+     * seeding then ranks the nation there (season_europe_po_seeding_rank), so its counts are the real ones. 0: the
+     * game's own rank. */
+    int real_rank;
+    /* The clubs that the brackets send to Europe, the best prize first: they take the final places from `first` on in
+     * this order, and the others follow in table order. With 0 prizes each winner takes the place of its bracket's best
+     * placed entrant. */
+    int prizes;
+    SeasonEuropeFrom prize[SEASON_EUROPE_PO_MAX_PRIZES];
 } SeasonEuropeForm;
+
+#define SEASON_EUROPE_PO_MAX_RANK 55    /* the ranks of the longest access list (2024/25 on) */
 
 typedef int (*SeasonEuropeFormFn)(int season, SeasonEuropeForm *out);
 
@@ -90,6 +106,12 @@ int season_europe_po_pick(const SeasonEuropeForm *f, int first, int cup_row, int
  * two legs give the better placed club the second leg at home (4th, 1st, 3rd, 2nd), one match gives it the match at
  * home (1st, 4th, 2nd, 3rd). */
 void season_europe_po_order(int clubs, int legs, int order[SEASON_EUROPE_PO_MAX_CLUBS]);
+/* The new place of each club by its old place (places[1..n], n the table's clubs): the m clubs with the old places
+ * order[0..m) take the places from `first` on, the others with places from `first` on follow in their own order. */
+void season_europe_po_prize_places(int first, int n, const int *order, int m, int *places);
+/* Moves entry `from` of an array of n entries of `size` bytes to index `to`; the entries between move one place towards
+ * `from`, the others keep theirs. 0 when an index is out of range. */
+int season_europe_po_move_entry(uint8_t *a, int size, int n, int from, int to);
 
 /* ---- The game (season_europe_po.c) ---- */
 
