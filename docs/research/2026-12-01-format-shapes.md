@@ -301,3 +301,9 @@ Each row keeps its id of 0.7.3. The part of the id (`hol-bel` of `hol-bel-12`) i
 The cup table is one file per nation in `tools/seasons/cup_formats/` (`eng.tsv` holds the cups of eng_ files). `make_cups_table.py` reads every file, so `season_cups_table.c` stays the same.
 
 The club lists (`<part>-clubs.tsv`) keep their parts. `make_clubs.py` reads the rules rows by group.
+
+### Byes and entrant rules (0.7.4 slice 23, third part)
+
+- `entry`: a number N is N new clubs. -N is no new club and N winners of the round before with a bye to the round after it. Not in round 1, in the final or in two rounds in a row, and not in a row with groups. The rule of the original: `2026-12-02-cups-part1-rows.md`, "Byes".
+- `who` (a column that a file may leave out): the clubs that enter, the strongest first, as words `N@L` and last `N@L+`. `2@1` is two clubs of the nation's top division by their last league place. `48@3+` is the 48 strongest of the third division and below that no earlier word took. A Cup class only. When a word finds too few clubs, the strongest clubs of the nation enter and a log line says so.
+- The log line of an engine season ends with the ties of each round.

@@ -239,3 +239,27 @@ No field of this file was checked against a start's database by club name, so th
 - The Russian rows of 2002 to 2019 (three early rounds of one tie each) are not compared with the real rounds.
 - Every split marked inference, and the Greek splits, are arithmetic from a total and a round count, not read on a season page.
 - `season_cup_phases_advance` cannot play a league phase, a bonus point or a second bracket: X18-s23 to X20-s23.
+
+## The third part: real entries, byes and short squads
+
+This part replaces the rows of the tables above where they differ. `tools/seasons/cup_ties.tsv` gives the matches of each round of 113 cup seasons with the season page, read on 2 December 2026 (English Wikipedia, for Russia 2002/03 to 2019/20 Russian Wikipedia, for Italy Italian Wikipedia). The ctest `season_cup_ties` compares each with the row, so a wrong entry fails. Its list UNCHECKED names the rows with no such line and the reason.
+
+### Short squads
+
+The limit of 15 players of the engine was a misreading. `VIRTUAL_STAFF::fill_fixture_squads` 0x90d2f0 tops up both clubs of a fixture (`top_up_club_squad` 0x90dae0, calls at 0x90d3bd and 0x90d3f4) and only then counts 15 players (0x90d43a to 0x90d469). The top-up makes virtual players up to 20 (0x90df2b, 0x90df68) or 25 in the squad (0x90ddbc). It gives none to a club with no nation (0x90db33 to 0x90db38) or with one of two fixed ids (0x90db40, 0x90db54). So a club of the database with a nation plays with any squad, as the 86 of HolCup do (44 to 48 Dutch squads of 15). The engine adds no second team: a name that `season_clubs_reserve_name` knows, or a division whose name starts with Reserve.
+
+### Byes
+
+- A club of the list with a bye in a round is a new club of the round after it, so it needs no code.
+- Winners with byes: a number below 0 in the entry. `Cup::map_fixture_tree` 0x518790 has this rule itself. When the next round has no free place, it links the winner of a tie to the round after the next (0x518fb1 to 0x5190f1, tie +0x12), and it shuffles the ties first when the next round holds fewer than half as many (0x518d22 to 0x518da1). `Cup::process_fixture` 0x51a150 reads +0x12 at 0x51a472, and `Cup::randomize_round_teams` 0x51e220 keeps the tie's feeder round (+0xe, +0x10). A round with byes takes no new club, as the winners would take its places.
+- An odd round is played as the page plays it: the club with the bye enters in the next round. Where the page does not say which club, the row gives the bye to a new club of that round (Greek Cup 2006/07, 2019/20 and 2023/24). The ties are the page's.
+
+### What is not real yet
+
+- KNVB Cup 2003/04: 41 ties, then 20. One winner (the second team of Heerenveen) did not play round 2. The engine has no withdrawal. The row of 2003 is still wrong.
+- KNVB Cup 2016/17: the page gives no preliminary rounds. KNVB Cup 2020/21: the byes of the excluded amateur clubs in round 2 are not played.
+- Greek Cup 2018/19 (round 2 of 5 ties before the groups: byes in a row with groups) and 2022/23 (the page's rounds do not add up).
+- Russian Cup 2015/16: 19, 20 and 12 ties, then two ties of four losers of the 1/64 final for a place in the round of 32. The row of 2014 plays it. The engine has no second chance for a loser.
+- Emperor's Cup of 2020: the entrant rule `2@1 1@2 1@3 48@3+` takes the J1 and J2 clubs by the place of their last finished season. The real clubs were the top two and the champions of the 2020 seasons, which end after the list is made. The databases of 2016 and 2025 hold no J3: their clubs sit in the Administrative Division and their rank 3 is the JFL record.
+- A field of the real size can hold clubs of the nation that did not enter that season, because the databases hold only a part of the real entrants.
+- The Danish Cup of 2017/18 to 2019/20 has 102 clubs by its ties. The page of 2017/18 says 101. The Turkish Cup of 2003/04 and 2004/05 has 47 and 48 clubs by its ties. The pages say 72. The Russian Cup of 2002/03 has 144 clubs by its ties (the page: 145) and that of 2005/06 has 115 (the page: 117).

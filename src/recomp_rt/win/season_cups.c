@@ -1,6 +1,7 @@
 /* The part of the cup rule kind that does not touch the game's memory (season_cups.h). */
 #include "season_cups.h"
 
+#include <stdlib.h>
 #include <string.h>
 
 const SeasonCupRow *season_cups_row(const char *file, int season)
@@ -68,20 +69,52 @@ int season_cup_engine_row(const SeasonCupRow *row) { return row && row->entry[0]
 int season_cup_engine_check(const int16_t *entry, int rounds)
 {
     if (!entry || rounds < 2 || rounds > SEASON_CUP_ENGINE_MAX || entry[0] < 2) return 0;
-    int carry = 0;
     for (int r = 0; r < rounds; r++) {
-        if (entry[r] < 0) return 0;
-        int teams = carry + entry[r];
+        int teams = season_cup_engine_teams(entry, rounds, r);
         if (teams < 2 || teams % 2) return 0;
+        /* A bye needs a round after the next (0x518fb5), and no bye comes into a round that gives byes itself. */
+        if (entry[r] < 0 && (r == 0 || r > rounds - 2 || entry[r - 1] < 0)) return 0;
+    }
+    return season_cup_engine_teams(entry, rounds, rounds - 1) == 2;
+}
+
+int season_cup_engine_teams(const int16_t *entry, int rounds, int r)
+{
+    int carry = 0, byes = 0, teams = 0;
+    for (int k = 0; k <= r && k < rounds; k++) {
+        teams = carry + byes + entry[k];
+        byes = entry[k] < 0 ? -entry[k] : 0;
         carry = teams / 2;
     }
-    return carry == 1;
+    return teams;
+}
+
+int season_cup_engine_who(const char *who, int *n, int *level, int *plus)
+{
+    int words = 0;
+    for (const char *p = who; p && *p;) {
+        char *end;
+        if (words >= SEASON_CUP_WHO_MAX || (words && plus[words - 1])) return 0;
+        long count = strtol(p, &end, 10);
+        if (end == p || *end != '@' || count < 1 || count > 512) return 0;
+        p = end + 1;
+        long at = strtol(p, &end, 10);
+        if (end == p || at < 1 || at > 20) return 0;
+        n[words] = (int)count;
+        level[words] = (int)at;
+        plus[words] = *end == '+';
+        p = end + plus[words];
+        words++;
+        if (*p == ' ') p++;
+        else if (*p) return 0;
+    }
+    return words;
 }
 
 int season_cup_engine_clubs(const int16_t *entry, int rounds)
 {
     int n = 0;
-    for (int r = 0; r < rounds && r < SEASON_CUP_ENGINE_MAX; r++) n += entry[r];
+    for (int r = 0; r < rounds && r < SEASON_CUP_ENGINE_MAX; r++) n += entry[r] > 0 ? entry[r] : 0;
     return n;
 }
 
@@ -99,15 +132,15 @@ int season_cup_engine_shrink(int16_t *entry, int rounds, int fewer)
 {
     /* Two fewer new clubs in round r is one winner fewer in round r + 1, which one more new club of round r + 1
      * fills: one club fewer, and the rounds after r keep their size. Round r keeps 2 clubs or more. */
-    int carry = 0;
-    for (int r = 0; r + 1 < rounds && fewer > 0; r++) {
-        while (fewer > 0 && entry[r] >= 2 && carry + entry[r] - 2 >= 2) {
+    for (int r = 0; r + 1 < rounds && fewer > 0; r++)
+        while (fewer > 0 && entry[r] >= 2 && season_cup_engine_teams(entry, rounds, r) - 2 >= 2) {
             entry[r] = (int16_t)(entry[r] - 2);
+            /* A round of byes after it keeps its ties: one bye fewer, and the round that the bye led to takes one more
+             * new club. */
+            if (entry[r + 1] < 0 && r + 2 < rounds) entry[r + 2] = (int16_t)(entry[r + 2] + 1);
             entry[r + 1] = (int16_t)(entry[r + 1] + 1);
             fewer--;
         }
-        carry = (carry + entry[r]) / 2;
-    }
     return fewer;
 }
 
@@ -282,6 +315,18 @@ int season_cup_phases(const SeasonCupRow *row, SeasonCupPhase *out)
             int first = w, pool = 0;
             p->kind = 'K';
             p->ko_first = (int8_t)ko;
+            /* Byes of winners (entry below 0) in a plain knockout only, not in a row with groups. */
+            if (!strchr(row->types, 'G')) {
+                if (!season_cup_engine_check(row->entry, words)) return 0;
+                p->rounds = (int8_t)words;
+                p->clubs = (int16_t)season_cup_engine_teams(row->entry, words, 0);
+                p->list_new = (int16_t)season_cup_engine_clubs(row->entry, words);
+                p->out = 1;
+                p->stages = 1;
+                for (int i = 0; i < SEASON_CUP_GROUP_MAX; i++)
+                    if (row->groups[i].groups) return 0;    /* a spec with no G */
+                return 1;
+            }
             for (; w < words && row->types[w] != 'G'; w++, ko++) {
                 if (row->entry[w] < 0) return 0;
                 /* After a G the first round holds its pool's clubs alone, not the qualifiers as winners. */

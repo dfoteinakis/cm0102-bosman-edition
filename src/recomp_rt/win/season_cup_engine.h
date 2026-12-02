@@ -33,8 +33,8 @@ void season_cup_engine_free(uint32_t p);
 /* Below 0 when club a is weaker than b: the lower division level, then the lower reputation. */
 int season_cup_engine_strength(uint32_t a, uint32_t b);
 void season_cup_engine_sort(uint32_t *clubs, int n, int strongest_first);
-/* clubs[0..n-1] (no duplicate is added), then the strongest clubs of the nation of clubs[0] with 15 players or more,
- * the highest division first, up to want. Returns the count. */
+/* clubs[0..n-1] (no duplicate is added), then the strongest clubs of the nation of clubs[0] that are no
+ * second team, the highest division first, up to want (a short squad plays, season_cup_engine.c). Returns the count. */
 int season_cup_engine_more(uint32_t *clubs, int n, int want);
 void season_cup_engine_log(uint32_t cup, const char *what);
 /* The day of a round record (+0 the draw, +3 the first match) as a serial day, and the other way. */

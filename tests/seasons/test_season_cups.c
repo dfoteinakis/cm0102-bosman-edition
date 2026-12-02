@@ -47,6 +47,40 @@ static void engine_checks(void)
     int16_t gre[] = {6, 29, 16, 16, 0, 0, 0, 0}, g8[SEASON_CUP_ENGINE_MAX];
     CHECK(season_cup_engine_fit(gre, 8, 52, g8) == 52 && season_cup_engine_check(g8, 8), "Greek Cup 2010 with 52 clubs");
 
+    /* 0.7.4 slice 23: winners with byes (below 0). The Greek Cup of 2002/03: 26 winners, 20 of them play round 2, six
+     * go to the round of 16; the one of 2006/07: 17 winners, four of them play the additional round. */
+    int16_t g02[] = {52, -6, 0, 0, 0, 0}, g06[] = {32, 18, -13, 17, 0, 0, 0, 0};
+    CHECK(season_cup_engine_check(g02, 6) && season_cup_engine_clubs(g02, 6) == 52 &&
+              season_cup_engine_teams(g02, 6, 1) == 20 && season_cup_engine_teams(g02, 6, 2) == 16, "Greek Cup 2002");
+    CHECK(season_cup_engine_check(g06, 8) && season_cup_engine_clubs(g06, 8) == 67 &&
+              season_cup_engine_teams(g06, 8, 2) == 4 && season_cup_engine_teams(g06, 8, 3) == 32, "Greek Cup 2006");
+    /* Fewer clubs: the round of byes keeps its ties, the round that the byes lead to takes a new club. */
+    CHECK(season_cup_engine_fit(g02, 6, 50, out) == 50 && season_cup_engine_check(out, 6) &&
+              season_cup_engine_teams(out, 6, 1) == 20 && season_cup_engine_teams(out, 6, 2) == 16 && out[2] == 2,
+          "Greek Cup 2002 with 50 clubs: %d %d %d", out[0], out[1], out[2]);
+    for (int have = 12; have < 67; have++) {
+        int got = season_cup_engine_fit(g06, 8, have, out);
+        CHECK(got == 0 || (got <= have && season_cup_engine_check(out, 8)), "Greek Cup 2006 with %d clubs: %d", have, got);
+    }
+    int16_t b0[] = {-2, 8, 0}, b1[] = {8, -2, -1, 0}, b2[] = {8, -1, 0}, b3[] = {12, -2, 0};
+    CHECK(!season_cup_engine_check(b0, 3) && !season_cup_engine_check(b1, 4) && !season_cup_engine_check(b2, 3) &&
+              season_cup_engine_check(b3, 3) == (season_cup_engine_teams(b3, 3, 2) == 2),
+          "byes in round 1, in two rounds in a row or in an odd round passed");
+    int16_t b4[] = {6, -2};
+    CHECK(!season_cup_engine_check(b4, 2), "byes into the round after the final passed");
+
+    /* The entrant rule of a row. */
+    int wn[SEASON_CUP_WHO_MAX], wl[SEASON_CUP_WHO_MAX], wp[SEASON_CUP_WHO_MAX];
+    CHECK(season_cup_engine_who("2@1 1@2 1@3 48@3+", wn, wl, wp) == 4 && wn[0] == 2 && wl[0] == 1 && !wp[0] &&
+              wn[3] == 48 && wl[3] == 3 && wp[3], "the Emperor's Cup of 2020");
+    CHECK(!season_cup_engine_who("2@1 x", wn, wl, wp) && !season_cup_engine_who("48@3+ 2@1", wn, wl, wp) &&
+              !season_cup_engine_who("2", wn, wl, wp) && !season_cup_engine_who("0@1", wn, wl, wp) &&
+              !season_cup_engine_who(NULL, wn, wl, wp), "a bad entrant rule passed");
+    const SeasonCupRow *e20 = season_cups_row("jap_emp_cup", 2019);
+    CHECK(e20 && e20->who && season_cup_engine_who(e20->who, wn, wl, wp) == 4 &&
+              season_cup_engine_teams(e20->entry, e20->rounds, 5) == 4, "the row of the Emperor's Cup of 2020");
+    CHECK(!season_cups_row("jap_emp_cup", 2020)->who, "an entrant rule on the next row");
+
     /* The class round of each engine round: aligned to the final. */
     CHECK(season_cup_engine_source(10, 8, 0) == 0 && season_cup_engine_source(10, 8, 2) == 0 &&
               season_cup_engine_source(10, 8, 3) == 1 && season_cup_engine_source(10, 8, 9) == 7,
@@ -98,6 +132,9 @@ static void engine_checks(void)
     int span11[11] = {0};
     span11[9] = 7;
     CHECK(season_cup_engine_when(tw, 8, 11, span11, w), "Belgian Cup of 11 rounds");
+    int span12[12] = {0};
+    span12[10] = 7;
+    CHECK(season_cup_engine_when(tw, 8, 12, span12, w) && w[11].match == tw[7].match, "Belgian Cup of 12 rounds (2025/26)");
     CHECK(season_cup_engine_when(tw, 8, 6, NULL, w) && w[0].match == tw[2].match, "6 rounds on the class's 8");
     /* Rounds that cannot fit: the class's rounds a week apart, no gap before the last three, and the class's first draw
      * only a week before its first match, so a round before the first would come before its draw (0.7.4 slice 23). */
