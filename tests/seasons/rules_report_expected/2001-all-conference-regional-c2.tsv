@@ -134,7 +134,7 @@
 2001	name	ger_cup (German Cup), row ger-10: game 'German Cup', table 'DFB-Pokal'
 2001	name	ger_first (German First Division), row ger-1: game 'German First Division', table 'Bundesliga'
 2001	name	ger_lge_cup (German League Cup), row ger-11: game 'German League Cup', table 'DFB-Ligapokal'
-2001	name	ger_regional (German Regional), row ger-4: game 'German Regional', table 'Regionalliga Nord'
+2001	name	ger_regional (German Regional), row ger-4: game 'German Regional', table 'Regionalliga'
 2001	name	ger_second (German Second Division), row ger-2: game 'German Second Division', table '2. Bundesliga'
 2001	name	goldcup (Copa America), row int-continental-11: game 'Copa America', table '2001 Copa América'
 2001	name	gre_cup (Greek Cup), row gre-pol-cro-1: game 'Greek Cup', table 'Greek Football Cup'
