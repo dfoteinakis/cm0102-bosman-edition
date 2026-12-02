@@ -23,6 +23,7 @@
 #include "season_clubs.h"
 #include "season_second_teams.h"
 #include "season_fin_second.h"
+#include "season_swe_playoffs.h"
 #include "season_bel_second.h"
 #include "season_esp_second.h"
 #include "season_sizes_arg.h"
@@ -1227,6 +1228,7 @@ void season_sizes_rules(uint32_t obj)
     if (!rt_unwinding) season_ned_playoff_rules(obj);  /* issue 150: the Eredivisie's places from 2020/21 */
     if (!rt_unwinding && readable(obj)) class_playoff_rules(obj, season_change_file(obj));
     if (!rt_unwinding) season_playoffs_rules(obj);   /* slice 19: a play-off in a league with none */
+    if (!rt_unwinding) season_swe_po_rules(obj);     /* 0.7.4 slice 16: Superettan's 3rd v 4th (season_swe_playoffs.c) */
     if (!rt_unwinding) season_europe_po_rules(obj);  /* 0.7.4 slice 3: a European play-off (season_europe_po.h) */
     if (!rt_unwinding) season_divisions_rules(obj);  /* slice 20: the places towards a new division */
     if (!rt_unwinding && readable(obj)) season_sizes_cro_rules(obj, season_change_file(obj));  /* items 281, 282 */
