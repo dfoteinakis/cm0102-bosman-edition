@@ -11,7 +11,7 @@
  * "transition" of tools/seasons/encode_leagues.py) whose real season begins in the edition's year. Russia: edition
  * 2011 plays row 2011/12 ("2011-12 (second stage, March to May 2012)"), from the change of 27 December 2010 to the
  * change of 20 June 2012: 30 rounds from March to November 2011, the split of row 2011/12 after them, and the 14
- * rounds of the two groups of 8 from March to May 2012 (the FNL: 38 rounds, then 8 and 12). From edition 2012 each
+ * rounds of the two groups of 8, two of them in November 2011 and 12 from March to May 2012 (the FNL: 38 rounds, then 8 and 12). From edition 2012 each
  * season runs from July to May.
  *
  * Three states of an edition:
@@ -74,6 +74,12 @@ int season_move_after_days(const SeasonMove *m, int base, const int *days, int n
  * when either plan has no room (why then says why). */
 int season_move_long_days(const SeasonMove *m, int base, const int *days, int n, int rounds, int more, int mode,
                           int earlier, SeasonTemplateDate *out, char *why, int why_size);
+
+/* The real dates of a long season, when the table holds them for this file, edition and round counts: out gets the
+ * rounds + more dates in order, each with the class record it copies. Returns rounds + more, or 0 (season_move_long_days
+ * then plans the dates from the class's). */
+int season_move_real_days(const char *file, int base, const int *days, int n, int rounds, int more,
+                          SeasonTemplateDate *out);
 
 /* The entry of a state for edition y on a day of game_year (creating: in a new game, before its run to the start
  * date): the update day (day of the year 0..365 of a date in 2001, as key_nation_build_table 0x667150 writes it), and
