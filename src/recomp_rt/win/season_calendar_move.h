@@ -75,10 +75,15 @@ int season_move_after_days(const SeasonMove *m, int base, const int *days, int n
 int season_move_long_days(const SeasonMove *m, int base, const int *days, int n, int rounds, int more, int mode,
                           int earlier, SeasonTemplateDate *out, char *why, int why_size);
 
-/* The entry of a state for edition y: the update day (day of the year 0..365 of a date in 2001, as
- * key_nation_build_table 0x667150 writes it), and the start and end dates of the season. BEFORE gives 0. */
+/* The entry of a state for edition y on a day of game_year: the update day (day of the year 0..365 of a date in 2001,
+ * as key_nation_build_table 0x667150 writes it), and the start and end dates of the season. BEFORE gives 0. The long
+ * season has SEASON_MOVE_NO_UPDATE up to the end of its edition's year (the change that starts it comes in December
+ * of the year before, or in that year), then the update day of the new calendar. game_season_update_pass compares the
+ * game day (movsx) with the u16 update day (movzx, 0x5d5bbc..0x5d5bd7), so 0xffff never comes; key_nation_format_
+ * comp_season 0x6697c0 then takes the year before (0x669839..0x669850), as before an update day of 27 December. */
+#define SEASON_MOVE_NO_UPDATE 0xffff
 typedef struct { int day, month, year; } SeasonMoveDate;
-int season_move_entry(const SeasonMove *m, int state, int y, int *update_doy, SeasonMoveDate *start,
+int season_move_entry(const SeasonMove *m, int state, int y, int game_year, int *update_doy, SeasonMoveDate *start,
                       SeasonMoveDate *end);
 
 /* ---- The game (season_calendar_move_game.c) ---- */
@@ -109,6 +114,15 @@ void season_move_comps_made(void);
  * game whose main nation has moved starts on the start of its season), after it the original's bytes again. */
 void season_move_start_date_before(int start_year);
 void season_move_start_date_after(void);
+
+/* At the start of every game_season_update_pass (season_change.c): a long season whose last year has come gets the
+ * update day of the new calendar. */
+void season_move_daily(void);
+
+/* 1 when a league object of a move plays the split that the rules row of its edition holds, or no split is due
+ * (season_split.c): a transition row's split is the long season's, so another state of the edition (a game with
+ * changing rules off that starts in the long season's year) plays the class's one table. */
+int season_move_split_allowed(uint32_t obj, const char *file, int row_calendar);
 
 /* RECOMP_CALENDAR_LOG=1: one line per move with the entry's fields (season.c, at a save and after a load). */
 void season_move_log_entries(const char *when);

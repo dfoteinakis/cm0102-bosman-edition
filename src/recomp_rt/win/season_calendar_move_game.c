@@ -28,6 +28,7 @@
 #include "season_rules.h"
 #include "season_shape.h"
 #include "season_sizes.h"
+#include "season_split.h"
 #include "season_template.h"
 
 #include <stdio.h>
@@ -42,7 +43,9 @@
 #define E_END 0x39u                 /* Date */
 #define E_END_PARTS 0x41u
 #define NO_WEEKDAY 0xffffu          /* Date::Date keeps the date (0x54a0f2) */
+#define COMP_CLUBS 0x3eu            /* s16 the club count (League::check_complete 0x689b3d) */
 #define COMP_YEAR 0x40u             /* s16 the edition (start_new_season adds 1, 0x574c10) */
+#define COMP_MATCHES 0xa7u          /* s16 the matches of each club (season_sizes.c, season_split.c) */
 #define GAME_DATE 0xae2c90u         /* s16 day of the year, s16 year */
 #define MOVES_MAX 8
 #define LAST_EDITION 2099           /* the seasons of a rules table row (SEASON_RULE_FIRST to 2099) */
@@ -88,6 +91,25 @@ int season_move_state_of(uint32_t obj, const char *file)
     return state_at(m, (int16_t)rd16(g_mem, obj + COMP_YEAR));
 }
 
+int season_move_split_allowed(uint32_t obj, const char *file, int row_calendar)
+{
+    if (row_calendar != 2 || !season_move_of(file)) return 1;
+    return season_move_state_of(obj, file) == SEASON_MOVE_LONG;
+}
+
+/* 1 when a league of the long season holds its long template: the matches of the table and of the split's largest
+ * section in +0xa7, as season_sizes_schedule writes them (season_split.c reads the same, state()). An edition that a
+ * 0.7.3 game made (a save of 2011 loaded), or whose long template had no room, holds the class's 30 and plays the
+ * class's calendar to its end: its entry keeps the original's update day, and the next edition takes the new calendar
+ * at the change of 27 December (L10: a save from before the move loads and plays on). */
+static int long_made(uint32_t obj, const char *file)
+{
+    SeasonSplit sp;
+    int n = (int16_t)rd16(g_mem, obj + COMP_CLUBS);
+    if (!season_split_of(obj, file, n, season_split_meetings(obj), &sp)) return 1;
+    return (int16_t)rd16(g_mem, obj + COMP_MATCHES) == sp.after + sp.matches_max;
+}
+
 /* The top league object of a move, or 0 when its nation is not selected. */
 static uint32_t top_league(const SeasonMove *m)
 {
@@ -113,12 +135,19 @@ static void write_parts(uint32_t at, SeasonMoveDate d)
     wr16(g_mem, at + 5, NO_WEEKDAY);
 }
 
+/* The state of the entry of a move whose top league is top (season_move_state, and long_made). */
+static int entry_state(const SeasonMove *m, uint32_t top)
+{
+    int state = state_at(m, (int16_t)rd16(g_mem, top + COMP_YEAR));
+    return state == SEASON_MOVE_LONG && !long_made(top, m->files[0]) ? SEASON_MOVE_BEFORE : state;
+}
+
 /* Writes the entry of a move in a state for the season of edition y (BEFORE leaves the original's). */
 static void write_entry(const SeasonMove *m, int state, int y, const char *why)
 {
     int update;
     SeasonMoveDate start, end;
-    if (!season_move_entry(m, state, y, &update, &start, &end)) return;
+    if (!season_move_entry(m, state, y, (int16_t)rd16(g_mem, GAME_DATE + 2), &update, &start, &end)) return;
     uint32_t at = ENTRIES + (uint32_t)m->entry * ENTRY_SIZE;
     wr16(g_mem, at + E_UPDATE, (uint16_t)update);
     write_parts(at + E_START_PARTS, start);
@@ -189,7 +218,7 @@ static void write_all(const char *why)
         const SeasonMove *m = &season_moves[i];
         uint32_t top = top_league(m);
         if (!top) continue;
-        int edition = (int16_t)rd16(g_mem, top + COMP_YEAR), state = state_at(m, edition);
+        int edition = (int16_t)rd16(g_mem, top + COMP_YEAR), state = entry_state(m, top);
         write_entry(m, state, edition, why);
         if (state != SEASON_MOVE_LONG) continue;
         /* A load in the long season: its notes again (they are not in the save). */
@@ -236,9 +265,22 @@ static void move_after(const SeasonChange *c)
     if (!c->started || !c->comp) return;
     const SeasonMove *m = season_move_of(c->file);
     if (!m || c->entry != m->entry || strcmp(c->file, m->files[0])) return;
-    int edition = (int16_t)rd16(g_mem, c->comp + COMP_YEAR), state = state_at(m, edition);
+    int edition = (int16_t)rd16(g_mem, c->comp + COMP_YEAR), state = entry_state(m, c->comp);
     write_entry(m, state, edition, "the season change");
     if (state == SEASON_MOVE_LONG && !c->start && m->news) season_change_news(m->news, edition, (edition + 1) % 100);
+}
+
+void season_move_daily(void)
+{
+    for (int i = 0; i < season_move_count; i++) {
+        const SeasonMove *m = &season_moves[i];
+        uint32_t at = ENTRIES + (uint32_t)m->entry * ENTRY_SIZE;
+        if (rd16(g_mem, at + E_UPDATE) != SEASON_MOVE_NO_UPDATE) continue;
+        uint32_t top = top_league(m);
+        int edition = top ? (int16_t)rd16(g_mem, top + COMP_YEAR) : 0;
+        if (!top || (int16_t)rd16(g_mem, GAME_DATE + 2) <= edition || entry_state(m, top) != SEASON_MOVE_LONG) continue;
+        write_entry(m, SEASON_MOVE_LONG, edition, "the last year of the long season");
+    }
 }
 
 const SeasonRuleKind season_kind_calendar_move = {"calendar move", NULL, NULL, NULL, NULL, NULL, move_after};

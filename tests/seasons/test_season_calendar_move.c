@@ -121,11 +121,16 @@ static void test_entry(void)
     const SeasonMove *m = season_move_of("rus_prm");
     int update;
     SeasonMoveDate start, end;
-    CHECK(!season_move_entry(m, SEASON_MOVE_BEFORE, 2010, &update, &start, &end), "BEFORE keeps the original's");
-    CHECK(season_move_entry(m, SEASON_MOVE_LONG, 2011, &update, &start, &end) && update == 170 &&
-          start.day == 1 && start.month == 3 && start.year == 2011 && end.day == 31 && end.month == 5 &&
-          end.year == 2012, "the long season: 1 March 2011 to 31 May 2012, update day 170 (20 June)");
-    CHECK(season_move_entry(m, SEASON_MOVE_AFTER, 2012, &update, &start, &end) && update == 170 &&
+    CHECK(!season_move_entry(m, SEASON_MOVE_BEFORE, 2010, 2010, &update, &start, &end), "BEFORE keeps the original's");
+    /* The long season starts at the change of 27 December 2010: no update day in 2010 and 2011, 20 June in 2012. */
+    CHECK(season_move_entry(m, SEASON_MOVE_LONG, 2011, 2010, &update, &start, &end) &&
+          update == SEASON_MOVE_NO_UPDATE && start.day == 1 && start.month == 3 && start.year == 2011 &&
+          end.day == 31 && end.month == 5 && end.year == 2012, "the long season: 1 March 2011 to 31 May 2012");
+    CHECK(season_move_entry(m, SEASON_MOVE_LONG, 2011, 2011, &update, &start, &end) &&
+          update == SEASON_MOVE_NO_UPDATE, "the long season has no update day in 2011");
+    CHECK(season_move_entry(m, SEASON_MOVE_LONG, 2011, 2012, &update, &start, &end) && update == 170,
+          "the long season changes on 20 June 2012 (day 170)");
+    CHECK(season_move_entry(m, SEASON_MOVE_AFTER, 2012, 2012, &update, &start, &end) && update == 170 &&
           start.day == 1 && start.month == 7 && start.year == 2012 && end.year == 2013,
           "the new calendar: 1 July 2012 to 31 May 2013");
 }
