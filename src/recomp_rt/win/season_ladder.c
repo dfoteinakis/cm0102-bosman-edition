@@ -51,6 +51,11 @@
  * level aggregate (0x51f64c..0x51f670, before the extra time test at 0x51f696); one match, +0x0d 0x800, which
  * Cup::create_tie_fixtures turns into 0x800 (the home side through) when the home slot's list byte +4 is below the away
  * slot's, else 0x1000 (the away side through) (0x51cd87..0x51cdce): the draw writes each slot's table place there.
+ * Extra time, then the higher place: the same with 0x2 added; for one match season_ladder_fixture puts the 0x2 back on
+ * the fixture, which create_tie_fixtures drops.
+ *
+ * Re-seeding (a row's reseed): each round pairs its clubs by their own places, the highest left v the lowest left (the
+ * Championship's semi-finals from 2026/27). Else a preliminary winner takes the seed of its tie (a fixed bracket).
  *
  * Results. Stage results reach the English handler 0x576c50: code 1 (the final's winner) gives the row status 0 at
  * 0x576d9e, so the chain 0x689c80 moves it up. A play-out result (stage id 1) goes to play-out code here: the loser's row
@@ -94,6 +99,8 @@
 #define COMP_STAGES 0xcu
 #define COMP_STAGE_COUNT 0x2cu
 #define COMP_STAGE_NOW 0x30u
+#define COMP_CLOSED 0x4cu               /* s32, 0 until League::update_for_date closes the season (0x6849e8) */
+#define COMP_TIE_CHECK 0xe6u            /* s32, ItaSerB's tie-break check (0x6470e6) */
 #define COMP_CLUBS 0x3eu
 #define COMP_YEAR 0x40u
 #define COMP_TABLE 0xb1u
@@ -223,10 +230,11 @@ int season_ladder_rules(uint32_t obj)
     }
     int stages = l->playout_direct > 0 ? 2 : 1;
     uint32_t arr = rd32(g_mem, obj + COMP_STAGES);
-    /* A new array when there is none, or when the play-out needs a second slot: the slots of an array that the class
-     * or a load allocated are not known (load 0x688e4b: +0x2c x 4). The old one stays: EngFirst::start_new_season
-     * deleted its stages already (0x572e76..0x572e8c), and a free here could free a block the class frees too. */
-    if (!readable(arr) || stages > 1) {
+    /* An array holds at least +0x2c slots: the load allocates +0x2c x 4 (0x688e4b), EngFirst's constructor 4 with +0x2c
+     * 1 (0x5716ed..0x5716fe), and this code `stages` x 4. A new array only when that is too few (or there is none). The
+     * old one stays: EngFirst::start_new_season deleted its stages already (0x572e76..0x572e8c), and a free here could
+     * free a block that the class frees too. The second run at a new game (sizes_new_game) reuses the first's. */
+    if (!readable(arr) || (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) < stages) {
         arr = game_malloc(4u * (uint32_t)stages);
         if (!arr) return 0;
         wr32(g_mem, obj + COMP_STAGES, arr);
@@ -239,6 +247,16 @@ int season_ladder_rules(uint32_t obj)
     if (l->playout_direct > 0) {
         g_mem[obj + DOWN_PLAYOFF] = 2;
         g_mem[obj + DOWN] = (uint8_t)l->playout_direct;
+    }
+    /* ItaSerB holds its season open for its tie-break check: start_new_season sets +0x4c (0x6469c1), set_up_rules sets
+     * +0xe6 (0x6468a4, 0x646940), and only the check clears them, with stage count 0 (0x6470d5, 0x6470fb,
+     * 0x64717f..0x647185). The ladder's stage count skips the check, so the season closes as a plain league's does
+     * (League::update_for_date 0x6849e8 needs +0x4c 0; with +0xe6 set the close shows an error box, 0x684a1e). With
+     * +0xe6 0 the check does not run either when no stage is built (stage count 0 again, 0x6470e6). As CroA2a in
+     * season_playoffs.c. */
+    if (cls == 3) {
+        wr32(g_mem, obj + COMP_CLOSED, 0);
+        wr32(g_mem, obj + COMP_TIE_CHECK, 0);
     }
     int season = season_sizes_row_season(obj, file);
     season_shape_ladder(obj, season, l->clubs);
@@ -260,7 +278,9 @@ static uint32_t row_club(uint32_t obj, int index)
 
 static int row_points(uint32_t obj, int index)
 {
-    return (int16_t)rd16(g_mem, rd32(g_mem, obj + COMP_TABLE) + (uint32_t)index * ROW_SIZE + ROW_POINTS);
+    uint32_t table = rd32(g_mem, obj + COMP_TABLE);
+    if (!readable(table) || index < 0 || index >= (int16_t)rd16(g_mem, obj + COMP_CLUBS)) return 0;
+    return (int16_t)rd16(g_mem, table + (uint32_t)index * ROW_SIZE + ROW_POINTS);
 }
 
 static void set_status(uint32_t obj, int index, int status)
@@ -321,9 +341,14 @@ static void write_round(uint32_t t, uint32_t eng, int r, int id, int clubs, int 
     wr16(g_mem, t + 0x1c, (uint16_t)add);
     wr16(g_mem, t + 0x1e, (uint16_t)from);
     uint16_t first = rd16(g_mem, t + 0x0d) & (uint16_t)~FLAG_FIXED, decide = rd16(g_mem, t + 0x0f);
-    if (level == LADDER_HIGHER_PLACE) {
-        if (legs == 2) decide = (uint16_t)((decide & ~DECIDE_BITS) | FLAG_HOME_THROUGH | FLAG_NO_AWAY);
-        else first = (uint16_t)((first & ~DECIDE_BITS) | FLAG_HOME_THROUGH);
+    /* The higher place through: 0x800 (with extra time first, 0x2: the engine plays it, 0x6bd930, and the tie codes
+     * test 0x800 after it, 0x51c10f..0x51c174 and 0x51c323 for one match; for two legs 0x51f64c comes on the aggregate
+     * after the second leg). One match: Cup::create_tie_fixtures keeps only 0x800 or 0x1000 of the word, so the 0x2
+     * here is a mark for season_ladder_fixture, which puts it back on the fixture. */
+    if (level == LADDER_HIGHER_PLACE || level == LADDER_ET_HIGHER) {
+        uint16_t et = level == LADDER_ET_HIGHER ? FLAG_ET : 0;
+        if (legs == 2) decide = (uint16_t)((decide & ~DECIDE_BITS) | FLAG_HOME_THROUGH | FLAG_NO_AWAY | et);
+        else first = (uint16_t)((first & ~DECIDE_BITS) | FLAG_HOME_THROUGH | et);
     }
     wr16(g_mem, t + 0x0d, fixed ? (uint16_t)(first | FLAG_FIXED) : first);
     wr16(g_mem, t + 0x0f, decide);
@@ -626,12 +651,13 @@ int season_ladder_draw_round(uint32_t cup, int round)
         side_get(tie, 1, list, league, &s[2 * t + 1]);
         if (!s[2 * t].place || !s[2 * t + 1].place) return 1;     /* a winner to come */
     }
-    /* Seed order: the new clubs by place, then the winners by the tie they won. */
+    /* Seed order: the new clubs by place, then the winners by the tie they won (a fixed bracket); with re-seeding every
+     * club by its place (the Championship's semi-finals: the 3rd v the lowest place left). */
     int m = 0;
     for (int pass = 0; pass < 2; pass++)
         for (int want = 0; want < 64; want++)
-            for (int i = 0; i < 2 * k; i++) {
-                int fresh = s[i].tie < 0;
+            for (int i = 0; i < 2 * k && m < 2 * k; i++) {
+                int fresh = s[i].tie < 0 || l->reseed;
                 if (pass == 0 && fresh && s[i].place == want + 1) seed[m++] = s[i];
                 if (pass == 1 && !fresh && s[i].tie == want) seed[m++] = s[i];
             }
@@ -660,4 +686,32 @@ int season_ladder_draw_round(uint32_t cup, int round)
                 legs == 2 ? " (two legs)" : "");
     }
     return 1;
+}
+
+/* ---- Extra time, then the higher place, in one match ---- */
+
+/* A fixture (0x5aa680's argument, the struct that Cup::create_tie_fixtures 0x51cb90 fills: the competition record +0x14
+ * from the Cup's +4 at 0x51ccaa, the round index +0x34 from the round's +0x09 at 0x51cd08, the match flags +0x38 at
+ * 0x51cd28) of a one-match round whose flags hold 0x800 | 0x2 (write_round, LADDER_ET_HIGHER): the fixture holds only
+ * 0x800 or 0x1000 (0x51cdce), and gets the extra time 0x2 back. The match engine plays extra time on 0x2 (0x6bd930),
+ * and the tie code then sends the side of 0x800 or 0x1000 through on a level score (0x51c10f..0x51c174, 0x51c323). */
+void season_ladder_fixture(uint32_t f)
+{
+    if (!season_playoffs_on() || !readable(f)) return;
+    uint16_t flags = rd16(g_mem, f + 0x38);
+    if (!(flags & (FLAG_HOME_THROUGH | FLAG_AWAY_THROUGH)) || (flags & FLAG_ET)) return;
+    uint32_t rec = rd32(g_mem, f + 0x14), objects = rd32(g_mem, COMP_OBJECTS);
+    if (!readable(rec) || !readable(objects)) return;
+    int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, COMP_SLOTS);
+    uint32_t league = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    if (!readable(league) || !season_ladder_marked(league)) return;
+    uint32_t arr = rd32(g_mem, league + COMP_STAGES), stage = readable(arr) ? rd32(g_mem, arr) : 0;
+    if (!readable(stage) || (int32_t)rd32(g_mem, league + COMP_STAGE_NOW) < 0) return;
+    int round = (int16_t)rd16(g_mem, f + 0x34), nr = (int16_t)rd16(g_mem, stage + CUP_ROUND_COUNT);
+    uint32_t rounds = rd32(g_mem, stage + CUP_ROUNDS);
+    if (round < 0 || round >= nr || nr > 3 || !readable(rounds)) return;
+    uint32_t rt = rounds + (uint32_t)round * ROUND_SIZE;
+    if (g_mem[rt + 0x21] == 2 || (rd16(g_mem, rt + 0x0d) & (FLAG_HOME_THROUGH | FLAG_ET)) != (FLAG_HOME_THROUGH | FLAG_ET))
+        return;
+    wr16(g_mem, f + 0x38, (uint16_t)(flags | FLAG_ET));
 }

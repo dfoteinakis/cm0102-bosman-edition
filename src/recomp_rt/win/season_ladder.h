@@ -27,6 +27,7 @@ enum {
 enum {
     LADDER_PENALTIES = 0,       /* extra time and penalties */
     LADDER_HIGHER_PLACE = 1,    /* the higher place goes through, with no extra time and no away goals */
+    LADDER_ET_HIGHER = 2,       /* extra time, then the higher place goes through (no penalties, no away goals) */
 };
 
 /* Round types of a plan. */
@@ -48,6 +49,8 @@ typedef struct {
     const char *playout_text;   /* a part of the row's down text (NULL: none) */
     int playout_gap;            /* >= 0: not held when the higher club leads the lower by more than this; the lower
                                  * club then goes down. -1: always held */
+    int reseed;                 /* 1: each round pairs its clubs by their table places (the highest left v the lowest
+                                 * left); 0: a fixed bracket (a preliminary winner takes the seed of its tie) */
 } SeasonLadder;
 
 extern const SeasonLadder season_ladder_rows[];
@@ -89,6 +92,10 @@ int season_ladder_advance(uint32_t obj);
  * ladder_class (season_ladder.c). */
 int season_ladder_build(uint32_t obj);
 int season_ladder_to_english(uint32_t obj, int stage);
+/* From the wrap of the fixture add 0x5aa680 (season_kind_cup_breaks.c), before the original: a one-match tie of a round
+ * of the rule LADDER_ET_HIGHER gets its extra time back (Cup::create_tie_fixtures keeps only 0x800 or 0x1000 of such a
+ * round's flags, 0x51cd87..0x51cdce). */
+void season_ladder_fixture(uint32_t fixture);
 /* Before Cup::draw_round 0x51c410 (season_playoffs_draw_round): the ties of a round of a ladder or play-out stage.
  * 1 when cup is such a stage. */
 int season_ladder_draw_round(uint32_t cup, int round);

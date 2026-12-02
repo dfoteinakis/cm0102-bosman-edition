@@ -10,7 +10,7 @@ P08	9	open	ita_ser_a;ita_ser_b	2003/04	Serie A and Serie B
 P09	2,9	done	ita_ser_b	2004/05 to 2012/13	Serie B promotion play-off
 P10	9	open	ita_ser_b	2013/14 to 2016/17	Serie B promotion play-off
 P11	9	open	ita_ser_b	2017/18 to 2027/28	Serie B promotion play-off
-P12	9	open	ita_ser_b	2003/04 to 2027/28	Serie B play-out
+P12	9	open	ita_ser_b	2003/04, 2013/14 to 2027/28	Serie B play-out (2004/05 to 2012/13 brought by slice 2 with P09)
 P13	10	open	ita_ser_c1a;ita_ser_c1b	2013/14	Serie C1 promotion play-off
 P14	10	open	ita_ser_c1a;ita_ser_c1b;ita_ser_c2a	2014/15 to 2015/16	Serie C promotion play-off
 P15	10	open	ita_ser_c1a;ita_ser_c1b;ita_ser_c2a	2016/17 to 2027/28	Serie C promotion play-off

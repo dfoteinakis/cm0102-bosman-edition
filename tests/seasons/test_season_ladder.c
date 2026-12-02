@@ -97,10 +97,12 @@ int main(int argc, char **argv)
                            l->file, l->last + 1);
     }
     const SeasonLadder *eng = season_ladder_find("eng_first", 2026), *ita = season_ladder_find("ita_ser_b", 2008);
-    CHECK(eng && eng->clubs == 6 && eng->first_place == 3 && eng->final_at == LADDER_NEUTRAL, "P01: eng_first 2026");
+    CHECK(eng && eng->clubs == 6 && eng->first_place == 3 && eng->final_at == LADDER_NEUTRAL && eng->reseed,
+          "P01: eng_first 2026");
     CHECK(!season_ladder_find("eng_first", 2025), "eng_first 2025: the play-off of four (class)");
     CHECK(ita && ita->clubs == 4 && ita->gap == 9 && ita->final_at == LADDER_TWO_LEGS &&
-          ita->level_semi == LADDER_HIGHER_PLACE && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
+          ita->level_semi == LADDER_HIGHER_PLACE && ita->level_final == LADDER_ET_HIGHER &&
+          !ita->reseed && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
     CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
 
