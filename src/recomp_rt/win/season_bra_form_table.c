@@ -114,7 +114,7 @@ const BraForm season_bra_forms[] = {
      .stage = {
          {.name = "A", .kind = BRA_TABLE, .all = 1, .groups = 3, .size = {4, 4, 4}, .in = 0, .out = 1},
          {.name = "S", .kind = BRA_TIES, .from_count = 4, .from = {{0, BRA_RANKED, 1, 1}, {0, BRA_RANKED, 2, 1}, {0, BRA_RANKED, 1, 2}, {0, BRA_RANKED, 1, 3}}, .legs = 2, .pair = BRA_PAIR_LISTED, .home = BRA_HOME_BETTER, .level = BRA_LV_PENS, .rank = 1},
-         {.name = "F", .kind = BRA_TIES, .from_count = 2, .from = {{1, BRA_WIN, 1, 0}, {1, BRA_WIN, 2, 0}}, .legs = 2, .pair = BRA_PAIR_LISTED, .home = BRA_HOME_SECOND, .level = BRA_LV_PENS, .rank = 1},
+         {.name = "F", .kind = BRA_TIES, .from_count = 2, .from = {{1, BRA_WIN, 1, 0}, {1, BRA_WIN, 2, 0}}, .legs = 2, .pair = BRA_PAIR_LISTED, .home = BRA_HOME_BETTER, .level = BRA_LV_PENS, .rank = BRA_RANK_PLACE | 1},
      }},
     {.uf = "mg", .season = 2025, .clubs = 12, .stages = 3, .champions = 1, .champion = {{2, BRA_WIN, 1, 0}}, .downs = 2, .down = {{0, BRA_PLACE, 11, 0}, {0, BRA_PLACE, 12, 0}},
      .stage = {

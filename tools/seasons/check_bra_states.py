@@ -38,7 +38,7 @@ HOME = ("better", "second", "first", "lot", "neutral")
 LEVEL = ("better", "pens", "et-pens", "et-better", "away-pens", "away-better", "usual")
 CLUBS_MAX, GROUPS_MAX, STAGES_MAX, TIES_MAX = 24, 6, 10, 8
 ID = re.compile(r"[A-Z][A-Z0-9]{0,3}\Z")
-REF = re.compile(r"([A-Z][A-Z0-9]{0,3}|\*|@)\.(?:(w|l)(\d+)|([a-f])(\d+)|(\d+)|r(\d)\.(\d+)|(next)|(last)(\d+)?)\Z")
+REF = re.compile(r"([A-Z][A-Z0-9]{0,3}(?:\+[A-Z][A-Z0-9]{0,3})*|\*|@)\.(?:(w|l)(\d+)|([a-f])(\d+)|(\d+)|r(\d)\.(\d+)|(next)|(last)(\d+)?)\Z")
 RANGE = re.compile(r"(.*?)(\d+)-(\d+)\Z")
 
 
@@ -76,6 +76,13 @@ def check_ref(ref, stages, clubs):
     if name == "@":
         if not m.group(6) or not 1 <= int(m.group(6)) <= clubs:
             raise Fault(f"{ref}: '@' takes the number of a club of the field")
+        return
+    if "+" in name:
+        names = name.split("+")
+        if any(x not in stages or stages[x]["kind"] != "table" for x in names) or len(set(names)) < len(names):
+            raise Fault(f"{ref}: the sum of earlier table stages")
+        if not (m.group(6) or m.group(10)):
+            raise Fault(f"{ref}: a sum takes a place or last")
         return
     if name == "*":
         if m.group(6):
@@ -136,7 +143,11 @@ def stage_fields(s, stages, clubs):
             check_ref(r, stages, clubs)
     s["n"] = n
     s["rank"] = s["rank"] or "-"
-    if s["rank"] not in ("-", "*") and any(x not in stages for x in s["rank"].split("+")):
+    if s["rank"].endswith("^"):
+        x = stages.get(s["rank"][:-1])
+        if not x or x["kind"] != "table":
+            raise Fault(f"rank {s['rank']!r}: an earlier table stage")
+    elif s["rank"] not in ("-", "*") and any(x not in stages for x in s["rank"].split("+")):
         raise Fault(f"rank {s['rank']!r}")
     if s["when"] != "-":
         m = re.match(r"(\S+?)(!=|==)(\S+)\Z", s["when"])

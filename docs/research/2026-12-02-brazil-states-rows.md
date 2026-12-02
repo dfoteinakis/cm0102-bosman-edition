@@ -39,7 +39,7 @@ Tab separated, UTF-8, `-` for an empty field, no quotes. Check: `python3 tools/s
 | `pair` | `-` | `listed`: the ties as they stand in `from`. `best`: the clubs of `from` are put in order by `rank`, then best v last, second v last but one |
 | `home` | `-` | one leg: `better` (the better ranked club), `first` (the first named), `lot`, `neutral`. Two legs, the side at home in the SECOND leg: `better`, `second` (the second named), `first`, `lot` |
 | `level` | `-` | `better` (the better ranked club goes through), `pens`, `et-pens`, `et-better` (extra time first), `away-pens`, `away-better` (away goals first), `usual` (no source: the game's usual rule) |
-| `rank` | `-` | what "better ranked" counts: `*` (all matches so far, knockouts too), a stage (`A`), or stages with `+` (`A+B`) |
+| `rank` | `-` | what "better ranked" counts: `*` (all matches so far, knockouts too), a stage (`A`), stages with `+` (`A+B`), or `A^`: the place in the group of A first, then its points |
 | `when` | `-`, or a condition: `A.1!=B.1` (played only when the two are different clubs), `A.1==B.1` | the same |
 | `ev` | the words or figures of the page that prove the stage, at most 15 words | the same |
 
@@ -54,6 +54,7 @@ A first stage is always a table, in most rows of `all`. When clubs enter later, 
 | `A.r2.1` | the best of the clubs placed 2nd in their groups of A, `A.r2.2` the second best |
 | `A.last1` | the last of A, `A.last2` the last but one |
 | `S.w1`, `S.l1` | winner and loser of tie 1 of the ties stage S |
+| `A+B.3`, `A+B.last2` | 3rd and last but one by the matches of A and B together, of the clubs of A or B (table stages) |
 | `*.2` | 2nd by all matches of the season so far |
 | `*.last1` | the last by all matches of the season so far |
 | `*.next` | the best by all matches so far that the list does not hold yet |

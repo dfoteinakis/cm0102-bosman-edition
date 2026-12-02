@@ -56,7 +56,7 @@ year	stage	kind	from	groups	in	out	carry	bonus	legs	pair	home	level	rank	when	ev
 2024	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	better	A	-	two matches, better first stage at home second
 2025	A	table	all	4+4+4	0	1	-	-	-	-	-	-	-	-	clubs play only the two other groups, 48 matches
 2025	S	ties	A.r1.1,A.r2.1,A.r1.2,A.r1.3	-	-	-	-	-	2	listed	better	pens	A	-	level aggregate on penalties, no better campaign rule
-2025	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	second	pens	A	-	first leg at Atletico, penalties when level
+2025	F	ties	S.w1,S.w2	-	-	-	-	-	2	listed	better	pens	A^	-	article 9: group winners rank before the best second; penalties
 2026	A	table	all	4+4+4	0	1	-	-	-	-	-	-	-	-	clubs play only the two other groups, 48 matches
 2026	S	ties	A.r1.1,A.r2.1,A.r1.2,A.r1.3	-	-	-	-	-	2	listed	better	pens	A	-	group winners and best second; level semi-final on penalty kicks
 2026	F	ties	S.w1,S.w2	-	-	-	-	-	1	listed	neutral	pens	A	-	one match, federation venue, penalties when level

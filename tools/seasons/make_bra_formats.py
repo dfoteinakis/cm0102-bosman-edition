@@ -7,6 +7,7 @@ Usage: make_bra_formats.py [--check]
 that the engine does not play (not_played below) is left out, so the game plays the form of 0.7.3: the script lists them.
 """
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -21,6 +22,10 @@ LEVEL = {v: "BRA_LV_" + v.upper().replace("-", "_") for v in rows.LEVEL}
 
 def ref(text, index):
     m = rows.REF.match(text)
+    if "+" in m.group(1):
+        mask_of = sum(1 << index[x] for x in m.group(1).split("+"))
+        what = f"BRA_PLACE, {int(m.group(6))}" if m.group(6) else f"BRA_LAST, {int(m.group(11) or 1)}"
+        return f"{{BRA_SUM, {what}, {mask_of}}}"
     stage = {"*": "BRA_ALL", "@": "BRA_FIELD"}.get(m.group(1), None) or str(index[m.group(1)])
     if m.group(2):
         what = ("BRA_WIN" if m.group(2) == "w" else "BRA_LOSE", int(m.group(3)), 0)
@@ -38,11 +43,24 @@ def ref(text, index):
 
 
 def mask(text, index):
+    if text.endswith("^"):
+        return f"BRA_RANK_PLACE | {1 << index[text[:-1]]}"
     return 0 if text in ("-", "*", "") else sum(1 << index[x] for x in text.split("+"))
+
+
+def sum_too_late(row, stages):
+    names = [s["stage"] for s in stages]
+    for text in [s["from"] for s in stages if s["from"] != "all"] + [row["champion"], row["down"]]:
+        for x in re.findall(r"[A-Z0-9]+(?:\+[A-Z0-9]+)+", text):
+            if any(names.index(y) > 7 for y in x.split("+")):
+                return True
+    return False
 
 
 def not_played(row, stages):
     """Why the engine does not play a row that the checker accepts, or None."""
+    if sum_too_late(row, stages):
+        return "a sum of a stage after the 8th"
     ties_before = False
     for s in stages:
         refs = rows.expand(s["from"]) if s["from"] != "all" else []
