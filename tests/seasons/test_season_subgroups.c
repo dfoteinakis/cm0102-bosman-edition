@@ -131,7 +131,15 @@ int main(int argc, char **argv)
         const SpaRealClub *c = &season_spa_groups_real[i];
         CHECK(c->group >= 0 && c->group < SPA_GROUPS && (c->sub == 0 || c->sub == 1) && c->names && *c->names, "club %d", i);
         per[c->group][c->sub]++;
-        for (int j = 0; j < i; j++) CHECK(strcmp(c->names, season_spa_groups_real[j].names), "%s twice", c->names);
+        char own[256];
+        snprintf(own, sizeof own, "%s", c->names);
+        for (char *n = strtok(own, "|"); n; n = strtok(NULL, "|"))
+            for (int j = 0; j < SPA_GROUPS_REAL; j++) {
+                const char *at = j == i ? NULL : strstr(season_spa_groups_real[j].names, n);
+                size_t len = strlen(n);
+                CHECK(!at || (at != season_spa_groups_real[j].names && at[-1] != '|') || (at[len] && at[len] != '|'),
+                      "%s names two clubs", n);
+            }
     }
     for (int g = 0; g < SPA_GROUPS; g++)
         CHECK(per[g][0] == (g == 1 || g == 2 ? 11 : 10) && per[g][1] == 10, "group %d: %d and %d", g + 1, per[g][0],

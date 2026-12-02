@@ -91,6 +91,8 @@ static int divisions_on(void)
     return !off && season_game_changes();
 }
 
+int season_divisions_on(void) { return divisions_on(); }
+
 static int logging(void)
 {
     static int on = -1;

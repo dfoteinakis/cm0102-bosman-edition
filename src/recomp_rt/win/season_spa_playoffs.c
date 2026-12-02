@@ -51,6 +51,8 @@
  *   4 play-off places (season_spa_po_group_places). From 2025/26 a tie level after extra time goes to the higher place
  *   (season_spa_po_tie_result, from the wrap of 0x51f2f0 in season_uefa.c).
  * - A plan's stages are all made before any is set up; if one cannot be made, the others are deleted again.
+ * - S14 (the five groups of season_spa_groups.c, the fifth in slot 3): advance_stage's wrap builds the two rounds in slots
+ *   4 and 5 when the five tables are complete, in place of the original's stages.
  * - Results: every result of these stages that reaches 0x857b70 is kept from the original (its codes are those of a
  *   group). The daily step reads the stages instead: a stage's entries +0xa7 hold 6 bytes a club, +5 1 for the winner
  *   of its last round (a single round: each tie's winner, rows 2k and 2k + 1). A club that goes up gets the original's
@@ -68,6 +70,7 @@
 #include "win.h"
 #include "season.h"
 #include "season_change.h"
+#include "season_divisions.h"
 #include "season_esp_second.h"
 #include "season_playoffs.h"
 #include "season_po_shapes.h"
@@ -201,7 +204,7 @@ static Form form_of_row(const SeasonRule *r)
         f.form = FORM_P20;
         f.title = 2;
     } else if (strstr(t, "top 3 of each subgroup in promotion groups") && season_subgroups_find(FILE_B, r->season) &&
-               season_subgroups_on()) {
+               season_subgroups_on() && season_divisions_on()) {
         f.form = FORM_S14;
         f.legs = 1;
         f.level = LEVEL_ET_HIGHER;
@@ -1026,7 +1029,8 @@ RT_WRAP(00857150, spa_po_advance)
 
 /* ---- The daily step ---- */
 
-/* The play-off's Cup_Stages of the season: P19 and P20 slots 3 to 6, S14 slots 4 and 5, P21 slots 1 to 2 or 3. 0 when the slots hold none
+/* The play-off's Cup_Stages of the season: P19 and P20 slots 3 to 6, S14 slots 4 and 5, P21 slots 1 to 2 or 3. 0
+ * when the slots hold none
  * of them (a season of the original's groups, or a save of an earlier build). */
 static int ours(uint32_t obj, const Form *f, int *first, int *count)
 {

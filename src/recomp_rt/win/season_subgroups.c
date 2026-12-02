@@ -45,6 +45,7 @@
 #include "season_po_shapes.h"
 #include "season_sizes.h"
 #include "season_spa_groups.h"
+#include "season_spa_playoffs.h"
 #include "season_subgroups.h"
 
 #include <stdio.h>
@@ -143,7 +144,10 @@ static const SeasonSubgroups *row_of(uint32_t obj)
     if (!file || !strcmp(file, "?")) return NULL;
     int n = (int16_t)rd16(g_mem, obj + OBJ_CLUBS);
     if (n < 4 || n > SUBGROUPS_CLUBS_MAX) return NULL;
-    return season_subgroups_find(file, season_playoffs_season_now(owner, file));
+    int season = season_playoffs_season_now(owner, file);
+    /* Spain's subgroups play only with its five groups and play-off (one condition for the tests' switches). */
+    if (!strcmp(file, "spa_second_b") && !season_spa_po_s14(season)) return NULL;
+    return season_subgroups_find(file, season);
 }
 
 static uint32_t row_at(uint32_t obj, int i) { return rd32(g_mem, obj + OBJ_TABLE) + (uint32_t)i * ROW_SIZE; }

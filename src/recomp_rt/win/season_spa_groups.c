@@ -22,8 +22,8 @@
  *   latitude (0x53fd40, the compare of the original's deal at 0x85067f), the southern ones to groups 4, 5, 3, 2, 1.
  * - The subgroups: the real ones (season_spa_groups_sub, read by season_subgroups.c).
  * - Code that knows stages 0 to 2 as groups takes stage 3 as 2: create_schedule 0x856260 (cmp al, 3 at 0x85626a),
- *   the result handler 0x857b70 (0x857b77, season_spa_playoffs.c), the news 0x857e20 (0x857e27) and set_club_progress
- *   0x858460 (0x858471). The stage's name code is 0x3e9 + 3 (0x8562a1). get_club_array 0x8581a0 and
+ *   the result handler 0x857b70 (0x857b77, season_spa_playoffs.c) and the news 0x857e20 (0x857e27). set_club_progress
+ *   0x858460 is done here for the group stages. The stage's name code is 0x3e9 + 3 (0x8562a1). get_club_array 0x8581a0 and
  *   set_predicted_positions 0x8582f0 (three stages at 0x858277 and 0x85843c, all with the object's count) are done here
  *   for the five tables. */
 #include "win.h"
@@ -59,6 +59,7 @@
 #define F_QSORT 0x00945333u             /* qsort, cdecl (base, count, width, compare) */
 #define F_BY_LATITUDE 0x0053fd40u
 #define F_BY_STRENGTH 0x004b07d0u       /* the compare of set_predicted_positions (0x8583ff) */
+#define F_STATS_ENTRY 0x004a4850u       /* Comp_Stats: the entry of a club, thiscall (club), ret 4 */
 #define F_SET_POSITION 0x004a2540u      /* thiscall (club, position), ret 8 (0x85842a) */
 
 #define OBJ_RECORD 4u
@@ -294,6 +295,8 @@ int season_spa_groups_load(uint32_t obj)
     return 1;
 }
 
+static int building;                    /* build_one's call of create_schedule */
+
 /* The League_Stage of group slot + 2, as 0x857210 makes it (its arguments at 0x857448..0x85749c). */
 static int build_one(uint32_t obj, int slot)
 {
@@ -302,12 +305,14 @@ static int build_one(uint32_t obj, int slot)
     if (!readable(stages) || n < MIN_GROUP || n > SUBGROUPS_CLUBS_MAX) return 0;
     if (rt_is_block(stages) && rt_block_size(stages) < 4u * (SPA_GROUPS_SLOT + 1)) return 0;
     uint32_t list = season_sizes_game_malloc(4u * (uint32_t)n), out = season_sizes_game_malloc(8);
-    if (!list || !out) return 0;
+    if (!list || !out) return 0;                /* no memory: the game stops */
     for (int i = 0; i < n; i++) wr32(g_mem, list + 4u * (uint32_t)i, club[i]);
     wr32(g_mem, out, 0);
     wr32(g_mem, out + 4, 0);
     uint32_t s[4] = {(uint32_t)slot, out, out + 4, 0};
+    building = 1;
     uint32_t tmpl = call_this(rd32(g_mem, rd32(g_mem, obj) + 0x3cu), obj, 4, s);       /* create_schedule */
+    building = 0;
     if (rt_unwinding || !readable(tmpl)) return 0;
     uint32_t size[1] = {0xee}, st = call_cdecl(F_NEW, 1, size);
     if (rt_unwinding || !readable(st)) return 0;
@@ -416,12 +421,13 @@ static int fifth(uint32_t obj, uint32_t stage_arg)
 }
 
 /* SpaSecondB::create_schedule 0x856260 (thiscall (stage, &count, &code, &flag), ret 0x10): the fifth group's schedule is
- * the groups' with the next name code. */
+ * the groups' with the next name code. Only for build_one: a save of an earlier build plays the class's play-off group of
+ * stage 3 in 2020/21 (0x857570), and the load calls no create_schedule. */
 void o_00856260(void);
 RT_WRAP(00856260, spa_groups_schedule)
 {
     uint32_t code_at = rt_arg(2);
-    int five = fifth(cpu.ecx, rt_arg(0));
+    int five = building && fifth(cpu.ecx, rt_arg(0));
     if (five) wr32(g_mem, cpu.esp + 4u, 2);
     o_00856260();
     if (!rt_unwinding && five && readable(code_at)) wr16(g_mem, code_at, (uint16_t)(rd16(g_mem, code_at) + 1u));
@@ -435,10 +441,27 @@ RT_WRAP(00857e20, spa_groups_news)
     o_00857e20();
 }
 
-/* SpaSecondB::set_club_progress 0x858460 (club, stage, three codes). */
+/* SpaSecondB::set_club_progress 0x858460, thiscall (club, stage, three places), ret 0x14: a group's places p become
+ * 4 p - 3 of the 80 in the club's stats (+0x73 the place, +0x74 the best, 1 for 1 to 4, +0x75 the worst, 4 for 1 to 4,
+ * 0x858476..0x8584b8). Of five groups 5 p - 4, the scale of the predicted positions. */
 void o_00858460(void);
 RT_WRAP(00858460, spa_groups_progress)
 {
-    if (fifth(cpu.ecx, rt_arg(1)) && season_spa_groups_stage(cpu.ecx)) wr32(g_mem, cpu.esp + 8u, 2);
-    o_00858460();
+    uint32_t obj = cpu.ecx, club[1] = {rt_arg(0)};
+    int stage = (int8_t)(rt_arg(1) & 0xffu), place = rt_arg(2) & 0xff, best = rt_arg(3) & 0xff, worst = rt_arg(4) & 0xff;
+    if (stage > SPA_GROUPS_SLOT || !season_spa_groups_stage(obj)) {
+        cpu.ecx = obj;
+        o_00858460();
+        return;
+    }
+    uint32_t entry = call_this(F_STATS_ENTRY, rd32(g_mem, obj + OBJ_STATS), 1, club);
+    if (rt_unwinding) return;
+    if (best >= 1 && best <= 4) best = 1;
+    if (worst >= 1 && worst <= 4) worst = 4;
+    if (readable(entry)) {
+        g_mem[entry + 0x73u] = (uint8_t)(SPA_GROUPS * place - (SPA_GROUPS - 1));
+        g_mem[entry + 0x74u] = (uint8_t)(SPA_GROUPS * best - (SPA_GROUPS - 1));
+        g_mem[entry + 0x75u] = (uint8_t)(SPA_GROUPS * worst - (SPA_GROUPS - 1));
+    }
+    rt_ret_stdcall(entry, 5);
 }
