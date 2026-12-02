@@ -158,16 +158,18 @@ void season_bel_second_rules(uint32_t second)
     int season = season_of(second);
     if (!season_bel_po_on() || season < 0) return;
     int own = season_bel_second_form(season, &f), count = own ? CLASS_PERIODS + f.stages : CLASS_STAGES;
-    uint32_t arr = rd32(g_mem, second + COMP_STAGES);
-    /* The array of the constructor has four slots (0x41f0a5), one that a load made has +0x2c. */
-    if (count > CLASS_STAGES || !readable(arr)) {
-        arr = season_sizes_game_malloc(4u * (uint32_t)count);
-        if (!arr) return;
-        wr32(g_mem, second + COMP_STAGES, arr);
-    }
-    if ((int32_t)rd32(g_mem, second + COMP_STAGE_LAST) < 0)
+    /* Before the first stage of the edition only: a later call keeps the stages that the season has. */
+    if ((int32_t)rd32(g_mem, second + COMP_STAGE_LAST) < 0) {
+        uint32_t arr = rd32(g_mem, second + COMP_STAGES);
+        /* The array of the constructor has four slots (0x41f0a5), one that a load made has +0x2c. */
+        if (count > (int32_t)rd32(g_mem, second + COMP_STAGE_COUNT) || !readable(arr)) {
+            arr = season_sizes_game_malloc(4u * (uint32_t)(count > CLASS_STAGES ? count : CLASS_STAGES));
+            if (!arr) return;
+            wr32(g_mem, second + COMP_STAGES, arr);
+        }
         for (int i = 0; i < count; i++) wr32(g_mem, arr + 4u * (uint32_t)i, 0);
-    wr32(g_mem, second + COMP_STAGE_COUNT, (uint32_t)count);
+        wr32(g_mem, second + COMP_STAGE_COUNT, (uint32_t)count);
+    }
     set_place(second, UP, f.up);
     set_place(second, DOWN_PLAYOFF, f.down_po);
     set_place(second, DOWN, f.down);
