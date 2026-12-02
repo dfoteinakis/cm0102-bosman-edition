@@ -27,6 +27,7 @@
 #include "season_sizes_arg.h"
 #include "season_calendar.h"
 #include "season_sizes_arg_second.h"
+#include "season_europe_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -1205,6 +1206,7 @@ void season_sizes_rules(uint32_t obj)
     if (!rt_unwinding) season_ned_playoff_rules(obj);  /* issue 150: the Eredivisie's places from 2020/21 */
     if (!rt_unwinding && readable(obj)) class_playoff_rules(obj, season_change_file(obj));
     if (!rt_unwinding) season_playoffs_rules(obj);   /* slice 19: a play-off in a league with none */
+    if (!rt_unwinding) season_europe_po_rules(obj);  /* 0.7.4 slice 3: a European play-off (season_europe_po.h) */
     if (!rt_unwinding) season_divisions_rules(obj);  /* slice 20: the places towards a new division */
     if (!rt_unwinding && readable(obj)) season_sizes_cro_rules(obj, season_change_file(obj));  /* items 281, 282 */
     if (!rt_unwinding && sizes_on()) season_sizes_bra_rules(obj, season_change_file(obj));  /* 0.7.2 slice 17 */

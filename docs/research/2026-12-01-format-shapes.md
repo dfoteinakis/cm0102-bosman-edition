@@ -85,6 +85,32 @@ Rules for the slices:
 - A nation or cup slice calls a shape. It does not change one (build brief). When a shape needs a change, it tells the lead.
 - A shape that the table cannot give yet (`rounds:N` of a cup needs the round table of slice 5) is added to the table side by the slice that brings it, in `make_format_table.py`, with the rows that it covers.
 
+## The European play-off shape (slice 3)
+
+`src/recomp_rt/win/season_europe_po.h` plays a play-off of clubs of a league table whose winner takes a continental place in place of a promotion, and makes the note `europe:N` itself. A nation calls it with one line in its own file and gives a form for each season:
+
+    static int my_form(int season, SeasonEuropeForm *f)
+    {
+        if (season < 2008) return 0;                    /* no play-off that season */
+        *f = (SeasonEuropeForm){0};
+        f->brackets = 1;                                /* 1 to 3 brackets; each takes the next clubs of the table */
+        f->b[0] = (SeasonEuropeBracket){4, 2, 1};       /* 4 clubs (or 2), semi-final legs, final legs */
+        f->first = 0;                                   /* 0: after the direct places, or a table place from 1 */
+        f->skip_cup_winner = 1;                         /* the cup winner never plays: the next club does */
+        return 1;
+    }
+    SEASON_EUROPE_PO("hol_prm", my_form)
+
+The season is the start year of the rules row of the edition. The shape then does the rest:
+
+- The rules step of each edition gives the league one stage per bracket and the note `europe:N`, N the clubs of all brackets.
+- On the day the table is complete, once this season's domestic cup final is played (at most 21 days), it draws one Cup_Stage per bracket. Four clubs play semi-finals 1st v 4th and 2nd v 3rd (the better placed club at home in the second leg, or at home in one match) and a drawn final. Two clubs play one tie.
+- With `first` 0 the first entrant is the club after the nation's direct league places in the coming access list (`season_uefa_league_places`), so the play-off decides the nation's last league place. A cup winner that holds a league place gives it on to the next club, as the seeding does. The seasons whose seeding has no access list (to 2008/09) need a fixed `first`.
+- The winner of each bracket takes the final place (club +0x5f) of the bracket's best placed entrant before the European places, so the seeding gives the winner that club's place. The table keeps its order.
+- The entry of the league waits for the brackets at the season change. A line after the seeding gives each winner's competition and entry code (`recomp: europe po: ... winner ...`).
+
+Limits: the league must be a plain league with no stages of its own and no other play-off kind in that season (not the Belgian First Division of `season_bel_playoffs.c`). A bracket has 2 or 4 clubs from consecutive table places. A tie between clubs of two brackets, a play-off group or a club from another division needs a change of the shape: tell the lead.
+
 ## The items and the statuses
 
 `docs/research/2026-12-01-format-items.tsv` holds the 145 in-scope items of the item list of 19 November 2026 (L1, O15 to O30 left out), and the items X01 on that the format-row check found (lead decision of slice 1): a real format that the game does not show in its key, given to the nation slice, with the shape slice that it needs. X10 and X11 are the seasons of 2019/20 that the pandemic cut short. Columns: item, slice, status, comp_files, seasons, competition. An item covers the rows of its files in its seasons. `bra_reg_*` is a file prefix. `new (X)` names the rows of comp_file `new` whose comp is X, or whose nation and comp are X. An item with no row is a format row of its own, with the shape `new`.

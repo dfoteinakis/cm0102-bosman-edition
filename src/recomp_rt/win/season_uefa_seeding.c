@@ -260,6 +260,45 @@ static int rank_of_nation(uint32_t self, int entries, uint32_t nation)
     return 99;
 }
 
+uint32_t season_uefa_cup_runner_up(uint32_t nation, int season) { return cup_runner_up(nation, season); }
+
+static int nation_suspended(const SeasonUefa *r, uint32_t nation);
+static int count_tokens(const char *s);
+#define SEEDING 0x00de1f58u             /* the Uefa_Seeding object (this of 0x9035a0) */
+
+/* 0.7.4 slice 3 (the European play-off shape, season_europe_po.c): the league places of a nation in the next
+ * seeding, before it runs. The next seeding is that of the game year, or of the year after when this year's has run
+ * (this+0x439). The rank is the nation's entry in the order of the last roll (roll_coefficients 0x903b50 sorts them
+ * again at the seeding). The places are those that assign_all gives by league position: the Champions League,
+ * Europa League and Conference League places of the access list, less the domestic cup's place (the first Europa
+ * League place, or the first Conference League place with none) and the league cup's (England and France). The
+ * European Performance Spots, the fair play places and the title holders are not counted. -1 when the next seeding
+ * has no access list (the original's places) or the nation is not ranked; *season gets the seeding season. */
+int season_uefa_league_places(uint32_t nation, int *season)
+{
+    uint32_t self = rd32(g_mem, SEEDING);
+    int year = (int16_t)rd16(g_mem, 0x00ae2c90u + 2);
+    if (!readable(self) || !readable(nation)) return -1;
+    if ((int16_t)rd16(g_mem, self + 0x439) >= year) year++;
+    const SeasonUefa *r = season_uefa_row(year);
+    if (season) *season = year;
+    if (!r || !season_uefa_access_places(r->season, 'c', 1)) return -1;
+    int entries = (int8_t)g_mem[self + 0x438], rank = rank_of_nation(self, entries > MAX_NATIONS ? MAX_NATIONS : entries,
+                                                                       nation);
+    if (season) *season = r->season;
+    if (rank > entries || rank > MAX_NATIONS || nation_suspended(r, nation)) return -1;
+    int s = r->season, ecl = r->ecl_round_count > 0 && season_uefa_ecl_id() >= 0;
+    int c = count_tokens(season_uefa_access_places(s, 'c', rank)), e = count_tokens(season_uefa_access_places(s, 'e', rank));
+    int k = ecl ? count_tokens(season_uefa_access_places(s, 'k', rank)) : 0;
+    int n = c + e + k - (e + k > 0);
+    if (nation == rd32(g_mem, LEAGUE_ENGLAND) || nation == rd32(g_mem, LEAGUE_FRANCE)) {
+        const char *name = nation == rd32(g_mem, LEAGUE_ENGLAND) ? "England" : "France";
+        n -= e > 1 && season_uefa_access_league_cup(s, name);
+        n -= k > 0 && (e > 0 || k > 1) && season_uefa_access_ecl_league_cup(s, name);
+    }
+    return n > 0 ? n : 0;
+}
+
 /* Slice 24 (Q293, Q365): 1 when the nation (a nation record) is suspended in row r: its clubs get no place,
  * the title holders included, and no filler comes from it. The nation's record id is in the key global of the
  * nations table (season_nation.h), as season_kind_nation.c reads it. */

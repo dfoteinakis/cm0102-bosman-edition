@@ -56,6 +56,7 @@
 #include "season_second_teams.h"
 #include "season_ofc_first.h"
 #include "season_bel_playoffs.h"
+#include "season_europe_po.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -833,6 +834,12 @@ RT_WRAP(00686940, playoff_result)
     }
     /* Issue 150: the stages of the Belgian First Division. */
     if (season_bel_po_result(cpu.ecx, (int8_t)g_mem[cpu.esp + 0xc])) {
+        rt_ret_stdcall(0, 6);
+        return;
+    }
+    /* 0.7.4 slice 3: the brackets of a European play-off (season_europe_po.c). */
+    if (season_europe_po_result(cpu.ecx, (int8_t)g_mem[cpu.esp + 0xc], rd32(g_mem, cpu.esp + 4),
+                                (int8_t)g_mem[cpu.esp + 8])) {
         rt_ret_stdcall(0, 6);
         return;
     }
@@ -1856,7 +1863,7 @@ static int entry_unfinished(int e, int year, const char **file)
     uint32_t buf[COMPS_MAX];
     int n = season_change_entry_comps(e, buf, COMPS_MAX), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
-        if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) ||
+        if (!plain_league(buf[i]) || marked(buf[i]) || season_bel_po_holds(buf[i]) || season_europe_po_holds(buf[i]) ||
             (int16_t)rd16(g_mem, buf[i] + COMP_YEAR) >= year)
             continue;
         seen = 1;
@@ -1917,6 +1924,13 @@ int season_playoffs_hold(void)
             const char *f4 = "";
             int q = season_bel_po_unfinished(e, year, &f4);
             if (q == 2) p = 2, file = f4;
+            else if (q && !p) p = 1;
+        }
+        /* 0.7.4 slice 3: a European play-off (season_europe_po.c). */
+        if (p != 2) {
+            const char *f5 = "";
+            int q = season_europe_po_unfinished(e, year, &f5);
+            if (q == 2) p = 2, file = f5;
             else if (q && !p) p = 1;
         }
         /* The net only for an entry with a plain league that is not complete on its update day itself. */
