@@ -72,21 +72,21 @@ void jap_vision_tie(int ties, int rank, int legs, int list[2])
 }
 
 /* "Participating clubs" of the J2/J3 page, by a part of the name of their records; then the 20 clubs of the J1 page. */
-static const struct {
-    int group;
-    const char *part;
-} REAL[] = {
-    {0, "vanraure"}, {0, "blaublitz"}, {0, "vegalta"}, {0, "montedio"}, {0, "tochigi sc"}, {0, "tochigi s.c."},
-    {0, "tochigi city"}, {0, "tochigi uva"}, {0, "thespa"}, {0, "yokohama fc"}, {0, "bellmare"}, {0, "sagamihara"},
-    {1, "consadole"}, {1, "fukushima united"}, {1, "iwaki"}, {1, "ardija"}, {1, "ventforet"}, {1, "vent foret"},
-    {1, "matsumoto yamaga"}, {1, "parceiro"}, {1, "iwata"}, {1, "fujieda myfc"}, {1, "fc gifu"},
-    {2, "albirex"}, {2, "kataller"}, {2, "zweigen"}, {2, "fc osaka"}, {2, "nara club"}, {2, "kamatamare"},
-    {2, "vortis"}, {2, "ehime fc"}, {2, "ehime f.c."}, {2, "imabari"}, {2, "kochi united"},
-    {3, "biwako"}, {3, "reilac"}, {3, "gainare"}, {3, "gainere"}, {3, "renofa"}, {3, "giravanz"}, {3, "new wave"}, {3, "sagan"}, {3, "roasso"}, {3, "trinita"},
-    {3, "tegevajaro"}, {3, "kagoshima united"}, {3, "ryukyu"},
-    {4, "antlers"}, {4, "hollyhock"}, {4, "mito holly"}, {4, "urawa"}, {4, "jef"}, {4, "reysol"}, {4, "fc tokyo"}, {4, "verdy"},
-    {4, "machida zelvia"}, {4, "frontale"}, {4, "marinos"}, {4, "s-pulse"}, {4, "grampus"}, {4, "sanga"}, {4, "gamba"},
-    {4, "cerezo"}, {4, "vissel"}, {4, "fagiano"}, {4, "sanfrecce"}, {4, "avispa"}, {4, "v-varen"},
+/* A '/' parts the names of one record in the databases: its own and earlier ones (Kagoshima 28, Nagano 7733, Nara 7759,
+ * Akita 349, Fukushima 4222, Kumamoto 6205, Gifu 4385, Okayama 8184 and Yamaguchi 12978 got the club's name later); '='
+ * the whole name. */
+static const char *const REAL[JAP_VISION_REAL] = {
+    "vanraure", "blaublitz/=akita", "vegalta", "montedio", "tochigi sc/tochigi s.c.", "tochigi city/tochigi uva",
+    "thespa/thespakusatsu", "yokohama fc", "bellmare", "sagamihara",
+    "consadole", "fukushima united/=fukushima", "iwaki", "ardija", "ventforet/vent foret", "matsumoto yamaga",
+    "parceiro/=nagano", "iwata", "fujieda myfc", "fc gifu/=gifu",
+    "albirex", "kataller", "zweigen", "fc osaka", "nara club/=nara", "kamatamare", "vortis", "ehime fc/ehime f.c.", "imabari",
+    "kochi united",
+    "biwako/reilac", "gainare/gainere/sc tottori", "renofa/=yamaguchi", "giravanz/new wave", "sagan", "roasso/=kumamoto",
+    "trinita", "tegevajaro", "kagoshima united/=kagoshima", "ryukyu",
+    "antlers", "hollyhock/mito holly", "urawa", "jef", "reysol", "fc tokyo", "verdy", "machida zelvia", "frontale",
+    "yokohama f marinos/yokohama f.", "s-pulse", "grampus", "sanga", "gamba", "cerezo", "vissel", "fagiano/=okayama",
+    "sanfrecce", "avispa", "v-varen",
 };
 
 /* A second, youth, school or university team of the databases: "Gamba Osaka U-23", "FC Tokyo 23", "FC Gifu II", "Tokushima
@@ -100,12 +100,27 @@ int jap_vision_other(const char *name)
     return 0;
 }
 
-int jap_vision_real(const char *name)
+int jap_vision_slot(const char *name)
 {
     if (!name || jap_vision_other(name)) return -1;
-    for (unsigned i = 0; name && i < sizeof REAL / sizeof REAL[0]; i++)
-        if (has(name, REAL[i].part)) return REAL[i].group;
+    for (int i = 0; i < JAP_VISION_REAL; i++)
+        for (const char *p = REAL[i]; *p;) {
+            char part[32];
+            int whole = *p == '=', n = 0;
+            if (whole) p++;
+            for (; *p && *p != '/'; p++)
+                if (n < (int)sizeof part - 1) part[n++] = *p;
+            part[n] = 0;
+            if (*p) p++;
+            if (has(name, part) && (!whole || strlen(name) == (size_t)n)) return i;
+        }
     return -1;
+}
+
+int jap_vision_real(const char *name)
+{
+    int slot = jap_vision_slot(name);
+    return slot < 0 ? -1 : slot < JAP_VISION_CLUBS ? slot / 10 : JAP_VISION_GROUPS;
 }
 
 int jap_vision_groups(int n, const char *const *name, const unsigned *id, int *group)

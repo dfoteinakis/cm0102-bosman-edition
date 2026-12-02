@@ -19,7 +19,8 @@
  *   side of 2006/07. Away goals counted (Hvidovre v FC Fyn 1-1 in 2007, Nordvest v Blokhus 2-2 in 2011).
  * - 2010/11 and 2011/12: the two winners play for one place in the 1st Division.
  * - 2012/13: en.wikipedia.org says that the tie of the two 14ths decided a place that a bankruptcy opened; da.wikipedia.org
- *   gives the tie of the third lowest clubs as the rule of the season. The rule plays. 2009/10: the loser's relegation
+ *   gives the tie of the third lowest clubs. danskfodbold.com (season 2013) calls it extraordinary too. It was played, so
+ *   the game plays it. 2009/10: the loser's relegation
  *   was cancelled later for a bankruptcy. The rule plays. */
 #ifndef RECOMP_SEASON_DEN_SECOND_PLAN_H
 #define RECOMP_SEASON_DEN_SECOND_PLAN_H

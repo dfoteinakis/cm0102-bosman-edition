@@ -1203,6 +1203,7 @@ def format_self_test():
             bad.append(f"same({want!r}, {game!r}) is not {ok}")
     x20 = "accepted: outside the game: clubs (2001 start: 11 clubs, 2005 start: 13 clubs)"
     p54 = "accepted: outside the game: K League 2"
+    p48 = "accepted: outside the game: 3. HNL and 2. NL"
     for st, want, game, start, ok in (
             (x20, "split:8+8", "split:7+6", 2005, True), (x20, "split:8+8", "split:7+6", 2010, False),
             (x20, "split:8+8", "split:5+5", 2001, False), (x20, "split:8+8", "split:6+5", 2001, True),
@@ -1229,6 +1230,13 @@ def format_self_test():
             (p54, "cup rounds:7", "cup rounds:6", 2010, False), (p54, "cup rounds:7", "cup", 2010, False),
             (p54, "gap ladder:3 playout:1", "split:5+5 ladder:3", 2016, True),
             (p54, "table", "table playout:1", 2016, False),
+            # Audit I of 0.7.4: a row of P48 does not hide the ties of P47 (cro_a2a 2001/02 and 2002/03).
+            (p48, "table form:N1vA11.2f,S1vA12.2f ladder:1 playout:1", "table form:N1vA11.2f,S1vA12.2f ladder:1", 2001, True),
+            (p48, "table form:N1vA11.2f,S1vA12.2f ladder:1 playout:1", "table form:S1vA11.2f,N1vA12.2f ladder:1", 2001, False),
+            (p48, "table form:N1vA11.2f,S1vA12.2f ladder:1 playout:1", "table ladder:1", 2001, False),
+            (p48, "split:6+6 form:N1vS1.2a,LvA11.2a ladder playout", "split:6+6 form:N1vS1.2f,LvA11.2a ladder:1", 2002, False),
+            (p48, "split:6+6 form:N1vS1.2a,LvA11.2a ladder playout", "split:6+6 form:N1vS1.2a,LvA11.2a", 2002, False),
+            (p48, "split:6+6 form:N1vS1.2a,LvA11.2a ladder playout", "split:6+6 form:N1vS1.2a,LvA11.2a ladder:1", 2002, True),
             (p54, "table ladder:3 playout:1", "split:5+5 ladder:3", 2016, False)):
         if make_format_table.accepts(st, want, game, start) != ok:
             bad.append(f"accepts({st!r}, {want!r}, {game!r}, {start}) is not {ok}")

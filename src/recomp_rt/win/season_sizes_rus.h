@@ -26,4 +26,20 @@ static inline int season_rus_first_take(int count)
     return count > RUS_FIRST_TAKE_MAX ? RUS_FIRST_TAKE_MAX : count;
 }
 
+/* The match days of RusPrm::create_schedule 0x7ead50 (stage -1). The class allocates 30 of 0x41 bytes (push 0x79e at
+ * 0x7ead88) and gives the count 30 (0x7ead8d), but in a year of a live World Cup or Euro with Russia in it, it writes 31:
+ * 0x68a160 with the index 0x1e (0x7eb15e, 0x7eb161), 12 November, after 5 November as the 30th. 0x68a160 stores +0 to
+ * +4 and the dword +0x3d of a record, so 0x41 bytes past the block are written: a 0 byte over the state of the heap
+ * header of the second block after it, and the game stops with code 70 when that block is freed (a 2016 game with
+ * Belgium, Denmark, Greece, Japan, Russia and Turkey: written on day 175 of 2020, freed in June 2021). The block holds
+ * the 31 match days that the class writes. The count stays 30, so no one reads the last one. */
+#define RUS_PRM_DAY_BYTES 0x41
+#define RUS_PRM_DAYS 30
+#define RUS_PRM_DAYS_WRITTEN 31
+
+static inline uint32_t season_rus_prm_days_bytes(void)
+{
+    return (uint32_t)RUS_PRM_DAY_BYTES * RUS_PRM_DAYS_WRITTEN;      /* in every game (Max, 2 December 2026; an exception to L3) */
+}
+
 #endif

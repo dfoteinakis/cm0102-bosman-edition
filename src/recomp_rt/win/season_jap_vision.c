@@ -18,8 +18,9 @@
  * 0x687970 drops the rows with the table (+0x3e rows, 0x6879bf), the next create_table finds the 20 clubs of J2, the
  * league's count of clubs (by +0x57) stays 20, and record_final_positions 0x68aa30 skips them (0x68aa58). The clubs: the
  * Japanese clubs outside J1 and J2 that are among the real 60 of 2026 (a club that the game sent down takes the place of
- * one that it sent up), by reputation, then for a database that lacks some the other Japanese clubs of the lower division,
- * by reputation, so that the season has its 40 (as the size step fills a division).
+ * one that it sent up), by reputation. A
+ * database that lacks some plays smaller groups (L28), and of a count that four groups do not share the one to three
+ * clubs of least reputation stay out (item X34, open).
  *
  * How. The edition is the transition season of the calendar move (season_calendar_move.h, state LONG). The size engine
  * gives the template 18 dates (season_sizes_schedule: two zones). The fixtures are a fixed list as a subgroups season's
@@ -92,7 +93,6 @@
 #define F_ADD_ROW 0x00687430u           /* League::init_table_row, thiscall (row, club, 0, 0) */
 #define ROW_CLUB_COUNT 0x3au            /* the clubs of the table in each row (0x68755d) */
 #define ROW_GOALS 0x15u                 /* s16 for, +2 against (the overall block +0x11, 0x687523..0x687549) */
-#define LOWER_RECORD "Japanese Administrative Division"
 #define LEAST_TIES 4                   /* more than the class's 3 stages of J1 */
 
 static int readable(uint32_t p) { return p >= 0x10000u && p < 0xfff00000u; }
@@ -152,15 +152,22 @@ static int joiners(uint32_t obj, int n, uint32_t *out)
     int count = (int)rd32(g_mem, CLUB_COUNT), last = count - 2 * (int)rd32(g_mem, NATION_COUNT), m = 0;
     int want = JAP_VISION_CLUBS - n, key[JAP_VISION_CLUBS];
     if (!readable(table) || !nation || n < 0 || want <= 0) return 0;
+    uint32_t taken[JAP_VISION_REAL] = {0};          /* one record of a club: those of J1 and J2 first, then the first */
+    for (int i = 0; i < last; i++) {
+        uint32_t c = table + (uint32_t)i * CLUB_SIZE, in = rd32(g_mem, c + CLUB_DIVISION);
+        if (rd32(g_mem, c + CLUB_NATION) != nation || !readable(in)) continue;
+        int slot = in == rec || rd32(g_mem, in) == rd32(g_mem, KEY_J1) ? jap_vision_slot(club_name(c)) : -1;
+        if (slot >= 0) taken[slot] = c;
+    }
     for (int i = 0; i < last; i++) {
         uint32_t c = table + (uint32_t)i * CLUB_SIZE, in = rd32(g_mem, c + CLUB_DIVISION);
         if (rd32(g_mem, c + CLUB_NATION) != nation || in == rec) continue;
         if (readable(in) && rd32(g_mem, in) == rd32(g_mem, KEY_J1)) continue;
-        if (season_clubs_reserve_name(club_name(c)) || jap_vision_other(club_name(c))) continue;
-        int real = jap_vision_real(club_name(c)) >= 0;
-        if (!real && readable(in) && !season_clubs_in_spare(c) && strcmp(win_str(in + CLUB_NAME), LOWER_RECORD)) continue;
+        int slot = season_clubs_reserve_name(club_name(c)) ? -1 : jap_vision_slot(club_name(c));
+        if (slot < 0 || taken[slot]) continue;          /* L28: only clubs that played there */
+        taken[slot] = c;
         /* Insertion by the key, level keys in the order of the club table; only the best `want` stay. */
-        int k = (real ? 100000 : 0) + (int16_t)rd16(g_mem, c + CLUB_REPUTATION);
+        int k = (int16_t)rd16(g_mem, c + CLUB_REPUTATION);
         if (m == want && key[want - 1] >= k) continue;
         int j = m < want ? m++ : want - 1;
         for (; j > 0 && key[j - 1] < k; j--) out[j] = out[j - 1], key[j] = key[j - 1];

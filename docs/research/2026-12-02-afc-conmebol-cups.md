@@ -70,3 +70,5 @@ The qualifying is a new competition ("Copa Libertadores Qualifying", one new rec
 ## 7. The Recopa (C28)
 
 The rows of 2005/06 to 2013/14 give "points, then goal difference, then penalties, no extra time" over two legs. Over two legs that rule gives the same winner as the aggregate score with no away goals and no extra time: level points come from a win each (the goal difference is the aggregate) or two draws (a level aggregate). The Recopa's two-leg round already has these flags: +0x0d = 4 (no away goals), +0x0f = 1 (penalties, no extra time), so the second leg plays 5 (`season_club_cups.c` round_table, as the Libertadores 0x4c343e..0x4c346a; flag bits: `2026-10-17-cup-round-record.md` section 2). No code change.
+
+Audit J, S1: the Japanese places of the AFC Champions League Elite 2026/27 were the first three of J1 2025 and the winner of the transition season (page of the edition, note JPN); the J1 page gives the two finalists places. The game takes the nation by the last final places, which are those of the transition season, so the J1 2025 order is gone. Open: no code keeps it.

@@ -32,6 +32,9 @@ void jap_vision_tie(int ties, int rank, int legs, int list[2]);
 /* The group of 2026 (0 East A, 1 East B, 2 West A, 3 West B) of a club of the 40 by a part of its name, 4 for a club of
  * the 2026 J1, or -1. */
 int jap_vision_real(const char *name);
+/* The index of the club in the list of the 60 (the 40, then the J1 clubs), or -1: two records of one club share it. */
+#define JAP_VISION_REAL 60
+int jap_vision_slot(const char *name);
 /* 1 for a second, youth, school or university team by its name. */
 int jap_vision_other(const char *name);
 

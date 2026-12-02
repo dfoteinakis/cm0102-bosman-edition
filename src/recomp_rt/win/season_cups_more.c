@@ -365,7 +365,8 @@ int season_new_cup_round_code(int rounds, int r)
  *   December, round 4 on 17 January), so the groups come after its rounds 1 and 2 (32 clubs: 8 groups of 4, top 2
  *   to a last 16) for 2014/15 to 2016/17, and after its
  *   rounds 1 to 3 (16 clubs: 4 groups of 4, top 2 to the quarter-finals) for 2005/06 to 2010/11 and 2024/25 to
- *   2025/26 (the real groups of 5, 6 or 8 clubs need more clubs than the class holds at that point); 2012/13 and
+ *   2025/26 until 0.7.4 (slice 23: the cup engine plays those seasons with their real groups of 5, 6 and 8, rows in
+ *   tools/seasons/cup_formats/tur.tsv, src/recomp_rt/win/season_cup_phases.c); 2012/13 and
  *   2013/14 2 groups of 4 after its rounds 1 to 4, top 2 to the semi-finals. Quarter-finals and semi-finals over two
  *   legs where the row says so.
  * - All-Ireland cup (item 145, wal-nir-irl.tsv, docs/research/2026-11-05-setanta-cup.md), home and away groups:
@@ -393,8 +394,7 @@ static const SeasonCupGroups group_formats[] = {
     {"eng_auto_cup", 2016, 16, 0, 1, 2, 0, 32, {{30, 7, 0}, {4, 9, 0}, {8, 10, 0}},
      {{1, ET_PENS, 2, 3, 1, 0}, {1, CUP_PENALTIES, 20, 1, 1, 0}, {1, CUP_PENALTIES, 23, 0, 1, 0},
       {1, CUP_PENALTIES, 9, 0, 1, 0}, {1, CUP_PENALTIES, 3, 11, 0, 0}}},
-    {"tur_cup", 2005, 4, 3, 1, 2, 0, 8, {{7, 0, 1}, {14, 0, 1}, {21, 0, 1}},
-     {{1, ET_PENS, 9, 4, 1, 0}, {2, ET_PENS, 1, 2, 1, 21}, {2, ET_PENS, 4, 1, 1, 7}}},
+    {"tur_cup", 2005, 0},   /* 0.7.4 slice 23: the cup engine plays the groups of 2005/06 to 2010/11 (tur.tsv) */
     {"tur_cup", 2011, 0},
     {"tur_cup", 2012, 2, 4, 2, 2, 0, 4, {{30, 0, 1}, {6, 1, 1}, {13, 1, 1}, {27, 1, 1}, {6, 2, 1}, {13, 2, 1}},
      {{1, ET_PENS, 22, 4, 1, 0}, {2, ET_PENS, 3, 3, 1, 14}}},
@@ -402,8 +402,7 @@ static const SeasonCupGroups group_formats[] = {
      {{2, 11, 0}, {16, 11, 0}, {6, 0, 1}, {13, 0, 1}, {20, 0, 1}, {27, 0, 1}},
      {{1, ET_PENS, 26, 4, 1, 0}, {2, ET_PENS, 1, 3, 1, 21}, {2, ET_PENS, 1, 2, 1, 7}, {2, ET_PENS, 3, 1, 1, 7}}},
     {"tur_cup", 2017, 0},
-    {"tur_cup", 2024, 4, 3, 1, 2, 0, 8, {{7, 0, 1}, {21, 0, 1}, {4, 1, 1}},
-     {{1, ET_PENS, 14, 4, 1, 0}, {1, ET_PENS, 2, 3, 1, 0}, {1, ET_PENS, 4, 2, 1, 0}}},
+    {"tur_cup", 2024, 0},   /* 0.7.4 slice 23: the cup engine plays the groups of 2024/25 and 2025/26 (tur.tsv) */
     {"tur_cup", 2026, 0},
     {"new_all_ireland", 2004, 2, 0, 2, 1, 0, 2, {{15, 2, 1}, {28, 2, 1}, {11, 3, 1}, {25, 3, 1}, {2, 4, 1}, {16, 4, 1}},
      {{1, ET_PENS, 21, 4, 1, 0}}, 0, {13, 11, 0}},
@@ -445,14 +444,5 @@ const SeasonCupGroups *season_cup_groups(const char *file, int season)
     return best && best->groups > 0 ? best : NULL;
 }
 
-int season_cup_group_sizes(int clubs, int groups, int *sizes)
-{
-    if (groups < 1 || clubs < 2 * groups || clubs > 10 * groups) return 0;
-    for (int g = 0; g < groups; g++) sizes[g] = clubs / groups + (g < clubs % groups ? 1 : 0);
-    return 1;
-}
-
-int season_cup_group_days(int clubs, int meetings)
-{
-    return (clubs % 2 ? clubs : clubs - 1) * meetings;
-}
+/* season_cup_group_sizes and season_cup_group_days are in season_cups.c (0.7.4 slice 23: the cup engine's group
+ * stages use them, and season_cups.c links in the host tests that have no rules table). */

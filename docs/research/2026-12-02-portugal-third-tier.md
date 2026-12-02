@@ -100,3 +100,5 @@ Clubs that slice 12c called missing and the database holds under another name: R
 Expected file `changing-2020-...-spain-portugal.tsv`: not regenerated, not proved. The lines of por_second_b 2020 that the new sizes change wait for a run with `--update-expected`.
 
 2026/27: the saved page en.wikipedia.org "2026-27 Liga 3" names 20 clubs (2 from Liga Portugal 2, 4 up) and points to the format of 2023/24. It gives no bonus rule (audit J, S12).
+
+Audit J, S13: the start of 2010/11 is September 2010 ODB; June 2010 holds the same 40 of 48.

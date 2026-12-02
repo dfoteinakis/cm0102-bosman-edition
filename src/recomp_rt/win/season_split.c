@@ -116,7 +116,8 @@ static const char *record_name(uint32_t obj)
  * table gives the section sizes and meetings only). {file, first season, last season, count, the section of each
  * place after match N}. The Superliga 2016/17 to 2019/20: the top 6 in the championship round, then two
  * qualification groups of the 7th, 10th, 11th, 14th and of the 8th, 9th, 12th, 13th, each a double round robin, the
- * points kept (Wikipedia 2016-17 to 2019-20_Danish_Superliga, checked 15 November 2026). The play-offs after the
+ * points kept. In 2018/19 and 2019/20 the 7th chose its group, then the 8th (da.wikipedia): both seasons the 7th and 8th
+ * took the group of the 12th and 13th, so A is the 9th, 10th, 11th, 14th (en.wikipedia tables) (Wikipedia 2016-17 to 2019-20_Danish_Superliga, checked 15 November 2026). The play-offs after the
  * groups (Europe and relegation, with First Division clubs) are in season_den_playoffs.c (0.7.4 slice 15). The table keeps
  * section 2 above section 3. tests/seasons/league_size_run.py GROUPS holds the same. */
 /* Gap 34: the Pro League 2009/10 to 2018/19 (16 clubs): Play-off I of the top 6 (points halved), Play-off II from 0
@@ -132,7 +133,8 @@ static const struct {
     signed char sec[16];
     const char *points;
 } GROUPS[] = {
-    {"den_prm", 2016, 2019, 14, {0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 1, 2, 2, 1}, ""},
+    {"den_prm", 2016, 2017, 14, {0, 0, 0, 0, 0, 0, 1, 2, 2, 1, 1, 2, 2, 1}, ""},
+    {"den_prm", 2018, 2019, 14, {0, 0, 0, 0, 0, 0, 2, 2, 1, 1, 1, 2, 2, 1}, ""},
     {"bel_first", 2009, 2009, 16, {0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 2, 1, 2, 1, 3, 3}, "hzzk"},
     {"bel_first", 2010, 2014, 16, {0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 2, 1, 2, 1, 3, 3}, "hzzb"},
     {"bel_first", 2015, 2015, 16, {0, 0, 0, 0, 0, 0, 1, 2, 1, 2, 2, 1, 2, 1, 3, 3}, "hzzk"},

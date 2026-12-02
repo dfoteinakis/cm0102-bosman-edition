@@ -12,7 +12,7 @@
 void season_swe_po_rules(uint32_t obj);
 /* From create_table of the Second Division in an edition of two groups (season_swe_groups.c): the play-off places of
  * Superettan and of the groups, the stage array and the stage count. */
-void season_swe_po_table(uint32_t second, const char *playoffs_text);
+void season_swe_po_table(uint32_t second, int season, const char *playoffs_text);
 /* Before the promotion chain: the statuses of the ties that are played. */
 void season_swe_po_apply(uint32_t second, uint32_t sodra);
 /* The Lower Division clubs that won a relegation play-off, which go up (at most max). */
