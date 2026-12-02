@@ -9,6 +9,7 @@
 #include "season_closed.h"
 #include "season_closed_step.h"
 #include "season_sizes_ita.h"
+#include "season_ita_c_playoff.h"
 #include "season_ned_playoff.h"
 #include "season_playoffs.h"
 #include "season_divisions.h"
@@ -541,6 +542,7 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
         return;
     }
     if (stage != -1) {
+        season_ita_tiebreak_schedule(self, stage, count_at);     /* 0.7.4 slice 9: Serie A's tie-break (P17) */
         season_calendar_stage(self, season_change_file(self), stage, count_at);
         return;
     }
@@ -1234,6 +1236,9 @@ void season_sizes_rules(uint32_t obj)
     const char *f = season_change_file(obj);
     if (!rt_unwinding && sizes_on() && (!strcmp(f, "ita_ser_c1a") || !strcmp(f, "ita_ser_c1b")))
         season_sizes_ita_playout_places(obj);
+    /* 0.7.4 slice 10: the places of the Serie C1 and Serie C play-offs (season_ita_c_playoff.c). */
+    if (!rt_unwinding && sizes_on() && (!strcmp(f, "ita_ser_c1a") || !strcmp(f, "ita_ser_c1b")))
+        season_ita_c_rules(obj);
 }
 
 /* ---- Promotion and relegation of a size change ---- */
@@ -1271,6 +1276,10 @@ static int place_moves(uint32_t league, int up)
 uint32_t rt_promote_expected(uint32_t league, uint32_t up, uint32_t original)
 {
     if (!sizes_on()) return original;
+    /* 0.7.4 slice 9b (P08): in 2003/04 Serie A's 15th and Serie B's 6th play one tie, so 4 or 3 go down and 6 or 5 go
+     * up: the statuses that the season left (season_playoffs.h season_playoffs_tie_moves). */
+    int tie = season_playoffs_tie_moves(league, up != 0);
+    if (tie >= 0) return (uint32_t)tie;
     int n = place_moves(league, up != 0);
     return n >= 0 ? (uint32_t)n : original;
 }

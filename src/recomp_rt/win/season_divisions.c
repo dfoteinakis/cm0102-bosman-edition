@@ -10,6 +10,7 @@
 #include "season_esp_second.h"
 #include "season_names.h"
 #include "season_playoffs.h"
+#include "season_por_third.h"
 #include "season_rules.h"
 #include "season_sizes.h"
 #include "season_spa_playoffs.h"
@@ -670,6 +671,14 @@ static int group_new_form(uint32_t obj)
     return divisions_on() && g && group_row(g, season_of(obj)) != NULL;
 }
 
+int season_divisions_group_form(uint32_t obj) { return group_new_form(obj); }
+
+int season_divisions_por_tier(int season)
+{
+    if (!divisions_on() || !nation_flag(PORTUGAL.nation_key)) return 0;
+    return group_row(&PORTUGAL, season) ? 2 : 1;
+}
+
 /* Portugal's group sizes: PorSecondB::create_table 0x7d2400 stores 20 at 0x7d2412, and the zone builder
  * 0x7d2870 wants exactly 20 (cmp bp, 0x14 at 0x7d2965 and 0x7d29ff; League_Stage of push 0x14 at 0x7d2ab2). The
  * class does not reset +0xa7 (no store in 0x7d1920..0x7d2e40), so the new count resets it here. */
@@ -751,7 +760,14 @@ static void group_build(void (*original)(void), uint32_t class_bytes)
 void o_00857210(void);
 RT_WRAP(00857210, spa_group_build) { group_build(o_00857210, 0x24u); }
 void o_007d2870(void);
-RT_WRAP(007d2870, por_group_build) { group_build(o_007d2870, 8u); }
+/* 0.7.4 slice 12: after the last zone or group of a season (slot 1), the stage count of Portugal's second stage. */
+RT_WRAP(007d2870, por_group_build)
+{
+    uint32_t self = cpu.ecx;
+    int slot = (int8_t)(rt_arg(0) & 0xff);
+    group_build(o_007d2870, 8u);
+    if (!rt_unwinding && slot == 1) season_por_third_setup(self);
+}
 
 /* The club moves of a new game in a season of the new form (season_clubs.c): a club of a group division of the tier
  * that no list keeps goes to the division of the original's relegated clubs (out_key: Portugal's Third Division,
@@ -842,8 +858,11 @@ static uint32_t group_next(const GroupTier *g, uint32_t top, const SeasonRule **
 static void group_chain(const GroupTier *g, void (*original)(void))
 {
     uint32_t self = cpu.ecx, obj = object_of(g->key);
-    if (!divisions_on() || !obj || (int32_t)rd32(g_mem, obj + 0x2cu) < 1 || !group_new_form(obj) ||
-        (rd32(g_mem, obj + 0x2cu) != 1 && g != &SPAIN)) {
+    /* More stage slots: Spain's promotion play-off stages (0.7.4 slice 11), Portugal's second stage (0.7.4 slice 12).
+     * The chain reads slot 0 alone. */
+    int32_t count = obj ? (int32_t)rd32(g_mem, obj + 0x2cu) : 0;
+    int count_ok = count == 1 || (g == &SPAIN && count > 1) || (g == &PORTUGAL && season_por_third_live(obj));
+    if (!divisions_on() || !obj || !count_ok || !group_new_form(obj)) {
         original();
         return;
     }
@@ -1058,6 +1077,8 @@ static void group_above_rules(uint32_t obj, const GroupTier *g)
     group_places(g, r, &up, &down, &playoff);
     g_mem[obj + DOWN] = (uint8_t)(2 * up + (playoff ? 2 : 0));     /* P21: the two play-off winners too */
     g_mem[obj + DOWN_PLAYOFF] = 0;
+    /* 0.7.4 slice 12: Liga Portugal 2's 16th plays Liga 3's play-off winner (its play-off place). */
+    if (g == &PORTUGAL) season_por_third_upper_rules(obj);
 }
 
 /* ---- Greece: the second group of the second tier (20d) ---- */

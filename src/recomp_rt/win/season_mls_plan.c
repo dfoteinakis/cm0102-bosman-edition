@@ -30,7 +30,12 @@ static const MlsSchedule SCHEDULES[] = {
 
 /* The play-offs (season, east, west, wild, legs to 8, 4, 2, 1 clubs, final_neutral). legs 0: no such round.
  * - 2002: the two conference winners and 6 others by points; first round and conference finals were series of
- *   matches (first to 5 points), here two legs.
+ *   matches (first to 5 points: win 3, draw 1, at most three games; 2002 MLS Cup Playoffs page), here a series of up
+ *   to three games, each with extra time and penalties (MLS_SERIES; 0.7.4 slice 19, item P72). A one-match tie needs a
+ *   winner: a level match with no extra time and no penalties makes a replay (process_fixture 0x51a6e0..0x51a803), or
+ *   in a stage of one round ends with both clubs marked (docs/research/2026-10-17-cup-round-record.md, sections 1 and
+ *   2), so a game cannot give each side a point. Each game to a winner is the nearest
+ *   form: a series that real life decided on points (win, draw, loss: 4 to 4, then sudden death) can end otherwise.
  * - 2003 to 2006: 4 a conference, two-leg conference semi-finals, one-match conference finals.
  * - 2007 to 2010: 2 a conference and 4 wild cards by points, the same rounds.
  * - 2011: 3 a conference and 4 wild cards, one-match wild card round.
@@ -38,19 +43,21 @@ static const MlsSchedule SCHEDULES[] = {
  * - 2015 to 2018: 6 a conference, one-match knockout round (3 v 6, 4 v 5), two legs after.
  * - 2019, 2021, 2022: 7 a conference, all one match, a bye for the first.
  * - 2020: 10 East (two play-in matches) and 8 West, all one match.
- * - 2023 to 2026: 9 a conference, the wild card match (8 v 9), round one (best of three, here two legs), then one
- *   match.
+ * - 2023 to 2026: 9 a conference, the wild card match (8 v 9), round one (best of three: the better seed hosts games
+ *   1 and 3, a drawn game goes straight to penalties; 2023 to 2025 MLS Cup Playoffs pages; MLS_SERIES since 0.7.4
+ *   slice 19, item P72), then one match.
  * The MLS Cup was at a neutral ground chosen before the season to 2011, at the better club's ground from 2012. */
 static const MlsPlayoff PLAYOFFS[] = {
-    {2002, 1, 1, 6, {0, 0, 2, 2}, 1}, {2003, 4, 4, 0, {0, 0, 2, 1}, 1}, {2004, 4, 4, 0, {0, 0, 2, 1}, 1},
-    {2005, 4, 4, 0, {0, 0, 2, 1}, 1}, {2006, 4, 4, 0, {0, 0, 2, 1}, 1}, {2007, 2, 2, 4, {0, 0, 2, 1}, 1},
+    {2002, 1, 1, 6, {0, 0, MLS_SERIES, MLS_SERIES}, 1}, {2003, 4, 4, 0, {0, 0, 2, 1}, 1},
+    {2004, 4, 4, 0, {0, 0, 2, 1}, 1}, {2005, 4, 4, 0, {0, 0, 2, 1}, 1}, {2006, 4, 4, 0, {0, 0, 2, 1}, 1},
+    {2007, 2, 2, 4, {0, 0, 2, 1}, 1},
     {2008, 2, 2, 4, {0, 0, 2, 1}, 1}, {2009, 2, 2, 4, {0, 0, 2, 1}, 1}, {2010, 2, 2, 4, {0, 0, 2, 1}, 1},
     {2011, 3, 3, 4, {0, 1, 2, 1}, 1}, {2012, 5, 5, 0, {0, 1, 2, 2}, 0}, {2013, 5, 5, 0, {0, 1, 2, 2}, 0},
     {2014, 5, 5, 0, {0, 1, 2, 2}, 0}, {2015, 6, 6, 0, {0, 1, 2, 2}, 0}, {2016, 6, 6, 0, {0, 1, 2, 2}, 0},
     {2017, 6, 6, 0, {0, 1, 2, 2}, 0}, {2018, 6, 6, 0, {0, 1, 2, 2}, 0}, {2019, 7, 7, 0, {0, 1, 1, 1}, 0},
     {2020, 10, 8, 0, {1, 1, 1, 1}, 0}, {2021, 7, 7, 0, {0, 1, 1, 1}, 0}, {2022, 7, 7, 0, {0, 1, 1, 1}, 0},
-    {2023, 9, 9, 0, {1, 2, 1, 1}, 0}, {2024, 9, 9, 0, {1, 2, 1, 1}, 0}, {2025, 9, 9, 0, {1, 2, 1, 1}, 0},
-    {2026, 9, 9, 0, {1, 2, 1, 1}, 0},
+    {2023, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0}, {2024, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0},
+    {2025, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0}, {2026, 9, 9, 0, {1, MLS_SERIES, 1, 1}, 0},
 };
 
 const MlsSchedule *season_mls_schedule(int season)
@@ -131,6 +138,26 @@ int season_mls_playoff_rounds(const MlsPlayoff *p, int ne, int nw, int bracket[2
     for (int k = 0; k < 4; k++)
         if (T[k] < most) targets[r++] = T[k];
     return r;
+}
+
+int season_mls_round_legs(const MlsPlayoff *p, int t)
+{
+    int legs = p ? p->legs[t == 8 ? 0 : t == 4 ? 1 : t == 2 ? 2 : 3] : 1;
+    return legs < 1 ? 1 : legs;
+}
+
+int season_mls_stage_count(const MlsPlayoff *p, int ne, int nw)
+{
+    int bracket[2], targets[4], rounds = season_mls_playoff_rounds(p, ne, nw, bracket, targets), count = 3 + rounds;
+    for (int r = 0; r < rounds; r++)
+        if (season_mls_round_legs(p, targets[r]) == MLS_SERIES) count += MLS_SERIES_GAMES - 1;
+    return count;
+}
+
+int season_mls_series_winner(int wins_a, int wins_b)
+{
+    int need = MLS_SERIES_GAMES / 2 + 1;
+    return wins_a >= need ? 0 : wins_b >= need ? 1 : -1;
 }
 
 int season_mls_round_pairs(int c, int t, int *pairs)

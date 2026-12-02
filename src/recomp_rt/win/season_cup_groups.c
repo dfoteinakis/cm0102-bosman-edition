@@ -582,6 +582,15 @@ static void ko_failed(uint32_t cup, const SeasonCupGroups *g, const char *why)
 static void draw_knockout(uint32_t cup, const SeasonCupGroups *g)
 {
     int ties0 = 0, rounds = 0, ko = g->ko_clubs;
+    /* 0.7.4 slice 25: a format of one group and ko_clubs 1 (the Supercoppa di Serie C2 triangular) has no knockout:
+     * the cup ends with its group (+0x2c = 1, as ko_failed), and the group's first is the winner
+     * (season_cup_groups_ko gives the group for the honours). */
+    if (ko == 1 && g->groups == 1) {
+        wr32(g_mem, cup + CUP_STAGE_COUNT, 1);
+        fprintf(stderr, "recomp: cup groups: %s: one group and no knockout, the group's first wins\n",
+                format_file(cup));
+        return;
+    }
     /* The clubs in order: the group winners, the byes, the other places that go through, the best of the next place
      * by score, then the rest by place and score. */
     uint32_t order[MAX_CLUBS];
@@ -735,6 +744,16 @@ int season_cup_groups_advance(uint32_t cup)
 
 uint32_t season_cup_groups_ko(uint32_t cup)
 {
+    /* 0.7.4 slice 25: one group and no knockout (draw_knockout): the group, once the cup ended with it (+0x2c 1, so
+     * layout() no longer holds; the format of the season does). Slot 12 of the League_Stage vtable 0x96d0f0
+     * (+0x30, at 0x96d120) is League::record_season_honours 0x684640: the group's first and second are the winner
+     * and the runner-up of the cup's record (the group took the cup's record, draw_groups). */
+    const SeasonCupGroups *one = format_at(cup, cup_season(cup));
+    if (one && one->ko_clubs == 1 && one->groups == 1 && (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) == 0 &&
+        (int32_t)rd32(g_mem, cup + CUP_STAGE_COUNT) == 1 && readable(rd32(g_mem, cup + CUP_STAGES))) {
+        uint32_t group = stage_at(cup, 0);
+        return readable(group) ? group : 0;
+    }
     const SeasonCupGroups *g = layout(cup);
     if (!g || (int32_t)rd32(g_mem, cup + CUP_STAGE_NOW) != g->groups) return 0;
     uint32_t ko = stage_at(cup, g->groups);

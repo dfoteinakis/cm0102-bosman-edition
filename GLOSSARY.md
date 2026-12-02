@@ -303,7 +303,7 @@ A league with no division below it, such as MLS or the A-League. At a season cha
 _Avoid_: franchise league, expansion league
 
 **Cross play-off**:
-A tie between a club of an upper division and a club of the division below it, for one place in the upper division, such as J1's 16th against J2's 3rd or the Portuguese tie of the Primeira Liga and the Segunda Liga.
+A tie between a club of an upper division and a club of the division below it, for one place in the upper division, such as J1's 16th against J2's 3rd, the Portuguese tie of the Primeira Liga and the Segunda Liga, or Serie A's 15th against Serie B's 6th in 2003/04 (a row of the play-off ladder with upper_tie, 0.7.4).
 _Avoid_: promotion/relegation play-off (that can be a play-off inside one division), barrage
 
 **Play-off over four**:
@@ -318,6 +318,10 @@ _Avoid_: ladder for a play-off between two divisions (that is a cross play-off o
 A relegation tie of two legs between the two places just above the direct relegation places of one division. Its loser goes down, such as Serie B's 4th-last against its 5th-last. Its shape word is `playout:N` (0.7.4).
 _Avoid_: relegation play-off (that can be a tie between two divisions), playoff-out
 
+**National play-off**:
+A promotion play-off of clubs of several groups of one division for one place in the division above, such as the Serie C play-off of 28 clubs from 2016/17: a group phase inside each group, then a national phase and a final four of clubs of all groups (0.7.4).
+_Avoid_: cross play-off (that is a tie between two divisions), play-off ladder (one group, places in a row)
+
 **Points-gap rule**:
 The rule that a play-off or play-out is not held when one club leads the other by more than a set number of points, such as Serie B's 3rd ahead of the 4th by more than 9 points. The leading club then goes up, or the trailing club goes down (0.7.4).
 _Avoid_: gap rule of a split (a split text that the encoder cannot read), points cap
@@ -325,6 +329,10 @@ _Avoid_: gap rule of a split (a split text that the encoder cannot read), points
 **Subgroups**:
 A season of a group in two phases in one table: first the clubs play in two subgroups, then in sections by their subgroup place, each club against the clubs of the other subgroup, with every point and goal kept, such as the Segunda División B of 2020/21 (0.7.4).
 _Avoid_: split (one table that splits after a set number of matches), zones, sub-groups
+
+**Level-points rule**:
+The rule that a two-leg play-off final or play-out goes to extra time and penalties on a level aggregate only when its two clubs ended level on points; otherwise the better-placed club goes through, as in Serie B from 2015/16 (0.7.4).
+_Avoid_: tie-break (a match between level clubs of a table), away goals rule
 
 **League phase pot**:
 One of the groups of clubs that the league phase draw of a UEFA competition takes its opponents from, from 2024/25. The pots follow club reputation, highest first (0.7.3).

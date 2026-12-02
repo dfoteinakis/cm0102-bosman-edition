@@ -120,6 +120,14 @@ static void flags_test(void)
               legs);
         CHECK(!((f | d) & 0x21u), "extra time then higher, %d legs: no penalties", legs);
     }
+    /* The rule of level points on a two-leg tie of the better place: not level on points, the better place on a level
+     * aggregate; level on points, extra time, then penalties. */
+    season_ladder_round_flags(LADDER_HIGHER_PLACE, 2, 0u, 3u, &f, &d, &x);
+    unsigned keep = season_ladder_points_decide(d, 0), level = season_ladder_points_decide(d, 1);
+    CHECK(keep == d && decide(2, f, keep, x, 1, 1, -1, -1) == 'H', "level points: apart, the better place");
+    CHECK(decide(2, f, level, x, 1, 1, 0, 1) == 'A' && decide(2, f, level, x, 1, 1, 1, 1) == 'P' &&
+          decide(2, f, level, x, 2, 1, -1, -1) == 'H' && (level & 0x4u) && !(level & 0x1800u),
+          "level points: extra time, then penalties, no away goals");
 }
 
 /* A two-leg tie with away goals, as the original decides it: the aggregate after 90 minutes; with bit 0x4 clear the
@@ -223,7 +231,8 @@ int main(int argc, char **argv)
 
     for (int i = 0; i < season_ladder_row_count; i++) {
         const SeasonLadder *l = &season_ladder_rows[i];
-        CHECK(l->clubs >= 2 && l->clubs <= SEASON_LADDER_MAX && l->first_place >= 1 && (l->semi_legs == 1 ||
+        CHECK(((l->clubs >= 2 && !l->upper_tie) || (l->clubs == 1 && l->upper_tie)) && l->clubs <= SEASON_LADDER_MAX &&
+              l->first_place >= 1 && (l->semi_legs == 1 ||
               l->semi_legs == 2) && l->final_at >= LADDER_NEUTRAL && l->final_at <= LADDER_TWO_LEGS,
               "row %d (%s): a bad form", i, l->file);
         CHECK(l->last == 0 || l->last >= l->first, "row %d (%s): seasons %d to %d", i, l->file, l->first, l->last);
@@ -243,7 +252,34 @@ int main(int argc, char **argv)
     CHECK(ita && ita->clubs == 4 && ita->gap == 9 && ita->final_at == LADDER_TWO_LEGS &&
           ita->level_semi == LADDER_HIGHER_PLACE && ita->level_final == LADDER_ET_HIGHER &&
           !ita->reseed && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
-    CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
+    /* P08 and the play-out of 2003/04 (P12): the 6th plays one tie with Serie A's 15th, no ladder; the 20th v the 21st
+     * of 24 over two legs above 3 direct places, not held over 5 points. Only that season. */
+    const SeasonLadder *p08 = season_ladder_find("ita_ser_b", 2003);
+    CHECK(p08 && p08->upper_tie && p08->clubs == 1 && p08->first_place == 6 && p08->playout_direct == 3 &&
+          p08->playout_gap == 5 && !p08->level_points, "P08: ita_ser_b 2003");
+    CHECK(!season_ladder_find("ita_ser_b", 2002) && !season_ladder_find("ita_ser_a", 2003), "P08: only 2003/04");
+    CHECK(ita && !ita->upper_tie && !ita->level_points, "P09: no tie with Serie A, no rule of level points");
+    /* P10 (2013/14 to 2016/17): 3rd to 8th within 14 points of the 3rd. P11 (from 2017/18): 3rd to 8th, the gap rule
+     * at 14 points. Both: one-match preliminary ties with extra time, then the higher place; two-leg semi-finals and
+     * final to the higher place; the play-out (P12) above 3 direct places. */
+    const SeasonLadder *p10 = season_ladder_find("ita_ser_b", 2013), *p11 = season_ladder_find("ita_ser_b", 2017);
+    CHECK(p10 && p10 != ita && p10->clubs == 6 && p10->first_place == 3 && p10->gap == 9 && p10->window == 14 &&
+          p10->final_at == LADDER_TWO_LEGS && p10->level_pre == LADDER_ET_HIGHER &&
+          p10->level_semi == LADDER_HIGHER_PLACE && p10->level_final == LADDER_HIGHER_PLACE && !p10->reseed &&
+          p10->playout_direct == 3 && p10->playout_gap == 4, "P10: ita_ser_b 2013");
+    CHECK(season_ladder_find("ita_ser_b", 2014) == p10 && !p10->level_points, "P10: ita_ser_b 2014, the better place");
+    /* From 2015/16 a two-leg final or play-out of two clubs level on points goes to extra time and penalties. */
+    const SeasonLadder *p10b = season_ladder_find("ita_ser_b", 2015);
+    CHECK(p10b && p10b != p10 && p10b->level_points && p10b->window == 14 && p10b->gap == 9 &&
+          p10b->level_final == LADDER_HIGHER_PLACE && p10b->playout_gap == 4, "P10: ita_ser_b 2015");
+    CHECK(season_ladder_find("ita_ser_b", 2016) == p10b, "P10: ita_ser_b 2016");
+    CHECK(p11 && p11 != p10 && p11->clubs == 6 && p11->gap == 14 && p11->window == 0 &&
+          p11->level_pre == LADDER_ET_HIGHER && p11->level_final == LADDER_HIGHER_PLACE && !p11->reseed &&
+          p11->playout_direct == 3 && p11->playout_gap == 4 && p11->level_points && !p11->upper_tie,
+          "P11: ita_ser_b 2017");
+    for (int s = 2018; s <= 2027; s++)
+        CHECK(season_ladder_find("ita_ser_b", s) == p11, "P11, P12: ita_ser_b %d (the play-out of 2018/19 is the "
+              "15th v the 16th of 19)", s);
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
     flags_test();
     spain_test();
