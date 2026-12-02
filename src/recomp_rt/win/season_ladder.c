@@ -217,15 +217,17 @@ int season_ladder_rules(uint32_t obj)
         if (l && !season_change_is_creating())
             fprintf(stderr, "recomp: ladder: %s %d: the division above does not relegate %d, no ladder\n", file,
                     (int16_t)rd16(g_mem, obj + COMP_YEAR), direct + 1);
-        /* A plain league after a season of a ladder and a play-out: its two stages go. Only a division with a
-         * play-out row: other leagues of this class test hold two stages of their own, and the class test does not
-         * tell them apart. ArgPrm (vtable 0x967324: +0x28 0x5a8f60, +0x44 0x686940) has the Clausura and the aggregate
-         * table (+0x2c 2 at 0x4042c1, +0x30 1 at 0x405c24 in create_stages 0x405950), and PorSecondB its zones (+0x2c 2
-         * at 0x7d198d). ArgPrm::add_result 0x405c50 gives each result to the fixture's stage (0x405c60), then to stage
-         * 1 (0x405c7a); with +0x30 -1 League::add_result 0x685d30 finds 1 past +0x30 (0x685ddb..0x685de3) and stops on
-         * the box of league.cpp 3214 (open item 309). No row of season_ladder_table.c gives a plain league a play-out
-         * yet (ita_ser_b is class 3), so this waits for a nation slice's row. */
-        if (cls == 1 && season_ladder_has_playout(file) && (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 2) {
+        /* A plain league after a season of a ladder and a play-out (the row of the season before; with changing rules
+         * off the row stays): its two stages go. The row decides, not the count: other leagues of this class test hold
+         * two stages of their own. ArgPrm (vtable 0x967324: +0x28 0x5a8f60, +0x44 0x686940) has the Clausura and the
+         * aggregate table (+0x2c 2 at 0x4042c1, +0x30 1 at 0x405c24 in create_stages 0x405950). With +0x30 -1 its
+         * add_result 0x405c50, which gives each result to the aggregate table too (match +0x42 1 at 0x405c7a), stops on
+         * the box of league.cpp 3214 (1 past +0x30: 0x685ddb..0x685de3; open item 309). No plain league has a row with a
+         * play-out yet. */
+        const SeasonLadder *before = !season_changing_rules() ? l :
+                                     season_ladder_find(file, season_playoffs_season_now(obj, file) - 1);
+        if (cls == 1 && !season_change_is_creating() && before && before->playout_direct > 0 &&
+            (int32_t)rd32(g_mem, obj + COMP_STAGE_COUNT) == 2) {
             uint32_t a = rd32(g_mem, obj + COMP_STAGES);
             if (readable(a)) wr32(g_mem, a, 0), wr32(g_mem, a + 4, 0);
             wr32(g_mem, obj + COMP_STAGE_NOW, 0xffffffffu);

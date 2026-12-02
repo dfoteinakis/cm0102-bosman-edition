@@ -160,12 +160,9 @@ int main(int argc, char **argv)
           !ita->reseed && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
     CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
-    /* Open item 309: the lookup of season_ladder_rules's reset (only a division with a play-out row can hold a
-     * play-out's stages from the season before; the Argentine Primera's two stages are its own, +0x2c 2 at 0x4042c1).
-     * The game run of the item is the proof of the reset itself. */
-    CHECK(season_ladder_has_playout("ita_ser_b"), "ita_ser_b has a play-out");
-    CHECK(!season_ladder_has_playout("eng_first") && !season_ladder_has_playout("arg_prm") &&
-          !season_ladder_has_playout(NULL), "no play-out: eng_first, arg_prm, none");
+    /* Open item 309: no season of the Argentine Primera has a row, so the reset of season_ladder_rules (two stages after
+     * a season with a play-out row) leaves its own two stages. */
+    for (int y = 2001; y <= 2030; y++) CHECK(!season_ladder_find("arg_prm", y), "arg_prm %d: no ladder", y);
     flags_test();
 
     if (failures) {

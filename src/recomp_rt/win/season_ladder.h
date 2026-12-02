@@ -61,10 +61,6 @@ extern const int season_ladder_row_count;
  * in that row. NULL when none. Host code: reads only the tables. */
 const SeasonLadder *season_ladder_find(const char *file, int season);
 
-/* 1 when a row of season_ladder_rows gives the division of file a play-out in some season, else 0. Only such a
- * division can hold a play-out's two stages from the season before (season_ladder.c, season_ladder_rules). */
-int season_ladder_has_playout(const char *file);
-
 /* The rounds of a ladder of n clubs (2 to 8). Round r has type[r], clubs[r] clubs in ties[r] ties, add[r] new clubs
  * from list slot from[r]. order[i] is the seed (0 the highest place) of list slot i: the clubs of round 0 in tie order
  * (seed i v seed k - 1 - i), then the byes. Returns the round count, 0 for a bad n. */
