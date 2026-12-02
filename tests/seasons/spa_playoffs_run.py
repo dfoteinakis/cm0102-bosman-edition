@@ -21,7 +21,7 @@ program loads that save and plays on past the season change.
          sections (the state bytes of the rows) and the table order: each group's line of its rows' sections in table
          order (6 of C, 6 of D, 8 of E) once when phase 2 is made and once on the first day after the load (8 lines)
     p18old  2016 (October 2016 database), a save of the 0.7.3 build (RECOMP_REF073) during the Segunda's play-off of
-         four (June 2017), loaded by this build, which plays that season on the ladder of P18: the play-off ends, its
+         four (day 160 of 2017, between its semi-finals and its final), loaded by this build, which plays that season on the ladder of P18: the play-off ends, its
          winner goes up and 2017/18 sets up the ladder
 The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
 about 40 minutes.
@@ -60,7 +60,7 @@ CASES = {
                 after=[r"spa playoffs: 2020: the play-off of the promotion groups \(S14\), 16 clubs",
                        r"spa playoffs: 2020: round 2 of the play-off of the promotion groups drawn"],
                 up=4),
-    "p18old": dict(year=2016, save=340, play=70, first_program=REF073,
+    "p18old": dict(year=2016, save=328, play=70, first_program=REF073,
                    first=[r"playoffs: spa_second 2016: play-off of places 3, 4, 5 and 6 drawn on day \d+"],
                    after=[r"ladder: spa_second 2016: play-off won by|playoffs: spa_second 2016: .* goes up",
                           r"ladder: spa_second 2017: places 3 to 6"],
