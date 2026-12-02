@@ -15,8 +15,16 @@ int season_arg_tiebreak_slots(int row)
 {
     int avg, tab;
     season_arg_tiebreak_of(row, &avg, &tab);
-    if (!avg && !tab) return 0;
-    return row <= SEASON_ARG_PROMO_LAST ? 2 : 1;
+    return avg || tab ? SEASON_ARG_TIEBREAK_SLOTS : 0;
+}
+
+int season_arg_tiebreak_next(int above, int down, int played)
+{
+    int m = above + down;
+    for (int pass = 0; pass < down; pass++)
+        for (int i = 0; i + 1 < m - pass; i++)
+            if (played-- == 0) return i;
+    return -1;
 }
 
 int season_arg_halves_of(int row, int *reducido)

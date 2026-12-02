@@ -101,8 +101,12 @@ int main(void)
           !season_arg_second_derbies(2022, 19, 18), "the seasons with derbies");
     int avg, tab;
     season_arg_tiebreak_of(2022, &avg, &tab);
-    CHECK(!avg && tab && season_arg_tiebreak_slots(2022) == 1 && season_arg_tiebreak_slots(2010) == 2 &&
+    CHECK(!avg && tab && season_arg_tiebreak_slots(2022) == 3 && season_arg_tiebreak_slots(2010) == 3 &&
           !season_arg_tiebreak_slots(2011) && !season_arg_tiebreak_slots(2023), "the tie-break rows");
+    CHECK(season_arg_tiebreak_next(1, 1, 0) == 0 && season_arg_tiebreak_next(1, 1, 1) == -1, "two level clubs: one match");
+    CHECK(season_arg_tiebreak_next(2, 1, 0) == 0 && season_arg_tiebreak_next(2, 1, 1) == 1 &&
+          season_arg_tiebreak_next(2, 1, 2) == -1, "three level clubs, one goes down: two matches");
+    CHECK(season_arg_tiebreak_next(1, 2, 2) == 0 && season_arg_tiebreak_next(1, 2, 3) == -1, "three, two go down");
     text("arg_prm", 2012, "APvCL.1en");
     text("arg_prm", 2015, "1Av1B.1en,2Av2B.1en");
     text("arg_second", 2005, "APvCL.2e,LvBEST.2e,next4.2b,17vR.2b,18vL.2b");

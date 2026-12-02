@@ -12,8 +12,13 @@
  * *avg on the table of averages, *tab on points in the annual table. Only the rows whose sources give the rule (2010,
  * 2013 and 2014; 2022, 2024 and 2025) and the rows after the last known one. */
 void season_arg_tiebreak_of(int row, int *avg, int *tab);
-/* The most matches of it: 2 in a row of the promoción (the lines 16th and 17th, and 18th and 19th), else 1 or 0. */
+/* The stages kept for it: one match for each level club but one, so up to 4 level clubs (0 in a row with no rule). */
+#define SEASON_ARG_TIEBREAK_SLOTS 3
 int season_arg_tiebreak_slots(int row);
+/* The next match of m = above + down level clubs, best place first, of which `down` end below the line: the match after
+ * `played` ones. Places i and i + 1 play and the loser takes the worse place, so a pass over the places puts one club
+ * last. Returns i, or -1 when every club below the line is known. */
+int season_arg_tiebreak_next(int above, int down, int played);
 
 /* The halves of the second division (rows 2002 to 2006): the winners of the Apertura and the Clausura play a final, its
  * loser and the best other club of the overall table play the second final, and `reducido` clubs of the overall table
@@ -62,8 +67,9 @@ const char *season_arg_form_text(const char *file, int row, char *buf, int size)
 
 /* The stages that an edition can need for its tie-break matches. */
 int season_arg_po_slots(uint32_t prm);
-/* season_arg_advance, before the kind's own stages (`need` of them still to come): 1 when it drew a tie-break match. */
-int season_arg_po_tiebreak(uint32_t prm, int need);
+/* season_arg_advance, before the kind's own stages (`need` of them still to come, in `days` days): 1 when it drew a
+ * tie-break match. */
+int season_arg_po_tiebreak(uint32_t prm, int need, int days);
 /* The winner and the loser of the k-th tie-break match of the edition that is complete. 0 at the end of them. */
 int season_arg_po_tiebreak_result(uint32_t prm, int k, uint32_t *win, uint32_t *lose);
 /* season_arg_advance of the kinds of this slice. */

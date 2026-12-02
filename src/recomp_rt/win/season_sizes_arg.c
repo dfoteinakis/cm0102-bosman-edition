@@ -363,9 +363,13 @@ int season_arg_stage_kind(uint32_t obj, int *season)
     int n = readable(obj) ? (int16_t)rd16(g_mem, obj + COMP_CLUBS) : 0;
     if (!is_prm(obj) || !form_of(obj, n, &f)) return SEASON_ARG_KO_NONE;
     if (season) *season = f.season;
-    if (season_changing_rules()) {
-        /* 0.7.4 slice 20 (season_arg_po.h): the play-offs of the row, and their ties as a text. */
+    static struct { uint32_t obj; int year; } noted;
+    if (season_changing_rules() && (noted.obj != obj || noted.year != (int16_t)rd16(g_mem, obj + COMP_YEAR))) {
+        /* 0.7.4 slice 20 (season_arg_po.h): the play-offs of the row, and their ties as a text. Once an edition: a play-off
+         * that is not played drops its form. */
         char form[200];
+        noted.obj = obj;
+        noted.year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
         if (f.halves && (f.season == 2012 || f.season == 2013)) season_shape_title(obj, f.season, 2);
         if (!f.halves && f.season == 2014) season_shape_europe(obj, f.season, SEASON_ARG_LIG_CLUBS);
         if (season_arg_tiebreak_slots(f.season)) season_shape_tiebreak(obj, f.season);
@@ -1023,6 +1027,9 @@ void season_arg_report_places(uint32_t obj, int *up, int *po_up, int *po_down, i
     }
     int row = season_sizes_row_season(obj, "arg_second");
     if (row >= SEASON_ARG_PROMO_FIRST && row <= SEASON_ARG_PROMO_LAST) *po_up = 2;
+    int red;
+    if (season_arg_halves_spec(obj, &red)) *up = 2;         /* 0.7.4 slice 20: the ties send their winners up */
+    if (season_arg_third_spec(obj)) *up = 3;
     int a, b, derbies;
     if (season_arg_second_zones_live(obj, n, &a, &b, &derbies)) {     /* item 291: the final's and the Reducido's winners, and the zones */
         *up = 2;

@@ -193,7 +193,8 @@ static int no_zones_kind(uint32_t obj, int last)
         if (name == NAME_CHAMPIONSHIP) return SEASON_ARG_KO_SUPER;
         if (name == SEASON_ARG_NAME_LIB || name == SEASON_ARG_NAME_SUD) return SEASON_ARG_KO_LIGUILLA;
     }
-    return (int16_t)rd16(g_mem, obj + COMP_YEAR) <= SEASON_ARG_PROMO_LAST ? SEASON_ARG_KO_PROMO : SEASON_ARG_KO_TABLE;
+    int year = (int16_t)rd16(g_mem, obj + COMP_YEAR);
+    return year <= SEASON_ARG_PROMO_LAST ? SEASON_ARG_KO_PROMO : year < 2026 ? SEASON_ARG_KO_TIEBREAK : SEASON_ARG_KO_TABLE;
 }
 
 /* The plan of a Primera whose stages exist, read from the stages alone (a loaded game, also with the sizes off: only
@@ -203,7 +204,7 @@ static int plan_live(uint32_t obj, Plan *p)
 {
     if (!readable(obj) || g_mem[obj + STAGE_INDEX] != 0xff) return 0;
     int count = (int32_t)rd32(g_mem, obj + STAGE_COUNT), last = (int32_t)rd32(g_mem, obj + STAGE_LAST);
-    if (count <= FIRST_ZONE || count > 16 || strcmp(season_change_file(obj), "arg_prm")) return 0;
+    if (count <= FIRST_ZONE || count > 24 || strcmp(season_change_file(obj), "arg_prm")) return 0;
     memset(p, 0, sizeof *p);
     p->ko_a = p->ko_c = p->final_at = p->third_at = -1;
     while (FIRST_ZONE + p->zones <= last) {
@@ -700,6 +701,7 @@ static int build_final(uint32_t self, const Plan *p, int limit)
 /* The season plans want stages fewer: the season closes once the stages made are complete (0x6849aa..0x6849e3). */
 static void fewer(uint32_t self, int want, const char *why)
 {
+    season_shape_form(self, season_sizes_row_season(self, "arg_prm"), NULL);        /* the form is not played (0.7.4) */
     fprintf(stderr, "recomp: league sizes: arg_prm %d: %s; the season has %d stages\n",
             (int16_t)rd16(g_mem, self + COMP_YEAR), why, want);
     wr32(g_mem, self + STAGE_COUNT, (uint32_t)want);
@@ -750,6 +752,14 @@ static uint32_t promo_tie(uint32_t self, int index, uint32_t second_club, uint32
     return make_cup(self, index, club, seed, 2, 1, table, NAME_PROMOCION);
 }
 
+/* As fewer, for the promoción: the second division's form note names its ties. */
+static void no_promo(uint32_t self, const char *why)
+{
+    uint32_t second = second_obj();
+    if (second) season_shape_form(second, season_sizes_row_season(second, "arg_second"), NULL);
+    fewer(self, (int32_t)rd32(g_mem, self + STAGE_LAST) + 1, why);
+}
+
 /* The end of a season of rows 2002 to 2011: the 17th of the averages against the second division's first place after
  * its direct places but one (the 4th), the 18th against the 3rd: en and es.wikipedia 2007-08 to 2011-12, for example
  * 2010/11 River Plate (17th) v Belgrano (4th) and Gimnasia y Esgrima (18th) v San Martín de San Juan (3rd). In the
@@ -759,20 +769,21 @@ static uint32_t promo_tie(uint32_t self, int index, uint32_t second_club, uint32
 static int promo_advance(uint32_t self, int left)
 {
     uint32_t second = second_obj();
-    int year = (int16_t)rd16(g_mem, self + COMP_YEAR), red, halves = second && season_arg_halves_spec(second, &red);
+    int year = (int16_t)rd16(g_mem, self + COMP_YEAR), red, halves = second && season_arg_halves_spec(second, &red) &&
+        (int32_t)rd32(g_mem, second + STAGE_COUNT) != 0;        /* a save of 0.7.3 in such a season plays one table */
     if (!second || (!halves && (int32_t)rd32(g_mem, second + STAGE_COUNT) != 0)) {
-        fewer(self, FIRST_ZONE, "the second division plays its own promotion ties; no promocion of the Primera");
+        no_promo(self, "the second division plays its own promotion ties; no promocion of the Primera");
         return 1;
     }
     if (!table_done(second)) {
         if (left >= 0 && left < PROMO_DAYS) {
-            fewer(self, FIRST_ZONE, "the second division's table is not complete in time; no promocion");
+            no_promo(self, "the second division's table is not complete in time; no promocion");
             return 1;
         }
         return 1;                           /* the next day */
     }
     if (left >= 0 && left < PROMO_DAYS) {
-        fewer(self, FIRST_ZONE, "no days for the promocion");
+        no_promo(self, "no days for the promocion");
         return 1;
     }
     uint32_t prm2[2], t[TABLE_MAX];
@@ -789,7 +800,7 @@ static int promo_advance(uint32_t self, int left)
         lower[1] = t[up];
     }
     if (ready != 2 || !lower[0] || !lower[1] || season_arg_promo_primera(self, prm2) != 2 || rt_unwinding) {
-        if (!rt_unwinding) fewer(self, (int32_t)rd32(g_mem, self + STAGE_LAST) + 1, "no clubs for the promocion");
+        if (!rt_unwinding) no_promo(self, "no clubs for the promocion");
         return 1;
     }
     int first = (int32_t)rd32(g_mem, self + STAGE_LAST) + 1;    /* after the tie-break matches of the averages */
@@ -797,7 +808,7 @@ static int promo_advance(uint32_t self, int left)
         uint32_t s = promo_tie(self, first + k, lower[k], prm2[k]);
         if (rt_unwinding) return 1;
         if (!s) {
-            fewer(self, (int32_t)rd32(g_mem, self + STAGE_LAST) + 1, "a promocion tie not made");
+            no_promo(self, "a promocion tie not made");
             return 1;
         }
         if (logging())
@@ -853,6 +864,7 @@ int season_arg_promo_results(uint32_t prm, uint32_t *down, uint32_t *up)
 #define FLAG_ZONE_LISTS 0x2000u         /* the edition's zones come from the lists (0.7.4 slice 20); a save of 0.7.3 in a
                                          * zone season holds zones by the club ids and no derbies. The original tests no
                                          * bit above 0x80 of the flags (0x684790, 0x684dc0, 0x68a081, 0x68a090) */
+#define KO_MIN_DAYS 13                  /* a knockout of four rounds every 3 days (build_ko) */
 #define DAYS_ONE_MATCH 5                /* the draw tomorrow, the match in 3 days, the next draw after it */
 #define DAYS_TWO_LEGS 9                 /* as PROMO_DAYS and one day for the next draw */
 
@@ -1169,6 +1181,7 @@ static void reducido_send_down(uint32_t self, uint32_t club)
 /* No Reducido this edition: the next club of the table takes the second place (status 0 goes up, 0x406839). */
 static void reducido_none(uint32_t self, const uint32_t *table, int n, const char *why)
 {
+    season_shape_form(self, season_sizes_row_season(self, "arg_second"), NULL);     /* the form is not played (0.7.4) */
     uint32_t rows = rd32(g_mem, self + COMP_TABLE);
     SeasonArgReducido s;
     int a, b, derbies;
@@ -1393,8 +1406,12 @@ void season_arg_update(uint32_t obj)
     if (!plan_live(obj, &p) || (p.kind != SEASON_ARG_KO_ZONES && p.kind != SEASON_ARG_KO_TABLE)) return;
     int first = FIRST_ZONE + p.zones;
     if ((int32_t)rd32(g_mem, obj + STAGE_LAST) != first - 1 || p.count < first + 2 || !table_done(obj)) return;
-    int limit = days_to_first_date(stage_at(obj, 0));
-    if (!build_ko(obj, &p, 0, limit) && !rt_unwinding) fewer(obj, first + 1, "no knockout of the Apertura");
+    static struct { uint32_t obj; int year; } tried;    /* one try an edition; the slot of the knockout then goes */
+    int year = (int16_t)rd16(g_mem, obj + COMP_YEAR), limit = days_to_first_date(stage_at(obj, 0));
+    if (tried.obj == obj && tried.year == year) return;
+    tried.obj = obj;
+    tried.year = year;
+    if (!build_ko(obj, &p, 0, limit) && !rt_unwinding) fewer(obj, p.count - 1, "no knockout of the Apertura");
 }
 
 /* The end of the season (every stage made is complete): the Clausura's knockout, or the 2016 final and runners-up
@@ -1413,7 +1430,9 @@ int season_arg_advance(uint32_t obj)
         int name = s && g_mem[s + STAGE_TYPE] == 1 ? (int16_t)rd16(g_mem, s + 0x3a) : 0;
         end |= name && name != NAME_APERTURA && name != SEASON_ARG_NAME_TIEBREAK;
     }
-    if (!end && season_arg_po_tiebreak(obj, need)) return 1;
+    int days = p.kind == SEASON_ARG_KO_PROMO ? PROMO_DAYS : p.kind == SEASON_ARG_KO_LIGUILLA ? DAYS_ONE_MATCH + DAYS_TWO_LEGS :
+               p.kind == SEASON_ARG_KO_SUPER ? DAYS_ONE_MATCH : p.kind == SEASON_ARG_KO_TIEBREAK ? 0 : KO_MIN_DAYS;
+    if (!end && season_arg_po_tiebreak(obj, need, days)) return 1;
     if (rt_unwinding) return 1;
     if (p.kind == SEASON_ARG_KO_SUPER) {
         season_arg_po_superfinal(obj);
@@ -1434,7 +1453,7 @@ int season_arg_advance(uint32_t obj)
         return 1;
     }
     if (ko_named(obj, &p, NAME_CLAUSURA)) {
-        fewer(obj, last + 1, "the knockouts are made");
+        wr32(g_mem, obj + STAGE_COUNT, (uint32_t)(last + 1));
         return 1;
     }
     if (!build_ko(obj, &p, 1, left) && !rt_unwinding) fewer(obj, last + 1, "no knockout of the Clausura");

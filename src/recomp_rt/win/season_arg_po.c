@@ -35,6 +35,11 @@
 #define COMP_RECORD_SIZE 0x6bu
 #define KEY_LIBERTADORES 0x009cf63cu    /* 0x4c6430 */
 #define F_LATEST_PLACED 0x004afd80u     /* comp_util_get_latest_placed_club, cdecl (record, place) (0x4c6458) */
+#define HISTORY 0x00ae23d4u             /* the rows of the competition histories, 0x1a bytes (0x4afce8, 0x4afd0e): +4 the
+                                         * record, +8 s16 the year, +0xa the winner, +0xe the second (0x4afd54..0x4afd71) */
+#define HISTORY_COUNT 0x00ae237cu       /* 0x4afce0 */
+#define HISTORY_ROW 0x1au
+#define ENTRY_COUNT 35
 #define COMP_RECORD 4u
 #define COMP_STAGES 0xcu
 #define COMP_STAGE_COUNT 0x2cu
@@ -91,6 +96,14 @@ static void close_stages(uint32_t obj, const char *why)
     if (why) fprintf(stderr, "recomp: arg play-offs: %s %d: %s\n", season_change_file(obj), year_of(obj), why);
 }
 
+/* A play-off of the edition's form is not played: the form note goes, so the format-row check fails on the season. */
+static void not_played(uint32_t obj, const char *why)
+{
+    const char *file = season_change_file(obj);
+    season_shape_form(obj, season_sizes_row_season(obj, file), NULL);
+    close_stages(obj, why);
+}
+
 static int on(void) { return season_sizes_on() && season_changing_rules(); }
 
 /* A complete tie of a stage name, the k-th one (the stage in *stage): its winner and loser. 0 when there is none, -1
@@ -128,13 +141,17 @@ int season_arg_po_tiebreak_result(uint32_t prm, int k, uint32_t *win, uint32_t *
     return tie_named(prm, FIRST_ZONE, SEASON_ARG_NAME_TIEBREAK, k, win, lose) == 1;
 }
 
-/* The two clubs have met in a tie-break match of the edition (complete or not). */
-static int met(uint32_t prm, uint32_t a, uint32_t b)
+/* The tie-break matches of the edition among the clubs of a list (complete or not). */
+static int met_among(uint32_t prm, const uint32_t *club, int m)
 {
     uint32_t w, l;
-    for (int k = 0; season_arg_po_tiebreak_result(prm, k, &w, &l); k++)
-        if ((w == a && l == b) || (w == b && l == a)) return 1;
-    return 0;
+    int n = 0;
+    for (int k = 0; season_arg_po_tiebreak_result(prm, k, &w, &l); k++) {
+        int in = 0;
+        for (int i = 0; i < m; i++) in += (club[i] == w) + (club[i] == l);
+        n += in == 2;
+    }
+    return n;
 }
 
 static uint32_t club_at(int32_t id) { return rd32(g_mem, CLUBS) + (uint32_t)id * CLUB_SIZE; }
@@ -149,40 +166,61 @@ static int tiebreak_draw(uint32_t prm, uint32_t a, uint32_t b, const char *what)
     return 1;
 }
 
-/* Two clubs level at a line of the averages (the last that goes down or plays the promoción, and the next), or level on
- * points at the annual table's relegation place: one match at a neutral ground, extra time and penalties. The sources
- * give the rule for two clubs; of more level clubs the two at the line play (lead decision). */
-int season_arg_po_tiebreak(uint32_t prm, int need)
+/* The level clubs at a line (best place first, `down` of them below it): the next match of season_arg_tiebreak_next. */
+static int tiebreak_line(uint32_t prm, const uint32_t *club, int above, int down, int need, const char *what)
+{
+    int m = above + down, i = season_arg_tiebreak_next(above, down, met_among(prm, club, m));
+    if (above < 1 || down < 1 || i < 0) return 0;
+    if (count_of(prm) - (last_of(prm) + 1) <= need) {       /* more level clubs than slots, or a save of an earlier build */
+        fprintf(stderr, "recomp: arg play-offs: arg_prm %d: no stage for a tie-break match on the %s\n", year_of(prm), what);
+        return 0;
+    }
+    return tiebreak_draw(prm, club[i], club[i + 1], what);
+}
+
+/* Clubs level at a line of the averages (the last that goes down, or plays the promoción, and the next) or level on
+ * points at the annual table's relegation place: matches at a neutral ground, extra time and penalties. */
+int season_arg_po_tiebreak(uint32_t prm, int need, int days)
 {
     int avg_rule, tab_rule, row = season_sizes_row_season(prm, "arg_prm"), made = 0, avg, tab, season;
     if (!on() || row < 0 || !season_arg_tiebreak_slots(row)) return 0;
     season_arg_tiebreak_of(row, &avg_rule, &tab_rule);
     season_arg_prm_down(prm, &avg, &tab, &season);
     int left = season_po_days_to_change(prm);
-    if (left >= 0 && left < DAYS_ONE) return 0;
+    if (left >= 0 && left < DAYS_ONE + days) return 0;
     static int32_t id[TABLE_MAX];
     static float a[TABLE_MAX];
-    int n = season_arg_avg_order(prm, id, a, TABLE_MAX);
+    uint32_t club[TABLE_MAX];
+    int n = season_arg_avg_order(prm, id, a, TABLE_MAX);      /* the worst first */
     if (rt_unwinding) return 1;
     int line[2] = {avg, row <= SEASON_ARG_PROMO_LAST ? avg + 2 : -1};
     for (int k = 0; avg_rule && k < 2; k++) {
-        int l = line[k];
-        if (l < 1 || l >= n || a[l - 1] != a[l] || met(prm, club_at(id[l - 1]), club_at(id[l]))) continue;
-        if (count_of(prm) - (last_of(prm) + 1) <= need) break;              /* no slot (a save of an earlier build) */
-        made += tiebreak_draw(prm, club_at(id[l]), club_at(id[l - 1]), "averages");
+        int l = line[k], lo, hi, m = 0;
+        if (l < 1 || l >= n || a[l - 1] != a[l]) continue;
+        for (lo = l - 1; lo > 0 && a[lo - 1] == a[l]; lo--) {}
+        for (hi = l; hi + 1 < n && a[hi + 1] == a[l]; hi++) {}
+        for (int i = hi; i >= lo; i--) club[m++] = club_at(id[i]);
+        made += tiebreak_line(prm, club, hi - l + 1, l - lo, need, "averages");
         if (rt_unwinding) return 1;
     }
-    uint32_t annual = season_po_stage_at(prm, 1), t[TABLE_MAX], two[2] = {0, 0};
+    uint32_t annual = season_po_stage_at(prm, 1), t[TABLE_MAX], w, x;
     int m = tab_rule && tab && annual ? season_po_order(annual, t, TABLE_MAX) : 0, k = 0;
     if (rt_unwinding) return 1;
-    for (int i = m - 1; i >= 0 && k < 2; i--) {
+    for (int i = 0; i < m; i++) {
         int out = 0;
         for (int j = 0; j < avg && j < n; j++) out |= t[i] == club_at(id[j]);
-        if (!out) two[k++] = t[i];
+        if (!out) club[k++] = t[i];
     }
-    if (k == 2 && season_po_points(annual, two[0]) == season_po_points(annual, two[1]) && !met(prm, two[0], two[1]) &&
-        count_of(prm) - (last_of(prm) + 1) > need)
-        made += tiebreak_draw(prm, two[1], two[0], "annual table");
+    /* The clubs level with the last one, then the places as the matches played so far left them. */
+    int first = k - 1;
+    while (first > 0 && season_po_points(annual, club[first - 1]) == season_po_points(annual, club[k - 1])) first--;
+    for (int j = 0; k && season_arg_po_tiebreak_result(prm, j, &w, &x); j++)
+        for (int i = first; i + 1 < k; i++)
+            if (club[i] == x && club[i + 1] == w) {
+                club[i] = w;
+                club[i + 1] = x;
+            }
+    if (k > 1 && first < k - 1) made += tiebreak_line(prm, club + first, k - 1 - first, 1, need, "annual table");
     return rt_unwinding ? 1 : made > 0;
 }
 
@@ -207,13 +245,13 @@ void season_arg_po_superfinal(uint32_t prm)
     if (rt_unwinding) return;
     int left = season_po_days_to_change(prm);
     if (!na || !nc || a[0] == c[0] || (left >= 0 && left < DAYS_ONE)) {
-        close_stages(prm, !na || !nc ? "no Superfinal: no winners" : a[0] == c[0] ? "no Superfinal: one club won both tournaments"
-                                                                                  : "no Superfinal: no days");
+        if (na && nc && a[0] == c[0]) close_stages(prm, "no Superfinal: one club won both tournaments");
+        else not_played(prm, !na || !nc ? "no Superfinal: no winners" : "no Superfinal: no days");
         return;
     }
     int at = last_of(prm) + 1;
     if (!season_arg_tie(prm, at, a[0], c[0], 1, CODE_FINAL, SEASON_ARG_LEVEL_EXTRA, 1, SEASON_ARG_NAME_CHAMPIONSHIP)) {
-        if (!rt_unwinding) close_stages(prm, "the Superfinal was not made");
+        if (!rt_unwinding) not_played(prm, "the Superfinal was not made");
         return;
     }
     if (rt_unwinding) return;
@@ -224,17 +262,48 @@ void season_arg_po_superfinal(uint32_t prm)
 
 /* ---- The Primera: the Liguillas (P33, row 2014) ---- */
 
+/* The record of the Copa Argentina (the new cup of slice 26, its file new_arg_cup), or 0 while the game has none. */
+static uint32_t cup_record(void)
+{
+    uint32_t buf[64];
+    for (int e = 0; e < ENTRY_COUNT; e++) {
+        int n = season_change_entry_comps(e, buf, 64);
+        for (int i = 0; i < n; i++)
+            if (!strcmp(season_change_file(buf[i]), "new_arg_cup")) return rd32(g_mem, buf[i] + COMP_RECORD);
+    }
+    return 0;
+}
+
+/* The club with the Copa Argentina's place in the Libertadores: the winner of this season, or its finalist when the
+ * winner is the league's champion or runner-up (2015: Boca Juniors won both, Rosario Central took the place; es.wikipedia
+ * Clasificados a la Copa Libertadores 2016). */
+static uint32_t cup_club(uint32_t prm, const uint32_t *t)
+{
+    uint32_t rec = cup_record(), rows = rd32(g_mem, HISTORY), best = 0;
+    int32_t count = (int32_t)rd32(g_mem, HISTORY_COUNT);
+    int from = year_of(prm), year = -1;
+    for (int32_t i = 0; rec && readable(rows) && i < count; i++) {
+        uint32_t r = rows + (uint32_t)i * HISTORY_ROW;
+        int y = (int16_t)rd16(g_mem, r + 8);
+        if (rd32(g_mem, r + 4) == rec && y >= from && y > year) best = r, year = y;
+    }
+    if (!best) return 0;
+    uint32_t w = rd32(g_mem, best + 0xau), l = rd32(g_mem, best + 0xeu);
+    return w == t[0] || w == t[1] ? l : w;
+}
+
 /* The clubs of the Liguillas in table order: after the champion and the runner-up, without the holder of the Copa
- * Libertadores and the clubs that go down (RSSSF arg2015a). Returns the count (16 when all are there). */
+ * Libertadores, the club with the Copa Argentina's place and the clubs that go down (RSSSF arg2015a). Returns the count (16 when all are there). */
 static int liguilla_list(uint32_t prm, const uint32_t *t, int n, uint32_t *list)
 {
+    uint32_t cup = cup_club(prm, t);
     uint32_t down[8], key = rd32(g_mem, KEY_LIBERTADORES), recs = rd32(g_mem, COMP_RECORDS);
     uint32_t a[2] = {recs + key * COMP_RECORD_SIZE, 0};
     uint32_t holder = (int32_t)key >= 0 && readable(recs) ? call_cdecl(F_LATEST_PLACED, 2, a) : 0;
     int nd = rt_unwinding ? 0 : season_arg_relegated(prm, down, 8), k = 0;
     if (rt_unwinding) return 0;
     for (int i = 2; i < n && k < SEASON_ARG_LIG_CLUBS; i++) {
-        int out = t[i] == holder;
+        int out = t[i] == holder || t[i] == cup;
         for (int j = 0; j < nd; j++) out |= t[i] == down[j];
         if (!out) list[k++] = t[i];
     }
@@ -259,7 +328,8 @@ void season_arg_po_liguilla(uint32_t prm)
     int lib = ties_named(prm, FIRST_ZONE, SEASON_ARG_NAME_LIB), left = season_po_days_to_change(prm);
     if (k < SEASON_ARG_LIG_CLUBS || (!lib && left >= 0 && left < DAYS_ONE + DAYS_TWO) ||
         count_of(prm) - (last_of(prm) + 1) < (lib ? 5 : SEASON_ARG_LIG_STAGES)) {
-        close_stages(prm, lib >= 3 ? NULL : "the Liguillas are not played");
+        if (lib >= 3) close_stages(prm, NULL);
+        else not_played(prm, "the Liguillas are not played");
         return;
     }
     int first = last_of(prm) + 1;
@@ -270,7 +340,7 @@ void season_arg_po_liguilla(uint32_t prm)
             uint32_t b = list[tie[i][0]], c = list[tie[i][1]];
             if (!season_arg_tie(prm, first + i, b, c, 1, CODE_SF, SEASON_ARG_LEVEL_EXTRA, 0,
                                 i < 2 ? SEASON_ARG_NAME_LIB : SEASON_ARG_NAME_SUD)) {
-                if (!rt_unwinding) close_stages(prm, "a Liguilla tie was not made");
+                if (!rt_unwinding) not_played(prm, "a Liguilla tie was not made");
                 return;
             }
             if (rt_unwinding) return;
@@ -292,7 +362,7 @@ void season_arg_po_liguilla(uint32_t prm)
     int ok = got == 8 && fin[1];
     for (int i = 0; i < got; i++) ok &= in[i] >= 0;
     if (!ok) {
-        close_stages(prm, "a Liguilla tie has no result");
+        not_played(prm, "a Liguilla tie has no result");
         return;
     }
     season_arg_liguilla_second(in, tie);
@@ -301,7 +371,7 @@ void season_arg_po_liguilla(uint32_t prm)
         uint32_t b = i ? list[tie[i - 1][0]] : fin[swap], c = i ? list[tie[i - 1][1]] : fin[!swap];
         if (!season_arg_tie(prm, first + i, b, c, 2, CODE_FINAL, SEASON_ARG_LEVEL_EXTRA, 0,
                             i ? SEASON_ARG_NAME_SUD : SEASON_ARG_NAME_LIB)) {
-            if (!rt_unwinding) close_stages(prm, "a Liguilla final was not made");
+            if (!rt_unwinding) not_played(prm, "a Liguilla final was not made");
             return;
         }
         if (rt_unwinding) return;
@@ -335,11 +405,13 @@ static void places(uint32_t league, const uint32_t *head, int nh, const uint32_t
 /* Conmebol_Seeding::collect 0x4c6280 reads club +0x5f (0x4c63ba), which League::record_final_positions 0x68aa30 writes
  * from the league object's rows: in a season of halves the Apertura's table. Here the seasons whose play-offs give the
  * places:
- * - 2012/13 and 2013/14: the Superfinal's winner, then the aggregate table (es.wikipedia: the winner is Argentina 1 and
- *   the other places come from the season's table; the halves' other winner stands second);
+ * - 2012/13 and 2013/14: the Superfinal's winner (Argentina 1 of the Copa Sudamericana), then the winner of the other
+ *   tournament (each tournament's champion had a place in the Libertadores: Vélez and Newell's in 2014, San Lorenzo in 2014
+ *   and River Plate in 2015), then the aggregate table;
  * - 2016 (row 2015): the final's winner and loser, the winner and the loser of the runners-up match, then the table;
  * - 2015 (row 2014): the champion and the runner-up, the Pre-Libertadores winner, its finalist, then the four
- *   Pre-Sudamericana winners in table order, then the table. */
+ *   Pre-Sudamericana winners in table order, then the table. The Copa Argentina's club comes after the runner-up (Argentina
+ *   4 of 2016). */
 void season_arg_po_final_places(uint32_t league)
 {
     if (!readable(league) || !on() || strcmp(season_change_file(league), "arg_prm")) return;
@@ -374,6 +446,8 @@ void season_arg_po_final_places(uint32_t league)
         int ns = 0;
         head[nh++] = t[0];
         if (n > 1) head[nh++] = t[1];
+        uint32_t cup = cup_club(league, t);
+        if (readable(cup)) head[nh++] = cup;
         if (tie_named(league, FIRST_ZONE, SEASON_ARG_NAME_LIB, 2, &w, &l) == 1) {
             head[nh++] = w;
             head[nh++] = l;
@@ -448,14 +522,14 @@ static int halves_tie(uint32_t second, uint32_t better, uint32_t worse, int leve
     return 1;
 }
 
-/* No play-offs: the first two clubs of the overall table go up. */
+/* No play-offs: the first two clubs of the overall table go up, unless a tie that sends its winner up is drawn. */
 static void halves_none(uint32_t second, const uint32_t *t, int n, const char *why)
 {
-    for (int i = 0; i < 2 && i < n; i++) {
+    for (int i = 0; i < 2 && i < n && last_of(second) < 2; i++) {
         season_arg_second_go_up(second, t[i]);
         if (rt_unwinding) return;
     }
-    close_stages(second, why);
+    not_played(second, why);
 }
 
 void season_arg_halves_advance(uint32_t second)
@@ -483,11 +557,6 @@ void season_arg_halves_advance(uint32_t second)
             return;
         }
         if (h.twice) {
-            season_arg_second_go_up(second, t[h.final[0]]);
-            if (!rt_unwinding) season_arg_halves_champion(second, t[h.final[0]]);
-            if (rt_unwinding) return;
-            fprintf(stderr, "recomp: arg play-offs: arg_second %d: %.40s won the Apertura and the Clausura and goes up\n",
-                    year_of(second), name_of(t[h.final[0]]));
             ok = halves_tie(second, t[h.second], t[h.second_b], SEASON_ARG_LEVEL_EXTRA, CODE_PLAYOFF, SEASON_ARG_NAME_SUD,
                             "second final");
         } else {
@@ -498,6 +567,13 @@ void season_arg_halves_advance(uint32_t second)
             ok = halves_tie(second, t[h.red[k]], t[h.red[red - 1 - k]], SEASON_ARG_LEVEL_BETTER, red == 2 ? CODE_FINAL : CODE_SF,
                             SEASON_ARG_NAME_REDUCIDO, "Reducido");
         if (rt_unwinding) return;
+        if (h.twice && last_of(second) >= 2) {
+            season_arg_second_go_up(second, t[h.final[0]]);
+            if (!rt_unwinding) season_arg_halves_champion(second, t[h.final[0]]);
+            if (rt_unwinding) return;
+            fprintf(stderr, "recomp: arg play-offs: arg_second %d: %.40s won the Apertura and the Clausura and goes up\n",
+                    year_of(second), name_of(t[h.final[0]]));
+        }
         if (!ok) halves_none(second, t, n, "a tie was not made");
         return;
     }
@@ -519,7 +595,7 @@ void season_arg_halves_advance(uint32_t second)
         if (rt_unwinding) return;
     }
     if (!ok) {
-        close_stages(second, "a tie was not made");
+        not_played(second, "a tie was not made");
         return;
     }
     /* Every tie of the season is drawn (with one club first in both halves there is no first final). */
@@ -567,7 +643,7 @@ int season_arg_halves_promo(uint32_t second, uint32_t *club)
     int red, n;
     uint32_t t[TABLE_MAX], w, l;
     SeasonArgHalves h;
-    if (!season_arg_halves_spec(second, &red)) return -1;
+    if (!season_arg_halves_spec(second, &red) || !season_arg_halves_live(second)) return -1;
     if (last_of(second) + 1 < count_of(second)) return 0;       /* a tie is still to come */
     for (int i = 2; i <= last_of(second); i++)
         if (!season_po_knockout_winners(season_po_stage_at(second, i), &w, &l)) return 0;
