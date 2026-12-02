@@ -2012,15 +2012,16 @@ static void repair_idle(void)
     uint32_t table = rd32(g_mem, COMP_TABLE);
     int slots = (int)rd32(g_mem, COMP_SLOTS);
     if (!readable(table) || slots <= 0 || slots > 100000 || today_year >= OLD_IDLE_YEAR) return;
-    /* A class at the idle year moves when its first edition from the year after the save's date comes before 2200.
-     * Since 0.6.2 a class holds 2200 only as a real edition of its cycle (with changing rules on the Euro, Copa
-     * America, OFC Nations Cup and Olympics 2028 + 4k; with changing rules off the original's step, the Euro 2004 +
-     * 4k), from the season pass after its edition before, so its first edition from the next year is 2200. A class
-     * at 2200 with an earlier edition to come comes from a build of 0.6.1 or older. Up to 0.7.3 the repair took a save as old only when its Confederations Cup waited at 2200
-     * too, so a save whose Confederations Cup had stalled in an earlier edition kept its finals at 2200 for good
-     * (issue 207: the World Cup draw on 27 December 2199, and only friendlies; the forum save of January 2041
-     * held the Confederations Cup at 2017 and the World Cup, the Euro and the Olympics at 2200). A class stuck in
-     * an edition more than a year past moves in any save: a class starts its next edition at the season pass of
+    /* A class at the idle year moves unless 2200 is its real next edition: its first edition from the year after the
+     * save's date (for the World Cup and the Euro, the edition of the running campaign). Since 0.6.2 a class holds
+     * 2200 only as a real edition of its cycle (with changing rules on the Euro, Copa America, OFC Nations Cup and
+     * Olympics 2028 + 4k; with changing rules off the original's step, the Euro 2004 + 4k), from the season pass after
+     * its edition before, so that test gives 2200. Any other class at 2200 comes from a build of 0.6.1 or older. Up to
+     * 0.7.3 the repair took a save as old only when its Confederations Cup waited at 2200 too, so a save whose
+     * Confederations Cup had stalled in an earlier edition kept its finals at 2200 for good (issue 207: the World
+     * Cup draw on 27 December 2199, and only friendlies; the forum save of January 2041 held the Confederations Cup
+     * at 2017 and the World Cup, the Euro and the Olympics at 2200). A class stuck in an edition more than a year
+     * past moves in any save: a class starts its next edition at the season pass of
      * 15 August after its finals (start_new_season of a complete competition), so no class of 0.6.2 holds a past
      * edition for more than about a year. */
     for (int i = 0; i < slots && !rt_unwinding; i++) {
@@ -2064,7 +2065,9 @@ static void repair_idle(void)
             if (campaign && (campaign + 2 > today_year || (campaign + 2 == today_year && today < FINALS_DAY)))
                 running = repair_target(k, campaign + 2) == campaign + 2 ? campaign + 2 : 0;
             target = running ? running : repair_target(k, today_year + 2);
-            if (!target || (idle && target >= OLD_IDLE_YEAR)) continue;
+            /* A real 2200: the running campaign's edition, else the first edition from the next year. */
+            if (!target || (idle && (running ? running : repair_target(k, today_year + 1)) == OLD_IDLE_YEAR))
+                continue;
             /* The running campaign was made by the old build: for an edition after the table it has the
              * original's shape (open item 58). The Euro qualifying's rules bytes, which the load's constructor
              * set for the new shape (0x57d03b), go back to the original's. */
@@ -2079,8 +2082,11 @@ static void repair_idle(void)
         /* The Confederations Cup never holds 2200 since 0.6.2 (NEVER_YEAR with changing rules on, odd years with
          * them off), so at 2200 it always moves to NEVER_YEAR. Another class holds a real 2200 from the season
          * pass after its edition before (the Copa America of 2196 with changing rules on): the target above is
-         * then that past edition, so the test takes the first edition from the next year. */
-        if (!target || (idle && cls != INTL_CONFED && repair_target(k, today_year + 1) >= OLD_IDLE_YEAR)) continue;
+         * then that past edition, so the test takes the first edition from the next year. Only 2200 itself is
+         * real: a World Cup at 2200 (real 2198 and 2202) or an Africa Cup of Nations (odd years) moves in 2199
+         * too. */
+        if (!target || (idle && !with_qual && cls != INTL_CONFED && repair_target(k, today_year + 1) == OLD_IDLE_YEAR))
+            continue;
         int before = season_changing_rules() && cls != INTL_CONFED ? target - 1 : target - step;
         wr16(g_mem, obj + 0x40u, (uint16_t)before);
         for (int q = 0; q < n_quals; q++) season_change_hold(quals[q], 1);
