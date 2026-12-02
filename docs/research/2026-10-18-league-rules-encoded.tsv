@@ -1948,7 +1948,7 @@ rus-tur-16	2016	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-17	2017	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-18	2018	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-19	2019	rus_prm	1	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
-rus-tur-20	2020	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
+rus-tur-20	2020	rus_prm	1	16	-	-	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-21	2021	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-22	2022	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
 rus-tur-23	2023	rus_prm	1	16	-	13-14	-	ok	-	split	2	0	-	0	0	-	30
@@ -2046,23 +2046,23 @@ rus-tur-222	2006	tur_second_b	3	50	-	-	-	partial: the play-off places are not gi
 rus-tur-223	2007	tur_second_b	3	50	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
 rus-tur-224	2008	tur_second_b	3	54	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
 rus-tur-225	2009	tur_second_b	3	45	-	-	-	partial: the play-off places are not given (places of several groups)	groups	split	2	0	-	0	0	-	-
-rus-tur-226	2010	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-227	2011	tur_second_b	3	34	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-228	2012	tur_second_b	3	34	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-229	2013	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-230	2014	tur_second_b	3	37	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-231	2015	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-232	2016	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-233	2017	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-234	2018	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-235	2019	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-236	2020	tur_second_b	3	39	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-237	2021	tur_second_b	3	39	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-238	2022	tur_second_b	3	39	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-239	2023	tur_second_b	3	38	-	-	-	ok	groups	split	2	0	-	0	0	-	-
-rus-tur-240	2024	tur_second_b	3	36	-	-	-	ok	groups	split	2	0	-	0	0	-	-
+rus-tur-226	2010	tur_second_b	3	36	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-227	2011	tur_second_b	3	34	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-228	2012	tur_second_b	3	34	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-229	2013	tur_second_b	3	36	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-230	2014	tur_second_b	3	37	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-231	2015	tur_second_b	3	36	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-232	2016	tur_second_b	3	36	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-233	2017	tur_second_b	3	36	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-234	2018	tur_second_b	3	36	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-235	2019	tur_second_b	3	36	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-236	2020	tur_second_b	3	39	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-237	2021	tur_second_b	3	39	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-238	2022	tur_second_b	3	39	2-6	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-239	2023	tur_second_b	3	38	2-6	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
+rus-tur-240	2024	tur_second_b	3	36	2-6	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
 rus-tur-241	2025	tur_second_b	3	37	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
-rus-tur-242	2026	tur_second_b	3	35	-	-	-	ok	groups	split	2	0	-	0	0	-	-
+rus-tur-242	2026	tur_second_b	3	35	2-5	-	-	partial: the places of each group or zone	groups	split	2	0	-	0	0	-	-
 rus-tur-243	2027	tur_second_b	3	-1	-	-	-	ok	-	split	-	?	?	?	?	-	-
 sco-2	2001	sco_prm	1	12	-	-	-	ok	after 33: 6+6, points kept	split	3	0	-	0	0	1+1	33
 sco-3	2001	sco_first	2	10	-	-	-	ok	-	split	4	0	-	0	0	-	36

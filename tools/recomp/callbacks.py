@@ -205,6 +205,7 @@ CALLBACKS = {
     0x435340: ("6aff683948950064", "BraRegNorth::BraRegNorth, thiscall (year, record), ret 8"),
     # season_tur_groups.c (Summer 2002 slice 5): the Turkish Category B in three groups
     0x53FE50: ("81ec080200008b84", "the compare of the Turkish group deal 0x8fe580 (passed to qsort)"),
+    0x4A4850: ("6aff688867950064", "Comp_Stats: the entry of a club, thiscall (club), ret 4"),
     0x8FF7E0: ("8a44240481ec0802", "TurSecondB::create_schedule, thiscall (stage, &count, &code, &flag), ret 0x10"),
     # season_pol_first.c (GitHub issue 92): the Ekstraklasa in one table
     0x7C8DF0: ("8a44240481ec0002", "PolFirst::create_schedule, thiscall (stage, &count, &code, &flag), ret 0x10"),

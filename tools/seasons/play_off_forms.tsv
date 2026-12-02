@@ -32,3 +32,15 @@ usa_mls	2020	2021	7+7+0.0111.fixed	https://en.wikipedia.org/wiki/2021_MLS_Cup_pl
 usa_mls	2022	2025	9+9+0.1311.fixed	https://en.wikipedia.org/wiki/2023_MLS_Cup_playoffs ; MLS_Cup_playoffs (no re-seeding in any round)
 usa_mls	2026	2026	8+8+0.0111.fixed	https://en.wikipedia.org/wiki/2027_Major_League_Soccer_season
 usa_mls	2027	2027	9+9+0.1311.fixed	no source (row arg-usa-243: size unknown): the form of 2026 stays (Q248)
+tur_second_b	2005	2005	up2,3-8+5x2:draw16.1n	https://www.rsssf.org/tablest/tur06.html
+tur_second_b	2008	2008	up2,3-5+5x1:draw8.1n	https://www.rsssf.org/tablest/tur09.html
+tur_second_b	2009	2009	up2,3-6+4x1:draw8.1n	https://www.rsssf.org/tablest/tur2010.html (all matches in Antalya)
+tur_second_b	2010	2010	draw8.1n	https://tr.wikipedia.org/wiki/2010-11_2._Lig (Antalya)
+tur_second_b	2011	2011	draw8.1n	https://en.wikipedia.org/wiki/2011%E2%80%9312_TFF_2._Lig (Denizli)
+tur_second_b	2012	2012	draw8.1n	https://tr.wikipedia.org/wiki/2012-13_2._Lig (kura, Konya)
+tur_second_b	2013	2018	5v2.2,4v3.2,W2vW1.2,final.1n	https://tr.wikipedia.org/wiki/2013-14_2._Lig ; https://www.tff.org/Resources/TFF/Documents/STATULER/2016-2017/2016-2017-Spor-Toto-2-Lig.pdf ; https://www.tff.org/Resources/TFF/Documents/STATULER/2018-2019/2018-19-TFF2-LIG-STATU.pdf (A a, A b, B)
+tur_second_b	2019	2019	5v2.1n,4v3.1n,W2vW1.1n,final.1n	https://tr.wikipedia.org/wiki/2019-20_2._Lig (one match, Antalya)
+tur_second_b	2020	2021	5v2.2,4v3.2,W2vW1.2,final.1n	https://www.tff.org/Resources/TFF/Documents/STATULER/2020-2021/TFF2-LIG-STATU.pdf ; https://www.tff.org/Resources/TFF/Documents/STATULER/2021-2022/2021-2022-TFF2-LIG-STATU.pdf
+tur_second_b	2022	2024	3v6.1,4v5.1,W1vW2.2l,W3v2.2,final.1n	https://www.tff.org/Resources/TFF/Documents/STATULER/2022-2023/TFF-2-Lig-Musabakalari-Statusu.pdf ; https://www.tff.org/Resources/TFF/Documents/STATULER/2024-2025/2024-2025-Sezonu-TFF-2-Lig-Musabakalari-Statusu.pdf
+tur_second_b	2025	2025	5v2.2,4v3.2,W2vW1.1n,both-up	https://tr.wikipedia.org/wiki/2025-26_2._Lig
+tur_second_b	2026	2027	5v2.2,4v3.2,W2vW1.1n,both-up	https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-tff-2-lig-musabakalari-statusu.pdf

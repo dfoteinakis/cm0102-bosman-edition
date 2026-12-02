@@ -874,7 +874,12 @@ static void build_group(uint32_t obj, int first)
     }
     int divisor = season_po_group_divisor(file, season_now(obj, file)), days = -1;
     season_po_group_start(points, PLAYOFF_CLUBS, divisor, start);
-    uint32_t stage = season_po_group_make(obj, 0, clubs, PLAYOFF_CLUBS, start, &days);
+    /* P43 (Turkey 2009/10): the row's "single round robin ... at a neutral venue" is one meeting at neutral grounds. */
+    const SeasonRule *prow = row_of_season(file, season_now(obj, file));
+    const char *ptext = prow ? prow->playoffs_text : NULL;
+    uint32_t stage = season_po_group_make_at(obj, 0, clubs, PLAYOFF_CLUBS, start, season_po_group_meetings(ptext),
+                                             season_po_group_neutral(ptext) ? SEASON_PO_VENUE_NEUTRAL : SEASON_PO_VENUE_HOME,
+                                             &days);
     if (rt_unwinding) return;
     if (stage && days > left + WAIT_DAYS) {
         /* More days than the season change can wait: the group is not played. The stage stays in the heap (as
@@ -2047,12 +2052,26 @@ static void build_tie_ladder(uint32_t obj, uint32_t up)
             (int16_t)rd16(g_mem, GAME_DATE));
 }
 
+/* Russia's ties by season (0.7.4 slice 17b): the host of each first leg was drawn (premierliga.ru and rfs.ru, cited on the
+ * season pages). Bit 0 the 3rd v 14th, bit 1 the 4th v 13th: 1 when the Premier League's club was at home first. Read 2
+ * December 2026 on en.wikipedia "<season> Russian Premier League", section Relegation play-offs (first legs: Rostov v
+ * Shinnik and Volga v Nizhny Novgorod in 2012; Rostov v SKA and Krylia v Nalchik in 2013; Kuban (14th) v Tom and
+ * Volgar v Anzhi in 2016; Yenisey v Anzhi and Amkar (13th) v Tambov in 2018; Ufa (14th) v Tom and Nizhny Novgorod v
+ * Krylia in 2019; Ural and Pari NN in 2024). In the other seasons both First League clubs were. */
+static int rus_upper_first(int season)
+{
+    return season <= 2012 ? 3 : season == 2015 ? 1 : season == 2017 ? 2 : season == 2018 ? 1 : season == 2023 ? 3 : 0;
+}
+
+/* The days between the legs: 4 to 2014/15 and 3 from 2015/16 (the dates on the same pages). */
+static int rus_leg_gap(int season) { return season <= 2014 ? 4 : 3; }
+
 /* One round of the pair's ties (1 or 2) over two legs: EngFirst's semi-final round (two legs, extra time and penalties
  * in the second leg, fixed pairs, 0x572af3..0x572b20) with the final's id 150 (+0x07, 0x572b6e), so that each winner
  * gets result code 1. Tie i is the i-th lower club in table order, list slot 2i, against the upper club i places from
  * the bottom of the play-off places (slot 2i + 1): Russia's 3rd v 14th and 4th v 13th. The semi-final row has the fixed
  * pairs bit (+0x0d 0x204, 0x572af3) and no home swap bits (+0x0b 0, 0x572aef), so the draw keeps the pairs and slot 2i
- * is the home side of the first leg (RECOMP_PLAYOFF_LOG lists the ties of the stage at its results). */
+ * is the home side of the first leg; rus_upper_first puts the upper club there where it was (RECOMP_PLAYOFF_LOG lists the ties of the stage at its results). */
 static void build_tie(uint32_t obj)
 {
     const char *file = season_change_file(obj);
@@ -2105,6 +2124,7 @@ static void build_tie(uint32_t obj)
         wr16(g_mem, table + 0x0d, rd16(g_mem, table + 0x0d) | 0x200u);
         g_mem[table + 0x0b] &= (uint8_t)~0x09u;
     }
+    if (k == 2) g_mem[table + 0x22] = (uint8_t)rus_leg_gap(season_now(obj, file));
     game_free(eng);
     set_dates(table, 0, 1, 3, 2, 0, (uint32_t)year);
     uint32_t list = rt_unwinding ? 0 : game_malloc(4u * TIE_CLUBS * (uint32_t)k);
@@ -2112,9 +2132,11 @@ static void build_tie(uint32_t obj)
         game_free(table);
         return;
     }
+    int hosts = k == 2 ? rus_upper_first(season_now(obj, file)) : 0;
     for (int i = 0; i < k; i++) {
-        wr32(g_mem, list + 8u * (uint32_t)i, l[i]);
-        wr32(g_mem, list + 8u * (uint32_t)i + 4, u[i]);
+        int upper_first = (hosts >> i) & 1;
+        wr32(g_mem, list + 8u * (uint32_t)i, upper_first ? u[i] : l[i]);
+        wr32(g_mem, list + 8u * (uint32_t)i + 4, upper_first ? l[i] : u[i]);
     }
     uint32_t sz[1] = {0xb2};
     uint32_t stage = call_cdecl(F_NEW, 1, sz);

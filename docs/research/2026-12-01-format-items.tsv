@@ -41,7 +41,7 @@ P39	16	open	swe_first;swe_second	2005/06, 2007/08 to 2027/28	Superettan and Divi
 P40	16	open	swe_first;swe_prm	2025/26 to 2027/28	Superettan promotion play-off
 P41	17	done	rus_prm;rus_first	2011/12 to 2018/19, 2021/22 to 2026/27	Premier League and First League play-off (2019/20 not held, slice 17: the season stopped in 2020)
 P42	17	done	tur_second	2022/23 to 2026/27	TFF 1. Lig play-off
-P43	17,4	open	tur_second	2009/10	TFF 1. Lig play-off (slice 17 plays it as a promotion play-off group of two meetings; the real group met once at a neutral ground, which the group builder of slice 4 cannot make)
+P43	17	done	tur_second	2009/10	TFF 1. Lig play-off group (3rd to 6th, one meeting at neutral grounds; built by slice 17b, no game run yet)
 P44	17	done	pol_first	2001/02	Ekstraklasa relegation play-offs
 P45	17	accepted: outside the game: III liga (II liga in 2008/09)	pol_second	2003/04 to 2006/07, 2008/09	II liga / I liga relegation play-offs
 P46	17	accepted: outside the game: II liga	pol_second	2014/15 to 2017/18	I liga relegation play-off
@@ -82,7 +82,7 @@ S07	14	open	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
 S08	14	open	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League regional groups
 S09	15	open	den_second	2005/06 to 2027/28	2nd Divisions groups
 S10	17	done	tur_first	2011/12	Süper Lig play-off groups
-S11	17	open	tur_second_b	2002/03 to 2005/06, 2008/09 to 2026/27	TFF 2. Lig groups and play-offs (2006/07 and 2007/08 moved to X09 by slice 17: the class form is their form)
+S11	17	done	tur_second_b	2002/03 to 2005/06, 2008/09 to 2026/27	TFF 2. Lig groups and play-offs (season_tur_b_plan.c; 2006/07 and 2007/08 are X09; built by slice 17b, no game run yet)
 S12	12	done	por_second_b	2007/08 to 2008/09, 2013/14 to 2016/17, 2021/22 to 2027/28	Third tier second stages
 S13	12	done	por_second_b	2005/06 to 2006/07, 2009/10 to 2011/12, 2017/18 to 2020/21	Third tier play-offs
 S14	11	done	spa_second_b	2020/21	Segunda División B subgroups

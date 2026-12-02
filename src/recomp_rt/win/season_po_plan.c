@@ -92,3 +92,7 @@ int season_po_stage_four(const int *order, int n, int w1, int w2, int out[4])
     out[3] = first_better ? q[0] : q[1];
     return 4;
 }
+
+int season_po_group_meetings(const char *text) { return text && strstr(text, "single round robin") ? 1 : 2; }
+
+int season_po_group_neutral(const char *text) { return text && strstr(text, "neutral venue") != NULL; }
