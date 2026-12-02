@@ -32,6 +32,16 @@ int season_spa_po_honours(uint32_t obj, uint32_t *saved, int max);
 void season_spa_po_hide(uint32_t obj, uint32_t saved[2]);
 void season_spa_po_show(uint32_t obj, const uint32_t saved[2]);
 
+/* From the wrap of the fixture add 0x5aa680 (season_kind_cup_breaks.c), before the original: a one-match tie of the
+ * play-off of 2020/21 (S14) gets its extra time back (Cup::create_tie_fixtures keeps only the 0x800 of the higher
+ * place, 0x51cd87..0x51cdce), or extra time and penalties when both clubs hold the same place in their groups. */
+void season_spa_po_fixture(uint32_t fixture);
+
+/* After the set_up_rules of the third tier (season_divisions.c) and after the class's builder of group slot `slot`
+ * (0x857210): in the subgroups season (S14) no place of a group moves by itself (+0xbe to +0xc1 0); the play-off and
+ * the sections set the statuses. */
+void season_spa_po_rules(uint32_t obj, int slot);
+
 /* 1 when a stage object is a League_Stage (type +0x43 2), the only kind of the original's group slots. */
 int season_spa_po_is_group(uint32_t stage);
 

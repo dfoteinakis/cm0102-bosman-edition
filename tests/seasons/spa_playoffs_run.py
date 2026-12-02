@@ -3,7 +3,7 @@
 
 Usage:
     python3 tests/seasons/spa_playoffs_run.py <cm0102_recomp> <game folder> [--keep <folder>] [--only p20,p21one,p21]
-        [--p21-days n]
+        [--p21-days n] [--s14-days n]
 
 Each case starts a game with Spain and its third tier (RECOMP_TEST_EXTRA) and changing rules on, and saves in the
 middle of the play-off: after its first round is drawn and before the round whose clubs come later is drawn. A second
@@ -15,6 +15,10 @@ program loads that save and plays on past the season change.
          finals drawn, two clubs go up, the title final's winner takes the honours
     p21  2025 (December 2025 database), save 311 game days after the start (May 2026). Before the save: the line of
          the cross-group play-off. After the load: the finals drawn, two clubs go up
+    s14  2020 (the subgroups season, S14), save in the second phase (--s14-days game days after the start). Before the
+         save: phase 1 of each group (subgroups of 10) and phase 2 made (sections of 6, 6 and 8). After the load: the
+         play-off of the promotion groups and its round 2 drawn, four clubs go up. A save in phase 2 must keep the
+         sections (the state bytes of the rows) and the table order
 The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
 about 40 minutes.
 """
@@ -39,6 +43,12 @@ CASES = {
                    first=[r"spa playoffs: 2021: cross-group play-off .* legs 1"],
                    after=[r"spa playoffs: 2021: the finals drawn", r"spa playoffs: 2021: .* wins the title final, the honours"],
                    up=2),
+    "s14": dict(year=2020, save=0, play=120,
+                first=[r"subgroups: spa_second_b 2020 .*: phase 1, subgroups of 10 and 10",
+                       r"subgroups: spa_second_b 2020 .*: phase 2 made on day \d+, sections 6\+6\+8"],
+                after=[r"spa playoffs: 2020: the play-off of the promotion groups \(S14\), 16 clubs",
+                       r"spa playoffs: 2020: round 2 of the play-off of the promotion groups drawn"],
+                up=4),
     "p21": dict(year=2025, save=0, play=70,
                 first=[r"spa playoffs: 2025: cross-group play-off of the 2nd to 5th \(P21\)"],
                 after=[r"spa playoffs: 2025: the finals drawn"],
@@ -94,6 +104,7 @@ def main(argv):
     keep = rrc.arg(argv, "--keep", None)
     only = rrc.arg(argv, "--only", "p20,p21one,p21").split(",")
     CASES["p21"]["save"] = int(rrc.arg(argv, "--p21-days", "311"))
+    CASES["s14"]["save"] = int(rrc.arg(argv, "--s14-days", "0"))
     root = os.path.abspath(keep) if keep else tempfile.mkdtemp(prefix="cm0102-spa-playoffs-")
     fails = []
     for name in only:

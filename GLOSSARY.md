@@ -322,6 +322,10 @@ _Avoid_: relegation play-off (that can be a tie between two divisions), playoff-
 The rule that a play-off or play-out is not held when one club leads the other by more than a set number of points, such as Serie B's 3rd ahead of the 4th by more than 9 points. The leading club then goes up, or the trailing club goes down (0.7.4).
 _Avoid_: gap rule of a split (a split text that the encoder cannot read), points cap
 
+**Subgroups**:
+A season of a group in two phases in one table: first the clubs play in two subgroups, then in sections by their subgroup place, each club against the clubs of the other subgroup, with every point and goal kept, such as the Segunda División B of 2020/21 (0.7.4).
+_Avoid_: split (one table that splits after a set number of matches), zones, sub-groups
+
 **League phase pot**:
 One of the groups of clubs that the league phase draw of a UEFA competition takes its opponents from, from 2024/25. The pots follow club reputation, highest first (0.7.3).
 _Avoid_: seeding band, coefficient pot

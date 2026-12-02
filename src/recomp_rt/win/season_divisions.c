@@ -13,6 +13,7 @@
 #include "season_rules.h"
 #include "season_sizes.h"
 #include "season_spa_playoffs.h"
+#include "season_subgroups.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -623,7 +624,8 @@ static const GroupTier PORTUGAL = {
     0x009cf434u, 0x009cf620u, 0x009cf620u, 16, 30,
 };
 
-/* The row of the new form in a season, or NULL (Spain 2020/21 keeps the database's 4 groups of 20: Q524). */
+/* The row of the new form in a season, or NULL (Spain 2020/21 keeps the database's 4 groups of 20, Q524; each plays the
+ * subgroups of 0.7.4 S14, season_subgroups.c and season_spa_playoffs.c). */
 static const SeasonRule *group_row(const GroupTier *g, int season)
 {
     const SeasonRule *r = row_in(g->file, season, 0);
@@ -712,7 +714,10 @@ static void group_build(void (*original)(void), uint32_t class_bytes)
                 if (rt_unwinding) return;
             }
         }
+        season_subgroups_owner_hint(self);      /* 0.7.4 S14: a new game's group stages know their league */
         original();
+        season_subgroups_owner_hint(0);
+        if (!rt_unwinding) season_spa_po_rules(self, slot);     /* 0.7.4 S14: no place moves by itself */
         return;
     }
     uint32_t stages = rd32(g_mem, self + OBJ_STAGES);
@@ -806,6 +811,7 @@ static void group_rules(void (*original)(void))
 {
     uint32_t self = cpu.ecx;
     original();
+    if (!rt_unwinding) season_spa_po_rules(self, -1);           /* 0.7.4 S14: no place moves by itself */
     if (rt_unwinding || !group_new_form(self)) return;
     const GroupTier *g = group_tier(self);
     int up, down, playoff;

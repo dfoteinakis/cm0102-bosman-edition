@@ -75,6 +75,7 @@
 #include "season_shape.h"
 #include "season_sizes.h"
 #include "season_spa_playoffs.h"
+#include "season_subgroups.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -114,6 +115,7 @@
 #define ROUND_SIZE 0x68u
 #define ST_UP 0
 #define ST_OUT 0xfe
+#define ST_DOWN 3                       /* relegated: group_refill sends the club out of the tier */
 #define FLAG_HIGHER 0x0800u           /* +0x11 of a round: extra time, then the higher place (season_ladder.c) */
 
 #define NAME_PLAYOFF 0xa0               /* SEASON_PO_NAME_PLAYOFF */
@@ -121,7 +123,7 @@
 #define CODE_FINAL 150
 #define WAITING 150                     /* days to the first draw of a stage whose clubs come later (fill sets it) */
 
-enum { FORM_NONE = 0, FORM_P19, FORM_P20, FORM_P21 };
+enum { FORM_NONE = 0, FORM_P19, FORM_P20, FORM_P21, FORM_S14 };
 enum { LEVEL_AWAY = 0, LEVEL_NO_AWAY = 1, LEVEL_ET_HIGHER = 2 };
 
 typedef struct {
@@ -192,6 +194,11 @@ static Form form_of_row(const SeasonRule *r)
     } else if (strstr(t, "group winners play two-legged ties, the 2 winners go up and play for the title")) {
         f.form = FORM_P20;
         f.title = 2;
+    } else if (strstr(t, "top 3 of each subgroup in promotion groups") && season_subgroups_find(FILE_B, r->season) &&
+               season_subgroups_on()) {
+        f.form = FORM_S14;
+        f.legs = 1;
+        f.level = LEVEL_ET_HIGHER;
     } else if (strstr(t, "2nd to 5th of each group play off for 2 places")) {
         f.form = FORM_P21;
         f.legs = strstr(t, "single-match semi-finals") ? 1 : 2;
@@ -206,7 +213,10 @@ static Form form_now(uint32_t obj)
 {
     Form none = {FORM_NONE, 2, 0, LEVEL_AWAY};
     if (!on() || !third(obj)) return none;
-    return form_of_row(season_rules_row_of(FILE_B, season_playoffs_season_now(obj, FILE_B)));
+    Form f = form_of_row(season_rules_row_of(FILE_B, season_playoffs_season_now(obj, FILE_B)));
+    /* S14 only when the groups play the subgroups of this build (a save of an earlier build in 2020/21 plays the
+     * class's groups and play-offs to its end). */
+    return f.form == FORM_S14 && !season_subgroups_live(obj) ? none : f;
 }
 
 int season_spa_po_group_places(int season, int *up, int *playoff)
@@ -235,6 +245,16 @@ static uint32_t slot(uint32_t obj, int i)
 {
     uint32_t stages = rd32(g_mem, obj + OBJ_STAGES);
     if (!readable(stages) || i < 0 || i > (int32_t)rd32(g_mem, obj + OBJ_STAGE_NOW)) return 0;
+    uint32_t s = rd32(g_mem, stages + 4u * (uint32_t)i);
+    return readable(s) ? s : 0;
+}
+
+/* Slot i of the stage array whatever +0x30 holds (a group stage just made by the class's builder), or 0. */
+static uint32_t slot_any(uint32_t obj, int i)
+{
+    uint32_t stages = rd32(g_mem, obj + OBJ_STAGES);
+    if (!readable(stages) || i < 0 || i >= 9 || (rt_is_block(stages) && 4u * (uint32_t)i >= rt_block_size(stages)))
+        return 0;
     uint32_t s = rd32(g_mem, stages + 4u * (uint32_t)i);
     return readable(s) ? s : 0;
 }
@@ -350,7 +370,11 @@ static uint32_t make_stage(uint32_t obj, Plan *p)
          * goals; LEVEL_ET_HIGHER 0x2 | 0x4 extra time only, and +0x11 0x800 marks the round for
          * season_spa_po_tie_result (the flags of season_ladder_round_flags, season_ladder.h). */
         unsigned decide = p->level == LEVEL_ET_HIGHER ? 6u : p->level == LEVEL_NO_AWAY ? 7u : 3u;
-        wr16(g_mem, t + 0xd, (uint16_t)(0x200u | (legs == 2 ? 0u : 3u)));
+        /* One match of the rule extra time, then the higher place (S14): 0x800 | 0x2, the higher place at home (the
+         * tree's first entrant, the lower seed: Cup::create_tie_fixtures gives the fixture only 0x800, 0x51cd91..
+         * 0x51cdce, and season_spa_po_fixture adds the extra time back). */
+        unsigned one = p->level == LEVEL_ET_HIGHER ? 0x802u : 3u;
+        wr16(g_mem, t + 0xd, (uint16_t)(0x200u | (legs == 2 ? 0u : one)));
         wr16(g_mem, t + 0xf, (uint16_t)(legs == 2 ? decide : 0u));
         wr16(g_mem, t + 0x11, (uint16_t)(legs == 2 && p->level == LEVEL_ET_HIGHER ? FLAG_HIGHER : 0u));
         g_mem[t + 0x17] = 6;
@@ -610,6 +634,198 @@ static int build_p20(uint32_t obj, const Form *f)
     return 1;
 }
 
+/* ---- S14: the play-off of the subgroups season (2020/21) ---- */
+
+/* The real form (RFEF circular 76 of 2020/21 and its normas, pp. 19-20; es.wikipedia "Anexo:Promoción de ascenso a
+ * Segunda División de España 2021"): the 1st to 3rd of each of the five promotion groups and the best 4th, 16 clubs,
+ * two rounds of one match at four grounds in Extremadura; each winner of round 2 goes up (4). The better-placed club is
+ * the designated home club; a match level after extra time goes to it, and to penalties when both hold the same place.
+ * Round 1: a group winner v the 4th, the other winners v 3rds, a 2nd v the 3rd left, the other 2nds v each other; round
+ * 2 a new draw, the better place v the worse; no two clubs of one group where it can be helped. The losers and the
+ * clubs of the promotion groups below the play-off places go to the Primera División RFEF, as do the 1st and 2nd of
+ * each group for its places ("D"); the rest of D and the groups of permanence ("E") go to the Segunda RFEF and the
+ * Tercera RFEF, which the game does not hold (L5: they leave the tier).
+ * The game holds the database's 4 groups of 20 (four group records; a fifth group would be a new division, L1), so:
+ * the 1st to 4th of each promotion group make the 16 (every 4th, as the best 4th of five groups made the 16th), round 1
+ * the 1st of group k v the 4th of group k + 1 and the 2nd of group k v the 3rd of group k + 1 (a fixed draw, no two
+ * clubs of one group), round 2 by place, the best v the worst, then the next, no two clubs of one group where it can be
+ * helped. Each group sends its 1st to 4th of C to the play-off, keeps its 5th and 6th of C and the 1st and 2nd of D,
+ * and its other clubs go down: 28 of 80 stay, the 4 relegated from the Segunda join them and the tier fills to the 40
+ * of 2021/22 from the pool (group_refill, season_divisions.c). */
+
+static uint32_t s14_club[16];           /* the play-off's clubs and their places in their promotion groups (1 to 4) */
+static int s14_place[16], s14_group[16], s14_count;
+
+/* The clubs of a section of a group in place order; with barred 0, only those that no reserve rule bars from the
+ * division above (season_esp_barred). */
+static int s14_section_places(uint32_t group, int section, uint32_t *out, int want, int barred_too)
+{
+    uint32_t club[64];
+    int n = season_po_order(group, club, 64), k = 0;
+    uint32_t above = record_of(KEY_SECOND);
+    for (int i = 0; i < n && k < want && !rt_unwinding; i++) {
+        if (season_subgroups_section_of(group, club[i]) != section) continue;
+        if (!barred_too && above && season_esp_barred(club[i], above, NULL)) {
+            fprintf(stderr, "recomp: spa playoffs: %.40s (promotion group place %d) is a reserve side of a club above, "
+                            "the next place plays\n", win_str(club[i] + 4), k + 1);
+            continue;
+        }
+        out[k++] = club[i];
+    }
+    return k;
+}
+
+/* The play-off's places (s14_club, s14_place, s14_group) from the four groups: 1 when each has 4. */
+static int s14_places(uint32_t obj, const Form *f, uint32_t top[4][4])
+{
+    uint32_t g[4];
+    if (groups(obj, f, g) != 4) return 0;
+    s14_count = 0;
+    for (int i = 0; i < 4; i++) {
+        if (s14_section_places(g[i], 0, top[i], 4, 0) != 4) return 0;
+        for (int k = 0; k < 4; k++) {
+            s14_club[s14_count] = top[i][k];
+            s14_place[s14_count] = k + 1;
+            s14_group[s14_count++] = i;
+        }
+    }
+    return 1;
+}
+
+static int s14_find(uint32_t club)
+{
+    for (int i = 0; i < s14_count; i++)
+        if (s14_club[i] == club) return i;
+    return -1;
+}
+
+/* The clubs that leave the tier (L5): each group's section D below its 2nd and every club of the sections below D. */
+static void s14_down(uint32_t obj, const Form *f)
+{
+    uint32_t g[4];
+    int n = groups(obj, f, g);
+    for (int i = 0; i < n && !rt_unwinding; i++) {
+        uint32_t club[64];
+        int m = season_po_order(g[i], club, 64), d = 0;
+        for (int k = 0; k < m && !rt_unwinding; k++) {
+            int sec = season_subgroups_section_of(g[i], club[k]);
+            if (sec == 1 && d++ < 2) continue;
+            uint32_t row = sec >= 1 ? row_of(g[i], club[k]) : 0;
+            if (row && g_mem[row + ROW_STATUS] != ST_DOWN) g_mem[row + ROW_STATUS] = ST_DOWN;
+        }
+    }
+}
+
+static int build_s14(uint32_t obj, const Form *f)
+{
+    uint32_t top[4][4];
+    if (!s14_places(obj, f, top)) return 0;
+    int left = season_po_days_to_change(obj);
+    if (left >= 0 && left < 9) return 0;
+    uint32_t r1[16];
+    for (int k = 0; k < 4; k++) {
+        r1[2 * k] = top[k][0], r1[2 * k + 1] = top[(k + 1) & 3][3];
+        r1[8 + 2 * k] = top[k][1], r1[9 + 2 * k] = top[(k + 1) & 3][2];
+    }
+    Plan plan[2];
+    plan_set(&plan[0], 3, r1, 16, 1, 1, 1, LEVEL_ET_HIGHER, 1, 0, 1);
+    plan_set(&plan[1], 4, r1, 8, 1, 1, 1, LEVEL_ET_HIGHER, WAITING, 0, 0);
+    if (!commit(obj, plan, 2)) return 0;
+    wr32(g_mem, obj + OBJ_STAGE_NOW, 4);
+    wr32(g_mem, obj + OBJ_STAGE_COUNT, 5);
+    s14_down(obj, f);
+    season_shape_ladder(obj, season_sizes_row_season(obj, FILE_B), 16);
+    fprintf(stderr, "recomp: spa playoffs: %d: the play-off of the promotion groups (S14), 16 clubs, round 1 on day "
+                    "%d\n", (int16_t)rd16(g_mem, obj + OBJ_YEAR), plan[0].last);
+    return 1;
+}
+
+/* No time for the play-off: each promotion group's winner goes up (the nearest form), and the season closes with no
+ * play-off stages (+0x30 at the last group, 2, and +0x2c 3, 0x6849d1). */
+static void s14_nearest(uint32_t obj, const Form *f)
+{
+    uint32_t g[4], c[1];
+    int n = groups(obj, f, g);
+    for (int i = 0; i < n && !rt_unwinding; i++)
+        if (s14_section_places(g[i], 0, c, 1, 0) == 1) promote(obj, f, c[0]);
+    s14_down(obj, f);
+    wr32(g_mem, obj + OBJ_STAGE_NOW, 2);
+    wr32(g_mem, obj + OBJ_STAGE_COUNT, 3);
+}
+
+/* 1 when club a comes before club b: the better place, then the lower group. */
+static int s14_before(int a, int b)
+{
+    return s14_place[a] != s14_place[b] ? s14_place[a] < s14_place[b] : s14_group[a] < s14_group[b];
+}
+
+/* Round 2: the eight winners by place (then group), the best v the worst, the next v the next; a pair of one group
+ * swaps its worse club with another pair's where that helps. Each pair: the better place first (the home seed). */
+static int s14_round2(const uint32_t *w, uint32_t *out)
+{
+    int idx[8];
+    for (int i = 0; i < 8; i++) {
+        int x = s14_find(w[i]), j = i;
+        if (x < 0) return 0;
+        for (; j > 0 && s14_before(x, idx[j - 1]); j--) idx[j] = idx[j - 1];
+        idx[j] = x;
+    }
+    int hi[4], lo[4];
+    for (int k = 0; k < 4; k++) hi[k] = idx[k], lo[k] = idx[7 - k];
+    for (int k = 0; k < 4; k++)
+        if (s14_group[hi[k]] == s14_group[lo[k]])
+            for (int m = 0; m < 4; m++)
+                if (m != k && s14_group[hi[k]] != s14_group[lo[m]] && s14_group[hi[m]] != s14_group[lo[k]]) {
+                    int t = lo[k];
+                    lo[k] = lo[m], lo[m] = t;
+                    break;
+                }
+    for (int k = 0; k < 4; k++) {
+        int a = hi[k], b = lo[k];
+        if (s14_before(b, a)) a = lo[k], b = hi[k];
+        out[2 * k] = s14_club[a];
+        out[2 * k + 1] = s14_club[b];
+    }
+    return 1;
+}
+
+void season_spa_po_fixture(uint32_t f)
+{
+    if (!on() || !readable(f)) return;
+    uint16_t flags = rd16(g_mem, f + 0x38);
+    if (!(flags & 0x0800u) || (flags & 0x2u)) return;
+    uint32_t rec = rd32(g_mem, f + 0x14), objects = rd32(g_mem, COMP_OBJECTS);
+    if (!readable(rec) || !readable(objects)) return;
+    int32_t id = (int32_t)rd32(g_mem, rec), slots = (int32_t)rd32(g_mem, COMP_SLOTS);
+    uint32_t obj = id >= 0 && id < slots ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
+    if (!readable(obj) || !third(obj)) return;
+    Form fm = form_now(obj);
+    int index = (int8_t)g_mem[f + 0x42];
+    if (fm.form != FORM_S14 || (index != 3 && index != 4)) return;
+    uint32_t stage = slot(obj, index), rounds = is_cup(stage) ? rd32(g_mem, stage + CUP_ROUNDS) : 0;
+    if (!readable(rounds) || (rd16(g_mem, rounds + 0xd) & 0x802u) != 0x802u) return;
+    int a = s14_find(rd32(g_mem, f + 0x1c)), b = s14_find(rd32(g_mem, f + 0x20));
+    if (a >= 0 && b >= 0 && s14_place[a] == s14_place[b]) {
+        wr16(g_mem, f + 0x38, (uint16_t)((flags & ~0x0800u) | 0x3u));      /* the same place: penalties */
+        return;
+    }
+    wr16(g_mem, f + 0x38, (uint16_t)(flags | 0x2u));
+}
+
+void season_spa_po_rules(uint32_t obj, int index)
+{
+    /* The rules come before the fixtures (no state yet): the form of the row. */
+    if (!on() || !third(obj)) return;
+    Form f = form_of_row(season_rules_row_of(FILE_B, season_playoffs_season_now(obj, FILE_B)));
+    if (f.form != FORM_S14) return;
+    uint32_t t = index < 0 ? obj : slot_any(obj, index);
+    if (!readable(t)) return;
+    g_mem[t + UP] = 0;
+    g_mem[t + UP_PLAYOFF] = 0;
+    g_mem[t + UP_PLAYOFF + 1] = 0;
+    g_mem[t + UP_PLAYOFF + 2] = 0;
+}
+
 void o_00857570(void);
 RT_WRAP(00857570, spa_po_groups)
 {
@@ -618,6 +834,15 @@ RT_WRAP(00857570, spa_po_groups)
     int done = 0;
     if (f.form == FORM_P19) done = build_p19(obj, &f);
     else if (f.form == FORM_P20) done = build_p20(obj, &f);
+    else if (f.form == FORM_S14) {
+        done = build_s14(obj, &f);
+        if (!done && !rt_unwinding) {
+            fprintf(stderr, "recomp: spa playoffs: %d: no play-off of the promotion groups, their winners go up\n",
+                    (int16_t)rd16(g_mem, obj + OBJ_YEAR));
+            s14_nearest(obj, &f);
+            done = 1;
+        }
+    }
     if (rt_unwinding) return;
     if (done) {
         rt_ret_stdcall(0, 0);
@@ -627,6 +852,20 @@ RT_WRAP(00857570, spa_po_groups)
         fprintf(stderr, "recomp: spa playoffs: %d: the original's play-off groups\n",
                 (int16_t)rd16(g_mem, obj + OBJ_YEAR));
     o_00857570();
+}
+
+/* SpaSecondB::create_relegation_playoff 0x857860 (thiscall, ret), which advance_stage calls after 0x857570
+ * (0x8571f3..0x8571f5): the season of the subgroups has no play-out of the 16th-placed clubs (its groups send their
+ * clubs down by section, s14_down). */
+void o_00857860(void);
+RT_WRAP(00857860, spa_po_relegation)
+{
+    Form f = form_now(cpu.ecx);
+    if (f.form == FORM_S14) {
+        rt_ret_stdcall(0, 0);
+        return;
+    }
+    o_00857860();
 }
 
 /* ---- P21: the wrap of advance_stage ---- */
@@ -716,7 +955,7 @@ RT_WRAP(00857150, spa_po_advance)
 static int ours(uint32_t obj, const Form *f, int *first, int *count)
 {
     *first = f->form == FORM_P21 ? 1 : 3;
-    *count = f->form == FORM_P21 ? p21_stages(f) : 4;
+    *count = f->form == FORM_P21 ? p21_stages(f) : f->form == FORM_S14 ? 2 : 4;
     for (int i = *first; i < *first + *count; i++)
         if (!is_cup(slot(obj, i))) return 0;
     return 1;
@@ -738,6 +977,22 @@ static void step(uint32_t obj)
             for (int i = 0; i < 4 && readable(e); i++)
                 if (rd32(g_mem, e + 6u * (uint32_t)i) != w[0]) out(obj, &f, rd32(g_mem, e + 6u * (uint32_t)i));
         }
+        return;
+    }
+    if (f.form == FORM_S14) {
+        uint32_t top[4][4];
+        if (!s14_places(obj, &f, top)) return;
+        s14_down(obj, &f);
+        if (complete(s[0])) {
+            uint32_t r2[8];
+            for (int k = 0; k < 8; k++) tie_result(s[0], k, 1, &w[k], &l[k]);
+            if (s14_round2(w, r2)) fill(obj, s[1], r2, 8, 1, "round 2 of the play-off of the promotion groups");
+        }
+        if (complete(s[1]))
+            for (int k = 0; k < 4 && !rt_unwinding; k++) {
+                tie_result(s[1], k, 1, &w[k], &l[k]);
+                if (w[k]) promote(obj, &f, w[k]);
+            }
         return;
     }
     if (f.form == FORM_P21) {
