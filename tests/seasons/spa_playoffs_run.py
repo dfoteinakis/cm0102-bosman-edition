@@ -21,8 +21,10 @@ program loads that save and plays on past the season change.
          sections (the state bytes of the rows) and the table order: each group's line of its rows' sections in table
          order (6 of C, 6 of D, 8 of E) once when phase 2 is made and once on the first day after the load (8 lines)
     p18old  2016 (October 2016 database), a save of the 0.7.3 build (RECOMP_REF073) during the Segunda's play-off of
-         four (day 160 of 2017, between its semi-finals and its final), loaded by this build, which plays that season on the ladder of P18: the play-off ends, its
-         winner goes up and 2017/18 sets up the ladder
+         four (drawn on day 154 of 2017, the semi-finals on days 157 and 161; the save on day 160, between their legs),
+         loaded by this build, which plays the rest of that play-off with the ladder's code of P18: its final is drawn,
+         its winner goes up and 2017/18 sets up the ladder. Before the save no line of the play-off's end or of
+         2017/18 (either build's form)
 The checks of each run: code 0, no message box, no line "FAULT" of the file. Exit code 1 on a failure. A case takes
 about 40 minutes.
 """
@@ -62,8 +64,10 @@ CASES = {
                 up=4),
     "p18old": dict(year=2016, save=328, play=70, first_program=REF073,
                    first=[r"playoffs: spa_second 2016: play-off of places 3, 4, 5 and 6 drawn on day \d+"],
-                   after=[r"ladder: spa_second 2016: play-off won by|playoffs: spa_second 2016: .* goes up",
-                          r"ladder: spa_second 2017: places 3 to 6"],
+                   after=[r"ladder: spa_second 2016: play-off round 2 tie 1:",
+                          r"ladder: spa_second 2016: play-off won by", r"ladder: spa_second 2017: places 3 to 6"],
+                   not_first=[r"(playoffs|ladder): spa_second 2017: places 3 to 6", r"spa_second 2016: .*goes up",
+                              r"spa_second 2016: play-off won by"],
                    up=None),
     "p21": dict(year=2025, save=0, play=70,
                 first=[r"spa playoffs: 2025: cross-group play-off of the 2nd to 5th \(P21\)"],
@@ -101,6 +105,9 @@ def case(name, c, program, game, work):
     for w in c["after"]:
         if re.search(w, first):
             fails.append(f"{name} first: '{w}' came before the save, so the save is not in the middle of the play-off")
+    for w in c.get("not_first", []):
+        if re.search(w, first):
+            fails.append(f"{name} first: '{w}' came before the save (the other build's form of the play-off's end)")
     os.makedirs(again, exist_ok=True)
     shutil.copyfile(save, os.path.join(again, "spa.sav"))
     r, saved = cwc.load_and_play(program, game, os.path.join(again, "spa.sav"), again, c["play"], timeout=5400)
