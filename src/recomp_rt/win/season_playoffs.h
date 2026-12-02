@@ -54,6 +54,10 @@ void season_playoffs_rules(uint32_t obj);
  * waits for it (season_playoffs.c). hold returns 1 when it changed an update day; release puts it back. */
 int season_playoffs_hold(void);
 void season_playoffs_release(int held);
+/* The update day of the entry that holds a competition (its own day while the entry waits), or -1; and the most days
+ * that an entry waits for a play-off after its update day (0.7.4 slice 12). */
+int season_playoffs_update_day(uint32_t obj);
+int season_playoffs_wait_days(void);
 
 /* Before the European places (collect_european_clubs 0x904040, season_uefa_seeding.c), open item 94: Uefa_Seeding
  * reads each club's division and place of the last season (club +0x5b, +0x5f), which the season change writes
