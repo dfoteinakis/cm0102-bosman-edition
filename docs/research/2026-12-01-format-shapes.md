@@ -126,6 +126,32 @@ The game side, for a nation slice:
 
 `season_kor_stages.c` is the worked example of the last three rows (S02): the stage count +0x2c, the stage tables, the championship in the last slot, the result codes, the honours and the AFC places. Every builder puts its stage in the stage array before +0x30 counts it, so the save holds it.
 
+## The calendar move (slice 6)
+
+L10: a league that moves its calendar plays one long season of the real length, then its new calendar, from the season change of the real year. The game derives the calendar from the start year, the rules table and the edition that the save holds. The save format does not change. The code is `src/recomp_rt/win/season_calendar_move.h` (pure: the table, the states and the dates) and `season_calendar_move_game.c` (the game).
+
+A move is one row of `season_moves` in `season_calendar_move.c`:
+
+| Field | Russia | Meaning |
+|---|---|---|
+| entry | 27 | the nation's league table entry (`0xb63d60` + entry x `0x48`) |
+| files | `rus_prm`, `rus_first` | the leagues that move, the top league first (its start_new_season starts the others) |
+| update day | 20 June | the entry's update day from the long season on |
+| start, end | 1 July, 31 May | a season of edition Y runs from the start in Y to the end in Y + 1 |
+| fold | 1 July | a class date before this day of Y moves 52 weeks on, into the spring of Y + 1 |
+| long start | 1 March | the start of the long season in the entry |
+| news | one sentence | the news of the change that starts the long season |
+
+The rules table gives the long season: the first edition whose row (`season_league_edition_row` of the top league) has calendar `transition` and a real season that begins in the edition's year. Each edition is in one of three states (`season_move_state`):
+
+- BEFORE: the class's calendar. Every edition before the long one, and every edition of a game with changing rules off that starts in the long season's year or before (Q232).
+- LONG: the long season. The template holds the table's rounds, planned from the class's dates, then the rounds of the split's sections, planned from the class's dates before the fold, 52 weeks on, up to the end. The leagues note `transition` for each transition row of the edition and of the season before (the format-row check).
+- AFTER: the new calendar, every edition after the long one and every edition of a game that starts after it. The template takes the class's dates with those before the fold 52 weeks on, and leaves out a date after the end.
+
+The entry is written after each new game and load (the wrap of `key_nation_create_all_comps` 0x669180), after each start_new_season of the top league (the rule kind `season_kind_calendar_move`), and for the start date of a game whose main nation has moved (the wrap of `setup_set_game_start_date` 0x830520). A long season is not complete on the old update day, so `game_season_update_pass` 0x5d5ae0 does not start it (0x5d5ccb); the new update day starts the next edition when the long season is over. The leagues of a move must be grown classes (GROWN of `tools/recomp/league_sizes.py`): their templates come from the size engine (`season_sizes_schedule`).
+
+For slice 22 (Ireland, Argentina, Japan and MLS): add a row to `season_moves` with the nation's entry, files and new calendar, give the classes to GROWN if they are not, and give the rows of the move calendar `transition` in the rules table. The two-years flag of the entry (+0x17) stays the original's. The Irish move of 2003 (0.7.2, `season_calendar.h`) keeps its own code: it moves to calendar years with a short season. A move to calendar years, or a long season with no split, needs a check of `season_move_long_days` and `season_move_after_days` with that calendar (the fold and the end assume a season that ends in the spring of Y + 1); tell the lead if the shape needs a change.
+
 ## The items and the statuses
 
 `docs/research/2026-12-01-format-items.tsv` holds the 145 in-scope items of the item list of 19 November 2026 (L1, O15 to O30 left out), and the items X01 on that the format-row check found (lead decision of slice 1): a real format that the game does not show in its key, given to the nation slice, with the shape slice that it needs. X10 and X11 are the seasons of 2019/20 that the pandemic cut short. Columns: item, slice, status, comp_files, seasons, competition. An item covers the rows of its files in its seasons. `bra_reg_*` is a file prefix. `new (X)` names the rows of comp_file `new` whose comp is X, or whose nation and comp are X. An item with no row is a format row of its own, with the shape `new`.

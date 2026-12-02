@@ -1,11 +1,11 @@
 item	slice	status	comp_files	seasons	competition
 P01	2,8	done	eng_first	2026/27 to 2027/28	EFL Championship
-P02	8	open	sco_third	2014/15 to 2027/28	League Two
-P03	8	open	ger_first;ger_second	2008/09 to 2027/28	Bundesliga and 2. Bundesliga
-P04	8	open	ger_second;ger_regional	2008/09 to 2027/28	2. Bundesliga and 3. Liga
-P05	8	open	fra_first;fra_second	2016/17	Ligue 1 and Ligue 2
-P06	8	open	fra_second;fra_first	2017/18 to 2021/22, 2023/24 to 2027/28	Ligue 2 play-off to Ligue 1
-P07	8	open	fra_second;fra_third	2016/17 to 2021/22, 2024/25 to 2025/26	Ligue 2 and National
+P02	8	accepted: outside the game: Highland Football League and Lowland Football League (the League Two 10th plays the winner of their play-off)	sco_third	2014/15 to 2027/28	League Two
+P03	8	done	ger_first;ger_second	2008/09 to 2027/28	Bundesliga and 2. Bundesliga
+P04	8	done	ger_second;ger_regional	2008/09 to 2027/28	2. Bundesliga and 3. Liga
+P05	8	done	fra_first;fra_second	2016/17	Ligue 1 and Ligue 2
+P06	8	done	fra_second;fra_first	2017/18 to 2021/22, 2023/24 to 2027/28	Ligue 2 play-off to Ligue 1
+P07	8	done	fra_second;fra_third	2016/17 to 2021/22, 2024/25 to 2025/26	Ligue 2 and National
 P08	9	open	ita_ser_a;ita_ser_b	2003/04	Serie A and Serie B
 P09	2,9	done	ita_ser_b	2004/05 to 2012/13	Serie B promotion play-off
 P10	9	open	ita_ser_b	2013/14 to 2016/17	Serie B promotion play-off
@@ -77,7 +77,7 @@ S02	4,19	done	kor_league	2003/04 to 2005/06	K League stages and championship
 S03	19	open	kor_league	2006/07 to 2010/11	K League championship play-off
 S04	19	open	jap_j1	2014/15 to 2015/16	J1 championship stage
 S05	19	open	jap_j1;jap_j2	2025/26	J1 and J2 special season
-S06	6	open	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season
+S06	6	done	rus_prm;rus_first	2010/11 to 2011/12	Premier League and FNL long season, and the Russian calendar move of O31
 S07	14	open	gre_prm	2024/25 to 2026/27	Super League Europe play-offs
 S08	14	open	gre_second	2013/14 to 2014/15, 2021/22 to 2025/26	Football League regional groups
 S09	15	open	den_second	2005/06 to 2027/28	2nd Divisions groups
@@ -141,7 +141,7 @@ O11	26	open	new	2003/04 to 2027/28	Liigacup
 O12	25	open	new	2001/02 to 2027/28	Croatian Super Cup
 O13	25	open	new	2001/02 to 2004/05	Danish Super Cup
 O14	25	open	new	2005/06 to 2013/14	Supercoppa di Lega di Seconda Divisione
-O31	6,22	open	ire_prm;ire_first;rus_prm;rus_first;arg_prm;jap_j1;jap_j2;usa_mls	2002/03, 2010/11 to 2011/12, 2014/15, 2016/17, 2020/21, 2025/26 to 2026/27	Calendar moves
+O31	22	open	ire_prm;ire_first;rus_prm;rus_first;arg_prm;jap_j1;jap_j2;usa_mls	2002/03, 2014/15, 2016/17, 2020/21, 2025/26 to 2026/27	Calendar moves (the Russian move of 2010/11 and 2011/12 is S06)
 P74	16	open	swe_second	2015/16, 2017/18 to 2027/28	Division 1 relegation play-off
 O32	21	open	new state championships	2016/17 to 2017/18, 2025/26 to 2026/27	Acriano, Piauiense and Tocantinense championships
 X01	13	open	bel_third	2024/25 to 2026/27	Belgian Division 1 ACFF/FFA promotion and relegation play-offs (found by the format-row check; the up and down texts give them, the playoffs column does not)
@@ -158,3 +158,5 @@ X11	8	open	sco_prm	2019/20	Scottish Premiership of 2019/20 cut short before the 
 X12	2,13	open	bel_third	2020/21	First Amateur Division promotion play-off of the top four (found by the format-row check: the game plays no promotion play-off)
 X13	18	open	nir_first	2021/22 to 2023/24	Championship relegation play-off against the Premier Intermediate League (found by the format-row check; likely L5, outside the game)
 X14	13	open	bel_second	2022/23	Challenger Pro League with no relegation play-off (found by the format-row check: the game gives the 11th a play-off place)
+X15	8	open	fra_first;fra_second;fra_third	2019/20	Ligue 1, Ligue 2 and National of 2019/20 stopped in March 2020 with the play-offs cancelled (rows fra-164 to fra-166; found by the slice 8 review: the game plays the season to its end and its play-offs)
+X16	13	open	bel_first;bel_second	2005/06 to 2008/09, 2015/16	Belgian relegation play-offs: the First Division play-off places of 2005/06 to 2008/09 that the game does not play, and the play-off place that the game gives in 2015/16 (found by the format-row check)
