@@ -2151,9 +2151,9 @@ def self_test():
     if (edition_split("wel_first", 2026) != encoded_split("wel_first", 2026) or
             edition_split("nir_prm", 2010) != encoded_split("nir_prm", 2010) or edition_split("rus_first", 2006)):
         bad.append(("edition split", "wel_first 2026, nir_prm 2010, rus_first 2006"))
-    # The long 2011-12 Russian season (slice 12, lead decision 16 November): edition 2011 plays row 2011 and no
-    # split; the split of the first stage row (2010) is a gap.
-    if edition_season("rus_first", 2011) != 2011 or edition_split("rus_first", 2011) or encoded_split("rus_first", 2010):
+    # The long 2011-12 Russian season (0.7.4 slice 6, S06): edition 2011 plays row 2011, 38 rounds, then sections of
+    # 8 (2 meetings) and 12 (1), as the First Division played it. The split sits on the transition row (2010).
+    if edition_season("rus_first", 2011) != 2011 or edition_split("rus_first", 2011) != (38, [(8, 2), (12, 1)]):
         bad.append(("rus_first 2011", edition_season("rus_first", 2011), edition_split("rus_first", 2011)))
     # A difference of tur_second_b (TFF 2. Lig) is not one of tur_second.
     if (own_difference("tur_second", "tur_second_b (TFF 2. Lig), row rus-tur-239: game 10, table 38 (38)") or

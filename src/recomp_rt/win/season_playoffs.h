@@ -64,6 +64,13 @@ int season_playoffs_tie_moves(uint32_t league, int up);
  * of the season, or none. */
 void season_playoffs_rules(uint32_t obj);
 
+/* The tie between two divisions for a lower division whose set_up_rules season_sizes_rules does not see (the 3. Liga
+ * in GerRegional, season_divisions.c; 0.7.4 slice 8): its play-off place and stage count of the season. 1 when it
+ * plays the tie this season. */
+int season_playoffs_tie_rules(uint32_t obj);
+/* 1 when the division below upper plays the tie with it this season (upper keeps 1 relegation play-off place). */
+int season_playoffs_tie_below(uint32_t upper);
+
 /* Around game_season_update_pass 0x5d5ae0 (season_change.c): an entry whose play-off stage is not complete
  * waits for it (season_playoffs.c). hold returns 1 when it changed an update day; release puts it back. */
 int season_playoffs_hold(void);
