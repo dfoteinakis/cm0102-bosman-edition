@@ -22,8 +22,11 @@
  *   the play-off decides the Netherlands' last league place in the game's own access list: the real rule of every
  *   season, while the real places (5 to 8 or 6 to 9) moved with the real coefficient rank.
  * - 2005/06 to 2007/08 keep the real places and ties. The seeding of those years is the original's (no access list), so
- *   a bracket's winner takes the place that the original gives its best placed entrant: with the original's counts that
- *   can be a lower competition than in real life, or none. */
+ *   a bracket's winner takes the place that the original gives its best placed entrant (for the tie of 2005/06 and
+ *   2006/07, the best place of the UEFA Cup bracket's losers): with the original's counts that can be a lower
+ *   competition than in real life, or none (0.6.2 open item 306).
+ * - 2007/08: the cup winner plays the Champions League bracket when it finishes 2nd to 5th (the research names the skip
+ *   for places 6 to 10 only). */
 #include "season_europe_po.h"
 
 static SeasonEuropeBracket table4(int legs, int prize)
@@ -54,7 +57,8 @@ static int ned_europe_form(int season, SeasonEuropeForm *f)
     if (season == 2007) {
         f->brackets = 4;
         f->first = 2;
-        f->b[0] = table4(2, 1);                         /* 2 to 5: the Champions League place */
+        f->b[0] = table4(2, 1);                         /* 2 to 5: the Champions League place, the cup winner too */
+        f->b[0].cup_plays = 1;
         f->b[1] = table4(2, 0);                         /* 6 to 10 less the cup winner: two rounds */
         f->b[2] = tie(2, (SeasonEuropeFrom){SEASON_EUROPE_SEMI_LOSERS, 0}, (SeasonEuropeFrom){SEASON_EUROPE_TABLE, 0});
         f->b[3] = tie(2, (SeasonEuropeFrom){SEASON_EUROPE_WINNER, 1}, (SeasonEuropeFrom){SEASON_EUROPE_FINALIST, 2});

@@ -48,6 +48,7 @@ typedef struct {
     int final_legs;             /* 1 or 2 */
     int no_prize;               /* 1: the winner only goes on to a later bracket, and takes no place here */
     SeasonEuropeFrom from[2];   /* a later bracket: its two clubs (SEMI_LOSERS gives both, from[1] is then TABLE) */
+    int cup_plays;              /* 1: a table bracket where the cup winner plays although the form skips it elsewhere */
 } SeasonEuropeBracket;
 
 typedef struct {
@@ -56,7 +57,8 @@ typedef struct {
     /* The table place (from 1) of the first entrant of bracket 0. 0: the place after the nation's direct league places
      * of the coming access list (season_uefa_league_places), so the play-off decides the nation's last league place. */
     int first;
-    int skip_cup_winner;        /* the domestic cup winner (it has its own place) never plays: the next club plays */
+    int skip_cup_winner;        /* the domestic cup winner (it has its own place) does not play (except in a bracket with
+                                 * cup_plays): the next club plays */
 } SeasonEuropeForm;
 
 typedef int (*SeasonEuropeFormFn)(int season, SeasonEuropeForm *out);

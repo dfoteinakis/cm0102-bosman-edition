@@ -75,7 +75,7 @@ int season_europe_po_pick(const SeasonEuropeForm *f, int first, int cup_row, int
     int row = first, tables = season_europe_po_tables(f);
     for (int b = 0; b < tables; b++)
         for (int k = 0; k < f->b[b].clubs; k++) {
-            if (f->skip_cup_winner && row == cup_row) row++;
+            if (f->skip_cup_winner && !f->b[b].cup_plays && row == cup_row) row++;
             if (row >= rows) return 0;
             out[b][k] = row++;
         }

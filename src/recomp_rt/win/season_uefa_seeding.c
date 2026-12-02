@@ -274,6 +274,7 @@ int season_uefa_cup_runner_up_takes(int season) { return season <= CUP_RUNNER_UP
  * the "cup place" of the draw against the cup winner at the seeding). The object of a record is g_comp_object_table
  * [0xadadfc] at the record's id (record +0, below the slot count [0xadadf8]). */
 #define CUP_STAGE_VTABLE 0x00969468u
+#define CUP_WINNER_SLOT 0x00519a90u
 int season_uefa_cup_final_clubs(uint32_t nation, uint32_t *winner, uint32_t *runner_up)
 {
     uint32_t a[1] = {nation};
@@ -285,7 +286,9 @@ int season_uefa_cup_final_clubs(uint32_t nation, uint32_t *winner, uint32_t *run
     if (rd32(g_mem, entry) != nation || id < 0 || id >= slots || !readable(objects)) return -1;
     uint32_t cup = rd32(g_mem, objects + 4u * (uint32_t)id), stage = cup;
     if (!readable(cup)) return -1;
-    if (rd32(g_mem, cup) != CUP_STAGE_VTABLE) {
+    /* A cup that holds its own list: Cup_Stage, or a class whose slot 12 (+0x30) is Cup_Stage's 0x519a90. */
+    uint32_t vt = rd32(g_mem, cup);
+    if (vt != CUP_STAGE_VTABLE && !(readable(vt) && rd32(g_mem, vt + 0x30u) == CUP_WINNER_SLOT)) {
         /* Only the last stage of the edition (+0x30 at +0x2c - 1) holds the final. */
         int32_t now = (int32_t)rd32(g_mem, cup + 0x30u), count = (int32_t)rd32(g_mem, cup + 0x2cu);
         uint32_t arr = rd32(g_mem, cup + 0x0cu);

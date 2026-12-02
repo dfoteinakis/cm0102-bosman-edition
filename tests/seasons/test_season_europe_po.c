@@ -78,6 +78,10 @@ static void check_places(void)
     ned(2007, &f);
     CHECK(places(&f, -1, 5, 18, 0, p) && same(p, 2, 3, 4, 5));
     CHECK(places(&f, -1, 5, 18, 1, p) && same(p, 7, 8, 9, 10));
+    /* A cup winner 2nd to 5th plays the Champions League bracket (Ajax, 2nd); the next bracket is 6 to 9. */
+    CHECK(f.b[0].cup_plays && !f.b[1].cup_plays);
+    CHECK(places(&f, -1, 1, 18, 0, p) && same(p, 2, 3, 4, 5));
+    CHECK(places(&f, -1, 1, 18, 1, p) && same(p, 6, 7, 8, 9));
     /* From 2008/09: the four clubs after the direct places. 2012/13: four direct places, Utrecht 5th to Heerenveen 8th. */
     ned(2012, &f);
     CHECK(places(&f, 4, -1, 18, 0, p) && same(p, 5, 6, 7, 8));
