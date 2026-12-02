@@ -160,6 +160,11 @@ int main(int argc, char **argv)
           !ita->reseed && ita->playout_direct == 3 && ita->playout_gap == 4, "P09: ita_ser_b");
     CHECK(!season_ladder_find("ita_ser_b", 2003) && !season_ladder_find("ita_ser_b", 2013), "ita_ser_b 2003, 2013");
     CHECK(!season_ladder_find("eng_second", 2026) && !season_ladder_find(NULL, 2026), "other files");
+    /* Open item 309: only a division with a play-out row can hold a play-out's stages from the season before; the
+     * Argentine Primera's two stages are its own (ArgPrm::ArgPrm +0x2c 2 at 0x4042c1). */
+    CHECK(season_ladder_has_playout("ita_ser_b"), "ita_ser_b has a play-out");
+    CHECK(!season_ladder_has_playout("eng_first") && !season_ladder_has_playout("arg_prm") &&
+          !season_ladder_has_playout(NULL), "no play-out: eng_first, arg_prm, none");
     flags_test();
 
     if (failures) {

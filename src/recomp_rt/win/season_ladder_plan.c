@@ -91,3 +91,10 @@ const SeasonLadder *season_ladder_find(const char *file, int season)
     }
     return NULL;
 }
+
+int season_ladder_has_playout(const char *file)
+{
+    for (int i = 0; file && i < season_ladder_row_count; i++)
+        if (!strcmp(season_ladder_rows[i].file, file) && season_ladder_rows[i].playout_direct > 0) return 1;
+    return 0;
+}
