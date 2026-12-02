@@ -32,3 +32,10 @@ int season_bra_pick_record(BraPickClub *c, int n, int known, int want)
     for (int i = 0; i < n; i++) c[i].record = i < want;
     return n < want ? n : want;
 }
+
+int season_bra_pick_class_acts(int have, int count, int known, int form)
+{
+    return have < count || (have > count && known && form);
+}
+
+int season_bra_pick_class_last(int n, int down) { return n > 0 && down >= 0 && down <= n ? n - down : -1; }

@@ -306,7 +306,7 @@ static void class_record(uint32_t obj, int state)
         if (strcmp(CLASS[c].uf, STATE[state].uf)) continue;
         int k = state_picks(obj, state), have = 0;
         for (int i = 0; i < k; i++) have += picks[i].record;
-        if (have < CLASS[c].count || (have > CLASS[c].count && field_known(obj, state) && last_field[state].form))
+        if (season_bra_pick_class_acts(have, CLASS[c].count, field_known(obj, state), last_field[state].form))
             record_holds(obj, state, CLASS[c].count);
     }
 }
@@ -1145,13 +1145,16 @@ static int downs_last(uint32_t obj, uint32_t *own)
     const BraForm *f = state_index(obj) >= 0 ? form_now(obj, club) : NULL;
     if (!f) {       /* an edition of the class's form: its last +0xc1 rows go down (0x42b454..0x42b463) */
         int n = (int16_t)rd16(g_mem, obj + OBJ_CLUBS), down = (int8_t)g_mem[obj + 0xc1u];
-        if (n > 0 && n <= BRA_CLUBS_MAX && down >= 0 && down <= n && readable(rd32(g_mem, obj + OBJ_TABLE)))
-            keep_field(obj, n, n - down, 0);
+        int last = season_bra_pick_class_last(n, down);
+        if (last >= 0 && n <= BRA_CLUBS_MAX && readable(rd32(g_mem, obj + OBJ_TABLE))) keep_field(obj, n, last, 0);
         return 0;
     }
     BraSeason s;
     int slot, n = f->clubs, last = n, count = 0;
-    if (replay(obj, f, club, &s, &slot) != f->stages) return 0;
+    if (replay(obj, f, club, &s, &slot) != f->stages) {     /* a form that was not played to its end: no club goes down */
+        keep_field(obj, n, n, 1);
+        return 0;
+    }
     for (int i = 0; i < n; i++) own[i] = rd32(g_mem, row_at(obj, i));
     for (int k = f->downs - 1; k >= 0; k--) {
         int d = season_bra_form_down(f, &s, k);

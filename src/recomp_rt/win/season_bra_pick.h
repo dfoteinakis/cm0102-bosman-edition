@@ -19,4 +19,11 @@ void season_bra_pick_order(BraPickClub *c, int n, int known);
  * the clubs with the record (fewer than want when n is). */
 int season_bra_pick_record(BraPickClub *c, int n, int known, int want);
 
+/* 1 when the record of an edition of the class's form is set to the class's count: fewer clubs than it, or more after an
+ * edition of a form. have clubs with the record; known and form: the last edition is known and played a form. */
+int season_bra_pick_class_acts(int have, int count, int known, int form);
+
+/* The first row that goes down of n rows when `down` do, or -1 (no such table). */
+int season_bra_pick_class_last(int n, int down);
+
 #endif

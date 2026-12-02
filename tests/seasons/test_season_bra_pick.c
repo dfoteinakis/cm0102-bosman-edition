@@ -50,6 +50,7 @@ int main(void)
     uint32_t d1 = 100, d2 = 104;
     exchange(d1, d2, up);
     CHECK(holds() == 16);
+    of(up[0])->reputation = 1, of(up[1])->reputation = 2;       /* the lowest: they play because they came up */
     CHECK(season_bra_pick_record(c, 30, 1, 12) == 12 && holds() == 12);
     CHECK(of(up[0])->record && of(up[1])->record && !of(d1)->record && !of(d2)->record);
     for (int i = 0; i < 30; i++)        /* the cut takes the best of those that stayed */
@@ -65,6 +66,15 @@ int main(void)
     /* with no other club left, they fill */
     CHECK(season_bra_pick_record(c, 30, 1, 30) == 30 && of(e1)->record && of(e2)->record);
     CHECK(season_bra_pick_record(c, 10, 1, 16) == 10);
+    /* the class's edition: filled when short, cut only after a form, left alone otherwise */
+    CHECK(season_bra_pick_class_acts(12, 17, 0, 0) && season_bra_pick_class_acts(12, 17, 1, 1));
+    CHECK(season_bra_pick_class_acts(16, 12, 1, 1));
+    CHECK(!season_bra_pick_class_acts(16, 12, 1, 0) && !season_bra_pick_class_acts(16, 12, 0, 1));
+    CHECK(!season_bra_pick_class_acts(12, 12, 1, 1));
+    /* its list: the last rows go down */
+    CHECK(season_bra_pick_class_last(12, 2) == 10 && season_bra_pick_class_last(17, 0) == 17);
+    CHECK(season_bra_pick_class_last(12, 13) == -1 && season_bra_pick_class_last(0, 0) == -1 &&
+          season_bra_pick_class_last(12, -1) == -1);
     printf("season_bra_pick: %d faults\n", fails);
     return fails != 0;
 }
