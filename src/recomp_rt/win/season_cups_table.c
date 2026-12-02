@@ -155,6 +155,7 @@ const SeasonCupRow season_cup_rows[] = {
     {"spa_cup", 2006, 7, "EELLLLE", {0}, {{0}}, "Copa del Rey ties from the round of 32 to the semi-finals are now over two legs.", 0},
     {"spa_cup", 2019, 7, "EEEEELE", {0}, {{0}}, "Copa del Rey ties are now single matches up to the quarter-finals. Only the semi-finals have two legs.", 0},
     {"spa_cup", 2021, 7, "EEEEENE", {0}, {{0}}, "The Copa del Rey semi-finals no longer use the away goals rule.", 0},
+    {"spa_super", 2018, 1, "E", {0}, {{0}}, "The Supercopa de Espana is now a single match, not two legs. A level match goes to extra time and penalties.", 0},
     {"tur_cup", 2002, 6, "EEEEEE", {32, 16, 0, 0, 0, 0}, {{0}}, "The Turkish Cup now has 48 clubs in six rounds. The strongest 16 clubs enter in round 2.", 0},
     {"tur_cup", 2003, 6, "EEEEEE", {30, 17, 0, 0, 0, 0}, {{0}}, "The Turkish Cup now has 47 clubs, with a qualifying round.", 0},
     {"tur_cup", 2004, 6, "EEEEEE", {32, 16, 0, 0, 0, 0}, {{0}}, "The Turkish Cup has 48 clubs this season.", 0},
@@ -174,4 +175,4 @@ const SeasonCupRow season_cup_rows[] = {
     {"tur_cup", 2025, 8, "EEEEGEEE", {90, 33, 17, 10, 5, 8, 0, 0}, {{3, 1, 2, 2, 0}}, "The Turkish Cup group stage now has three groups of eight. The top two and the two best third-placed clubs go to the quarter-finals.", 0},
     {"tur_cup", 2026, 9, "EEEEEEELE", {40, 42, 41, 18, 5, 0, 0, 0, 0}, {{0}}, "The Turkish Cup has no group stage now. Five rounds come before the last 16, and the semi-finals are over two legs.", 0},
 };
-const int season_cup_row_count = 170;
+const int season_cup_row_count = 171;

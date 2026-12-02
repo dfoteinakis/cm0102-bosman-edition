@@ -205,6 +205,9 @@ int season_cup_phase_when(const SeasonCupWhen *tmpl, int class_rounds, const Sea
  * engine row of the season builds the season's table in place of the class's (the class table in cpu.eax, freed;
  * *count_ptr set). Returns 1 when it built one. */
 int season_cup_engine_table(uint32_t cup, uint32_t count_ptr, const SeasonCupRow *row);
+/* After create_round_table of a cup class that another file wraps (0.7.4 slice 24: SpaSuper 0x858960 in
+ * season_super_cups.c): the type row of the season changes the table in cpu.eax (season_kind_cups.c). */
+void season_kind_cups_table(uint32_t self, uint32_t stage, uint32_t count_ptr);
 /* Before Cup::map_fixture_tree 0x518790 (season_uefa_qual.c): an engine table's clubs, the weakest first. */
 void season_cup_engine_order(uint32_t cup);
 /* After create_schedule of ItaCup or HolCup (season_kind_cups.c; the table in cpu.eax): in the engine's knockout
