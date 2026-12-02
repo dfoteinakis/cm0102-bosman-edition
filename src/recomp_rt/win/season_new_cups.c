@@ -534,6 +534,15 @@ static int super_pick(const SeasonNewCup *f, const SuperClubs *k, const char *fi
     }
     source_clubs(&k->b, edition, &b, &b_ru);
     if (rt_unwinding) return 0;
+    /* A league title with no runner-up in its history row (the Argentine half seasons record only the champion of
+     * the half in some seasons; run formats2, 2010 start, Supercopa Argentina 2012: "no second club" on the draw day):
+     * the champion of the title before, or its runner-up when that is the same club. */
+    if (!a_ru && k->a.kind == SUPER_KEY) {
+        int y;
+        uint32_t rec = key_record(k->a.key);
+        a_ru = history_place(rec, 1, 0, &y);
+        if (a_ru == a) a_ru = history_place(rec, 1, 1, &y);
+    }
     unsigned extra = f->extra;
     if (!rules_flag()) extra &= ~NEW_CUP_DOUBLE_NOT_PLAYED;
     int n = season_super_two_pick(a, a_ru, b, b_ru, extra, clubs);
