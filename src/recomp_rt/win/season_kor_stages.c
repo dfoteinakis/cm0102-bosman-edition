@@ -54,6 +54,7 @@
 #include "season_change.h"
 #include "season_finals.h"
 #include "season_kor_stages.h"
+#include "season_den_groups.h"
 #include "season_names.h"
 #include "season_po_plan.h"
 #include "season_po_shapes.h"
@@ -274,6 +275,7 @@ RT_WRAP(00685d30, league_add_result)
     }
     if (!live(self) || !readable(match) || g_mem[match + MATCH_STAGE] != 0xff) {
         o_00685d30();
+        if (!rt_unwinding) season_den2_result(self, match);     /* 0.7.4 slice 15b: the Danish 2nd Divisions */
         return;
     }
     o_00685d30();

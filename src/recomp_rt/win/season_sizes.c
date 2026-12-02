@@ -31,6 +31,7 @@
 #include "season_calendar.h"
 #include "season_calendar_move.h"
 #include "season_sizes_arg_second.h"
+#include "season_den_groups.h"
 #include "season_den_playoffs.h"
 #include "season_europe_po.h"
 #include "season_uk_po.h"
@@ -205,6 +206,8 @@ static const SeasonGrown *grown_of(const char *file);
 int season_sizes_clubs(const char *file, int season)
 {
     if (!sizes_on() || !size_file(file)) return -1;
+    /* 0.7.4 slice 15b: with changing rules off the 2nd Division stays the class's 16, whose exchange takes 4 clubs. */
+    if (!strcmp(file, "den_second") && !season_den2_sized()) return -1;
     const SeasonRule *r = row_of_edition(file, season);
     if (!r || r->clubs < MIN_CLUBS || r->clubs > MAX_CLUBS || cap_of(file) <= 0) return -1;
     return within(file, r->clubs);
@@ -376,6 +379,9 @@ uint32_t rt_league_clubs(uint32_t obj, uint32_t original)
     else if (grown_of(file) && meet > 0)
         wr16(g_mem, obj + COMP_MATCHES, (uint16_t)((n - 1) * meet +
                                                    (kept_at(obj) ? 0 : season_split_matches(obj, file, n, meet))));
+    int den_bytes;
+    if (!kept_at(obj) && season_den2_dates(obj, file, &den_bytes))      /* 0.7.4 slice 15b: the Danish 2nd Divisions */
+        wr16(g_mem, obj + COMP_MATCHES, (uint16_t)den_bytes);
     int za, zb, zd;
     if (season_arg_second_zones(obj, n, &za, &zb, &zd))     /* item 291: the matches of the smaller zone */
         wr16(g_mem, obj + COMP_MATCHES, (uint16_t)(2 * ((za < zb ? za : zb) - 1 + (zd != 0))));
@@ -588,6 +594,8 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
     }
     int rounds = meetings * (n + (n & 1) - 1), base = (int16_t)rd16(g_mem, self + COMP_YEAR);
     int zone_a, zone_b, derbies = 0, zoned = !probe && season_arg_second_zones(self, n, &zone_a, &zone_b, &derbies);
+    int den_bytes = 0, den_rounds = probe ? 0 : season_den2_dates(self, file, &den_bytes);
+    if (den_rounds) rounds = den_rounds;    /* 0.7.4 slice 15b: the groups of the Danish 2nd Divisions */
     if (zoned) {        /* item 291: the rounds of the larger zone, a rest round for an odd zone */
         int ra = 2 * (zone_a + (zone_a & 1) - 1), rb = 2 * (zone_b + (zone_b & 1) - 1);
         rounds = (ra > rb ? ra : rb) + (derbies == 2 ? 2 : 0);      /* 0.7.4 slice 20: the derby rounds */
@@ -637,6 +645,7 @@ void season_sizes_schedule(uint32_t self, int stage, uint32_t count_at)
      * the largest section of a split. */
     if (!probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)(zoned ? 2 * ((zone_a < zone_b ? zone_a : zone_b) - 1 + (derbies != 0))
                                                                   : (n - 1) * meetings + (split ? sp.matches_max : 0)));
+    if (den_rounds && !probe) wr16(g_mem, self + COMP_MATCHES, (uint16_t)den_bytes);
     if (total == have && !split && !extra && !cal && mv <= 0) return;
     /* A class date on the day of an earlier one (NirPrm 2010/11: 15 January 2011 twice, a date that snaps to its
      * Saturday) is left out of the plan, which never puts two rounds on one day (season_template.c). Not for a
@@ -1942,7 +1951,7 @@ static void size_step_run(uint32_t trigger)
         uint32_t obj = step_seen[d].obj;
         const char *file = season_change_file(obj);
         uint32_t low = season_sizes_nation_lower(file);
-        if (!low) continue;
+        if (!low || !strcmp(file, "den_second")) continue;    /* season_den_second.c sent its clubs down */
         const SeasonRule *r = row_of_edition(file, step_seen[d].year);
         int places = r && r->down > 0 ? r->down : 0, shown = (int8_t)g_mem[obj + DOWN];
         if (shown >= 0 && shown < places) places = shown;
@@ -1987,7 +1996,7 @@ static void size_step_run(uint32_t trigger)
         /* Item 282: a club that a relegation place (status 3) has just sent to the Greek Lower Division (GrePrm's
          * exchange 0x5eb25d..0x5eb28a) does not come back in the same change. The safe clubs of a second group that
          * ends also go there (gre_swap, season_divisions.c), and they can take a free place. */
-        int just_down = (relegated[k] && season_sizes_gre_lower(now)) ||
+        int just_down = (relegated[k] && (season_sizes_gre_lower(now) || season_den2_just_down(c, now))) ||
                         /* 0.7.4 slice 17b: a club of the last table that the zone exchange 0x7ebe20 (0x7ec100) has just
                          * sent to a zone, whatever its row's status */
                         (k < from_tables && season_sizes_rus_zone(now));

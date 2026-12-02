@@ -46,6 +46,7 @@
 #include "win.h"
 #include "season.h"
 #include "season_change.h"
+#include "season_den_groups.h"
 #include "season_den_plan.h"
 #include "season_den_playoffs.h"
 #include "season_europe_po.h"
@@ -148,7 +149,8 @@ static int first_plays(const DenPlan *p)
 void season_den_rules(uint32_t obj)
 {
     DenPlan p;
-    if (!on() || !readable(obj)) return;
+    season_den2_rules(obj);         /* slice 15b: the 2nd Divisions */
+    if (rt_unwinding || !on() || !readable(obj)) return;
     if (is_file(obj, "den_first")) {
         int season = season_sizes_row_season(obj, "den_first");
         if (season >= 0 && season_den_plan(season, season_sizes_clubs("den_prm", season), &p) && first_plays(&p))
@@ -392,12 +394,17 @@ static void step(uint32_t obj, const DenPlan *p)
 void season_den_update(uint32_t obj)
 {
     DenPlan p;
-    if (live(obj, &p)) step(obj, &p);
+    season_den2_update(obj);
+    if (!rt_unwinding && live(obj, &p)) step(obj, &p);
 }
 
 int season_den_advance(uint32_t obj)
 {
     DenPlan p;
+    if (season_den2_live(obj)) {
+        season_den2_update(obj);
+        return 1;
+    }
     if (!live(obj, &p)) return 0;
     step(obj, &p);
     return 1;
@@ -406,6 +413,7 @@ int season_den_advance(uint32_t obj)
 int season_den_result(uint32_t obj, int stage)
 {
     DenPlan p;
+    if (stage >= 0 && season_den2_live(obj)) return stage <= (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW);
     /* No news of promotion or relegation by the table; the day's update and the final places set the statuses. */
     return stage >= 0 && stage < DEN_TIES_MAX && live(obj, &p) && stage <= (int32_t)rd32(g_mem, obj + COMP_STAGE_NOW);
 }
@@ -415,7 +423,8 @@ int season_den_result(uint32_t obj, int stage)
 void season_den_final_places(uint32_t obj)
 {
     DenPlan p;
-    if (!live(obj, &p)) return;
+    season_den2_final_places(obj);
+    if (rt_unwinding || !live(obj, &p)) return;
     Den d;
     DenState st;
     den_begin(&d, obj);
@@ -440,7 +449,8 @@ void season_den_final_places(uint32_t obj)
 int season_den_holds(uint32_t obj)
 {
     DenPlan p;
-    return live(obj, &p) && ((int32_t)rd32(g_mem, obj + COMP_STAGE_NOW) >= 0 || complete(obj, 0));
+    return season_den2_holds(obj) ||
+           (live(obj, &p) && ((int32_t)rd32(g_mem, obj + COMP_STAGE_NOW) >= 0 || complete(obj, 0)));
 }
 
 int season_den_unfinished(int e, int year, const char **file)
@@ -448,6 +458,14 @@ int season_den_unfinished(int e, int year, const char **file)
     uint32_t buf[ENTRY_COMPS];
     int n = season_change_entry_comps(e, buf, ENTRY_COMPS), seen = 0;
     for (int i = 0; i < n && !rt_unwinding; i++) {
+        if (is_file(buf[i], "den_second") && year_of(buf[i]) < year && season_den2_holds(buf[i])) {
+            seen = 1;
+            if (season_den2_unfinished(buf[i])) {
+                *file = "den_second";
+                return 2;
+            }
+            continue;
+        }
         if (!is_file(buf[i], "den_prm") || year_of(buf[i]) >= year || !season_den_holds(buf[i])) continue;
         seen = 1;
         if ((int32_t)rd32(g_mem, buf[i] + COMP_STAGE_NOW) < 0 || !complete(buf[i], 1)) {

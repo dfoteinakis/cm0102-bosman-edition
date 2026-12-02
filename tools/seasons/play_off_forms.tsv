@@ -126,6 +126,15 @@ tur_second_b	2020	2021	5v2.2,4v3.2,W2vW1.2,final.1n	https://www.tff.org/Resource
 tur_second_b	2022	2024	3v6.1,4v5.1,W1vW2.2l,W3v2.2,final.1n	https://www.tff.org/Resources/TFF/Documents/STATULER/2022-2023/TFF-2-Lig-Musabakalari-Statusu.pdf ; https://www.tff.org/Resources/TFF/Documents/STATULER/2024-2025/2024-2025-Sezonu-TFF-2-Lig-Musabakalari-Statusu.pdf
 tur_second_b	2025	2025	5v2.2,4v3.2,W2vW1.1n,both-up	https://tr.wikipedia.org/wiki/2025-26_2._Lig
 tur_second_b	2026	2027	5v2.2,4v3.2,W2vW1.1n,both-up	https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-tff-2-lig-musabakalari-statusu.pdf
+den_second	2005	2005	E2vW2.2	row den-swe-28 (two legs); the group at home first has no source, as 2006/07
+den_second	2006	2006	E2vW2.2	https://en.wikipedia.org/wiki/2006–07_Danish_2nd_Divisions (the best placed club that may go up)
+den_second	2007	2007	W2vE2.2	https://en.wikipedia.org/wiki/2007–08_Danish_2nd_Divisions
+den_second	2008	2008	E2vW2.2,W15vE15.2	https://en.wikipedia.org/wiki/2008–09_Danish_2nd_Divisions
+den_second	2009	2009	E2vW2.2,W16vE16.2	https://en.wikipedia.org/wiki/2009–10_Danish_2nd_Divisions
+den_second	2010	2010	E1vW1.2	https://en.wikipedia.org/wiki/2010–11_Danish_2nd_Divisions
+den_second	2011	2011	W1vE1.2	https://en.wikipedia.org/wiki/2011–12_Danish_2nd_Divisions
+den_second	2012	2012	E14vW14.2	https://en.wikipedia.org/wiki/2012–13_Danish_2nd_Divisions ; https://da.wikipedia.org/wiki/2._division_(fodbold)
+den_second	2014	2014	W11vE11.2	https://en.wikipedia.org/wiki/2014–15_Danish_2nd_Divisions
 den_prm	2016	2017	0=B2vA1.2,1=A2vB1.2,2=A4vB3.2,3=B4vA3.2,4=W0vW1.2s,5=W2vW3.2s,6=L2vL3.2s,7=XvW4.1,8=F3vL5.2,9=W6vF2.2	https://en.wikipedia.org/wiki/2016–17_Danish_Superliga ; https://en.wikipedia.org/wiki/2017–18_Danish_Superliga ; https://da.wikipedia.org/wiki/Superligaen_2017-18 (first side at home first, s the better club at home second, X the championship-round club, F the 1st Division)
 den_prm	2018	2018	0=B2vA1.2,1=A2vB1.2,2=B3vA3.2s,3=B4vA4.2s,4=W0vW1.2s,5=XvW4.1,6=F3vL2.2,7=W3vF2.2	https://en.wikipedia.org/wiki/2018–19_Danish_Superliga
 den_prm	2019	2019	0=B2vA1.2,1=A2vB1.2,2=B3vA3.2s,3=W0vW1.2s,4=XvW3.1	https://en.wikipedia.org/wiki/2019–20_Danish_Superliga
