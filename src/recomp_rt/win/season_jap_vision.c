@@ -215,20 +215,35 @@ RT_WRAP(00665030, j2_create_table)
         return;
     }
     uint32_t table = rd32(g_mem, self + COMP_TABLE);
-    wr16(g_mem, self + COMP_CLUBS, (uint16_t)total);
-    for (int i = 0; i < n; i++) {
-        uint32_t row = table + (uint32_t)i * ROW_SIZE, old = rd32(g_mem, row + ROW_HEAD_TO_HEAD);
-        g_mem[row + ROW_CLUB_COUNT] = (uint8_t)total;
-        if (!readable(old)) continue;
-        /* 0x687430 gives a row (total - 1) head-to-head entries of 0xe bytes (0x6875f6), here those of the J2 count, and
-         * with the last row it writes the club of every other row into each row's list: a longer list for the new count. */
-        uint32_t size = (uint32_t)(total - 1) * HEAD_TO_HEAD_SIZE, list2 = season_sizes_game_malloc(size);
-        if (rt_unwinding || !list2) return;
-        memset(g_mem + list2, 0, size);
-        season_sizes_game_free(old);
+    /* 0x687430 gives a row (total - 1) head-to-head entries of 0xe bytes (0x6875f6), here those of the J2 count, and with
+     * the last row it writes the club of every other row into each row's list: longer lists for the new count, made before
+     * any change. */
+    uint32_t size = (uint32_t)(total - 1) * HEAD_TO_HEAD_SIZE, longer[JAP_VISION_CLUBS] = {0};
+    int ok = n <= JAP_VISION_CLUBS;
+    for (int i = 0; i < n && ok; i++) {
+        if (!readable(rd32(g_mem, table + (uint32_t)i * ROW_SIZE + ROW_HEAD_TO_HEAD))) continue;
+        longer[i] = season_sizes_game_malloc(size);
         if (rt_unwinding) return;
-        wr32(g_mem, row + ROW_HEAD_TO_HEAD, list2);
+        ok = longer[i] != 0;
+        if (ok) memset(g_mem + longer[i], 0, size);
     }
+    for (int i = 0; i < n && i < JAP_VISION_CLUBS; i++) {
+        uint32_t row = table + (uint32_t)i * ROW_SIZE, drop = longer[i];
+        if (ok) g_mem[row + ROW_CLUB_COUNT] = (uint8_t)total;
+        if (!drop) continue;
+        if (ok) {
+            drop = rd32(g_mem, row + ROW_HEAD_TO_HEAD);
+            wr32(g_mem, row + ROW_HEAD_TO_HEAD, longer[i]);
+        }
+        season_sizes_game_free(drop);
+        if (rt_unwinding) return;
+    }
+    if (!ok) {
+        fprintf(stderr, "recomp: jap vision: jap_j2 %d: FAULT: no room for the lists of %d rows\n", edition(self), total);
+        cpu = after;
+        return;
+    }
+    wr16(g_mem, self + COMP_CLUBS, (uint16_t)total);
     for (int i = 0; i < m; i++) {
         uint32_t a[4] = {(uint32_t)(n + i), list[i], 0, 0};
         call_this(F_ADD_ROW, self, 4, a);
@@ -240,7 +255,7 @@ RT_WRAP(00665030, j2_create_table)
 
 int season_jap_vision_regions(uint32_t obj, int n, int *east, int *west)
 {
-    if (n < 2 * LEAST_TIES || n > JAP_VISION_CLUBS || !now(obj)) return 0;
+    if (n < 2 * LEAST_TIES || n > JAP_VISION_CLUBS || !now(obj) || season_sizes_kept(obj)) return 0;
     if (!is_j1(obj)) {          /* two groups of J2 and J3 (create_schedule runs inside set_up_rules, before the rules step) */
         uint32_t list[JAP_VISION_CLUBS];
         int total = n + joiners(obj, n, list);
