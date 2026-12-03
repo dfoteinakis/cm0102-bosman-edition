@@ -276,11 +276,14 @@ esp + 0x13 is 50 only on that pass. Test: tests/seasons/callup_counts_run.py.
 The close season of a club with matches left (group close_season, src/recomp_rt/win/close_season.c).
 key_nation_club_in_season 0x669bd0 answers from the season table entry of the club's nation alone (0xb63d60), not from
 the club's fixtures. Injury::update_player_fitness 0x62c680 (call 0x62c976) then rests the players of a club whose
-league has ended at 55 fitness a day (0x62ccea) while the club still plays a European final, and
+nation's season has ended at 55 fitness a day (0x62ccea) while the club still plays a European final, and
 injury_player_in_close_season 0x62ce30 (call 0x62cf14) gives them no training injury. At those two calls only, a club
-stays in season while it has a competitive first-team fixture in the 21 days up to today and another in the 21 days
-after, up to 42 days after its nation's end. Panathinaikos (October 2026 database) ended its league on 18 May 2028 and
-played the Champions League final on 27 May: its players fell from 10000 to 9505 fitness before the fix.
+stays in season while it still plays: it has a competitive first-team fixture in the 21 days up to its nation's end,
+and from there a run of such fixtures, each at most 21 days after the one before, reaches today or a later day, up to
+42 days after the nation's end. On the day of its last match the club is still in season. Panathinaikos (October 2026
+database) played its last league match on 7 May 2028 and the Greek Cup final on 17 May. The Greek season ends on 18
+May, and the club played the Champions League final on 27 May: its players fell from 10000 to 9505 fitness before the
+fix.
 """
 
 # address: (the instruction in the original, C code)

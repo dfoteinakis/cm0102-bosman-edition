@@ -2,15 +2,15 @@
  *
  * key_nation_club_in_season 0x669bd0 (cdecl: club, &start, &end) answers from the season table entry of the club's
  * nation alone (0xb63d60, 0x48 bytes an entry, start +0x2a, end +0x39; 0x669c05..0x669c85), not from the club's
- * fixtures. So when a club's league ends before a European final, its players are in the close season while it
- * still plays. Two callers act on the players:
+ * fixtures. So when the season of a club's nation ends before a European final, its players are in the close season
+ * while it still plays. Two callers act on the players:
  * - Injury::update_player_fitness 0x62c680 (call 0x62c976): out of season it takes the days since the nation's end
  *   (0x62c9b1..0x62ca19) as days of rest at 55 fitness a day (0x62ccea), not the training of 0x62cb35.
  * - injury_player_in_close_season 0x62ce30 (call 0x62cf14): out of season, for 40 days after the end (0x62cf34), a
  *   player gets no training injury (Injury::daily_update 0x62b7b0 at 0x62ba7c).
- * In a game of the October 2026 database, Panathinaikos played its last league match on 18 May 2028 (the end of the
- * Greek entry, day 138) and the Champions League final on 27 May. From the 18th the players lost 55 fitness a day,
- * 10000 to 9505 by the final.
+ * In a game of the October 2026 database, Panathinaikos played its last league match on 7 May 2028, the Greek Cup
+ * final on 17 May and the Champions League final on 27 May. The Greek entry ends on 18 May (day 138). From the 18th
+ * the players lost 55 fitness a day, 10000 to 9505 by the final.
  *
  * Here, at those two calls only, a club that the original puts out of season stays in season while its season goes
  * on: it has a first-team fixture that is not a friendly in the GAP days up to the nation's end, and from there a run
