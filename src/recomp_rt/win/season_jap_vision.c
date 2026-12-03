@@ -89,7 +89,9 @@
 #define CLUB_COUNT 0xae235cu
 #define CLUB_SIZE 0x245u
 #define NATION_COUNT 0xae2350u
-#define KEY_J1 0x009cf764u              /* the record id of J1 (season_clubs.h) */
+#define KEY_J1 0x009cf65cu              /* the record id of J1 (0x665a00, season_cup_sizes_east.c JAP_J1) */
+#define ROW_HEAD_TO_HEAD 5u             /* the row's list of results against each other club, or 0 */
+#define HEAD_TO_HEAD_SIZE 0xeu
 #define F_ADD_ROW 0x00687430u           /* League::init_table_row, thiscall (row, club, 0, 0) */
 #define ROW_CLUB_COUNT 0x3au            /* the clubs of the table in each row (0x68755d) */
 #define ROW_GOALS 0x15u                 /* s16 for, +2 against (the overall block +0x11, 0x687523..0x687549) */
@@ -115,7 +117,7 @@ static const char *file_of(uint32_t obj)
 static int is_j1(uint32_t obj)
 {
     const char *f = file_of(obj);
-    return f && f[5] == 'j' && f[6] == '1';
+    return f && !strcmp(f, "jap_j1");
 }
 
 static int edition(uint32_t obj) { return (int16_t)rd16(g_mem, obj + COMP_YEAR); }
@@ -214,7 +216,19 @@ RT_WRAP(00665030, j2_create_table)
     }
     uint32_t table = rd32(g_mem, self + COMP_TABLE);
     wr16(g_mem, self + COMP_CLUBS, (uint16_t)total);
-    for (int i = 0; i < n; i++) g_mem[table + (uint32_t)i * ROW_SIZE + ROW_CLUB_COUNT] = (uint8_t)total;
+    for (int i = 0; i < n; i++) {
+        uint32_t row = table + (uint32_t)i * ROW_SIZE, old = rd32(g_mem, row + ROW_HEAD_TO_HEAD);
+        g_mem[row + ROW_CLUB_COUNT] = (uint8_t)total;
+        if (!readable(old)) continue;
+        /* 0x687430 gives a row (total - 1) head-to-head entries of 0xe bytes (0x6875f6), here those of the J2 count, and
+         * with the last row it writes the club of every other row into each row's list: a longer list for the new count. */
+        uint32_t size = (uint32_t)(total - 1) * HEAD_TO_HEAD_SIZE, list2 = season_sizes_game_malloc(size);
+        if (rt_unwinding || !list2) return;
+        memset(g_mem + list2, 0, size);
+        season_sizes_game_free(old);
+        if (rt_unwinding) return;
+        wr32(g_mem, row + ROW_HEAD_TO_HEAD, list2);
+    }
     for (int i = 0; i < m; i++) {
         uint32_t a[4] = {(uint32_t)(n + i), list[i], 0, 0};
         call_this(F_ADD_ROW, self, 4, a);
