@@ -1883,7 +1883,10 @@ static void closed_places(const uint32_t *keys, int n)
     for (int i = 0; objects && i < n; i++) {
         int32_t id = (int32_t)rd32(g_mem, keys[i]);
         uint32_t obj = id >= 0 ? rd32(g_mem, objects + 4u * (uint32_t)id) : 0;
-        if (!obj || (int16_t)rd16(g_mem, obj + YEAR_AT) >= (int16_t)rd16(g_mem, GAME_DAY + 2)) continue;
+        int ends = obj ? (int16_t)rd16(g_mem, obj + YEAR_AT) : 0, year = (int16_t)rd16(g_mem, GAME_DAY + 2);
+        /* This year's season only in the autumn (an AFC edition that begins in January is picked in December): a season
+         * that has changed and not begun is never over, whatever check_complete says of a table with no match. */
+        if (!obj || ends > year || (ends == year && (int16_t)rd16(g_mem, GAME_DAY) < 270)) continue;
         uint32_t args[2] = {1, 1};                              /* check_complete, vtable +0x10 */
         uint32_t over = call_this(rd32(g_mem, rd32(g_mem, obj) + 0x10u), obj, 2, args);
         if (rt_unwinding) return;
