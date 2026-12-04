@@ -11,6 +11,10 @@
  * The three pick items call picker_pick (below) and then return -0xb, as the original handlers do, so
  * the screen loop builds the screen again with the new selection.
  *
+ * With saved_teams = on, Save as team 1 and 2 and, for a saved team, Load team 1 and 2 end the drop-down
+ * (saved_teams.c), after Team views, so Team views keeps its place. Their texts are in runtime memory, so the
+ * heap stays the same with the option on and off.
+ *
  * With squad_views = on, the drop-down ends with Team views, which opens the Team views screen
  * (views.c). Another club's squad screen has no Clear Squad button (0x600c90 at 0x458a37), so it gets
  * an Assistant button with Team views only, in the same cell. */
@@ -38,6 +42,7 @@ extern const uint32_t rt_site_squad_clear, rt_site_squad_filter;
 #define REBUILD 0xfffffff5u      /* -0xb: the screen loop builds the screen again (0x7fd3a9) */
 #define NEW_SCREEN 0xfffffffcu   /* -4: build the screen on top, after a push (as the start screen menu) */
 #define VIEWS_KIND 4u            /* the data of the Team views item (views.c) */
+#define SAVED_KIND 5u            /* the data of the saved teams items, 5 to 8 (saved_teams.c) */
 #define CELL_BUTTON 0x8040a0u    /* the cell button create, for the Assistant button of another club */
 #define BUTTON_COLOUR 0xae317eu  /* u16 colours of the Clear Squad button (0x458ad0) */
 #define BUTTON_TEXT 0xae3184u
@@ -133,6 +138,13 @@ RT_WRAP(008040a0, cell_button)
     for (int i = 1; i <= 3; i++) popup_item(popup, text(i), PICK_ID, (uint32_t)i);
     popup_item(popup, text(undo ? 5 : 4), CLEAR_ID, undo);
     if (options_bool(OPT_SQUAD_VIEWS)) popup_item(popup, text(6), PICK_ID, VIEWS_KIND);
+    if (options_bool(OPT_SAVED_TEAMS)) {        /* after Team views, which keeps its place */
+        uint32_t club = node_slot(0), team = node_slot(1);
+        for (int k = 0; k < SAVED_TEAMS_ITEMS; k++) {
+            uint32_t t = saved_teams_item(club, team, k);
+            if (t) popup_item(popup, t, PICK_ID, SAVED_KIND + (uint32_t)k);
+        }
+    }
     cpu.eax = button;
 }
 
@@ -154,6 +166,11 @@ RT_WRAP(004671f0, squad_input)
     if (kind == VIEWS_KIND) {
         views_open(club, team);
         rt_ret_cdecl(NEW_SCREEN);
+        return;
+    }
+    if (kind >= (int)SAVED_KIND && kind < (int)SAVED_KIND + SAVED_TEAMS_ITEMS) {
+        saved_teams_action(club, team, kind - (int)SAVED_KIND);
+        rt_ret_cdecl(REBUILD);
         return;
     }
     int n = picker_pick(club, team, kind);

@@ -279,13 +279,13 @@ static void hungarian(int rows, int cols, long long w[][COLUMNS], int *col_of)
         if (p[j]) col_of[p[j] - 1] = j - 1;
 }
 
-/* Fills team[lo..hi) with the best assignment of the candidates not taken. */
-static void assign(const Candidate *c, int n, const int *first, const uint16_t *masks, int lo, int hi,
-                   int *taken, int *team)
+/* Fills the slots row_slot[0..rows) of team with the best assignment of the candidates not taken. */
+static void assign_slots(const Candidate *c, int n, const int *first, const uint16_t *masks, const int *row_slot,
+                         int rows, int *taken, int *team)
 {
+    if (rows <= 0) return;
     long long w[SLOTS][COLUMNS];
-    int rows = 0, row_slot[SLOTS], cols = 0, col_cand[COLUMNS], col_of[SLOTS];
-    for (int s = lo; s < hi; s++) row_slot[rows++] = s;
+    int cols = 0, col_cand[COLUMNS], col_of[SLOTS];
     for (int p = 0; p < n; p++)
         if (!taken[p]) col_cand[cols++] = p;
     int players = cols;
@@ -302,6 +302,15 @@ static void assign(const Candidate *c, int n, const int *first, const uint16_t *
             taken[col_cand[k]] = 1;
         }
     }
+}
+
+/* Fills team[lo..hi) with the best assignment of the candidates not taken. */
+static void assign(const Candidate *c, int n, const int *first, const uint16_t *masks, int lo, int hi,
+                   int *taken, int *team)
+{
+    int rows = 0, row_slot[SLOTS];
+    for (int s = lo; s < hi; s++) row_slot[rows++] = s;
+    assign_slots(c, n, first, masks, row_slot, rows, taken, team);
 }
 
 /* The pick: the eleven first, the best assignment of all candidates (Q130). The subs then come from the
@@ -369,7 +378,7 @@ static FILE *dump_to;
 
 /* A name of a staff record: the common name, else first and second name (staff +0xc, +0x4, +0x8 point
  * to name records with the text at +0). */
-static void staff_name(uint32_t staff, char *out, size_t size)
+void picker_staff_name(uint32_t staff, char *out, size_t size)
 {
     uint32_t common = rd32(g_mem, staff + 0xc), first = rd32(g_mem, staff + 0x4), second = rd32(g_mem, staff + 0x8);
     if (common && g_mem[common]) snprintf(out, size, "%s", (const char *)(g_mem + common));
@@ -444,22 +453,38 @@ static int load(uint32_t club, uint32_t fixture, uint32_t viewer, Candidate *c, 
     return n;
 }
 
+/* The active tactic of the club's manager (0x5fbd00), or 0. */
+static uint32_t tactic_of(uint32_t club)
+{
+    uint32_t manager = rd32(g_mem, club + MANAGER);
+    uint32_t m[1] = {manager};
+    return manager ? call_this(0x5fbd00u, rd32(g_mem, HUMANS), 1, m) : 0;
+}
+
+/* The slots of a pick for the next match (team 0) or a reserve match: the 11 of the formation (or of the tactic)
+ * and the subs that the match allows. Returns the count of slots and sets *fixture (0 for none). */
+static int slot_masks(uint32_t club, uint32_t team_index, const uint16_t *formation, uint32_t tactic,
+                      uint16_t *masks, uint32_t *fixture)
+{
+    *fixture = team_index ? 0 : next_fixture(club);
+    int subs = *fixture ? (int)(rd8(g_mem, *fixture + 0x4d) & 0xf) : DEFAULT_SUBS;
+    if (subs > MAX_SUBS) subs = MAX_SUBS;
+    int slots = SLOTS + subs;
+    for (int s = 0; s < slots; s++)
+        masks[s] = s >= SLOTS ? sub_masks[s - SLOTS]
+                 : formation ? formation[s] : (uint16_t)rd16(g_mem, tactic + 0x12d + 2 * (uint32_t)s);
+    return slots;
+}
+
 static int compute(uint32_t club, uint32_t team_index, int kind, const uint16_t *formation, uint32_t viewer,
                    Pick *out)
 {
     memset(out, 0, sizeof *out);
-    uint32_t manager = rd32(g_mem, club + MANAGER);
-    uint32_t m[1] = {manager};
-    uint32_t tactic = formation ? 0 : manager ? call_this(0x5fbd00u, rd32(g_mem, HUMANS), 1, m) : 0;
+    uint32_t tactic = formation ? 0 : tactic_of(club);
     if ((!tactic && !formation) || kind < 1 || kind > 3) return 0;
-    uint32_t fixture = team_index ? 0 : next_fixture(club);
-    int subs = fixture ? (int)(rd8(g_mem, fixture + 0x4d) & 0xf) : DEFAULT_SUBS;
-    if (subs > MAX_SUBS) subs = MAX_SUBS;
-    int slots = SLOTS + subs;
+    uint32_t fixture;
     uint16_t masks[SLOTS + MAX_SUBS];
-    for (int s = 0; s < slots; s++)
-        masks[s] = s >= SLOTS ? sub_masks[s - SLOTS]
-                 : formation ? formation[s] : (uint16_t)rd16(g_mem, tactic + 0x12d + 2 * (uint32_t)s);
+    int slots = slot_masks(club, team_index, formation, tactic, masks, &fixture);
 
     Candidate c[50];
     int n = load(club, fixture, viewer, c, NULL);
@@ -494,7 +519,7 @@ static int compute(uint32_t club, uint32_t team_index, int kind, const uint16_t 
         fprintf(dump_to, "\n");
         for (int i = 0; i < n; i++) {
             char name[128];
-            staff_name(c[i].staff, name, sizeof name);
+            picker_staff_name(c[i].staff, name, sizeof name);
             char ratings[3 * 11 + 1];
             for (uint32_t k = 0; k < 11; k++)
                 snprintf(ratings + 3 * k, 4, "%02x ", rd8(g_mem, c[i].data + 0x0f + k));
@@ -515,6 +540,23 @@ static int compute(uint32_t club, uint32_t team_index, int kind, const uint16_t 
     return picked;
 }
 
+/* The captain of an eleven (staff[0..11), 0 for an empty slot): the slot of the best value of 0x6e1cf0, as
+ * 0x6e1940 takes, stored with 0x897760. Nothing when the eleven is empty. */
+void picker_store_captain(uint32_t club, uint32_t team_index, const uint32_t *staff)
+{
+    int captain = -1, best = 0;
+    for (int s = 0; s < SLOTS; s++) {
+        if (!staff[s]) continue;
+        uint32_t k[3] = {staff[s], 0, club};
+        int v = (int16_t)call_cdecl(0x6e1cf0u, 3, k);   /* a s16 (0x6e19f1) */
+        if (captain < 0 || v > best) { captain = s; best = v; }
+    }
+    if (captain >= 0) {
+        uint32_t cap[3] = {club, (uint32_t)captain, team_index};
+        call_this(0x897760u, rd32(g_mem, STORE), 3, cap);
+    }
+}
+
 /* Stores a pick as the club's selection: drop the undo copy and clear (0x896fe0), then each slot and the
  * captain. */
 static int store(uint32_t club, uint32_t team_index, const Pick *p)
@@ -523,23 +565,14 @@ static int store(uint32_t club, uint32_t team_index, const Pick *p)
     uint32_t sel = rd32(g_mem, STORE);
     call_this(0x896fe0u, sel, 4, drop);
     call_this(0x896fe0u, sel, 4, clear);
-    int picked = 0, captain = -1, best = 0;
+    int picked = 0;
     for (int s = 0; s < p->slots; s++) {
         if (!p->staff[s]) continue;
-        uint32_t staff = p->staff[s];
-        uint32_t set[4] = {club, (uint32_t)s, staff, team_index};
+        uint32_t set[4] = {club, (uint32_t)s, p->staff[s], team_index};
         call_this(0x896a90u, sel, 4, set);
         picked++;
-        if (s < SLOTS) {          /* the captain: the best value of 0x6e1cf0, as 0x6e1940 takes */
-            uint32_t k[3] = {staff, 0, club};
-            int v = (int16_t)call_cdecl(0x6e1cf0u, 3, k);   /* a s16 (0x6e19f1) */
-            if (captain < 0 || v > best) { captain = s; best = v; }
-        }
     }
-    if (captain >= 0) {
-        uint32_t cap[3] = {club, (uint32_t)captain, team_index};
-        call_this(0x897760u, sel, 3, cap);
-    }
+    picker_store_captain(club, team_index, p->staff);
     return picked;
 }
 
@@ -627,6 +660,73 @@ int picker_pick(uint32_t club, uint32_t team_index, int kind)
     Pick p;
     if (!picker_compute(club, team_index, kind, &p)) return 0;
     return store(club, team_index, &p);
+}
+
+/* A saved team (saved_teams.c) against the squad of today. ids: the 20 staff ids of a selection record, -1 for
+ * an empty slot. A player who is no longer a candidate of the club's squad (he left, or has no player data)
+ * leaves his slot. In the slots of the next match (the 11 and the subs it allows), a player who cannot play it
+ * leaves his slot too, by the same tests as the picks (load). Then the empty slots of the 11, and the slots of
+ * the subs that a player left, get the players of "Pick best team" from the candidates not in the team: the same
+ * weights, the same assignment, and the same order of candidates (by_condition). A sub slot that the saved team
+ * left empty stays empty: the bench is the player's choice. A slot past the subs of the match keeps its player:
+ * the match reads only the slots it allows (0x6dbb80). Returns the count of players out and in. */
+int picker_fill(uint32_t club, uint32_t team_index, int32_t *ids, PickFill *out)
+{
+    memset(out, 0, sizeof *out);
+    uint32_t tactic = tactic_of(club), fixture;
+    if (!tactic) return 0;
+    uint16_t masks[SLOTS + MAX_SUBS];
+    int slots = slot_masks(club, team_index, NULL, tactic, masks, &fixture);
+    out->slots = slots;
+
+    picking = 1;
+    Candidate c[50];
+    int cannot[50], used[50] = {0}, vacated[PICK_SLOTS] = {0};
+    int n = load(club, fixture, 0, c, cannot);
+    for (int s = 0; s < PICK_SLOTS; s++) {
+        if (ids[s] < 0) continue;
+        int i = 0;
+        while (i < n && (int32_t)rd32(g_mem, c[i].staff) != ids[s]) i++;
+        int why = i == n ? FILL_LEFT : s < slots && cannot[i] ? cannot[i] : used[i] ? -1 : 0;
+        if (!why) {
+            used[i] = 1;
+            continue;
+        }
+        if (why > 0) {
+            out->out_id[out->out_n] = ids[s];
+            out->out_why[out->out_n++] = why;
+        }
+        ids[s] = -1;            /* why -1: a second slot of the same player, which no screen makes */
+        vacated[s] = 1;
+    }
+
+    /* The empty slots, from the candidates who can play and are not in the team. */
+    Candidate free_c[50];
+    int m = 0;
+    for (int i = 0; i < n; i++)
+        if (!cannot[i] && !used[i]) free_c[m++] = c[i];
+    qsort(free_c, (size_t)m, sizeof *free_c, by_condition);
+    int first[50], taken[50] = {0}, team[SLOTS + MAX_SUBS], xi[SLOTS], subs[MAX_SUBS], n_xi = 0, n_subs = 0;
+    for (int i = 0; i < m; i++) first[i] = 1;
+    for (int s = 0; s < slots; s++) {
+        team[s] = -1;
+        if (ids[s] >= 0) continue;
+        if (s < SLOTS) xi[n_xi++] = s;
+        else if (vacated[s]) subs[n_subs++] = s;
+    }
+    assign_slots(free_c, m, first, masks, xi, n_xi, taken, team);
+    assign_slots(free_c, m, first, masks, subs, n_subs, taken, team);
+    picking = 0;
+    for (int s = 0; s < slots; s++) {
+        if (ids[s] >= 0 || (s >= SLOTS && !vacated[s])) continue;
+        if (team[s] < 0) {
+            out->empty += s < SLOTS;
+            continue;
+        }
+        ids[s] = (int32_t)rd32(g_mem, free_c[team[s]].staff);
+        out->in_staff[out->in_n++] = free_c[team[s]].staff;
+    }
+    return out->out_n + out->in_n;
 }
 
 /* The picker check (tests/smoke/picker_check.py): with RECOMP_PICK_CHECK=<file>, at the first human turn

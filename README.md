@@ -39,7 +39,7 @@ Each download is ready to play. It includes the game files from the free release
 - In a long game the rules change each July as they did in real life, with a news item that lists the changes. You can switch this off.
 - The 2001/02 tile has three versions of the official data: 3.9.60 (the default), 3.9.65 and 3.9.68.
 - A Custom database tile for your own database folder.
-- Best XI and squad depth on one screen, and an Assistant that picks the best, fittest or under-21 team.
+- Best XI and squad depth on one screen, and an Assistant that picks the best, fittest or under-21 team and keeps two saved teams.
 - Clickable player and club names, coloured attributes, condition and morale.
 - Holiday until the next match, faster holiday days and a Fastest commentary speed.
 - Save names with your club or national team and the date, with the last three copies of each save kept as backups.

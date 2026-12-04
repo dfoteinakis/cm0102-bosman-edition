@@ -177,6 +177,7 @@ static const Row rows[] = {
     {2, OPT_SAVE_FOLDER, ROW_PATH, "Save folder", "Applies at the next start\nOld saves do not move"},
     {3, OPT_ONLINE_PLAY, ROW_SWITCH, "Online play", "Off: LAN games only"},
     {4, OPT_SQUAD_NUMBERS_99, ROW_SWITCH, "Squad numbers 1 to 99", "New numbers from now on\nNew games keep database numbers"},
+    {4, OPT_SAVED_TEAMS, ROW_SWITCH, "Saved teams", "Two teams in the Assistant\ndrop-down of your squad"},
 };
 #define ROW_COUNT ((int)(sizeof rows / sizeof rows[0]))
 

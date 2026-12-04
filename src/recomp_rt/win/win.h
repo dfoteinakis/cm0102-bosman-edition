@@ -214,6 +214,33 @@ typedef struct {
 int picker_depth(uint32_t club, uint32_t team_index, const uint16_t *formation, uint32_t viewer, const Pick *xi,
                  const int *row_of, int rows, Depth *out);
 int picker_pick(uint32_t club, uint32_t team_index, int kind);
+/* Saved teams (saved_teams.c): picker_fill checks the 20 staff ids of a saved selection (-1 empty) against the
+ * squad of today and fills the places that it empties with the players of "Pick best team". */
+enum { FILL_INJURED = 1, FILL_AWAY = 2, FILL_UNAVAILABLE = 3, FILL_LEFT = 4 };   /* 1 to 3 as Depth.out */
+typedef struct {
+    int slots;                      /* 11 and the subs of the next match */
+    int out_n;                      /* the players who left the team, and why (FILL_*) */
+    int32_t out_id[PICK_SLOTS];
+    int out_why[PICK_SLOTS];
+    int in_n;                       /* the players whom the assistant put in */
+    uint32_t in_staff[PICK_SLOTS];
+    int empty;                      /* places of the 11 that stay empty */
+} PickFill;
+int picker_fill(uint32_t club, uint32_t team_index, int32_t *ids, PickFill *out);
+void picker_store_captain(uint32_t club, uint32_t team_index, const uint32_t *staff);   /* staff: the 11, 0 empty */
+void picker_staff_name(uint32_t staff, char *out, size_t size);
+/* The saved teams of the Assistant drop-down (saved_teams.c). Item k: 0 and 1 save team 1 and 2, 2 and 3 load
+ * them. saved_teams_item gives the text of item k (runtime memory), or 0 when the item is not shown. */
+#define SAVED_TEAMS_ITEMS 4
+uint32_t saved_teams_item(uint32_t club, uint32_t team, int k);
+void saved_teams_action(uint32_t club, uint32_t team, int k);
+void saved_teams_reset(void);                  /* a new game, a freed game, before a load */
+void saved_teams_loaded(const char *path);     /* after a good load: the teams of the save's part */
+void saved_teams_saving(const char *path);     /* at the last part of a save: the part of the teams */
+/* Named parts of a save container that the runtime adds (save_part.c). put: 0 when written. get: 1 found (*data
+ * from malloc), 0 none, -1 damaged. */
+int save_part_put(const char *host, const char *name, const uint8_t *data, uint32_t size);
+int save_part_get(const char *host, const char *name, uint32_t max, uint8_t **data, uint32_t *size);
 /* The one masking rule of best XI, squad depth and the comparison: the value that a player's screens
  * show, 1 to 20, or 0 when the game hides it from the viewer (0 hides nothing). */
 int picker_shown_attribute(uint32_t viewer, uint32_t staff, uint32_t k);

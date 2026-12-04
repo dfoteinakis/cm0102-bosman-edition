@@ -38,6 +38,7 @@ typedef enum {
     OPT_ONLINE_PLAY,           /* switch, on: online games in the game list and a host in the lobby (net_lobby.c) */
     OPT_GAME_PASSWORD,         /* text, empty: the password of a network game that this computer hosts (net_lobby.c) */
     OPT_SQUAD_NUMBERS_99,      /* switch, off: squad numbers up to 99 (squad_numbers.c) */
+    OPT_SAVED_TEAMS,           /* switch, on: save and load two teams in the Assistant drop-down (saved_teams.c) */
     OPT_COUNT
 } OptionId;
 

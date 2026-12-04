@@ -365,8 +365,9 @@ RT_WRAP(008395b0, save_last_part)
     char path[1024], host[2048];
     snprintf(path, sizeof path, "%.1023s", win_str(rt_arg(0)));
     o_008395b0();
-    if (rt_unwinding || !saving || !part_needed()) return;
-    if (win_existing_file(path, host, sizeof host) && !add_part(host)) part_added = 1;
+    if (rt_unwinding) return;
+    if (saving && part_needed() && win_existing_file(path, host, sizeof host) && !add_part(host)) part_added = 1;
+    saved_teams_saving(path);                   /* the part of the saved teams, when the game holds one */
 }
 
 /* A save above 4 GB fails (files.c, win_save_begin): the box says so, the result is that of a failed save. */
@@ -487,14 +488,18 @@ RT_WRAP(0082a9c0, load_game)
 {
     season_dates_forget();                      /* slice 11b: the data comes from the save */
     caps_wide_reset();                          /* 0.6.2 slice 12: the season part below gives the caps back */
+    saved_teams_reset();                        /* the save's own teams come after a good load */
+    char host[2048], path[1024];
+    snprintf(path, sizeof path, "%.1023s", win_str(rt_arg(0)));
     if (!season_code_on()) {
         o_0082a9c0();
-        if (!rt_unwinding && cpu.eax) game_on = 1;
+        if (!rt_unwinding && cpu.eax) {
+            game_on = 1;
+            saved_teams_loaded(path);
+        }
         return;
     }
-    char host[2048], path[1024];
     int year = SEASON_FIRST_YEAR, rules = 0;
-    snprintf(path, sizeof path, "%.1023s", win_str(rt_arg(0)));
     season_change_reset();
     int found = win_existing_file(path, host, sizeof host), part = found ? read_part(host, &year, &rules, 1) : 0;
     /* A save of renamed records without its part (in 0.6.0, a crash after the rename of the save and before
@@ -532,6 +537,7 @@ RT_WRAP(0082a9c0, load_game)
         game_on = 1;
         season_change_loaded();
         season_calendar_log_entry("load");
+        saved_teams_loaded(path);
     } else {                                    /* a failed load: back to the values of a new game */
         rt_season_year = (uint32_t)new_year;
         rules_now = 0;
@@ -550,6 +556,7 @@ RT_WRAP(00828110, create_game)
     rules_now = !season_code_on() ? 0 : new_rules < 0 ? options_bool(OPT_CHANGING_RULES) : new_rules;
     season_change_reset();
     caps_wide_reset();
+    saved_teams_reset();
     season_dates_at_create();                   /* slice 11b: the dates of the loaded data fit this year */
     season_intl_at_create();                    /* slice 27: Australia in Asia from 2006/07 */
     season_change_creating(1);
@@ -575,6 +582,7 @@ RT_WRAP(0082ff40, free_game)
     rules_now = 0;
     season_change_reset();
     caps_wide_reset();
+    saved_teams_reset();
     o_0082ff40();
 }
 

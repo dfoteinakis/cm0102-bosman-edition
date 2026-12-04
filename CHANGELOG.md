@@ -2,7 +2,15 @@
 
 CM 01/02 Bosman Edition uses semantic versioning. A patch release (0.1.1) fixes bugs. A minor release (0.2.0) adds features. A major release (1.0.0 and later) can break saved games or settings. Releases below 1.0.0 are test releases.
 
-## 0.7.3 (pre-release)
+## Unreleased
+
+### Saved teams
+
+- New option `saved_teams`, on by default, with the row "Saved teams" on the Squads tab of Bosman Edition Options. The Assistant drop-down of your squad screen ends with "Save as team 1" and "Save as team 2". When a team is saved, "Load team 1" or "Load team 2" puts it back with one click (issue 67).
+- A saved team is the whole team sheet: the eleven, the subs, the captain, the playmakers, the set piece takers and the penalty shootout order.
+- When you load a team, a player who is injured, banned, away with his national team or no longer at the club leaves the team. The Assistant fills his place by the rules of "Pick best team". A box names the players out and in.
+- When your tactic now has other positions than at the save, a box says so. The players keep their places in the tactic.
+- The saved teams stay in the saved game. A game with no saved team saves as before.
 
 Leagues play their real promotion and relegation places in more nations, and closed leagues such as MLS and the A-League take and lose clubs in their real seasons. This release also adds squad numbers from 1 to 99 and fixes faults in the news, Save Game, history and competition screens. One new line in `settings.txt`: `squad_numbers_99`.
 

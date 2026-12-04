@@ -18,7 +18,7 @@ CALLBACK_FILES = ("picker.c", "assistant.c", "commentary.c", "holiday_next.c", "
                   "season_super_cups.c", "season_new_cups.c", "season_cup_groups.c",
                   "season_club_cups.c", "season_playoffs.c", "season_ned_playoff.c", "season_nl.c", "season_nl_euro.c", "season_nl_wc.c",
                   "season_gold_cup.c", "season_divisions.c", "season_tur_groups.c", "season_pol_first.c", "screen_sweep.c",
-                  "season_national_fill.c", "news_text.c")
+                  "season_national_fill.c", "news_text.c", "saved_teams.c", "save_part.c")
                                 # in src/recomp_rt/win
 
 # address: (bytes of the first eight, name)
@@ -145,6 +145,9 @@ CALLBACKS = {
     0x896A90: ("81ec000200005355", "store a selection slot"),
     0x896FE0: ("81ec00020000538b", "clear a selection"),
     0x897760: ("8b44240481ec0002", "store the captain"),
+    # Saved teams (saved_teams.c, issue 67): the selection record out of the tactics store and back in.
+    0x8983F0: ("8b44240481ec0002", "Tactics::copy_selection_record (club, buffer, team), ret 0xc"),
+    0x8984D0: ("8b44240481ec0002", "Tactics::store_selection_record (club, buffer, team), ret 0xc"),
     0x5428A0: ("8a4c240481ec0002", "name of an attribute (1 to 31, text, size, 0)"),
     0x53EE50: ("b8a4110000e8b667", "positions text of a player (data, text, size, 1)"),
     0x543440: ("81ec000200005355", "shown value of an attribute, masked (viewer, staff, attribute)"),

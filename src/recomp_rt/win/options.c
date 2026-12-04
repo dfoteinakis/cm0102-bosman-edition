@@ -70,6 +70,9 @@ static const OptionDef defs[OPT_COUNT] = {
     /* 0.7.3 slice 13 (issue 140): read at each new number (squad_numbers.c). */
     [OPT_SQUAD_NUMBERS_99] = {"squad_numbers_99", KIND_SWITCH, "off", NULL,
         "squad_numbers_99 = on lets a new game keep database squad numbers from 51 to 99, and gives a signing a number up to 99 when 1 to 50 are taken. off gives no new number above 50. In a network game the host's setting applies."},
+    /* Saved teams (issue 67): read at each build of the Assistant drop-down (assistant.c). */
+    [OPT_SAVED_TEAMS] = {"saved_teams", KIND_SWITCH, "on", NULL,
+        "saved_teams = on adds Save as team 1 and 2, and Load team 1 and 2, to the Assistant drop-down of your squad screen. The saved teams stay in the saved game. off hides the items and keeps the saved teams."},
 };
 
 #define TEXT_MAX 1100
